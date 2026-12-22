@@ -6,7 +6,7 @@
    (IMDb, Netflix, …) get instant one-tap open/search from the title —
    nothing is ever claimed written there until you mark it applied.
    Passwords are never asked for or stored. */
-const VERSION = "v5-2026-12-22";
+const VERSION = "v6-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -67,14 +67,23 @@ const CATALOG=[
  ["Coco",2017,"movie"],["Up",2009,"movie"],["Soul",2020,"movie"],["Mad Max: Fury Road",2015,"movie"],
  ["The Lord of the Rings: The Fellowship of the Ring",2001,"movie"],["Gladiator",2000,"movie"],
 ];
+// [title, dateAr, kind, whyAr, year, wikipediaPageForPoster]
+// Recent/upcoming titles have no verified IMDb rating yet -> honest badge.
 const UPDATES=[
- ["Dune: Part Three","18 ديسمبر 2026","recent","ملحمة فيلنوف، وأنت اديت Interstellar وInception تسعة."],
- ["Behemoth!","4 ديسمبر 2026","recent","دراما موسيقية من Tony Gilroy — الدراما ملكة قائمتك."],
- ["In Waves","11 ديسمبر 2026 · Netflix","recent","أنيميشن رومانسي، وأنت اديت Your Name تسعة."],
- ["King","24 ديسمبر 2026","upcoming","أكشن ثريلر بشاروخان — جريمة وإثارة على ذوقك."],
- ["Look Back","30 ديسمبر 2026","upcoming","دراما من عالم المانجا، قريبة من أنيمي التسعات بتاعك."],
- ["Children of Blood and Bone","15 يناير 2027","upcoming","فانتازيا ملحمية، وLawrence of Arabia من تسعاتك."],
- ["Wife and Dog","فبراير 2027","upcoming","ثريلر جريمة بأنطوني هوبكنز — خلطة التسعات."],
+ ["Dune: Part Three","18 ديسمبر 2026","recent","ملحمة فيلنوف تكمل، وأنت اديت Interstellar وInception تسعة — الخيال العلمي التقيل ده ملعبك.",2026,"Dune: Part Three"],
+ ["Behemoth!","4 ديسمبر 2026","recent","دراما موسيقية من Tony Gilroy وبيدرو باسكال عازف تشيلو راجع لوس أنجلوس — الدراما هي 572 عنوان في وتش ليستك.",2026,"Behemoth! (film)"],
+ ["Tender Loving Care","4 ديسمبر 2026","recent","دراما جديدة من Mike Leigh، من نفس عيلة الدراما الإنسانية الهادية اللي بتجمعها.",2026,"Tender Loving Care (film)"],
+ ["Ink","11 ديسمبر 2026","recent","دراما تاريخية وسيرة من Danny Boyle — والسيرة الذاتية عندك 75 عنوان في القائمة.",2026,"Ink (2026 film)"],
+ ["In Waves","11 ديسمبر 2026 · Netflix","recent","أنيميشن رومانسي درامي، وأنت اديت Your Name تسعة والأنيميشن عندك 114 عنوان.",2026,"In Waves (film)"],
+ ["King","24 ديسمبر 2026","upcoming","أكشن ثريلر هندي بشاروخان في دور قاتل من العالم السفلي — جريمة وإثارة، أقوى نوعين عندك بعد الدراما.",2026,"King (2026 film)"],
+ ["Artificial","25 ديسمبر 2026 (محدود)","upcoming","دراما كوميدية من Luca Guadagnino، مخرج مؤلف من النوع اللي بتتابعه في قائمتك.",2026,"Artificial (film)"],
+ ["Werwulf","25 ديسمبر 2026","upcoming","رعب Robert Eggers — بس خد بالك: الرعب المهوّل عندك بياخد ستة، فده فضول مش ترشيح.",2026,"Werwulf"],
+ ["Look Back","30 ديسمبر 2026","upcoming","دراما مقتبسة من عالم المانجا، قريبة من حبك للأنيمي اللي اديته تسعات.",2026,"Look Back (manga)"],
+ ["Children of Blood and Bone","15 يناير 2027","upcoming","فانتازيا ملحمية، والفانتازيا عندك 99 عنوان وLawrence of Arabia من تسعاتك.",2027,"Children of Blood and Bone"],
+ ["Love & War","21 يناير 2027","upcoming","دراما Sanjay Leela Bhansali برانبير وعاليا وفيكي — دراما تقيلة على ذوقك.",2027,"Love & War (film)"],
+ ["The Rescue","29 يناير 2027","upcoming","دراما ثريلر، النوعين اللي مسيطرين على وتش ليستك وتقييماتك.",2027,"The Rescue (2027 film)"],
+ ["Ice Age: Boiling Point","5 فبراير 2027","upcoming","أنيميشن مغامرة لليلة خفيفة، والأنيميشن ركن ثابت في ذوقك.",2027,"Ice Age: Boiling Point"],
+ ["Wife and Dog","فبراير 2027","upcoming","ثريلر جريمة درامي بأنطوني هوبكنز وروزاموند بايك — خلطة الجريمة اللي اديتها تسعات.",2027,"Wife and Dog"],
 ];
 const NINES=["Game of Thrones","Breaking Bad","Attack on Titan","The Sopranos","Shawshank","Interstellar","The Dark Knight","The Godfather","The Godfather Part II","Inception","Dark","The Departed","Fight Club","GoodFellas","Parasite","Chernobyl","Death Note","Memories of Murder","Once Upon a Time in America","Your Name","Lawrence of Arabia","Paris, Texas","Cowboy Bebop","Ran"];
 
@@ -157,7 +166,7 @@ function render(){
     ${state.undo?`<div class="notice" role="status" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(state.undo.label)}</span><button class="btn btn-accent" id="undoBtn">تراجع ↩</button></div>`:""}
   </header>
   ${addSection()}${syncSection(pending)}${offlineSection()}${moodSection()}${updatesSection()}${accountsSection()}${librarySection()}${tasteSection()}`;
-  wire();
+  wire(); loadPosters();
 }
 
 function addSection(){ return `
@@ -265,35 +274,114 @@ function offlineSection(){
   </section>`;
 }
 
+
+/* Verified IMDb ratings for recommendation titles (checked 22 Dec 2026
+   against IMDb-listing aggregators) + Wikipedia page for the poster.
+   Titles absent here show «لسه من غير تقييم» — never an invented number. */
+const TITLE_META={
+ "The Grand Budapest Hotel":{imdb:8.1,wiki:"The Grand Budapest Hotel"},
+ "Coco":{imdb:8.4,wiki:"Coco (2017 film)"},
+ "Spy x Family":{imdb:8.2,wiki:"Spy × Family"},
+ "Severance":{imdb:8.6,wiki:"Severance (TV series)"},
+ "Prisoners":{imdb:8.2,wiki:"Prisoners (2013 film)"},
+ "Monster":{imdb:8.8,wiki:"Monster (manga)"},
+ "Frieren: Beyond Journey's End":{imdb:8.9,wiki:"Frieren"},
+ "Manchester by the Sea":{imdb:7.8,wiki:"Manchester by the Sea (film)"},
+ "Kotch":{imdb:6.6,wiki:"Kotch"},
+ "Dark":{imdb:8.7,wiki:"Dark (TV series)"},
+ "Arrival":{imdb:7.9,wiki:"Arrival (film)"},
+ "Steins;Gate":{imdb:8.8,wiki:"Steins;Gate"},
+ "Amélie":{imdb:8.2,wiki:"Amélie"},
+ "Soul":{imdb:8.0,wiki:"Soul (2020 film)"},
+ "Laid-Back Camp":{imdb:8.0,wiki:"Laid-Back Camp"},
+ "The Witch":{imdb:6.9,wiki:"The Witch (2015 film)"},
+ "True Detective":{imdb:8.8,wiki:"True Detective"},
+ "Your Name":{imdb:8.4,wiki:"Your Name"},
+ "La La Land":{imdb:8.0,wiki:"La La Land"},
+ "Love Story":{imdb:6.9,wiki:"Love Story (1970 film)"},
+ "Vinland Saga":{imdb:8.9,wiki:"Vinland Saga"},
+ "Mad Max: Fury Road":{imdb:8.1,wiki:"Mad Max: Fury Road"},
+ "Lawrence of Arabia":{imdb:8.2,wiki:"Lawrence of Arabia"},
+};
+const metaFor=(title,wiki)=>({imdb:TITLE_META[title]?.imdb??null,wiki:wiki||TITLE_META[title]?.wiki||title});
+
+/* Posters: real poster art from Wikipedia pageimages (stable
+   upload.wikimedia.org thumbnails), cached on-device for offline.
+   Graceful gradient + title fallback when a poster is missing/offline. */
+const posterCache=store.get("posters",{});
+let postersRequested=false;
+function loadPosters(){
+  if(postersRequested||!navigator.onLine) return;
+  postersRequested=true;
+  const wanted=[...new Set([...Object.values(TITLE_META).map(m=>m.wiki),
+    ...UPDATES.map(u=>u[5])])].filter(w=>w&&!posterCache[w]);
+  if(!wanted.length) return;
+  const url="https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&pithumbsize=400&titles="+enc(wanted.join("|"));
+  fetch(url).then(r=>r.ok?r.json():null).then(j=>{
+    if(!j?.query) return;
+    const alias={};
+    (j.query.normalized||[]).forEach(n=>alias[n.from]=n.to);
+    (j.query.redirects||[]).forEach(r=>alias[r.from]=r.to);
+    const byTitle={};
+    Object.values(j.query.pages||{}).forEach(p=>{ if(p.thumbnail?.source) byTitle[p.title]=p.thumbnail.source; });
+    let changed=false;
+    wanted.forEach(w=>{
+      let t=w; const seen=new Set();
+      while(alias[t]&&!seen.has(t)){ seen.add(t); t=alias[t]; }
+      if(byTitle[t]){ posterCache[w]=byTitle[t]; changed=true; }
+    });
+    if(changed){ store.set("posters",posterCache); render(); }
+  }).catch(()=>{});
+}
+
+/* Elegant poster card shared by recommendations + updates (RTL:
+   poster at inline-start = right). */
+function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions}){
+  const poster=posterCache[wiki||title];
+  return `<li class="pcard">
+    <div class="pwrap" aria-hidden="true">
+      <span class="pfall" style="background:linear-gradient(165deg,${hue(title)},#120e1a 135%)"><span class="font-display" dir="ltr">${esc(title)}</span></span>
+      ${poster?`<img class="pimg" src="${esc(poster)}" alt="" loading="lazy" onerror="this.remove()">`:""}
+      ${imdb?`<span class="prate" dir="ltr" title="تقييم IMDb">★ ${Number(imdb).toFixed(1)}</span>`:`<span class="prate none">لسه من غير تقييم</span>`}
+    </div>
+    <div class="pbody">
+      <div class="ptitle"><span class="font-display" dir="ltr">${esc(title)}</span>${dateLabel?`<b class="pdate">${esc(dateLabel)}</b>`:`<span class="dim">${year||""}</span>`}</div>
+      <p class="pbadges">${type?`<span class="badge">${TYPE_AR[type]||esc(type)}</span>`:""}${imdb?`<span class="badge rate" dir="ltr">IMDb ★ ${Number(imdb).toFixed(1)}</span>`:""}${score?`<span class="badge match">مطابقة ذوقك <span dir="ltr">${score}%</span></span>`:""}</p>
+      <p class="pwhy"><b>ليه ده ليك؟ </b>${esc(why)}</p>
+      <div class="row pactions">${actions}</div>
+    </div>
+  </li>`;
+}
+
 function moodSection(){
+  const signal=tasteSignal();
   return `<section class="plain" id="mood" aria-label="ترشيحات حسب المزاج">
     <h2>مزاجك إيه الليلة؟</h2>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px">
       ${MOODS.map(([k,l])=>`<button class="btn" data-mood="${k}" aria-pressed="${state.mood===k}" style="padding:12px 4px">${l}</button>`).join("")}
     </div>
     <button class="btn-crimson" id="recommend" style="width:100%;padding:12px;margin-top:12px">رشّح لي على ذوقي</button>
-    <p class="dim">ترشيحات موزونة على تقييماتك الـ392 وتسعاتك، وبتشمل أفلام ومسلسلات وأنمي.</p>
-    ${state.recs.length?`<ul class="list list2">${state.recs.map((r,i)=>`
-      <li class="rec">
-        <div style="display:flex;justify-content:space-between;gap:8px"><span class="font-display" dir="ltr" style="font-size:20px">${esc(r.title)}</span><span class="dim">${r.year||""}</span></div>
-        <p style="margin:8px 0"><span class="badge">${TYPE_AR[r.type]}</span> <span class="badge" style="background:var(--crimson);color:#fff">مطابقة ذوقك <span dir="ltr">${r.score}%</span></span></p>
-        <p style="font-size:14px;line-height:1.7;margin:0"><b style="color:var(--accent)">ليه ده ليك؟ </b>${esc(r.why)}</p>
-        <div class="row" style="margin-top:12px">
-          <button class="btn btn-accent" data-rec-add="${i}">+ ضيفه لقائمتي</button>
-          <button class="btn" data-rec-dismiss="${i}">مش دلوقتي</button>
-        </div>
-      </li>`).join("")}</ul>`
+    <p class="dim">${signal>=5
+      ?"ترشيحات على ذوقك انت: بتتظبط من تقييماتك ومفضلتك وقائمتك، وكل ما تقيّم أكتر تبقى أدق. أفلام ومسلسلات وأنمي."
+      :"ترشيحات بادئة على ذوق أحمد (392 تقييم IMDb) لحد ما تقيّم وتضيف أكتر — بعدها هتتظبط على ذوقك انت تلقائيًا."}</p>
+    ${state.recs.length?`<ul class="list list2">${state.recs.map((r,i)=>{
+      const meta=metaFor(r.title,r.wiki);
+      return posterCard({title:r.title,year:r.year,type:r.type,imdb:r.imdb??meta.imdb,score:r.score,why:r.why,wiki:meta.wiki,
+        actions:`<button class="btn btn-accent" data-rec-add="${i}">+ ضيفه لقائمتي</button><button class="btn" data-rec-dismiss="${i}">مش دلوقتي</button>`});
+    }).join("")}</ul>`
     :`<p class="notice">لسه ما طلبتش ترشيحات. اختار مزاجك ودوس «رشّح لي على ذوقي».</p>`}
   </section>`;
 }
 
 function updatesSection(){
-  const grp=(kind,label)=>`<h3>${label}</h3><ul class="list list2">${UPDATES.filter(u=>u[2]===kind).map(u=>`
-    <li class="rec"><div style="display:flex;justify-content:space-between;gap:8px"><span class="font-display" dir="ltr" style="font-size:20px">${esc(u[0])}</span><b style="color:var(--accent);font-size:12px">${u[1]}</b></div>
-    <p style="font-size:14px;line-height:1.7"><b style="color:var(--accent)">ليه ده ليك؟ </b>${esc(u[3])}</p>
-    <a class="chip" target="_blank" rel="noreferrer" href="${imdbSearch(u[0])}">شوفه على IMDb ↗</a></li>`).join("")}</ul>`;
+  const grp=(kind,label)=>`<h3>${label}</h3><ul class="list list2">${UPDATES.map((u,i)=>({u,i})).filter(x=>x.u[2]===kind).map(({u,i})=>{
+    const inLib=state.movies.some(m=>m.title.toLowerCase()===u[0].toLowerCase());
+    return posterCard({title:u[0],year:u[4],type:"movie",dateLabel:u[1],imdb:null,why:u[3],wiki:u[5],
+      actions:`<a class="chip" style="justify-content:center" target="_blank" rel="noreferrer" href="${imdbSearch(u[0],u[4])}">شوفه على IMDb ↗</a>${
+        inLib?`<button class="btn" disabled>في قائمتك ✓</button>`:`<button class="btn btn-accent" data-upd-add="${i}">+ ضيفه لقائمتي</button>`}`});
+  }).join("")}</ul>`;
   return `<section class="card" id="updates" aria-label="المستجدات"><h2>المستجدات</h2>
-    <p class="dim">جديد الإصدارات واللي جاي، مختار على ذوقك (لقطة 22 ديسمبر 2026، التواريخ ممكن تتغير).</p>
+    <p class="dim">جديد الإصدارات واللي جاي، مختار على ذوقك (لقطة 22 ديسمبر 2026، التواريخ ممكن تتغير). اللي لسه من غير تقييم IMDb متعلم كده بصراحة.</p>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
       <a class="chip" style="justify-content:center" target="_blank" rel="noreferrer" href="https://www.imdb.com/calendar/">قريبًا على IMDb ↗</a>
       <a class="chip" style="justify-content:center" target="_blank" rel="noreferrer" href="https://www.imdb.com/what-to-watch/">جديد للمشاهدة ↗</a>
@@ -465,6 +553,48 @@ const REC_POOL={
   epic:[["Vinland Saga",2019,"anime",90,"ملحمة فايكنج بأنمي، على خط Attack on Titan."],["Mad Max: Fury Road",2015,"movie",88,"أكشن ملحمي نقي، قريب من طاقة Dark Knight."],["Lawrence of Arabia",1962,"movie",93,"تسعتك الكلاسيكية، الشاشة الكبيرة بتاعته."]],
 };
 
+
+/* Recommendations on each user's own taste: score/order/reason adapt
+   from their library (ratings, favourites, watchlist, type + era
+   affinity) and sharpen as they rate. Tiny library -> Ahmad-taste pool,
+   labelled honestly in the section text. */
+function tasteSignal(){
+  return state.movies.filter(m=>m.rating||m.fav).length;
+}
+function personalize(pool){
+  const rated=state.movies.filter(m=>m.rating);
+  const favs=state.movies.filter(m=>m.fav);
+  const want=state.movies.filter(m=>m.status==="want");
+  const signal=rated.length+favs.length;
+  const w=Math.min(1,signal/12); // user-taste weight grows with data
+  const typeScore={}, typeHigh={};
+  ["movie","series","anime"].forEach(t=>{
+    const r=rated.filter(m=>m.type===t), f=favs.filter(m=>m.type===t), q=want.filter(m=>m.type===t);
+    const avg=r.length?r.reduce((a,m)=>a+m.rating,0)/r.length:null;
+    typeHigh[t]=r.filter(m=>m.rating>=8).length+f.length;
+    typeScore[t]=(avg===null?0:(avg-7)*4)+Math.min(6,typeHigh[t]*1.5)+Math.min(3,q.length*0.5);
+  });
+  const decades={};
+  rated.filter(m=>m.rating>=8&&m.year).forEach(m=>{
+    const d=Math.floor(m.year/10)*10; decades[d]=(decades[d]||0)+1;
+  });
+  return pool
+    .filter(([t])=>!state.movies.some(m=>m.title.toLowerCase()===t.toLowerCase()))
+    .map(([title,year,type,base,why])=>{
+      const meta=metaFor(title);
+      let delta=(typeScore[type]||0)+Math.min(4,(decades[Math.floor((year||0)/10)*10]||0)*1.5)
+        +(meta.imdb?(meta.imdb-7.5)*2:0);
+      const score=Math.max(55,Math.min(99,Math.round(base*(1-w*0.45)+(base+delta)*(w*0.45)+delta*w*0.55)));
+      let reason=why;
+      if(signal>=3&&typeHigh[type]>=2)
+        reason+=` وذوقك بيأكدها: عندك ${typeHigh[type]} من الـ${TYPE_AR[type]==="فيلم"?"أفلام":TYPE_AR[type]==="مسلسل"?"مسلسلات":"أنمي"} قيّمتهم عالي أو في مفضلتك.`;
+      else if(signal>=3&&meta.imdb>=8.5)
+        reason+=` وتقييمه العالي على IMDb ماشي مع متوسط تقييماتك.`;
+      return {title,year,type,score,why:reason,imdb:meta.imdb,wiki:meta.wiki};
+    })
+    .sort((a,b)=>b.score-a.score);
+}
+
 let dlTimer=null;
 const RESOURCES=["./","index.html","app.js","icon.svg","icon-192.png","icon-512.png","manifest.webmanifest"];
 function runDownload(){
@@ -614,9 +744,7 @@ function wire(){
   /* Mood */
   document.querySelectorAll("[data-mood]").forEach(b=>b.onclick=()=>{ state.mood=b.dataset.mood; render(); });
   $("#recommend").onclick=()=>{
-    const pool=REC_POOL[state.mood]||[];
-    state.recs=pool.filter(([t])=>!state.movies.some(m=>m.title.toLowerCase()===t.toLowerCase()))
-      .map(([title,year,type,score,why])=>({title,year,type,score,why}));
+    state.recs=personalize(REC_POOL[state.mood]||[]);
     save(); render();
     notify(state.recs.length?"دي ترشيحات الليلة على ذوقك، اختار اللي يشدك.":"كل ترشيحات المزاج ده في مكتبتك أصلًا.");
   };
@@ -628,6 +756,10 @@ function wire(){
   document.querySelectorAll("[data-rec-dismiss]").forEach(b=>b.onclick=()=>{
     const [r]=state.recs.splice(+b.dataset.recDismiss,1); save(); render();
     if(r) offerUndo(`شلت «${r.title}» من الترشيحات.`,()=>{ state.recs.unshift(r); save(); render(); });
+  });
+  document.querySelectorAll("[data-upd-add]").forEach(b=>b.onclick=()=>{
+    const u=UPDATES[+b.dataset.updAdd]; if(!u) return;
+    addMovie(u[0],u[4],"movie","want"); render();
   });
   /* Accounts */
   document.querySelectorAll("[data-acct-edit]").forEach(b=>b.onclick=()=>{
