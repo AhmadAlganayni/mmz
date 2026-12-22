@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v75-2026-12-22";
+const VERSION = "v76-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -932,7 +932,7 @@ function render(){
       <button type="button" class="stat" data-stat-nav="sync" aria-label="مزامنة معلّقة: ${pending.length} — افتح المزامنة"><b>${pending.length}</b><span>مزامنة معلّقة</span></button>
     </div>
     <nav class="nav" aria-label="تنقل سريع">
-      <a href="#add">+ أضف عنوانًا</a><a href="#discover">اكتشف</a><a href="#mood">🍿 ترشيحات الليلة</a><a href="#watched">👁 شاهدته (${watchedCount()})</a><a href="#library">مكتبتي</a><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">تقويمي 📅</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">يومياتي 📔</button><button type="button" class="navchip" data-view="profile" aria-haspopup="dialog">ملفي الشخصي</button><button type="button" class="navchip" data-view="follow" aria-haspopup="dialog">المتابعة 👥</button><a href="#coming">جديد وقادم 🎬</a><button type="button" class="navchip" data-view="arabAsian" aria-haspopup="dialog">العربية والآسيوية 🌏</button><button type="button" class="navchip" data-view="animation" aria-haspopup="dialog">الأنيميشن 🎨</button>
+      <a href="#add">+ أضف عنوانًا</a><a href="#discover">اكتشف</a><a href="#mood">🍿 ترشيحات الليلة</a><a href="#watched">👁 شاهدته (${watchedCount()})</a><a href="#library">مكتبتي</a><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">تقويمي 📅</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">يومياتي 📔</button><button type="button" class="navchip" data-view="profile" aria-haspopup="dialog">ملفي الشخصي</button><button type="button" class="navchip" data-view="follow" aria-haspopup="dialog">المتابعة 👥</button><a href="#coming">صدر حديثًا وقادم 🎬</a><button type="button" class="navchip" data-view="arabAsian" aria-haspopup="dialog">العربية والآسيوية 🌏</button><button type="button" class="navchip" data-view="animation" aria-haspopup="dialog">الأنيميشن 🎨</button>
     </nav>
     ${!isInstalled()&&!state.installBannerDismissed?`<div class="notice install-banner" role="status">
       <img class="top-logo" src="icon-192.png" alt="شعار MMZ" width="36" height="36">
@@ -2678,8 +2678,8 @@ async function addComingSoon(u){
 }
 function comingSoonSection(){
   /* v75: «المستجدات» merged here (Ahmad approved). One section, two
-     clearly-badged groups: 🆕 جديد نزل (release date reached) and
-     ⏳ قادم قريبًا — لم ينزل بعد. Classification is by the actual
+     clearly-badged groups: 🆕 صدر حديثًا (release date reached) and
+     ⏳ لم يصدر بعد — قادم قريبًا. Classification is by the actual
      release date vs today, so a title moves groups by itself. */
   const venueOf=u=>u[6]||(String(u[1]).includes("Netflix")?"streaming":"cinema");
   const all=UPDATES.map((u,i)=>({u,i,iso:RELEASE_ISO[u[0]]}))
@@ -2702,7 +2702,7 @@ function comingSoonSection(){
       <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(u[0])}" data-open-year="${u[4]}" data-open-type="movie" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${esc(u[0])}</button>
       <span class="mini-meta">${venueOf(u)==="streaming"?"📺 بثّ":"🎟️ سينما"} · <span dir="ltr">${u[4]}</span></span>
       ${genreChips(u[0])}
-      <span class="badge match" style="align-self:flex-start">${isNew?"🆕 جديد نزل":"⏳ قادم قريبًا — لم ينزل بعد"}</span>
+      <span class="badge match" style="align-self:flex-start">${isNew?"🆕 صدر حديثًا":"⏳ لم يصدر بعد — قادم قريبًا"}</span>
       <span class="badge" style="align-self:flex-start">📅 ${esc(u[1])}${isNew?"":" · "+countdownAr(iso)}</span>
       ${ratingsRow(u[0],null)}
       <span class="mini-why" dir="rtl">${whyHtml(u[3])}</span>
@@ -2712,13 +2712,13 @@ function comingSoonSection(){
         <button class="btn" data-open-title="${esc(u[0])}" data-open-year="${u[4]}" data-open-type="movie">▶ التريلر والتفاصيل</button>
       </span></li>`;};
   const grp=(items,isNew,title)=>items.length?`<h3 class="row-title">${title} (${items.length})</h3><ul class="hrow">${items.map(x=>card(x,isNew)).join("")}</ul>`:"";
-  return `<section class="plain" id="coming" aria-label="جديد وقادم قريبًا">
-    <h2>جديد وقادم قريبًا 🎬 <span dir="ltr" style="font-size:14px;color:var(--dim)">Coming Soon</span>${(state.reminders||[]).length?` <span class="badge match">🔔 ${(state.reminders||[]).length} تذكير</span>`:""}${due.length?` <span class="badge match">🎉 ${due.length} صدر الآن</span>`:""}</h2>
+  return `<section class="plain" id="coming" aria-label="صدر حديثًا وقادم قريبًا">
+    <h2>صدر حديثًا وقادم قريبًا 🎬 <span dir="ltr" style="font-size:14px;color:var(--dim)">Coming Soon</span>${(state.reminders||[]).length?` <span class="badge match">🔔 ${(state.reminders||[]).length} تذكير</span>`:""}${due.length?` <span class="badge match">🎉 ${due.length} صدر الآن</span>`:""}</h2>
     <div class="filters" role="group" aria-label="فلتر الجديد والقادم">${[["all","الكل"],["cinema","🎟️ سينما"],["streaming","📺 بثّ"]].map(([k,l])=>`<button class="chip ${state.updFilter===k?"on":""}" data-upd-filter="${k}" aria-pressed="${state.updFilter===k}">${l}</button>`).join("")}</div>
-    <p class="dim">🆕 «جديد نزل» صدر فعلًا، و⏳ «قادم قريبًا» لم ينزل بعد وله عدّاد وتذكير عند الصدور (لقطة 22 ديسمبر 2026، وقد تتغير التواريخ).</p>
+    <p class="dim">🆕 «صدر حديثًا» صدر فعلًا، و⏳ «لم يصدر بعد — قادم قريبًا» وله عدّاد وتذكير عند الصدور (لقطة 22 ديسمبر 2026، وقد تتغير التواريخ).</p>
     ${due.length?`<p class="notice" role="status">🎉 صدر الآن من قائمتك: ${due.map(r=>`<b dir="ltr">${esc(r.title)}</b>`).join(" · ")}</p>`:""}
-    ${grp(released,true,"🆕 جديد نزل")}
-    ${grp(upcoming,false,"⏳ قادم قريبًا — لم ينزل بعد")}
+    ${grp(released,true,"🆕 صدر حديثًا")}
+    ${grp(upcoming,false,"⏳ لم يصدر بعد — قادم قريبًا")}
   </section>`;
 }
 function discoverySection(){
@@ -2918,7 +2918,7 @@ function calendarSection(){
   items.forEach(x=>{ const k=x.iso.slice(0,7); (groups[k]=groups[k]||[]).push(x); });
   const monthLabel=k=>{try{return new Date(k+"-15T12:00:00").toLocaleDateString("ar-EG",{month:"long",year:"numeric"});}catch{return k;}};
   return `<section class="card" id="calendar" aria-label="تقويم إصداراتي"><h2>تقويم إصداراتي 📅</h2>
-  <p class="dim">القادم من قائمة مشاهدتك في حساباتك المرتبطة (IMDb وغيره) و«جديد وقادم قريبًا» وتذكيراتك، مرتّبًا بالشهر. قد تتغير التواريخ.</p>
+  <p class="dim">القادم من قائمة مشاهدتك في حساباتك المرتبطة (IMDb وغيره) و«صدر حديثًا وقادم قريبًا» وتذكيراتك، مرتّبًا بالشهر. قد تتغير التواريخ.</p>
   ${allItems.length?"":`<p class="notice">لا إصدارات قادمة في تقويمك بعد — اربط IMDb واستورد قائمتك، أو أضف عنوانًا قادمًا، وسيظهر هنا بتاريخ صدوره.</p>`}
   ${Object.entries(groups).map(([k,list])=>`<h3>${monthLabel(k)}</h3>
     <ul class="list">${list.map(x=>`<li class="sync-row" style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">
