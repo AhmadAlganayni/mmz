@@ -770,6 +770,82 @@ section.card .pcard .pactions .btn{background:var(--surface2)}
 .acct-grid .signin-card{position:relative;z-index:2;flex:0 0 auto}
 @media(max-width:340px){.acct-tile{min-height:88px;padding:8px 4px}.acct-name{font-size:12.5px}}
 @media(min-width:900px){.acct-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.drawer .acct-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ===== v45: equal film columns, one-row genres, dark brand icons =====
+   Ahmad screenshots 15:57-15:59: columns unequal (genre chips wrapped
+   to a 2nd row), Letterboxd/Rotten Tomatoes favicons showed white borders on dark, reason
+   truncated, 4 stacked full-width buttons, horizontal row clipped. */
+/* brand icons: no white box — dark backing, artwork fills the tile;
+   Letterboxd/Rotten Tomatoes logos sit on white, so clip to a circle and zoom past the
+   white margin. Fallback letter stays behind, dark. */
+.brand-img{background:var(--surface2);color:var(--accent);border-radius:6px}
+.brand-img img{background:transparent;object-fit:cover}
+.brand-letterboxd,.brand-rottentomatoes{border-radius:50%}
+.brand-letterboxd img,.brand-rottentomatoes img{transform:scale(1.55)}
+.rate-cell .brand-letterboxd,.rate-cell .brand-rottentomatoes{width:16px;height:16px}
+.acct-tile .acct-ic{background:var(--surface2)}
+.drawer .acct-tile .acct-ic{background:var(--surface2)}
+.acct-tile .acct-ic .brand-img{border-radius:9px}
+.acct-tile .acct-ic .brand-letterboxd,.acct-tile .acct-ic .brand-rottentomatoes{border-radius:50%}
+/* genre chips: exactly one row, fixed height, never wraps */
+.genre-chips{flex-wrap:nowrap;overflow:hidden;max-width:100%}
+.genre-chip{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mini .genre-chips,.lib-body .genre-chips,.pcard .genre-chips{height:22px;min-height:22px;align-items:center}
+.mini .genre-chip:nth-child(n+3),.lib-body .genre-chip:nth-child(n+3){display:none}
+.mini .genre-chip,.lib-body .genre-chip{font-size:10.5px;padding:1px 7px}
+/* equal columns: horizontal rows show exactly 2 equal columns on
+   phones (no clipped half-card), fixed equal width on larger screens;
+   every card stretches to the row height with fixed internal rows. */
+.hrow{align-items:stretch;scroll-snap-type:x mandatory}
+.hrow>.mini{align-self:stretch;height:auto}
+.mini{display:flex;flex-direction:column}
+.mini-title{flex:0 0 20px}
+.mini-meta{flex:0 0 18px}
+.mini .ratings-row{flex:0 0 28px}
+.mini-why{flex:0 0 57px;min-height:57px;-webkit-line-clamp:3;line-clamp:3}
+@media(max-width:640px){
+  .hrow>.mini,#coming .mini{flex:0 0 calc(50% - 6px);width:calc(50% - 6px)}
+}
+@media(min-width:641px){.hrow>.mini{flex:0 0 168px;width:168px}}
+/* buttons: 2 equal columns; a lone/odd first action spans both */
+.mini-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:auto;padding-top:8px}
+.mini-actions .btn{grid-column:auto;width:100%;height:44px;min-height:44px;padding:4px 2px;font-size:11.5px;line-height:1.25;white-space:normal;text-align:center}
+.mini-actions .btn:first-child:nth-last-child(odd){grid-column:1/-1}
+.mini-actions .btn:first-child:nth-last-child(1){grid-column:1/-1}
+/* grids (library / sections / recs): rows equal, cards fill */
+.sec-grid,.lib-grid,.list2{align-items:stretch}
+.sec-grid>li,.lib-grid>li,.list2>li{display:flex;min-width:0}
+.sec-grid .mini,.lib-card,.pcard{flex:1 1 auto;width:100%;height:auto}
+.lib-title{flex:0 0 48px;overflow:hidden}
+.lib-meta{flex:0 0 22px}
+.lib-ratings{min-height:28px}
+.pwhy{min-height:51px}
+.ptitle{min-height:26px}
+/* proxy settings box */
+.proxy-box{margin-top:12px}
+.proxy-box .row{margin-top:8px}
+.proxy-box input{flex:2 1 0}
+.proxy-status{font-size:12.5px;margin:8px 0 0}
+.import-mode{font-size:12px;margin:6px 0 0}
+
+/* v45 full service names (Ahmad: «خليهم زي IMDb كده» — no abbreviations):
+   shortcuts/accounts show Letterboxd / Rotten Tomatoes in full.
+   Three equal columns, icon above the full name, equal heights;
+   «Rotten Tomatoes» wraps at its space, never mid-word, never
+   clipped. Rating cells stay icon+value (full name in title/aria). */
+.qrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;align-items:stretch}
+.qchip{flex-direction:column;gap:3px;width:100%;height:60px;min-height:60px;padding:7px 4px;border-radius:16px;font-size:clamp(10px,3vw,12.5px);line-height:1.2;text-align:center;white-space:normal}
+.qchip .brand-ic{margin:0}
+.qname{display:block;max-width:100%;line-height:1.2;overflow-wrap:normal;word-break:normal}
+.qsub{display:block;font-size:11px;line-height:1.2;opacity:.85}
+.quick-row .topshort{gap:8px}
+.quick-row .qchip{height:66px;min-height:66px;padding:8px 4px;font-size:clamp(11px,3.4vw,13.5px)}
+.link-grid .link-chip{flex-direction:column;gap:3px;height:76px;min-height:76px;padding:8px 4px;border-radius:16px;font-size:clamp(11px,3.4vw,13.5px);line-height:1.2;text-align:center;white-space:normal}
+.link-grid .link-chip .brand-ic{margin:0}
+.acct-name{font-size:clamp(12px,3.6vw,13.5px)}
+.scoregrid>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:64px}
+.scoregrid .svc-badge{justify-content:center;text-align:center;line-height:1.25;white-space:normal}
+@media(max-width:340px){.qchip{height:58px;min-height:58px;padding-inline:2px}.quick-row .qchip{height:64px;min-height:64px}}
 </style>
 </head>
 <body>

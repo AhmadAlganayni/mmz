@@ -5,11 +5,11 @@
    sync queue with a clear status. Offline presses save instantly and
    auto-process on reconnect; online presses auto-open the first linked
    target's title page in the same gesture (auto-apply, toggleable).
-   Services with no public write API (IMDb, Letterboxd, RT, …) can never
+   Services with no public write API (IMDb, Letterboxd, Rotten Tomatoes, …) can never
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v44-2026-12-22";
+const VERSION = "v45-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -41,7 +41,7 @@ const SERVICES = [
   ["osnplus","OSN+","arabic","https://www.osnplus.com/",q=>`https://osnplus.com/search?q=${enc(q)}`],
   ["tod","TOD beIN","arabic","https://www.tod.tv/",q=>`https://www.tod.tv/search?q=${enc(q)}`],
   ["starzplay","StarzPlay · ستارزبلاي","arabic","https://starzplay.com/en",q=>`https://starzplay.com/search?q=${enc(q)}`],
-  ["jawwytv","Jawwy TV (stc tv) · جوي TV","arabic","https://www.jawwy.sa/content/jawwy/en/shop/subscriptions/stctv.html",q=>`https://www.jawwy.sa/content/jawwy/en/shop/subscriptions/stctv.htmlsearch?q=${enc(q)}`],
+  ["jawwytv","Jawwy TV (stc tv) · جوي TV","arabic","https://www.jawwy.sa/content/jawwy/en/shop/subscriptions/stctv.html",()=>"https://www.jawwy.sa/content/jawwy/en/shop/subscriptions/stctv.html"],
   ["viu","ViU","arabic","https://www.viu.com/",q=>`https://www.viu.com/ott/eg/en/search?q=${enc(q)}`],
 ].map(([key,name,kind,home,search,profile])=>({key,name,kind,home,search,profile}));
 /* Official sign-in pages (checked 2026-12-22). Services whose sign-in
@@ -149,6 +149,7 @@ const UPDATES=[
 ];
 
 let backupTimer=null;
+const DEFAULT_PROXY_URL="https://mmz-imdb.midoooooboss.workers.dev";
 let state={
   movies: store.get("movies", null),
   sync: store.get("sync", []),
@@ -163,7 +164,7 @@ let state={
   profileName: store.get("profile-name", ""), namePromptDismissed: store.get("name-prompt-dismissed", false),
   watchedSet: store.get("watched-set", []), watchedSort:"recent", reminders: store.get("reminders", []),
   libraryMigrationV21: store.get("library-migration-v21", false),
-  watchlistImports: store.get("watchlist-imports", {}), pendingLink: store.get("pending-link", null),
+  watchlistImports: store.get("watchlist-imports", {}), pendingLink: store.get("pending-link", null), proxyUrl: store.get("proxy-url", "")||DEFAULT_PROXY_URL, proxyHealth: store.get("proxy-health", null),
   onboarded: store.get("onboarded", null), onboardStep:0, onboardFavs:[], installBannerDismissed: store.get("install-banner-dismissed", false),
   discFilter:{type:"all",minYear:0,minRating:0,platform:false,notWatched:true}, arabAsianFilter:"all", animationFilter:"all", csvPreview:null,
   notice:"", undo:null, view:null, viewOpener:null, openedSync:store.get("opened-sync",null), editingAccount:null, kbPad:0, where:null, drawer:false, drawerTarget:null, drawerOpener:null,
@@ -196,9 +197,9 @@ for(const k of Object.keys(state.watchlistImports||{})){
 }
 function backupData(){ return {app:"MMZ — My Movie Zone",version:VERSION,exportedAt:new Date().toISOString(),
   movies:state.movies,sync:state.sync,accounts:state.accounts,recs:state.recs,syncTargets:state.syncTargets,autoApply:state.autoApply,
-  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,pendingLink:state.pendingLink,onboarded:state.onboarded,reminders:state.reminders,titleInfo:store.get("titleInfo",{}),posters:store.get("posters",{})}; }
+  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,pendingLink:state.pendingLink,proxyUrl:state.proxyUrl,onboarded:state.onboarded,reminders:state.reminders,titleInfo:store.get("titleInfo",{}),posters:store.get("posters",{})}; }
 function save(){ store.set("movies",state.movies); store.set("sync",state.sync); store.set("accounts",state.accounts); store.set("recs",state.recs); store.set("sync-targets",state.syncTargets); store.set("opened-sync",state.openedSync); store.set("auto-apply",state.autoApply);
-  store.set("diary",state.diary); store.set("top4",state.top4); store.set("not-for-me",state.notForMe); store.set("genre-prefs",state.genrePrefs); store.set("location",state.location); store.set("profile-name",state.profileName); store.set("name-prompt-dismissed",state.namePromptDismissed); store.set("watched-set",state.watchedSet); store.set("library-migration-v21",state.libraryMigrationV21); store.set("watchlist-imports",state.watchlistImports); store.set("pending-link",state.pendingLink); store.set("onboarded",state.onboarded);
+  store.set("diary",state.diary); store.set("top4",state.top4); store.set("not-for-me",state.notForMe); store.set("genre-prefs",state.genrePrefs); store.set("location",state.location); store.set("profile-name",state.profileName); store.set("name-prompt-dismissed",state.namePromptDismissed); store.set("watched-set",state.watchedSet); store.set("library-migration-v21",state.libraryMigrationV21); store.set("watchlist-imports",state.watchlistImports); store.set("pending-link",state.pendingLink); store.set("proxy-url",state.proxyUrl||""); store.set("proxy-health",state.proxyHealth||null); store.set("onboarded",state.onboarded);
   clearTimeout(backupTimer);
   backupTimer=setTimeout(()=>store.set("backup",{at:new Date().toISOString(),data:backupData()}),400);
 }
@@ -312,7 +313,7 @@ migrateLibraryV21();
 const svcByKey=k=>SERVICES.find(x=>x.key===k);
 const linkedRating=()=>SERVICES.filter(x=>x.kind==="rating"&&state.accounts[x.key]);
 /* Every linked rating service is a sync target: one queue entry per
-   linked IMDb/Letterboxd/RT (or other rating account), always. */
+   linked IMDb/Letterboxd/Rotten Tomatoes (or other rating account), always. */
 const syncTargetKeys=()=>linkedRating().map(x=>x.key);
 const isSyncTarget=k=>syncTargetKeys().includes(k);
 const targetName=k=>k?(svcByKey(k)?.name||k):"حساب مرتبط";
@@ -322,7 +323,7 @@ const isOnline=()=>typeof navigator==="undefined"||navigator.onLine!==false;
    the user's one-time official authorization (OAuth) — never a password
    or token typed into the app, no embedded secrets, no fake success.
    Until authorized, these targets use the same instant open-at-title
-   path as IMDb/LB/RT. */
+   path as IMDb/Letterboxd/Rotten Tomatoes. */
 const API_WRITE={
   tmdb:{authorized:false,note:"يحتاج إلى تفويض رسمي مرة واحدة"},
   trakt:{authorized:false,note:"يحتاج إلى تفويض رسمي مرة واحدة"},
@@ -479,7 +480,7 @@ function brandIcon(key){
   const letter=esc((svc?.name||key||"?").replace(/[^A-Za-z]/g,"")[0]||"?");
   const url=brandIconUrl(key);
   if(!url) return `<span class="brand-ic ic-gen" dir="ltr" aria-hidden="true">${letter}</span>`;
-  return `<span class="brand-ic brand-img" aria-hidden="true"><i>${letter}</i><img src="${url}" alt="" width="64" height="64" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
+  return `<span class="brand-ic brand-img brand-${key}" aria-hidden="true"><i>${letter}</i><img src="${url}" alt="" width="64" height="64" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
 }
 /* Icon + name once, name bidi-isolated so «Disney+»/«Apple TV+» keep
    the plus on the correct side inside RTL text. */
@@ -633,8 +634,9 @@ function closeShow(fromPop){
   state.show=null; render();
   if(!fromPop){ drawerPopping=true; history.back(); }
 }
-/* Quick shortcuts IMDb · LB · RT (compact, alongside full menu) */
-const QUICK=[["imdb","IMDb"],["letterboxd","LB"],["rottentomatoes","RT"]];
+/* Quick shortcuts: full service names, never abbreviated (Ahmad
+   2026-12-22: «وليه كاتب اسمائهم مختصره خليهم زي IMDb كده»). */
+const QUICK=[["imdb","IMDb"],["letterboxd","Letterboxd"],["rottentomatoes","Rotten Tomatoes"]];
 function quickProfile(key){ return profileUrl(key)||SERVICES.find(x=>x.key===key).home; }
 /* One press -> execution: direct title page when an external ID/slug is
    known (captured + persisted on the movie), else exact title+year search
@@ -677,13 +679,13 @@ async function enrichExt(m){
 }
 const quickChips=(title,year,ext,type)=>`<span class="qrow" role="group" aria-label="اختصارات ${esc(title)}">${QUICK.map(([key,label])=>{
   const svc=SERVICES.find(x=>x.key===key);
-  return `<a class="qchip" target="_blank" rel="noreferrer" href="${directUrl(key,title,year,ext,type)}" aria-label="${esc(title)} على ${esc(svc.name)}" title="${esc(svc.name)}">${brandIcon(key)}<bdi dir="ltr">${label}</bdi> ↗</a>`;
+  return `<a class="qchip" target="_blank" rel="noreferrer" href="${directUrl(key,title,year,ext,type)}" aria-label="${esc(title)} على ${esc(svc.name)}" title="${esc(svc.name)}">${brandIcon(key)}<span class="qname"><bdi dir="ltr">${label}</bdi> ↗</span></a>`;
 }).join("")}</span>`;
 const topShortcuts=()=>`<span class="qrow topshort" role="group" aria-label="اختصارات سريعة">${QUICK.map(([key,label])=>{
   const svc=SERVICES.find(x=>x.key===key), url=profileUrl(key);
   return url
-    ?`<a class="qchip linked" target="_blank" rel="noreferrer" href="${esc(url)}" aria-label="صفحتك على ${esc(svc.name)}" title="صفحتك على ${esc(svc.name)}">${brandIcon(key)}<bdi dir="ltr">${label}</bdi> ↗</a>`
-    :`<button type="button" class="qchip" data-link-service="${key}" aria-label="اربط حسابك على ${esc(svc.name)}" title="اربط ${esc(svc.name)}">${brandIcon(key)}<bdi dir="ltr">${label}</bdi> · اربط</button>`;
+    ?`<a class="qchip linked" target="_blank" rel="noreferrer" href="${esc(url)}" aria-label="صفحتك على ${esc(svc.name)}" title="صفحتك على ${esc(svc.name)}">${brandIcon(key)}<span class="qname"><bdi dir="ltr">${label}</bdi> ↗</span></a>`
+    :`<button type="button" class="qchip" data-link-service="${key}" aria-label="اربط حسابك على ${esc(svc.name)}" title="اربط ${esc(svc.name)}">${brandIcon(key)}<span class="qname"><bdi dir="ltr">${label}</bdi></span><span class="qsub">اربط</span></button>`;
 }).join("")}</span>`;
 function whereSheet(){
   const w=state.where; if(!w) return "";
@@ -1115,7 +1117,7 @@ function syncSection(pending){
       ${linked.map(x=>{const u=accountDisplay(x.key);return `<button class="chip on" data-sync-target="${x.key}" aria-pressed="true" title="${esc(x.name)}">${brandIcon(x.key)}✓ ${u?`<bdi dir="ltr">${esc(u)}</bdi>`:esc(x.name)}</button>`;}).join("")}
     </div>`
     :`<div class="notice" style="margin-top:10px"><p style="margin:0 0 10px">لم تربط حساب تقييم بعد — اربط واحدًا لتتم المزامنة عليه:</p>
-      <div class="link-grid">${QUICK.map(([k,l])=>`<button class="chip" data-link-service="${k}">اربط ${brandIcon(k)}<bdi dir="ltr">${l}</bdi></button>`).join("")}</div></div>`;
+      <div class="link-grid">${QUICK.map(([k,l])=>`<button class="chip link-chip" data-link-service="${k}" aria-label="اربط حسابك على ${esc(l)}">${brandIcon(k)}<span class="qname"><bdi dir="ltr">${l}</bdi></span><span class="qsub">اربط</span></button>`).join("")}</div></div>`;
   const readyPending=pending.filter(i=>i.target);
   const heldPending=pending.filter(i=>!i.target);
   const status=!pending.length?"لا شيء في الانتظار ✓"
@@ -1662,11 +1664,13 @@ const SYNOPSIS_AR={
 };
 const LOGO_POSTERS=new Set([]); // v15: Dark/Severance now real key-art posters (TMDB, HEAD-verified)
 const metaFor=(title,wiki)=>({imdb:TITLE_META[title]?.imdb??null,rt:TITLE_META[title]?.rt??null,lb:TITLE_META[title]?.lb??null,wiki:wiki||TITLE_META[title]?.wiki||title});
-/* v26 symmetric 3-service rating row: IMDb /10, RT %, Letterboxd /5.
+/* v26 symmetric 3-service rating row: IMDb /10, Rotten Tomatoes %,
+   Letterboxd /5. Cells are icon+value for space; the full service
+   name is in title + aria-label (never an abbreviation).
    Verified values only (checked 2026-12-22); unknown = «—», never invented. */
 function ratingsRow(title,imdb){
   const m=metaFor(title);
-  const cell=(key,val,label)=>`<span class="rate-cell" dir="ltr" title="${label}">${brandIcon(key)}<b>${val}</b></span>`;
+  const cell=(key,val,label)=>`<span class="rate-cell" dir="ltr" title="${label}" aria-label="${label}: ${val}">${brandIcon(key)}<b>${val}</b></span>`;
   return `<span class="ratings-row" role="group" aria-label="تقييمات ${esc(title)} على IMDb وRotten Tomatoes وLetterboxd">${cell("imdb",(imdb??m.imdb)?"★"+Number(imdb??m.imdb).toFixed(1):"—","IMDb")}${cell("rottentomatoes",m.rt!=null?m.rt+"%":"—","Rotten Tomatoes")}${cell("letterboxd",m.lb!=null?"★"+Number(m.lb).toFixed(1):"—","Letterboxd")}</span>`;
 }
 
@@ -1842,6 +1846,15 @@ function accountsSection(){
   return `<section class="card" id="accounts" aria-label="حساباتي المرتبطة">
     <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>حساباتي المرتبطة</h2><b style="color:var(--accent)">${linked} مرتبطة</b></div>
     <p class="dim">اضغط أي حساب لربطه باسم المستخدم أو رابط الملف فقط — <b>دون كلمة مرور أبدًا</b> — ويُحفظ الربط على جهازك فورًا.</p>
+    <div class="sync-row proxy-box">
+      <b>🛰️ خادم MMZ الوسيط <span dir="ltr">(Proxy)</span></b>
+      <p class="dim" style="margin:4px 0 0;font-size:12.5px">هو الذي يجلب قوائم IMDb وLetterboxd وRotten Tomatoes وTrakt وTMDB العامة التي تحجب الموقع الثابت. مضبوط افتراضيًا على خادم MMZ، وكل الاستيرادات تعمل من خلاله. يمكنك تغييره إن نقلت الخادم. لا كلمة مرور ولا مفتاح يُحفظ هنا.</p>
+      <div class="row">
+        <input id="proxyUrl" dir="ltr" placeholder="https://mmz-imdb.…workers.dev" value="${esc(state.proxyUrl||DEFAULT_PROXY_URL)}" aria-label="رابط خادم MMZ الوسيط" autocomplete="off">
+        <button type="button" class="btn btn-accent" id="proxySave">احفظ واختبر</button>
+      </div>
+      <p class="proxy-status" role="status">${state.proxyHealth?esc(state.proxyHealth.msg):proxyBase()?"محفوظ — اضغط «احفظ واختبر» للتحقق منه الآن.":"غير مضبوط بعد — الاستيراد المباشر وCSV يعملان بدونه حيث يتيح الموقع ذلك."}</p>
+    </div>
     ${groups.map(([kind,label])=>`<h3>${label}</h3><ul class="acct-grid">${SERVICES.filter(s=>s.kind===kind).map(s=>{
       const a=state.accounts[s.key], isLinked=!!a;
       const open=profileUrl(s.key)||s.home;
@@ -1892,7 +1905,7 @@ function accountsSection(){
             <br><span class="dim">وللجلب العام الصق رابط ملفك أو قائمتك (فيه ur أو p. أو ls) — اسم المستخدم وحده لا يكفي عند IMDb.</span></div>`:""}
           ${s.key==="letterboxd"?`<p class="dim signin-note">قائمة Letterboxd العامة تُجلب من اسم المستخدم مباشرة. إن فشل الجلب: Letterboxd ← Settings ← Data ← Export your data، ثم استورد CSV هنا.</p>`:""}
           ${s.kind!=="rating"?`<p class="dim signin-note">${esc(s.name)} لا ينشر قائمة مشاهدة عامة ولا تصديرًا، فلا استيراد منه — الربط هنا لفتح حسابك و«أين أشاهده؟» فقط، بصراحة.</p>`:""}
-          ${["tmdb","trakt"].includes(s.key)?`<p class="dim signin-note">استيراد قائمة ${esc(s.name)} يحتاج مفتاح API رسميًا لا نضعه في موقع ثابت — الربط للفتح والمزامنة اليدوية، أو صدّر CSV إن أتاحه حسابك واستورده هنا.</p>`:""}
+          ${IMPORT_ADAPTERS[s.key]?`<p class="dim import-mode">📥 الاستيراد: ${esc(IMPORT_ADAPTERS[s.key].note)} — يحتاج: ${esc(IMPORT_ADAPTERS[s.key].needs)}.${["proxy","proxy-direct","proxy-url","proxy-key"].includes(IMPORT_ADAPTERS[s.key].mode)&&!proxyBase()?" (الخادم الوسيط غير مضبوط بعد — الصق رابطه أعلى «حساباتي».)":""}</p>`:""}
           ${s.key==="rottentomatoes"?`<p class="dim signin-note">لاستيراد قائمة المشاهدة الصق رابط ملفك أو قائمتك العامة — اسم المستخدم وحده لا يكفي عند Rotten Tomatoes.</p>`:""}
           <p class="dim signin-note">🔒 لا نطلب كلمة مرور أبدًا — تسجيل الدخول يتم في موقع الخدمة الرسمي فقط، ويُحفظ الربط على جهازك.</p>
         </div>`:""}
@@ -2544,7 +2557,7 @@ function genresFor(title,src){
   return [...new Set((list||[]).map(genreLabel).filter(Boolean))].slice(0,3);
 }
 function genreChips(title,src){
-  const gs=genresFor(title,src); if(!gs.length) return "";
+  const gs=genresFor(title,src); if(!gs.length) return `<span class="genre-chips genre-empty" aria-hidden="true"></span>`;
   return `<span class="genre-chips" role="group" aria-label="أنواع ${esc(canonTitle(title))}: ${esc(gs.join("، "))}">${gs.map(g=>`<span class="genre-chip">${esc(g)}</span>`).join("")}</span>`;
 }
 const RELEASE_ISO={"Dune: Part Three":"2026-12-18","Behemoth!":"2026-12-04","Tender Loving Care":"2026-12-04","Ink":"2026-12-11","In Waves":"2026-12-11","King":"2026-12-24","Artificial":"2026-12-25","Werwulf":"2026-12-25","Look Back":"2026-12-30","Children of Blood and Bone":"2027-01-15","Love & War":"2027-01-21","The Rescue":"2027-01-29","Ice Age: Boiling Point":"2027-02-05","Wife and Dog":"2027-02-01"};
@@ -2711,7 +2724,7 @@ function discoverySection(){
    Unified Arab/Asian section (Ahmad: Arabic+Asian together, Turkish
    inside Asian) and a separate Animation section. Side views keep the
    main page uncrowded; nav chips open them, back = one step. Cards
-   reuse miniCard: best poster (w342 fast), verified IMDb/RT/LB,
+   reuse miniCard: best poster (w342 fast), verified IMDb/Rotten Tomatoes/Letterboxd,
    Arabic why line, add/watched/where + trailer/detail tap. */
 const ARAB_ASIAN_POOL=[
  ["المومياء",1969,"movie","arabic","تحفة شادي عبد السلام البصرية"],
@@ -2994,14 +3007,83 @@ function mergeCsvTitles(list){
   state.diary.sort((a,b)=>b.date.localeCompare(a.date));
   save(); return {added,merged};
 }
-/* ===== Public watchlist import on link (IMDb / Letterboxd / RT) =====
+/* ===== Public watchlist import on link (IMDb / Letterboxd / Rotten Tomatoes) =====
    Honest static-site behaviour: try the public watchlist page directly,
    then public CORS proxies (the public URL passes through the proxy).
    Private/blocked lists are reported as such — never faked — with the
    guided CSV importer as fallback. Imported titles are deduped by
    normalized title+year and tagged with their source; importing does
    not queue sync back to the services. */
-const WATCHLIST_SERVICES=["imdb","letterboxd","rottentomatoes","anilist","mal"];
+const WATCHLIST_SERVICES=["imdb","letterboxd","rottentomatoes","tmdb","trakt","anilist","mal"];
+/* v45 import adapters — audited 2026-12-22, honest per service:
+   imdb: proxy (GraphQL server-side) or CSV; username alone never enough.
+   letterboxd: proxy or direct public watchlist by username; CSV fallback.
+   rottentomatoes: proxy/direct only from a public list/profile URL.
+   tmdb: proxy + TMDB_API_KEY secret in the Worker, public list id/URL
+         (account watchlist itself needs the user's TMDB session).
+   trakt: proxy + TRAKT_CLIENT_ID secret in the Worker, public username.
+   anilist/mal: direct public API (proxy as fallback route).
+   streaming/arabic platforms: no public list/export — link only. */
+const IMPORT_ADAPTERS={
+ imdb:{mode:"proxy",needs:"رابط ملفك (فيه ur) أو رابط قائمة (ls)",note:"عبر خادم MMZ الوسيط مباشرة، أو CSV المضمون"},
+ letterboxd:{mode:"proxy-direct",needs:"اسم المستخدم",note:"قائمتك العامة عبر الوسيط أو مباشرة، أو CSV"},
+ rottentomatoes:{mode:"proxy-url",needs:"رابط قائمتك/ملفك العام",note:"اسم المستخدم وحده لا يكفي"},
+ tmdb:{mode:"proxy-key",needs:"رابط/رقم قائمة TMDB عامة",note:"يحتاج مفتاح TMDB في الخادم الوسيط (سرّي هناك، لا في الموقع)"},
+ trakt:{mode:"proxy-key",needs:"اسم المستخدم العام",note:"يحتاج مفتاح Trakt في الخادم الوسيط (سرّي هناك، لا في الموقع)"},
+ anilist:{mode:"direct",needs:"اسم المستخدم",note:"قائمتك العامة مباشرة من AniList"},
+ mal:{mode:"direct",needs:"اسم المستخدم",note:"قائمة Plan to Watch العامة مباشرة"},
+};
+const proxyBase=()=>String(state.proxyUrl||DEFAULT_PROXY_URL).trim().replace(/\/+$/,"");
+function proxyImportUrl(key,account){
+  const base=proxyBase(); if(!base) return null;
+  const username=String(account?.username||"").trim(), profileUrl=String(account?.profileUrl||"").trim();
+  const both=profileUrl+" "+username;
+  if(key==="imdb"){
+    const ls=both.match(/\bls\d+\b/i)?.[0], ur=both.match(/\b(?:ur\d+|p\.[\w.-]+)\b/i)?.[0];
+    if(ls) return `${base}/list?id=${enc(ls)}`;
+    if(ur) return `${base}/watchlist?user=${enc(ur)}`;
+    return null;
+  }
+  if(key==="letterboxd"){
+    let user=username.replace(/^@+/,"");
+    const fromUrl=profileUrl.match(/letterboxd\.com\/([^/?#]+)/i)?.[1];
+    if(fromUrl&&!["film","films","list","lists"].includes(fromUrl.toLowerCase())) user=decodeURIComponent(fromUrl);
+    user=user.replace(/[^a-z0-9_-]/gi,"");
+    return user?`${base}/letterboxd?user=${enc(user)}`:null;
+  }
+  if(key==="rottentomatoes")
+    return /rottentomatoes\.com\//i.test(profileUrl)?`${base}/rottentomatoes?url=${enc(profileUrl)}`:null;
+  if(key==="tmdb"){
+    const list=both.match(/themoviedb\.org\/list\/(\d+)/i)?.[1]||(/^[0-9]+$/.test(username)?username:null);
+    return list?`${base}/tmdb?list=${enc(list)}`:null;
+  }
+  if(key==="trakt"){
+    const user=(username.replace(/^@+/,"")||profileUrl.match(/trakt\.tv\/users\/([^/?#]+)/i)?.[1]||"").replace(/[^a-z0-9_-]/gi,"");
+    return user?`${base}/trakt?user=${enc(user)}`:null;
+  }
+  if(key==="anilist"||key==="mal"){
+    const user=(username.replace(/^@+/,"")||profileUrl.match(/\/(?:user|profile)\/([^/?#]+)/i)?.[1]||"").replace(/[^a-z0-9_-]/gi,"");
+    return user?`${base}/${key}?user=${enc(user)}`:null;
+  }
+  return null;
+}
+async function fetchProxyImport(key,account){
+  const url=proxyImportUrl(key,account); if(!url) return null;
+  const ctl=new AbortController(); const timer=setTimeout(()=>ctl.abort(),60000);
+  try{
+    const res=await fetch(url,{credentials:"omit",signal:ctl.signal});
+    const j=await res.json().catch(()=>null);
+    if(!res.ok||!j?.ok) throw new Error(j?.error||("HTTP "+res.status));
+    const items=(j.items||[]).map(it=>({
+      title:it.title,year:it.year||null,
+      type:/tv|series|episode/i.test(it.type||"")?"series":it.type==="anime"?"anime":"movie",
+      poster:it.poster||null,genres:it.genres||[],imdb:it.imdbRating??null,
+      ext:it.ext||(it.imdbId?{imdb:it.imdbId}:null)}))
+      .filter(x=>x.title);
+    if(!items.length) throw new Error("لم يُعثر على عناوين في القائمة العامة");
+    return {items,total:j.total??items.length,source:j.source||key};
+  }finally{ clearTimeout(timer); }
+}
 const decodeHtml=s=>String(s||"")
   .replace(/&#x([0-9a-f]+);/gi,(_,h)=>String.fromCodePoint(parseInt(h,16)))
   .replace(/&#(\d+);/g,(_,d)=>String.fromCodePoint(+d))
@@ -3242,6 +3324,9 @@ function mergeImportedWatchlist(key,titles){
     if(existing){
       duplicates++;
       if(year&&!existing.year) existing.year=year;
+      if(item.poster&&!existing.poster) existing.poster=item.poster;
+      if(item.genres?.length&&!(existing.genres||[]).length) existing.genres=item.genres;
+      if(item.imdb!=null&&existing.imdb==null) existing.imdb=item.imdb;
       if(item.ext) existing.ext={...(existing.ext||{}),...item.ext};
       existing.sources=[...new Set([...(existing.sources||[]),key])];
       if(!existing.source) existing.source=svc?.name||key;
@@ -3249,6 +3334,7 @@ function mergeImportedWatchlist(key,titles){
     }
     state.movies.push({id:Date.now()+Math.random(),title,year,type:item.type||"movie",
       status:"want",rating:null,fav:false,note:"",ext:item.ext||null,
+      poster:item.poster||null,genres:item.genres||[],imdb:item.imdb??null,
       source:svc?.name||key,sources:[key],importedAt:new Date().toISOString()});
     added++;
   }
@@ -3260,6 +3346,7 @@ async function importWatchlist(key){
   const svc=svcByKey(key), account=state.accounts[key];
   if(!svc||!account||watchlistImporting.has(key)) return null;
   const urls=watchlistPageUrls(key,account);
+  const viaProxy=proxyImportUrl(key,account);
   const setStatus=(status,msg,extra={})=>{
     state.watchlistImports={...state.watchlistImports,
       [key]:{status,msg,at:new Date().toISOString(),...extra}};
@@ -3267,8 +3354,12 @@ async function importWatchlist(key){
   };
   const fail=msg=>{ setStatus("error",msg); notify(msg);
     return {added:0,duplicates:0,error:msg}; };
-  if(!urls)
-    return fail(key==="rottentomatoes"
+  if(!urls&&!viaProxy)
+    return fail(key==="tmdb"
+      ?"لاستيراد TMDB الصق رابط قائمة TMDB عامة (themoviedb.org/list/…) — قائمة حسابك نفسها تحتاج جلستك هناك. لم يُستورد شيء."
+      :key==="trakt"&&!proxyBase()
+      ?"استيراد Trakt يعمل عبر خادم MMZ الوسيط — الصق رابط الخادم في «حساباتي» أولًا. لم يُستورد شيء."
+      :key==="rottentomatoes"
       ?"تعذّر جلب قائمة Rotten Tomatoes من اسم المستخدم وحده — الصق رابط ملفك أو قائمتك العامة في حقل رابط الملف الشخصي، أو استخدم استيراد CSV. لم يُستورد شيء."
       :`تعذّر تحديد رابط قائمة ${svc.name} العامة من بيانات الربط — الصق رابط ملفك الشخصي، أو استخدم استيراد CSV. لم يُستورد شيء.`);
   watchlistImporting.add(key);
@@ -3279,6 +3370,22 @@ async function importWatchlist(key){
     {found,added,duplicates,page,pages:urls.length});
   progress(1,0);
   notify(`جارٍ جلب قائمة مشاهدتك العامة من ${svc.name}…`);
+  if(viaProxy){
+    try{
+      const got=await fetchProxyImport(key,account);
+      if(got){
+        const m=mergeImportedWatchlist(key,got.items);
+        const msg=`أُضيف ${m.added} عنوانًا من ${svc.name} عبر خادم MMZ (من ${got.items.length} وُجد)، وحُذف ${m.duplicates} مكررًا.`;
+        setStatus("done",msg,{added:m.added,duplicates:m.duplicates,found:got.items.length,via:"proxy"});
+        notify(msg); watchlistImporting.delete(key);
+        return {added:m.added,duplicates:m.duplicates,found:got.items.length,via:"proxy"};
+      }
+    }catch(e){
+      if(!urls){ watchlistImporting.delete(key);
+        return fail(`تعذّر الاستيراد من ${svc.name} عبر الخادم: ${e?.name==="AbortError"?"انتهت المهلة":e?.message||"خطأ"}. لم يُستورد شيء هذه المرة.`); }
+      notify(`تعذّر الجلب عبر الخادم (${e?.message||"خطأ"}) — نجرب الجلب المباشر الآن…`);
+    }
+  }
   try{
     const seenPages=new Set();
     for(let i=0;i<urls.length;i++){
@@ -3641,7 +3748,7 @@ function wire(){
       if(!Array.isArray(data.movies)) throw new Error("bad backup");
       const before=backupData();
       state.movies=data.movies; state.sync=data.sync||[]; state.accounts=data.accounts||{}; state.recs=data.recs||[]; state.syncTargets=data.syncTargets??null; state.autoApply=data.autoApply??true;
-      state.diary=data.diary||[]; state.top4=data.top4||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.namePromptDismissed=!!data.namePromptDismissed; state.watchedSet=data.watchedSet||[]; state.libraryMigrationV21=true; state.watchlistImports=data.watchlistImports||{}; state.pendingLink=data.pendingLink||null; state.onboarded=data.onboarded??true; migrateSync();
+      state.diary=data.diary||[]; state.top4=data.top4||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.namePromptDismissed=!!data.namePromptDismissed; state.watchedSet=data.watchedSet||[]; state.libraryMigrationV21=true; state.watchlistImports=data.watchlistImports||{}; state.pendingLink=data.pendingLink||null; state.proxyUrl=data.proxyUrl||state.proxyUrl||DEFAULT_PROXY_URL; state.onboarded=data.onboarded??true; migrateSync();
       save(); render();
       offerUndo("استرجعت النسخة الاحتياطية. ليست هذه التي تقصدها؟",()=>{
         state.movies=before.movies; state.sync=before.sync; state.accounts=before.accounts; state.recs=before.recs; state.syncTargets=before.syncTargets??null; state.autoApply=before.autoApply??true;
@@ -3708,6 +3815,29 @@ function wire(){
     }catch{ notify("المتصفح لم يسمح بقراءة الحافظة — الصق يدويًا بالضغط المطوّل داخل الحقل ثم احفظ."); }
   });
   document.querySelectorAll("[data-import-watchlist]").forEach(b=>b.onclick=()=>importWatchlist(b.dataset.importWatchlist));
+  const proxySave=$("#proxySave");
+  if(proxySave) proxySave.onclick=async()=>{
+    const raw=($("#proxyUrl")?.value||"").trim().replace(/\/+$/,"");
+    if(raw&&!/^https:\/\/\S+$/.test(raw)){ notify("رابط الخادم يجب أن يبدأ بـ https://"); return; }
+    state.proxyUrl=raw; state.proxyHealth=null; save(); render();
+    if(!raw){ notify("أُزيل رابط الخادم الوسيط — الاستيراد المباشر وCSV كما هما."); return; }
+    notify("جارٍ اختبار الخادم الوسيط…");
+    try{
+      const ctl=new AbortController(); const timer=setTimeout(()=>ctl.abort(),15000);
+      const res=await fetch(raw+"/health",{credentials:"omit",signal:ctl.signal});
+      clearTimeout(timer);
+      const j=await res.json().catch(()=>null);
+      if(!res.ok||!j?.ok) throw new Error(j?.error||("HTTP "+res.status));
+      const ready=Object.entries(j.adapters||{}).filter(([,v])=>v).map(([k])=>k).join(" · ");
+      state.proxyHealth={ok:true,at:new Date().toISOString(),
+        msg:`✓ الخادم يعمل${ready?" — جاهز: "+ready:""}. استورد الآن من أي حساب مرتبط.`};
+      save(); render(); notify("✓ الخادم الوسيط يعمل — الاستيراد من حساباتك جاهز.");
+    }catch(e){
+      state.proxyHealth={ok:false,at:new Date().toISOString(),
+        msg:`✗ لم يرد الخادم (${e?.name==="AbortError"?"انتهت المهلة":e?.message||"خطأ"}) — تأكد من الرابط وأنه منشور، ثم أعد الاختبار.`};
+      save(); render(); notify("لم يرد الخادم الوسيط — التفاصيل في «حساباتي».");
+    }
+  };
   document.querySelectorAll("[data-csv-fallback]").forEach(b=>b.onclick=()=>{
     const svc=SERVICES.find(s=>s.key===b.dataset.csvFallback);
     notify(`صدّر قائمة المشاهدة CSV من ${svc?.name||"الخدمة"} ثم اختر الملف — ستظهر معاينة قبل الدمج.`);
