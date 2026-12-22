@@ -223,6 +223,10 @@ section.card .mini{background:var(--surface2)}
 .mini-actions .btn{min-height:40px;padding:6px 4px;font-size:12px;white-space:normal;line-height:1.3}
 @media(max-width:430px){.mini{flex-basis:124px}.topbrand{font-size:21px}.topname{max-width:20vw}}
 @media(max-width:360px){.mini{flex-basis:116px}.topname{display:none}}
+/* v16 watched خانة + watched button on mini cards */
+.mini-actions .btn:last-child:nth-child(even){grid-column:1/-1}
+.watched-card .pwrap{flex-basis:88px;width:88px}
+@media(max-width:430px){.watched-card .pwrap{flex-basis:80px;width:80px}}
 [dir="ltr"]{unicode-bidi:isolate}
 </style>
 </head>
