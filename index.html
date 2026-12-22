@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#020f29">
-<meta name="description" content="MMZ — My Movie Zone: أفلام ومسلسلات وأنمي، قائمة مشاهدة وتقييمات وحسابات مرتبطة ومزامنة فورية.">
+<meta name="description" content="MMZ — My Movie Zone: أفلام ومسلسلات وأنمي، قائمة مشاهدة وتقييمات وترشيحات وفق ذوقك وحسابات مرتبطة.">
 <title>MMZ — My Movie Zone</title>
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -1067,6 +1067,12 @@ html{background:#020f29}
 .lib-act-ic{font-size:17px;line-height:1}
 .lib-act-lb{font-size:9.5px;line-height:1.15;text-align:center;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:360px){.lib-actions-4{gap:4px!important}.lib-act-ic{font-size:15px}.lib-act-lb{font-size:8.5px}}
+/* v71: «أين أشاهده؟» two intentional lines, never 3-line break;
+   all 4 icon buttons equal height, labels nowrap. */
+.lib-actions-4 .btn.lib-act{height:56px!important;min-height:56px!important}
+.lib-act-lb{white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
+.lib-act-lb-where{line-height:1.1}
+.rtlb-progress{position:fixed;inset-inline:0;bottom:calc(10px + env(safe-area-inset-bottom));z-index:65;width:fit-content;max-width:92vw;margin-inline:auto;background:rgba(20,16,32,.92);color:var(--muted,#b8b2c8);border:1px solid var(--border,#332c4d);border-radius:999px;padding:6px 14px;font-size:12px;text-align:center;pointer-events:none}
 /* v67 follow */
 .follow-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
 .follow-row{display:flex;align-items:center;gap:10px;background:var(--surface2);border-radius:12px;padding:8px 10px;min-width:0}
@@ -1080,6 +1086,22 @@ html{background:#020f29}
 .follow-privacy{display:flex;gap:10px;align-items:flex-start;margin:10px 0;cursor:pointer}
 .follow-privacy input{width:22px;height:22px;flex:0 0 auto;margin-top:2px;accent-color:var(--accent)}
 .follow-privacy small{display:block;color:var(--dim);margin-top:2px;line-height:1.7}
+
+/* ===== v72: no empty gap title->genre (Ahmad 17:34). Title box
+   was fixed 2-line (44-48px) so 1-line titles left blank space
+   before genre chips. Title now natural height, genre directly
+   under it; equal card heights kept by row stretch (height:100%)
+   + actions/qrow pinned to bottom via margin-top:auto. ===== */
+.lib-title,.mini-title,.pcard .ptitle{min-height:0!important;flex:0 0 auto!important}
+.lib-body .genre-chips,.mini .genre-chips,.pcard .genre-chips{margin-top:2px!important}
+.lib-body{gap:0}
+.lib-actions{margin-top:auto;padding-top:8px}
+.lib-card .qrow{margin-top:8px}
+.mini .mini-actions{margin-top:auto;padding-top:8px}.mini .qrow{margin-top:8px}
+.pcard .pactions{margin-top:auto;padding-top:8px}.pcard .qrow{margin-top:8px}
+/* v73: year/type meta above genre chips on all cards (Ahmad). */
+.pcard .pbadges{margin-top:2px}
+.nav>*:last-child{grid-column:2}
 </style>
 </head>
 <body>
