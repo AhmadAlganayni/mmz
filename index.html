@@ -1176,6 +1176,7 @@ html{background:#020f29}
 .acct-tile .acct-ic .brand-osnplus img{padding:4px}
 /* Rating stars + value adjacent, note short. */
 .detail-stars{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+.detail-stars button{font-size:24px;min-width:30px;min-height:40px;line-height:1}
 .detail-stars .dim{margin-inline-start:8px}
 .detail-rate-note{margin:4px 0 0}
 /* Search: clear button sits at physical left; reserve that side so
@@ -1199,6 +1200,41 @@ dialog,.where-sheet,.drawer,.sideview{overflow-x:hidden}
 .hero,.scoregrid,.svc-grid{max-width:100%}
 h2,h3,.dim,p{overflow-wrap:break-word}
 .chip,.btn{min-width:0}
+
+/* ===== v84: card action-row baseline (Ahmad screenshot 18:47:
+   Children of Blood and Bone buttons lower than Wife and Dog).
+   Cause: v78 natural heights (align-items:start + height:auto +
+   actions margin-top:8px) — a 2-line title / 2-line date badge
+   pushed that card's action row down. Fix: rows stretch to equal
+   height again and the action row (+ service row under it) is
+   pinned to the card bottom with margin-top:auto, so every
+   neighbour's buttons share one baseline. Title/why stay clamped
+   (2 lines) so the equal height never creates a large gap. ===== */
+.list2,.hrow,.sec-grid,.lib-grid{align-items:stretch!important}
+.list2>li,.sec-grid>li,.lib-grid>li{display:flex;min-width:0}
+.pcard,.mini,.lib-card{height:100%!important;display:flex;flex-direction:column}
+.pcard .pbody,.lib-body{flex:1 1 auto;display:flex;flex-direction:column;min-width:0}
+.pcard .pactions,.mini-actions,.lib-actions{margin-top:auto!important;padding-top:8px!important}
+/* Date badge: ONE line always (was wrapping «بعد 24 / يومًا»). */
+#coming .badge{white-space:nowrap;max-width:100%}
+#coming .date-badge{display:flex;align-items:center;justify-content:center;align-self:stretch;text-align:center;font-size:clamp(9.5px,2.9vw,11.5px);padding:3px 6px;overflow:hidden;text-overflow:ellipsis}
+
+/* ===== v85: Ahmad 18:49-18:50 — service row ONLY in detail page;
+   every card row on one baseline; watched date one line; progress
+   pill never covers card buttons/load-more. ===== */
+.pcard .qrow,.mini .qrow,.lib-card .qrow{display:none!important}
+.list2,.hrow,.sec-grid,.lib-grid{align-items:stretch!important}
+.list2>li,.hrow>li,.sec-grid>li,.lib-grid>li{display:flex!important;min-width:0}
+.pcard,.mini,.lib-card{height:100%!important;display:flex!important;flex-direction:column}
+.mini>*{flex:0 0 auto}
+.pcard .pbody,.lib-body{flex:1 1 auto!important;display:flex;flex-direction:column;min-width:0}
+.pcard .pactions,.mini-actions,.lib-actions{margin-top:auto!important;padding-top:8px!important;align-items:stretch!important}
+.pcard .pactions .btn,.mini-actions .btn,.lib-actions .btn{height:52px!important;min-height:52px!important;align-self:stretch}
+.watched-date{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;font-size:clamp(10px,3vw,12.5px)!important;text-align:center}
+.rtlb-progress{top:calc(58px + env(safe-area-inset-top))!important;bottom:auto!important;max-width:min(78vw,340px);font-size:10.5px;padding:4px 10px;opacity:.92;z-index:55}
+.btn-accent{color:var(--on-accent,#1a1206)!important}
+.btn-accent .card-act-lb,.btn-accent .lib-act-lb{color:inherit!important;opacity:1!important}
+.ptitle,.mini-title,.lib-title{overflow-wrap:break-word}
 </style>
 </head>
 <body>
