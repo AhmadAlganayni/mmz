@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v85-2026-12-22";
+const VERSION = "v86-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -742,6 +742,78 @@ const topShortcuts=()=>`<span class="qrow topshort" role="group" aria-label="ا�
     ?`<a class="qchip linked" target="_blank" rel="noreferrer" href="${esc(url)}" aria-label="صفحتك على ${esc(svc.name)}" title="صفحتك على ${esc(svc.name)}">${brandIcon(key)}<span class="qname"><bdi dir="ltr">${label}</bdi> ↗</span></a>`
     :`<button type="button" class="qchip" data-link-service="${key}" aria-label="اربط حسابك على ${esc(svc.name)}" title="اربط ${esc(svc.name)}">${brandIcon(key)}<span class="qname"><bdi dir="ltr">${label}</bdi></span><span class="qsub">اربط</span></button>`;
 }).join("")}</span>`;
+
+/* v86 actual availability (Ahmad 18:57): «أين أشاهده؟» shows where it
+   REALLY is — cinema offers / streaming platforms in the user's
+   country (JustWatch via MMZ proxy /where, verified live EG 22 Dec
+   2026: Doomsday=Dune 3=VOX cinema, Ray Gunn/Breaking Bad=Netflix).
+   No offer = said honestly + nearby-cinema links, never a wall of
+   every service pretending availability. */
+const PROVIDER_KEY={"netflix":"netflix","disney plus":"disneyplus","disney+":"disneyplus",
+ "amazon prime video":"primevideo","prime video":"primevideo","apple tv+":"appletv","apple tv plus":"appletv",
+ "apple tv store":"appletv","max":"max","hbo max":"max","hulu":"hulu","paramount+":"paramountplus",
+ "paramount plus":"paramountplus","peacock":"peacock","peacock premium":"peacock","youtube":"youtube",
+ "crunchyroll":"crunchyroll","shahid":"shahid","shahid vip":"shahid","watch it":"watchit","osn+":"osnplus",
+ "tod":"tod","starzplay":"starzplay","jawwy tv":"jawwytv","viu":"viu"};
+const offerIcon=o=>{const k=PROVIDER_KEY[String(o.provider||"").toLowerCase()];
+  if(k) return brandIcon(k);
+  if(o.icon) return `<span class="brand-ic brand-img" aria-hidden="true"><i>${esc((o.provider||"?")[0])}</i><img src="${esc(o.icon)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
+  return `<span class="brand-ic ic-gen" dir="ltr" aria-hidden="true">${esc((o.provider||"?")[0])}</span>`;};
+const OFFER_AR={CINEMA:"🎟️ في السينما الآن",FLATRATE:"📺 بثّ باشتراك",FREE:"🆓 بثّ مجاني",ADS:"📺 بثّ بإعلانات",RENT:"🎬 استئجار",BUY:"🛒 شراء"};
+function availabilityHtml(j,title,year,type){
+  const offers=(j?.offers||[]).slice().sort((a,b)=>{
+    const ka=PROVIDER_KEY[String(a.provider||"").toLowerCase()],kb=PROVIDER_KEY[String(b.provider||"").toLowerCase()];
+    return Number(!!(kb&&state.accounts[kb]))-Number(!!(ka&&state.accounts[ka]));});
+  if(!offers.length){
+    const upd=UPDATES.find(u=>normTitle(u[0])===normTitle(title));
+    const cinemaSoon=upd&&(upd[6]==="cinema");
+    return `<p class="notice" role="status">لا عروض مؤكدة في ${esc(locLabel())} الآن${j?.matched?"":" — ولم نعثر على العنوان في بيانات التوفر"}.
+      ${cinemaSoon?"إن كان يعرض في السينما قربك فهذه أقرب السينمات ومواعيدها:":"جرّب تغيير البلد، أو ابحث بنفسك في الخدمات أسفل الصفحة."}</p>
+      ${cinemaSoon?locationPicker()+`<div class="svc-grid">${cinemaLinks(title).map(([name,url])=>
+        `<a class="chip svc" target="_blank" rel="noreferrer" href="${url}">${esc(name)} ↗</a>`).join("")}</div>`:""}`;
+  }
+  const groups={}; offers.forEach(o=>{(groups[o.type]=groups[o.type]||[]).push(o);});
+  return Object.keys(OFFER_AR).filter(k=>groups[k]?.length).map(k=>
+    `<h3>${OFFER_AR[k]} — في ${esc(locLabel())}</h3><div class="svc-grid">${groups[k].map(o=>{
+      const key=PROVIDER_KEY[String(o.provider||"").toLowerCase()];
+      const linked=key&&state.accounts[key];
+      const price=o.price?` · <bdi dir="ltr">${esc(o.price)}${o.currency?" "+esc(o.currency):""}</bdi>`:"";
+      return `<a class="chip svc${linked?" linked":""}" target="_blank" rel="noreferrer" href="${esc(o.url)}" aria-label="${esc(title)} على ${esc(o.provider)}">${offerIcon(o)}${linked?"✓ ":""}<bdi dir="ltr">${esc(o.provider)}</bdi>${price} ↗</a>`;}).join("")}</div>`).join("")
+    +`<p class="dim" style="margin:8px 0 0;font-size:12px">توفر فعلي في ${esc(locLabel())} (بيانات JustWatch) — قد يتغير، وحساباتك المرتبطة أولًا ومميزة بـ✓.${j.justwatchUrl?` <a target="_blank" rel="noreferrer" href="${esc(j.justwatchUrl)}">صفحة التوفر ↗</a>`:""}</p>`;
+}
+const availCache={};
+async function loadAvailability(boxId,title,year,type){
+  const box=document.getElementById(boxId); if(!box) return;
+  const country=(state.location?.country||"EG").toUpperCase();
+  const ck=normTitle(title)+"|"+(year||"")+"|"+country;
+  const paint=j=>{ const b=document.getElementById(boxId); if(!b) return;
+    b.innerHTML=availabilityHtml(j,title,year,type); bindLocPickers(b); };
+  if(availCache[ck]){ paint(availCache[ck]); return; }
+  try{
+    const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+    const j=await fetchProxyJson(`${base}/where?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&country=${country}`,20000);
+    availCache[ck]=j; paint(j);
+  }catch{ paint(null); }
+}
+function bindLocPickers(root){
+  (root||document).querySelectorAll("[data-use-location]").forEach(b=>b.onclick=useMyLocation);
+  (root||document).querySelectorAll(".loc-picker").forEach(pk=>{
+    const sel=pk.querySelector("[data-loc-country]"),cityIn=pk.querySelector("[data-loc-city]"),saveBtn=pk.querySelector("[data-loc-save]");
+    const apply=()=>{ Object.keys(availCache).forEach(k=>delete availCache[k]); setLocation(sel.value,cityIn.value); if(state.where) loadAvailability("whereAvail",state.where.title,state.where.year,state.where.type); };
+    if(sel) sel.onchange=apply; if(saveBtn) saveBtn.onclick=apply;
+    if(cityIn) cityIn.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); apply(); } };
+  });
+}
+/* مواعيد only for upcoming / ongoing (Ahmad 18:55): finished titles
+   have no showtimes. */
+function showtimesEligible(title,year,type,movie){
+  const today=new Date().toISOString().slice(0,10);
+  const iso=(typeof RELEASE_ISO!=="undefined"&&RELEASE_ISO[title])||movie?.releaseDate||null;
+  if(iso&&iso>=today) return true;
+  if(movie?.airStatus==="ongoing") return true;
+  const lib=movie||state.movies.find(m=>normTitle(m.title)===normTitle(title)&&(!year||!m.year||m.year===year));
+  return lib?.airStatus==="ongoing";
+}
 function whereSheet(){
   const w=state.where; if(!w) return "";
   return `<div class="backdrop open" id="whereBackdrop"></div>
@@ -750,14 +822,17 @@ function whereSheet(){
       <b>أين أشاهده؟ <span class="font-display" dir="ltr" style="font-size:20px">${esc(w.title)}</span>${w.year?` <span class="dim">(${w.year})</span>`:""}</b>
       <button class="btn drawer-close" id="whereClose" aria-label="أغلق">✕</button>
     </div>
-    <p class="dim" style="margin:8px 0 0">اختر أي خدمة — حساباتك المرتبطة أولًا ومميزة بـ✓. يفتح كل زر بحث العنوان هناك مباشرة في علامة تبويب جديدة، ويختلف التوفر حسب البلد والاشتراك.</p>
-    ${serviceGroups(w.title,w.year,w.type)}
+    <div id="whereAvail"><p class="dim" role="status" style="margin:8px 0 0">جارٍ التحقق من التوفر الفعلي في ${esc(locLabel())}…</p></div>
+    <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">ابحث بنفسك في كل الخدمات</summary>
+    <p class="dim" style="margin:8px 0 0">بحث في كل خدمة — لا يعني أن العنوان متاح عليها. حساباتك المرتبطة أولًا ومميزة بـ✓.</p>
+    ${serviceGroups(w.title,w.year,w.type)}</details>
   </div>`;
 }
 function openWhere(title,year,type,syncId){
   state.where={title,year:year||null,type:type||"movie",syncId:syncId||null};
   history.pushState({mmzWhere:true},"");
   render();
+  loadAvailability("whereAvail",title,year,type);
 }
 function closeWhere(fromPop){
   if(!state.where) return;
@@ -1762,7 +1837,7 @@ function ratingText(key,r){
 function ratingsRow(title,imdb,year,src){
   const r=mergedRatings(title,year,src);
   if(imdb!=null) r.imdb=imdb;
-  const cell=(key,label)=>`<span class="rate-cell" dir="ltr" data-rate-service="${key}" title="${label}" aria-label="${label}: ${ratingText(key,r)}">${brandIcon(key)}<b data-rate-value>${ratingText(key,r)}</b></span>`;
+  const cell=(key,label)=>`<span class="rate-cell" dir="ltr" data-rate-service="${key}" title="${label}" aria-label="${label}: ${ratingText(key,r)}">${brandIcon(key)}<b data-rate-value>${ratingText(key,r).replace(/^★/,"")}</b></span>`; /* v86: no ★ in narrow pills — 100%/7.9/10/3.9/5 fit without overlap */
   return `<span class="ratings-row" data-ratings-title="${esc(normTitle(canonTitle(title)))}" data-ratings-year="${year||""}" role="group" aria-label="تقييمات ${esc(title)} على IMDb من 10 وRotten Tomatoes بالنسبة المئوية وLetterboxd من 5">${cell("imdb","IMDb من 10")}${cell("rottentomatoes","Rotten Tomatoes")}${cell("letterboxd","Letterboxd من 5")}</span>`;
 }
 /* v83 (Ahmad): fetched IMDb/Rotten Tomatoes/Letterboxd ratings paint
@@ -1777,7 +1852,7 @@ function paintRatings(title,year){
     if(y&&year&&Number(y)!==Number(year)) return;
     row.querySelectorAll("[data-rate-service]").forEach(cell=>{
       const key=cell.dataset.rateService, val=ratingText(key,r), b=cell.querySelector("[data-rate-value]");
-      if(b&&b.textContent!==val) b.textContent=val;
+      const shown=val.replace(/^★/,""); if(b&&b.textContent!==shown) b.textContent=shown;
       const label=key==="imdb"?"IMDb من 10":key==="rottentomatoes"?"Rotten Tomatoes":"Letterboxd من 5";
       cell.setAttribute("aria-label",label+": "+val);
     });
@@ -1968,7 +2043,7 @@ function moodSection(){
       if(isWatchedTitle(r.title,r.year)) return "";
       const meta=metaFor(r.title,r.wiki);
       return posterCard({title:r.title,year:r.year,type:r.type,imdb:r.imdb??meta.imdb,score:r.strong?null:r.score,strong:r.strong,why:r.why,wiki:meta.wiki,
-        actions:`${actBtn(`data-rec-add="${i}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(r.title)}`)}${watchedBtn(r.title,r.year,r.type)}${showBtn(r.title,r.year,r.type)}${whereBtn(r.title,r.year,r.type)}${actBtn(`data-not-for-me="${esc(r.title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(r.title)}`)}`});
+        actions:`${actBtn(`data-rec-add="${i}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(r.title)}`)}${watchedBtn(r.title,r.year,r.type)}${whereBtn(r.title,r.year,r.type)}${actBtn(`data-not-for-me="${esc(r.title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(r.title)}`)}`});
     }).join("")}</ul>`
     :`<p class="notice">لم تطلب ترشيحات بعد. اختر مزاجك واضغط زر الترشيح.</p>`}
   </section>`;
@@ -2146,7 +2221,7 @@ function librarySection(){
             :`<button type="button" class="btn lib-act" data-mark-watched="${esc(m.title)}" data-watched-year="${m.year||""}" data-watched-type="${m.type||"movie"}" aria-label="شاهدته: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">👁</span><span class="lib-act-lb">شاهدته</span></button>`}
           <button type="button" class="btn lib-act lib-remove" data-lib-remove="${m.id}" aria-label="إزالة ${esc(m.title)} من القائمة"><span class="lib-act-ic" aria-hidden="true">🗑</span><span class="lib-act-lb">إزالة</span></button>
           <button type="button" class="btn lib-act" data-where data-where-title="${esc(m.title)}" data-where-year="${m.year||""}" data-where-type="${m.type}" aria-label="أين أشاهده؟ ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">📺</span><span class="lib-act-lb lib-act-lb-where">أين<br>أشاهده؟</span></button>
-          <button type="button" class="btn lib-act" data-showtimes data-show-title="${esc(m.title)}" data-show-year="${m.year||""}" data-show-type="${m.type||"movie"}" aria-label="مواعيد العرض: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">🗓</span><span class="lib-act-lb">مواعيد</span></button>
+          ${showtimesEligible(m.title,m.year,m.type,m)?`<button type="button" class="btn lib-act" data-showtimes data-show-title="${esc(m.title)}" data-show-year="${m.year||""}" data-show-type="${m.type||"movie"}" aria-label="مواعيد العرض: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">🗓</span><span class="lib-act-lb">مواعيد</span></button>`:""}
         </div>
       </div>
     </li>`;
@@ -2371,11 +2446,12 @@ function openDetail(m){
   <div class="row type-edit" role="group" aria-label="عدّل النوع">
     ${[["movie","🎬 فيلم"],["series","📺 مسلسل"],["anime","🌸 أنمي"]].map(([v,l])=>`<button type="button" class="btn${m.type===v?" btn-accent":""}" data-edit-type="${v}" aria-pressed="${m.type===v}">${l}</button>`).join("")}
   </div>
-  <h3>مواعيد العرض 🎟️ — سينما أو بثّ</h3>
-  ${showtimesBody(m.title,m.year,m.type,"","")}
-  <h3>أين أشاهده؟ / أين أقيّمه؟ 🎬</h3>
-  <p class="dim" style="margin:0">كل الخدمات في مكان واحد، حساباتك المرتبطة أولًا ومميزة بـ✓ — يختلف التوفر حسب البلد والاشتراك.</p>
-  ${serviceGroups(m.title,m.year,m.type)}
+  <h3>أين أشاهده؟ 🎬</h3>
+  <div id="detailAvail"><p class="dim" role="status" style="margin:0">جارٍ التحقق من التوفر الفعلي في ${esc(locLabel())}…</p></div>
+  ${showtimesEligible(m.title,m.year,m.type,m)?`<h3>مواعيد العرض 🎟️</h3>${showtimesBody(m.title,m.year,m.type,"","")}`:""}
+  <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">كل الخدمات — بحث وتقييم</summary>
+  <p class="dim" style="margin:8px 0 0">بحث في كل خدمة — لا يعني أن العنوان متاح عليها. حساباتك المرتبطة أولًا ومميزة بـ✓.</p>
+  ${serviceGroups(m.title,m.year,m.type)}</details>
   <h3>تقييمك <span class="dim" style="font-size:13px">من 10 نجوم</span></h3>
   <div class="stars detail-stars" dir="ltr" role="group" aria-label="قيّمه من 10 نجوم">
     ${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-star="${n}" class="${stars>=n?"on":""}" aria-label="قيّمه ${n} من 10" aria-pressed="${stars>=n}">★</button>`).join("")}
@@ -2440,6 +2516,7 @@ function openDetail(m){
       ${info.synopsis&&info.synopsisLang!=="en"?`<h3>النبذة</h3><p>${esc(info.synopsis)}</p>`:(SYNOPSIS_AR[m.title]?`<h3>النبذة</h3><p>${esc(SYNOPSIS_AR[m.title])}</p>`:"")}
       ${info.cast?.length?`<h3>طاقم العمل</h3><p dir="ltr" style="text-align:left">${info.cast.map(esc).join(" · ")}</p>`:""}`;
   }).catch(()=>{ const box=$("#dInfo",d); if(box) box.innerHTML=""; });
+  loadAvailability("detailAvail",m.title,m.year,m.type);
   d.querySelectorAll("[data-open-title]").forEach(b=>b.onclick=()=>openTitleDetail(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie"));
   d.querySelectorAll("[data-mini-add]").forEach(b=>b.onclick=()=>{ addMovie(b.dataset.miniAdd,b.dataset.miniYear?Number(b.dataset.miniYear):null,b.dataset.miniType,"want"); openDetail(m); });
   d.querySelectorAll("[data-where]").forEach(b=>b.onclick=()=>openWhere(b.dataset.whereTitle,b.dataset.whereYear?Number(b.dataset.whereYear):null,b.dataset.whereType));
@@ -2759,7 +2836,7 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer}){
     ${ratingsRow(title,imdb,year)}
     <span class="mini-why" dir="rtl">${whyHtml(why||"")}</span>
     <span class="mini-actions">
-      ${inLib?actBtn("disabled","✓","في مكتبتك"):actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent")}
+      ${inLib?actBtn("disabled","✓","في<br>مكتبتك"):actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent")}
       ${trailer?actBtn(`data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}"`,"▶","الإعلان"):""}
       ${whereBtn(title,year,type)}
       ${hideWatched?"":watchedBtn(title,year,type)}
@@ -2883,6 +2960,7 @@ function comingSoonSection(){
         ${inLib?actBtn("disabled","✓","في قائمتك"):actBtn(`data-${isNew?"upd":"coming"}-add="${i}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(u[0])}`)}
         ${isNew?watchedBtn(u[0],u[4],"movie"):actBtn(`data-coming-remind="${i}" aria-pressed="${!!rem}"`,"🔔",rem?"سننبّهك ✓":"ذكّرني","",rem?"سننبّهك عند الصدور":"ذكّرني عند الصدور")}
         ${actBtn(`data-open-title="${esc(u[0])}" data-open-year="${u[4]}" data-open-type="movie"`,"▶","الإعلان")}
+        ${isNew?"":showBtn(u[0],u[4],"movie",u[1],venueOf(u))}
       </span></li>`;};
   const grp=(items,isNew,title)=>items.length?`<h3 class="row-title">${title} (${items.length})</h3><ul class="hrow">${items.map(x=>card(x,isNew)).join("")}</ul>`:"";
   return `<section class="plain" id="coming" aria-label="صدر حديثًا وقادم قريبًا">
@@ -3545,7 +3623,7 @@ function rtLbProgress(done,total){
  let el=document.getElementById("rtLbProgress");
  if(!total){el?.remove();return;}
  if(!el){el=document.createElement("div");el.id="rtLbProgress";el.className="rtlb-progress";el.setAttribute("role","status");document.body.appendChild(el);}
- el.textContent=`جارٍ جلب التقييمات… ${done}/${total}`;
+ el.textContent=`التقييمات ${done}/${total}`;
 }
 function ratingsUniverse(){
  const map=new Map();

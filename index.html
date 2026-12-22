@@ -1235,6 +1235,56 @@ h2,h3,.dim,p{overflow-wrap:break-word}
 .btn-accent{color:var(--on-accent,#1a1206)!important}
 .btn-accent .card-act-lb,.btn-accent .lib-act-lb{color:inherit!important;opacity:1!important}
 .ptitle,.mini-title,.lib-title{overflow-wrap:break-word}
+
+/* ===== v86: Ahmad 18:54-18:59 batch =====
+   1) Ratings pills overlap: equal thirds were too narrow for
+      ★7.9/10 + 100% + ★3.9/5 and overflow:visible let them bleed
+      into each other/out of the bar. Proportional columns
+      (IMDb widest), smaller icons, clipped inside the pill. */
+.ratings-row{display:grid!important;grid-template-columns:1.22fr .92fr 1fr!important;gap:3px!important;width:100%;max-width:100%}
+.rate-cell{display:inline-flex!important;align-items:center;justify-content:center;gap:2px!important;min-width:0!important;height:28px!important;padding:2px 1px!important;overflow:hidden!important;font-size:clamp(9.5px,2.7vw,11px)!important;letter-spacing:-.03em;white-space:nowrap}
+.rate-cell b{white-space:nowrap;overflow:hidden;text-overflow:clip;flex:0 1 auto;min-width:0}
+.rate-cell .brand-img{width:14px!important;height:14px!important;flex:0 0 14px!important;border-radius:4px}
+.mini .rate-cell,.pcard .rate-cell,.lib-card .rate-cell{font-size:clamp(9px,2.6vw,10.5px)!important}
+/* 2) Card alignment: fixed internal rows so neighbours share every
+      baseline (title 2 lines, meta 1, genres 1, ratings 1, why 2,
+      actions pinned bottom). height:100% against an auto-height row
+      was the unequal-bottoms cause — stretch instead. */
+.list2,.hrow{align-items:stretch!important}
+.hrow>.mini,.list2>li{align-self:stretch!important;height:auto!important}
+.pcard,.mini,.lib-card{height:auto!important;align-self:stretch}
+.sec-grid>li,.lib-grid>li{align-items:stretch}
+.mini-title{flex:0 0 44px!important;min-height:44px!important;max-height:44px;overflow:hidden;display:-webkit-box!important;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;line-height:22px!important}
+.mini-meta{flex:0 0 18px!important;min-height:18px!important;max-height:18px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mini .genre-chips,.pcard .genre-chips,.lib-body .genre-chips{flex:0 0 22px!important;height:22px!important;min-height:22px!important;overflow:hidden;flex-wrap:nowrap!important}
+.mini .ratings-row,.pcard .ratings-row{flex:0 0 28px!important}
+.mini-why,.pcard .pwhy{flex:0 0 40px!important;min-height:40px!important;max-height:40px!important;overflow:hidden;display:-webkit-box!important;-webkit-line-clamp:2!important;line-clamp:2!important;line-height:20px!important}
+#coming .badge.match{flex:0 0 26px;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:stretch!important}
+#coming .date-badge{flex:0 0 26px}
+.pcard .ptitle{flex:0 0 48px!important;min-height:48px!important;max-height:48px;overflow:hidden}
+.pcard .pbadges{flex:0 0 26px!important;min-height:26px!important;max-height:26px;overflow:hidden;flex-wrap:nowrap!important}
+.lib-title{flex:0 0 44px!important;min-height:44px!important;max-height:44px;overflow:hidden;display:-webkit-box!important;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;line-height:22px!important}
+.lib-meta{flex:0 0 18px!important;min-height:18px!important;max-height:18px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lib-ratings{flex:0 0 28px!important;min-height:28px!important;max-height:28px;overflow:hidden;flex-wrap:nowrap!important}
+.lib-ratings .badge{white-space:nowrap;font-size:10.5px!important;padding:2px 8px!important;min-height:28px!important}
+.pcard .pactions,.mini-actions,.lib-actions{margin-top:auto!important}
+/* action labels wrap inside their button, never spill out */
+.card-act-lb,.lib-act-lb{white-space:normal!important;word-break:keep-all;max-width:100%;line-height:1.1!important;text-align:center;overflow:hidden}
+/* 3) Brand icons all visible: contain (never cover-crop), padding,
+      and a backing that suits white/transparent logos. Max = white
+      logo on transparent (was invisible), OSN+ = wide white tile
+      (was a white disc), Apple TV+/TOD black, Viu/Jawwy dark. */
+.brand-img{overflow:hidden}
+.brand-img img{object-fit:contain!important;padding:2px;box-sizing:border-box;background:transparent!important}
+.brand-max,.brand-appletv,.brand-tod,.brand-letterboxd,.brand-rottentomatoes{background:#000!important}
+.brand-osnplus{background:#fff!important}
+.brand-viu{background:#14142b!important}
+.brand-jawwytv,.brand-watchit,.brand-shahid,.brand-starzplay{background:var(--surface2)!important}
+.acct-ic .brand-img img{padding:3px}
+.svc .brand-img{width:22px;height:22px;flex:0 0 22px}
+/* 4) Ratings progress: tiny corner chip, never over card content */
+.rtlb-progress{top:auto!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;inset-inline-start:12px;inset-inline-end:auto;margin:0!important;max-width:44vw;font-size:10px;padding:3px 10px;opacity:.88;z-index:55}
+body:has(dialog[open]) .rtlb-progress,body:has(.where-sheet) .rtlb-progress{display:none!important}
 </style>
 </head>
 <body>
