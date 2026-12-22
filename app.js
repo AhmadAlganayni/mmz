@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v63-2026-12-22";
+const VERSION = "v69-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -198,6 +198,7 @@ let state={
   discFilter:{type:"all",minYear:0,minRating:0,platform:false,notWatched:true}, arabAsianFilter:"all", animationFilter:"all", csvPreview:null,
   notice:"", undo:null, view:null, viewOpener:null, openedSync:store.get("opened-sync",null), editingAccount:null, kbPad:0, where:null, drawer:false, drawerTarget:null, drawerTab:"accounts", drawerOpener:null,
   dl: store.get("download", {status:"idle",done:0,total:0,at:null}),
+  following: store.get("following", []), sharePublic: store.get("share-public", true), shareList: store.get("share-list", "watchlist"), followView:null,
   pageLimits:{library:60,watched:60,diary:60,calendar:60},
 };
 if(normalizeProxyUrl(store.get("proxy-url", ""))!==String(store.get("proxy-url", "")||"").trim().replace(/\/+$/,"")){
@@ -220,7 +221,7 @@ if(state.onboarded===null){
     ||(state.notForMe||[]).length>0||(state.genrePrefs?.liked||[]).length>0||(state.genrePrefs?.disliked||[]).length>0
     ||(state.sync||[]).length>0;
   state.onboarded=hasData;
-  store.set("onboarded",state.onboarded); store.set("reminders",state.reminders);
+  store.set("onboarded",state.onboarded); store.set("following",state.following); store.set("share-public",state.sharePublic); store.set("reminders",state.reminders);
 }
 /* v41: an import interrupted by closing the app left a persisted
    «loading» status with nothing running — the button stayed disabled
@@ -231,9 +232,9 @@ for(const k of Object.keys(state.watchlistImports||{})){
 }
 function backupData(){ return {app:"MMZ — My Movie Zone",version:VERSION,exportedAt:new Date().toISOString(),
   movies:state.movies,sync:state.sync,accounts:state.accounts,recs:state.recs,syncTargets:state.syncTargets,autoApply:state.autoApply,
-  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,pendingLink:state.pendingLink,proxyUrl:normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL,onboarded:state.onboarded,reminders:state.reminders,titleInfo:store.get("titleInfo",{}),posters:store.get("posters",{})}; }
+  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,pendingLink:state.pendingLink,proxyUrl:normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL,onboarded:state.onboarded,reminders:state.reminders,following:state.following,sharePublic:state.sharePublic,titleInfo:store.get("titleInfo",{}),posters:store.get("posters",{})}; }
 function saveNow(){ store.set("movies",state.movies); store.set("sync",state.sync); store.set("accounts",state.accounts); store.set("recs",state.recs); store.set("sync-targets",state.syncTargets); store.set("opened-sync",state.openedSync); store.set("auto-apply",state.autoApply);
-  store.set("diary",state.diary); store.set("top4",state.top4); store.set("not-for-me",state.notForMe); store.set("genre-prefs",state.genrePrefs); store.set("location",state.location); store.set("profile-name",state.profileName); store.set("name-prompt-dismissed",state.namePromptDismissed); store.set("watched-set",state.watchedSet); store.set("library-migration-v21",state.libraryMigrationV21); store.set("watchlist-imports",state.watchlistImports); store.set("pending-link",state.pendingLink); state.proxyUrl=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL; store.set("proxy-url",state.proxyUrl); store.set("proxy-health",state.proxyHealth||null); store.set("onboarded",state.onboarded);
+  store.set("diary",state.diary); store.set("top4",state.top4); store.set("not-for-me",state.notForMe); store.set("genre-prefs",state.genrePrefs); store.set("location",state.location); store.set("profile-name",state.profileName); store.set("name-prompt-dismissed",state.namePromptDismissed); store.set("watched-set",state.watchedSet); store.set("library-migration-v21",state.libraryMigrationV21); store.set("watchlist-imports",state.watchlistImports); store.set("pending-link",state.pendingLink); state.proxyUrl=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL; store.set("proxy-url",state.proxyUrl); store.set("proxy-health",state.proxyHealth||null); store.set("onboarded",state.onboarded); store.set("following",state.following); store.set("share-public",state.sharePublic);
   clearTimeout(backupTimer);
   backupTimer=setTimeout(()=>store.set("backup",{at:new Date().toISOString(),data:backupData()}),1500);
 }
@@ -958,7 +959,7 @@ function render(){
       <button type="button" class="stat" data-stat-nav="sync" aria-label="مزامنة معلّقة: ${pending.length} — افتح المزامنة"><b>${pending.length}</b><span>مزامنة معلّقة</span></button>
     </div>
     <nav class="nav" aria-label="تنقل سريع">
-      <a href="#add">+ أضف عنوانًا</a><a href="#discover">اكتشف</a><a href="#mood">🍿 ترشيحات الليلة</a><a href="#watched">👁 شاهدته (${watchedCount()})</a><a href="#library">مكتبتي</a><button type="button" class="navchip" data-view="updates" aria-haspopup="dialog">المستجدات</button><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">تقويمي 📅</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">يومياتي 📔</button><button type="button" class="navchip" data-view="profile" aria-haspopup="dialog">ملفي الشخصي</button><a href="#coming">قادم قريبًا 🎬</a><button type="button" class="navchip" data-view="arabAsian" aria-haspopup="dialog">العربية والآسيوية 🌏</button><button type="button" class="navchip" data-view="animation" aria-haspopup="dialog">الأنيميشن 🎨</button>
+      <a href="#add">+ أضف عنوانًا</a><a href="#discover">اكتشف</a><a href="#mood">🍿 ترشيحات الليلة</a><a href="#watched">👁 شاهدته (${watchedCount()})</a><a href="#library">مكتبتي</a><button type="button" class="navchip" data-view="updates" aria-haspopup="dialog">المستجدات</button><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">تقويمي 📅</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">يومياتي 📔</button><button type="button" class="navchip" data-view="profile" aria-haspopup="dialog">ملفي الشخصي</button><button type="button" class="navchip" data-view="follow" aria-haspopup="dialog">المتابعة 👥</button><a href="#coming">قادم قريبًا 🎬</a><button type="button" class="navchip" data-view="arabAsian" aria-haspopup="dialog">العربية والآسيوية 🌏</button><button type="button" class="navchip" data-view="animation" aria-haspopup="dialog">الأنيميشن 🎨</button>
     </nav>
     ${!isInstalled()&&!state.installBannerDismissed?`<div class="notice install-banner" role="status">
       <img class="top-logo" src="icon-192.png" alt="شعار MMZ" width="36" height="36">
@@ -1010,6 +1011,7 @@ const SIDE_VIEWS={
   updates:{title:"المستجدات",body:()=>updatesSection()},
   diary:{title:"يومياتي 📔",body:()=>diarySection()},
   profile:{title:"ملفي الشخصي ⭐",body:()=>profileSection()+tasteSection()},
+  follow:{title:"المتابعة 👥",body:()=>followSection()},
   arabAsian:{title:"السينما العربية والآسيوية 🌏",body:()=>arabAsianSection()},
   animation:{title:"الأنيميشن 🎨",body:()=>animationSection()},
 };
@@ -2069,13 +2071,13 @@ function librarySection(){
           ${ratingsRow(m.title,imdb)}
           ${m.rating?`<span class="badge match">تقييمي <span dir="ltr">${m.rating}/10</span></span>`:""}
         </p>
-        <div class="lib-actions">
+        <div class="lib-actions lib-actions-4">
           ${m.status==="watched"
-            ?`<button type="button" class="btn" data-unmark-watched="${esc(m.title)}" data-watched-year="${m.year||""}">↩ لم أشاهده</button>`
-            :watchedBtn(m.title,m.year,m.type)}
-          <button type="button" class="btn lib-remove" data-lib-remove="${m.id}" aria-label="إزالة ${esc(m.title)} من القائمة">إزالة من القائمة</button>
-          <button type="button" class="btn" data-where data-where-title="${esc(m.title)}" data-where-year="${m.year||""}" data-where-type="${m.type}">أين أشاهده؟</button>
-          ${showBtn(m.title,m.year,m.type)}
+            ?`<button type="button" class="btn lib-act" data-unmark-watched="${esc(m.title)}" data-watched-year="${m.year||""}" aria-label="لم أشاهده: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">↩</span><span class="lib-act-lb">لم أشاهده</span></button>`
+            :`<button type="button" class="btn lib-act" data-mark-watched="${esc(m.title)}" data-watched-year="${m.year||""}" data-watched-type="${m.type||"movie"}" aria-label="شاهدته: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">👁</span><span class="lib-act-lb">شاهدته</span></button>`}
+          <button type="button" class="btn lib-act lib-remove" data-lib-remove="${m.id}" aria-label="إزالة ${esc(m.title)} من القائمة"><span class="lib-act-ic" aria-hidden="true">🗑</span><span class="lib-act-lb">إزالة</span></button>
+          <button type="button" class="btn lib-act" data-where data-where-title="${esc(m.title)}" data-where-year="${m.year||""}" data-where-type="${m.type}" aria-label="أين أشاهده؟ ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">📺</span><span class="lib-act-lb">أين أشاهده؟</span></button>
+          <button type="button" class="btn lib-act" data-showtimes data-show-title="${esc(m.title)}" data-show-year="${m.year||""}" data-show-type="${m.type||"movie"}" aria-label="مواعيد العرض: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">🗓</span><span class="lib-act-lb">مواعيد</span></button>
         </div>
         ${quickChips(m.title,m.year,m.ext,m.type)}
       </div>
@@ -3032,6 +3034,126 @@ function profileSection(){
   ${Object.keys(st.dist).length?`<h3>توزيع تقييماتي في MMZ</h3><div class="filters">${Object.entries(st.dist).sort((a,b)=>b[0]-a[0]).map(([r,c])=>`<span class="badge" style="font-size:13px;padding:6px 12px">${r}/10 · ${c}</span>`).join("")}</div>`:""}
   </section>`;
 }
+
+/* v67 follow (Ahmad): follow a person by their public IMDb profile
+   link and view their watchlist + ratings through the proxy; share my
+   own link (?u=p.…&name=…) so others open my list the same way.
+   HONEST: there are no server accounts in MMZ — «following» lives on
+   this device only, and who follows me cannot be known or counted
+   here (their follow is saved on THEIR device). Lists shown are the
+   person's PUBLIC IMDb lists only. Privacy toggle stops MMZ from
+   generating/sharing my link; it cannot hide a public IMDb profile
+   from someone who already has its link — said plainly in the UI. */
+const imdbIdFromText=t=>String(t||"").match(/\b(ur\d+|p\.[\w.-]+)\b/i)?.[1]||null;
+const myImdbId=()=>{const a=state.accounts?.imdb;return imdbIdFromText((a?.profileUrl||"")+" "+(a?.username||""));};
+const isFollowing=id=>state.following.some(f=>f.id===id);
+/* v68 share choice (Ahmad): which list the link opens on —
+   watched (شاهدته) | rated (قيّمته) | watchlist (أريد مشاهدته).
+   IMDb public data: watched/rated both come from his public ratings
+   (watched = chronological, latest first; rated = highest first). */
+const SHARE_LISTS=[["watched","👁 شاهدته"],["rated","⭐ قيّمته"],["watchlist","🍿 أريد مشاهدته"]];
+const normShareList=v=>SHARE_LISTS.some(([k])=>k===v)?v:"watchlist";
+const shareListLabel=v=>(SHARE_LISTS.find(([k])=>k===normShareList(v))||[])[1]||"";
+function myShareLink(list){
+  const id=myImdbId(); if(!id||!state.sharePublic) return "";
+  const name=state.profileName||accountDisplay("imdb")||"";
+  return location.origin+location.pathname+"?u="+enc(id)+(name?"&name="+enc(name):"")+"&list="+normShareList(list||state.shareList);
+}
+function followPerson(id,name){
+  if(!id) return;
+  if(!isFollowing(id)) state.following.unshift({id,name:name||id,at:new Date().toISOString()});
+  else if(name){const f=state.following.find(x=>x.id===id); if(f) f.name=name;}
+  save();
+}
+function unfollowPerson(id){ state.following=state.following.filter(f=>f.id!==id); save(); }
+const followItemNorm=it=>({title:it.title,year:it.year||null,
+  type:/tv|series|episode/i.test(it.type||"")?"series":it.type==="anime"?"anime":"movie",
+  poster:it.poster||null,imdb:it.imdbRating??null,userRating:it.userRating??null,ratedDate:it.ratedDate||null,
+  ext:it.ext||(it.imdbId?{imdb:it.imdbId}:null)});
+async function viewPerson(id,name,tab){
+  state.followView={id,name:name||id,tab:normShareList(tab),loading:true,error:"",watchlist:null,ratings:null,limit:PAGE_SIZE};
+  if(state.view!=="follow") openView("follow","follow"); else render();
+  const base=proxyBase();
+  const grab=async path=>{try{const j=await fetchProxyJson(base+path,60000);
+    return {items:(j.items||[]).map(followItemNorm).filter(x=>x.title),total:j.total??(j.items||[]).length};}
+    catch(e){return {items:[],total:0,error:e?.message||"تعذّر الجلب"};}};
+  const [w,r]=await Promise.all([grab("/watchlist?user="+enc(id)),grab("/ratings?user="+enc(id))]);
+  if(state.followView?.id!==id) return; // user moved on
+  state.followView.loading=false; state.followView.watchlist=w; state.followView.ratings=r;
+  if(w.error&&r.error) state.followView.error="تعذّر جلب قائمته العامة الآن — ربما قائمته خاصة على IMDb، أو الاتصال متعثر. جرّب بعد قليل.";
+  render();
+}
+function followTabData(fv,tab){
+  if(tab==="watchlist") return fv.watchlist||{items:[],total:0};
+  const r=fv.ratings||{items:[],total:0};
+  if(tab==="rated") return {...r,items:[...(r.items||[])].sort((a,b)=>(b.userRating??-1)-(a.userRating??-1)||String(b.ratedDate||"").localeCompare(String(a.ratedDate||"")))};
+  return r; // watched: ratings endpoint is MOST_RECENT first already
+}
+function followRows(items,tab,limit){
+  if(!items?.length) return `<p class="notice">لا عناوين عامة هنا بعد.</p>`;
+  return `<ul class="follow-list">${items.slice(0,limit).map((m,i)=>`<li class="follow-row">
+    ${m.poster?`<img src="${esc(m.poster)}" alt="" loading="lazy" decoding="async" width="46" height="69">`:`<span class="follow-noposter" aria-hidden="true">🎬</span>`}
+    <span class="follow-meta"><bdi dir="ltr">${esc(m.title)}</bdi>
+      <small>${m.year||""}${m.year?" · ":""}${m.type==="series"?"مسلسل":m.type==="anime"?"أنمي":"فيلم"}${m.imdb!=null?` · IMDb ★${Number(m.imdb).toFixed(1)}`:""}${tab!=="watchlist"&&m.userRating!=null?` · تقييمه ${m.userRating}/10`:""}${tab!=="watchlist"&&m.ratedDate?` · ${esc(String(m.ratedDate).slice(0,10))}`:""}</small></span>
+    <button type="button" class="btn follow-add" data-follow-add="${tab}:${i}" aria-label="أضف ${esc(m.title)} إلى قائمتي">+ أضفه</button>
+  </li>`).join("")}</ul>
+  ${items.length>limit?`<div style="text-align:center;padding:12px 0"><button type="button" class="btn" id="followMore">عرض المزيد (${limit} من ${items.length})</button></div>`:""}`;
+}
+function followSection(){
+  const fv=state.followView, myId=myImdbId(), link=myShareLink();
+  const person=fv?`<section class="card" aria-label="قائمة ${esc(fv.name)}">
+    <div class="follow-head"><h2>قائمة <bdi>${esc(fv.name)}</bdi></h2>
+      <span class="row" style="flex:0 0 auto">
+      ${isFollowing(fv.id)
+        ?`<button type="button" class="btn" data-unfollow="${esc(fv.id)}">إلغاء المتابعة</button>`
+        :`<button type="button" class="btn btn-accent" data-follow-person="${esc(fv.id)}" data-follow-name="${esc(fv.name)}">+ تابعه</button>`}
+      <button type="button" class="btn" id="followBack">كل المتابَعين</button></span></div>
+    ${fv.loading?`<p class="notice" role="status">جارٍ جلب قائمته وتقييماته العامة من IMDb…</p>`
+    :fv.error?`<p class="notice" role="alert">${esc(fv.error)}</p>`
+    :`<div class="filters" role="tablist" aria-label="شاهدته أو قيّمه أو يريد مشاهدته">
+        <button type="button" role="tab" aria-selected="${fv.tab==="watched"}" class="chip${fv.tab==="watched"?" on":""}" data-follow-tab="watched">👁 شاهدته (${fv.ratings?.total??0})</button>
+        <button type="button" role="tab" aria-selected="${fv.tab==="rated"}" class="chip${fv.tab==="rated"?" on":""}" data-follow-tab="rated">⭐ قيّمته (${fv.ratings?.total??0})</button>
+        <button type="button" role="tab" aria-selected="${fv.tab==="watchlist"}" class="chip${fv.tab==="watchlist"?" on":""}" data-follow-tab="watchlist">🍿 يريد مشاهدته (${fv.watchlist?.total??0})</button>
+      </div>
+      ${followTabData(fv,fv.tab)?.error?`<p class="notice">تعذّر جلب هذا الجزء — ربما خاص على IMDb.</p>`
+        :followRows(followTabData(fv,fv.tab)?.items,fv.tab,fv.limit)}`}
+  </section>`:"";
+  return `${person}
+  <section class="card" aria-label="رابط مشاركة قائمتي">
+    <h2>شارك قائمتك 🔗</h2>
+    ${myId?`
+    <label class="follow-privacy"><input type="checkbox" id="sharePublicToggle" ${state.sharePublic?"checked":""}>
+      <span><b>قائمتي عامة عبر رابط المشاركة</b><small>عند الإيقاف لن يُنشأ رابط مشاركة من MMZ. تنبيه بصراحة: هذا لا يخفي ملف IMDb العام عمّن معه رابطه أصلًا — اجعل قائمتك خاصة من إعدادات IMDb نفسها إن أردت إخفاءها فعلًا.</small></span></label>
+    ${state.sharePublic?`<p class="dim" style="margin:10px 0 0">ماذا تريد أن يفتح رابطك عليه؟</p>
+      <div class="filters" role="tablist" aria-label="اختر القائمة التي يفتح عليها رابط المشاركة">
+        ${SHARE_LISTS.map(([k,label])=>`<button type="button" role="tab" aria-selected="${normShareList(state.shareList)===k}" class="chip${normShareList(state.shareList)===k?" on":""}" data-share-list="${k}">${label}</button>`).join("")}
+      </div>
+      <div class="row" style="margin-top:10px"><input id="myShareLink" dir="ltr" readonly value="${esc(link)}" aria-label="رابط مشاركة قائمتك" style="text-align:left">
+      <button type="button" class="btn btn-accent" id="copyShareLink" style="flex:0 0 auto">انسخ الرابط</button>
+      <button type="button" class="btn" id="shareMyLink" style="flex:0 0 auto">شارك</button></div>
+      <p class="dim">من يفتح الرابط يصل مباشرة إلى «${esc(shareListLabel(state.shareList))}» من قوائمك العامة على IMDb داخل MMZ، ويستطيع التنقل بين الثلاث ومتابعتك من جهازه.</p>`
+    :`<p class="notice">المشاركة متوقفة — لن يُنشأ رابط لقائمتك من هنا.</p>`}`
+    :`<p class="notice">اربط حساب IMDb أولًا من «حساباتي» (رابط ملفك فيه p. أو ur) ليظهر رابط مشاركة قائمتك هنا.</p>`}
+    <h3>متابعوني</h3>
+    <p class="dim">بصراحة: لا حسابات على خادم في MMZ، فمن يتابعك يُحفظ على جهازه هو فقط ولا يصلنا عددهم ولا أسماؤهم. رابط المشاركة أعلاه هو طريقتهم لمتابعتك.</p>
+  </section>
+  <section class="card" aria-label="من أتابعهم">
+    <h2>من أتابعهم (${state.following.length})</h2>
+    <form id="followForm">
+      <label>رابط ملف IMDb لمن تريد متابعته<input id="followInput" dir="ltr" placeholder="اسم المستخدم أو رابط ملف IMDb (p.… / ur…)" autocomplete="off" style="text-align:left"></label>
+      <label>اسمه عندك (اختياري)<input id="followName" maxlength="40" placeholder="اسم تعرفه به"></label>
+      <button type="submit" class="btn btn-accent" style="margin-top:8px">+ تابعه واعرض قائمته</button>
+      <p class="dim">اسم المستخدم وحده لا يكفي عند IMDb — يلزم رابط الملف (فيه p. أو ur). تُعرض قائمته وتقييماته العامة فقط، وتُحفظ متابعتك على جهازك.</p>
+    </form>
+    ${state.following.length?`<ul class="follow-list">${state.following.map(f=>`<li class="follow-row">
+      <span class="follow-noposter" aria-hidden="true">👤</span>
+      <span class="follow-meta"><bdi>${esc(f.name)}</bdi><small dir="ltr">${esc(f.id)}</small></span>
+      <button type="button" class="btn btn-accent follow-add" data-view-person="${esc(f.id)}" data-follow-name="${esc(f.name)}">قائمته</button>
+      <button type="button" class="btn follow-add" data-unfollow="${esc(f.id)}" aria-label="إلغاء متابعة ${esc(f.name)}">إلغاء</button>
+    </li>`).join("")}</ul>`
+    :`<p class="notice">لا تتابع أحدًا بعد — الصق رابط ملف IMDb لصديق أعلاه، أو افتح رابط مشاركة أرسله لك.</p>`}
+  </section>`;
+}
 /* CSV import: IMDb ratings/watchlist + Letterboxd ratings/diary.
    Preview first, merge with dedupe on title+year. */
 function parseCSV(text){
@@ -3145,7 +3267,7 @@ function proxyImportUrl(key,account){
    (workers.dev did; Vercel may too). Try hosts in order and name the
    failing host in the error so diagnosis is never guesswork. */
 const PROXY_HOSTS=[DEFAULT_PROXY_URL,LEGACY_PROXY_URL];
-const PROXY_ENDPOINTS=new Set(["/health","/resolve","/watchlist","/ratings","/list","/letterboxd","/rottentomatoes","/tmdb","/trakt","/anilist","/mal"]);
+const PROXY_ENDPOINTS=new Set(["/health","/resolve","/watchlist","/ratings","/list","/letterboxd","/rottentomatoes","/tmdb","/trakt","/anilist","/mal","/ratings-lookup","/resolve-user"]);
 function proxyHostChain(url){
   let origin=""; try{origin=normalizeProxyUrl(new URL(url).origin)}catch{}
   const hosts=[origin,...PROXY_HOSTS].filter(Boolean);
@@ -3182,6 +3304,29 @@ async function fetchProxyJson(url,timeoutMs=20000){
   }
   throw new Error("تعذّر من خوادم MMZ ["+[...new Set(errors)].join("؛ ")+"] بعد إعادة المحاولة");
 }
+
+/* v65: lazy RT/LB ratings for imported titles — visible batch of 20,
+   cached on the title (rt/lb + checked stamp), honest — when unknown. */
+let rtLbRunning=false;
+async function fillRtLb(){
+ if(rtLbRunning||!navigator.onLine)return;
+ const now=Date.now();
+ const todo=(state.movies||[]).filter(m=>m.title&&(m.rt==null||m.lb==null)&&(m.rtLbV!==69||!m.rtLbChecked||now-m.rtLbChecked>30*864e5)).slice(0,20);
+ if(!todo.length)return; rtLbRunning=true; let changed=false;
+ for(const m of todo){
+  try{
+   const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+   const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(m.title)}&year=${m.year||""}&type=${m.type||"movie"}`,30000);
+   if(j.rt!=null)m.rt=j.rt; if(j.lb!=null)m.lb=j.lb;
+   if(j.ext)m.ext={...(m.ext||{}),...j.ext};
+   m.rtLbChecked=now; m.rtLbV=69; changed=true;
+  }catch{ break; }
+ }
+ rtLbRunning=false;
+ if(changed){save();scheduleRender();}
+}
+setTimeout(fillRtLb,2500); setInterval(fillRtLb,45000);
+
 async function fetchProxyImport(key,account){
   const url=proxyImportUrl(key,account); if(!url) return null;
   try{
@@ -3788,6 +3933,48 @@ function wire(){
   const sb=$("#showBackdrop"); if(sb) sb.onclick=()=>closeShow(false);
   const wc=$("#whereClose"); if(wc) wc.onclick=()=>closeWhere(false);
   const wb=$("#whereBackdrop"); if(wb) wb.onclick=()=>closeWhere(false);
+
+  /* v67 follow */
+  const ff=$("#followForm"); if(ff) ff.onsubmit=async e=>{ e.preventDefault();
+    const raw=($("#followInput")?.value||"").trim();
+    const name=($("#followName")?.value||"").trim();
+    let id=imdbIdFromText(raw);
+    if(!id&&raw){ /* v69: username alone — proxy tries p.<username> vanity */
+      notify("جارٍ البحث عن «"+raw+"» على IMDb…");
+      try{ const j=await fetchProxyJson(proxyBase()+"/resolve-user?username="+enc(raw.replace(/^@+/,"")),30000);
+        id=j.profileId||j.userId; }catch(err){ notify(err?.message||"تعذّر العثور عليه باسم المستخدم — الصق رابط ملفه."); return; }
+    }
+    if(!id){ notify("اكتب اسم المستخدم أو الصق رابط ملف IMDb."); return; }
+    if(id===myImdbId()){ notify("هذا ملفك أنت — رابط مشاركتك أعلى الصفحة."); return; }
+    followPerson(id,name||raw||id); viewPerson(id,name||raw||id); };
+  document.querySelectorAll("[data-view-person]").forEach(b=>b.onclick=()=>viewPerson(b.dataset.viewPerson,b.dataset.followName));
+  document.querySelectorAll("[data-follow-person]").forEach(b=>b.onclick=()=>{
+    followPerson(b.dataset.followPerson,b.dataset.followName); render();
+    notify(`تتابع «${b.dataset.followName}» الآن ✓ محفوظ على جهازك.`); });
+  document.querySelectorAll("[data-unfollow]").forEach(b=>b.onclick=()=>{
+    const f=state.following.find(x=>x.id===b.dataset.unfollow);
+    unfollowPerson(b.dataset.unfollow); render();
+    notify(`أُلغيت متابعة «${f?.name||""}».`); });
+  document.querySelectorAll("[data-follow-tab]").forEach(b=>b.onclick=()=>{
+    if(state.followView){ state.followView.tab=b.dataset.followTab; state.followView.limit=PAGE_SIZE; render(); } });
+  const fm=$("#followMore"); if(fm) fm.onclick=()=>{ if(state.followView){ state.followView.limit+=PAGE_SIZE; render(); } };
+  const fb=$("#followBack"); if(fb) fb.onclick=()=>{ state.followView=null; render(); };
+  document.querySelectorAll("[data-share-list]").forEach(b=>b.onclick=()=>{
+    state.shareList=normShareList(b.dataset.shareList); store.set("share-list",state.shareList); render(); });
+  document.querySelectorAll("[data-follow-add]").forEach(b=>b.onclick=()=>{
+    const [tab,i]=b.dataset.followAdd.split(":");
+    const m=state.followView?followTabData(state.followView,tab)?.items?.[+i]:null; if(!m) return;
+    addMovie(m.title,m.year,m.type,"want",m.ext,m.poster); render(); });
+  const spt=$("#sharePublicToggle"); if(spt) spt.onchange=()=>{
+    state.sharePublic=spt.checked; save(); render();
+    notify(state.sharePublic?"قائمتك عامة عبر رابط المشاركة 🔗":"أُوقفت مشاركة قائمتك من MMZ — ملف IMDb العام نفسه يبقى كما ضبطته هناك."); };
+  const csl=$("#copyShareLink"); if(csl) csl.onclick=async()=>{
+    try{ await navigator.clipboard.writeText(myShareLink()); notify("نُسخ رابط قائمتك ✓ أرسله لمن تريد أن يتابعك."); }
+    catch{ const i=$("#myShareLink"); if(i){ i.focus(); i.select(); } notify("انسخ الرابط المحدد يدويًا."); } };
+  const sml=$("#shareMyLink"); if(sml) sml.onclick=async()=>{
+    const url=myShareLink(), text=`قائمتي على MMZ 🎬 «${shareListLabel(state.shareList)}» — تابعني وشاهدها:\n${url}`;
+    try{ if(navigator.share){ await navigator.share({title:"MMZ — My Movie Zone",text,url}); return; } throw 0; }
+    catch{ try{ await navigator.clipboard.writeText(text); notify("نُسخ رابط قائمتك ✓"); }catch{ notify(url); } } };
   document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>openView(b.dataset.view,b.dataset.view));
   const vb=$("#viewBack"); if(vb) vb.onclick=()=>closeView(false);
   document.querySelectorAll("[data-stat-nav]").forEach(b=>b.onclick=()=>{
@@ -4128,6 +4315,14 @@ window.addEventListener("pageshow",()=>resumePendingLink());
 window.addEventListener("scroll",()=>{ const b=$("#toTopBtn"); if(b&&!state.view) b.classList.toggle("show",(window.scrollY||0)>600); },{passive:true});
 setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(false); },60000);
 
+/* v67/v68: a shared profile link (?u=p.…&name=…&list=watched|rated|
+   watchlist) opens that person's public list on the chosen tab —
+   following them is one tap inside. Unknown list falls to watchlist. */
+try{
+  const q=new URLSearchParams(location.search), uid=imdbIdFromText(q.get("u")||"");
+  if(uid){ state.view="follow"; state.viewOpener="follow";
+    setTimeout(()=>viewPerson(uid,(q.get("name")||uid).slice(0,40),normShareList(q.get("list"))),0); }
+}catch{}
 render();
 setTimeout(resumePendingLink,500);
 if(sessionStorage.getItem("mmz-updated-to")===VERSION){

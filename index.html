@@ -1047,6 +1047,39 @@ html{background:#020f29}
 #drawer section.card{padding:14px;margin-top:14px}
 #drawer .notice{margin-top:8px}
 @media(max-width:360px){#drawer .row>.btn,#drawer .row>.chip{min-width:min(108px,100%);padding-inline:10px;font-size:12.5px}}
+
+/* ===== v64: card buttons smaller, side by side (Ahmad 17:17-17:18:
+   «صغرلي الزراير دي وخليها جنب بعضها في صف واحد» + «ودي»).
+   Force explicit 2-per-row grid with !important so no older
+   .row/flex/width rules stack them; compact 36px, label-fit,
+   pair centres symmetric, odd lone button centred spanning. ===== */
+.pcard .pactions,.mini-actions,.lib-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;justify-items:center;align-items:center;width:100%}
+.pcard .pactions .btn,.mini-actions .btn,.lib-actions .btn{width:fit-content!important;max-width:100%;min-width:min(84px,100%);height:36px!important;min-height:36px!important;padding:4px 12px!important;font-size:11.5px!important;line-height:1.25;white-space:normal;text-align:center;justify-self:center;flex:none!important}
+.pcard .pactions .btn:first-child:nth-last-child(odd),.mini-actions .btn:first-child:nth-last-child(odd),.lib-actions .btn:first-child:nth-last-child(odd){grid-column:1/-1}
+.pcard .pactions .btn-watched-full,.mini-actions .btn-watched-full{grid-column:auto}
+@media(max-width:360px){.pcard .pactions .btn,.mini-actions .btn,.lib-actions .btn{min-width:min(72px,100%);padding-inline:8px!important;font-size:11px!important}}
+
+/* ===== v66: library 4 actions in ONE row (Ahmad 17:21: «لو ينفع
+   تعملهم الاربعه في صف لو حتى برموز»): equal icon buttons,
+   tiny label under icon. ===== */
+.lib-actions.lib-actions-4{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;width:100%;justify-items:stretch;align-items:stretch}
+.lib-actions-4 .btn.lib-act{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%!important;min-width:0!important;max-width:none;height:52px!important;min-height:52px!important;padding:5px 1px!important;flex:none!important}
+.lib-act-ic{font-size:17px;line-height:1}
+.lib-act-lb{font-size:9.5px;line-height:1.15;text-align:center;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:360px){.lib-actions-4{gap:4px!important}.lib-act-ic{font-size:15px}.lib-act-lb{font-size:8.5px}}
+/* v67 follow */
+.follow-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.follow-row{display:flex;align-items:center;gap:10px;background:var(--surface2);border-radius:12px;padding:8px 10px;min-width:0}
+.follow-row img{width:46px;height:69px;object-fit:cover;border-radius:8px;flex:0 0 auto}
+.follow-noposter{width:46px;height:69px;flex:0 0 auto;display:grid;place-items:center;font-size:22px;background:var(--surface);border-radius:8px}
+.follow-meta{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.follow-meta bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.follow-meta small{color:var(--dim)}
+.follow-add{flex:0 0 auto;min-height:38px;padding:6px 12px}
+.follow-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.follow-privacy{display:flex;gap:10px;align-items:flex-start;margin:10px 0;cursor:pointer}
+.follow-privacy input{width:22px;height:22px;flex:0 0 auto;margin-top:2px;accent-color:var(--accent)}
+.follow-privacy small{display:block;color:var(--dim);margin-top:2px;line-height:1.7}
 </style>
 </head>
 <body>
