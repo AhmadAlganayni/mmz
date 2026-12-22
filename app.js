@@ -9,9 +9,10 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v57-2026-12-22";
+const VERSION = "v60-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
 const enc = encodeURIComponent;
 /* v47 export/import arrows (Ahmad): one symmetric icon set everywhere —
    export = arrow DOWN into tray (download/out), import = arrow UP out of
@@ -1800,7 +1801,7 @@ function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,s
       ${dateLabel?`<p class="pdate-line">📅 ${esc(dateLabel)}</p>`:""}
       <p class="pbadges">${type||year?`<span class="pmeta">${type?TYPE_AR[type]||esc(type):""}${type&&year?" · ":""}${year?`<span dir="ltr">${year}</span>`:""}</span>`:""}${score?`<span class="badge match">مطابقة ذوقك <span dir="ltr">${score}%</span></span>`:""}${strong?`<span class="badge match">⭐ ترشيحات قوية</span>`:""}</p>
       ${ratingsRow(title,imdb)}
-      <p class="pwhy"><b>${strong?"لماذا هو قوي؟ ":"لماذا يناسبك؟ "}</b>${esc(why)}</p>
+      <p class="pwhy" dir="rtl"><b>${strong?"لماذا هو قوي؟ ":"لماذا يناسبك؟ "}</b>${whyHtml(why)}</p>
       <div class="row pactions">${actions}</div>${quickChips(title,year,ext||state.movies.find(m=>m.title.toLowerCase()===title.toLowerCase())?.ext,type)}
     </div>
   </li>`;
@@ -2583,7 +2584,7 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer}){
     ${genreChips(title)}
     <span class="mini-meta">${TYPE_AR[type]||""}${year?` · <span dir="ltr">${year}</span>`:""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
     ${ratingsRow(title,imdb)}
-    <span class="mini-why">${esc(why||"")}</span>
+    <span class="mini-why" dir="rtl">${whyHtml(why||"")}</span>
     <span class="mini-actions">
       ${inLib?`<button class="btn" disabled>في مكتبتك ✓</button>`:`<button class="btn btn-accent" data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}">+ أضفه</button>`}
       ${trailer?`<button class="btn" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}">▶ التريلر والتفاصيل</button>`:""}
@@ -2685,7 +2686,7 @@ function comingSoonSection(){
       <span class="mini-meta">🎟️ سينما · <span dir="ltr">${u[4]}</span></span>
       <span class="badge match" style="align-self:flex-start">📅 ${esc(u[1])} · ${countdownAr(iso)}</span>
       ${ratingsRow(u[0],null)}
-      <span class="mini-why">${esc(u[3])}</span>
+      <span class="mini-why" dir="rtl">${whyHtml(u[3])}</span>
       <span class="mini-actions">
         ${inLib?`<button class="btn" disabled>في قائمتك ✓</button>`:`<button class="btn btn-accent" data-coming-add="${i}">+ أضفه لقائمتي</button>`}
         <button class="btn" data-coming-remind="${i}" aria-pressed="${!!rem}">${rem?"🔔 سننبّهك عند الصدور ✓":"🔔 ذكّرني عند الصدور"}</button>
@@ -3078,25 +3079,36 @@ function proxyImportUrl(key,account){
   }
   return null;
 }
-/* An import server can occasionally answer a first mobile request with
-   HTTP 202 + an empty challenge body. Retry with cache-bust instead of
-   declaring the server dead. */
+/* v58: one host can answer a mobile IP with HTTP 202 challenge body
+   (workers.dev did; Vercel may too). Try hosts in order and name the
+   failing host in the error so diagnosis is never guesswork. */
+const PROXY_HOSTS=[DEFAULT_PROXY_URL,LEGACY_PROXY_URL];
+function proxyHostChain(url){
+  let origin=""; try{origin=new URL(url).origin}catch{}
+  const hosts=[origin,...PROXY_HOSTS].filter(Boolean);
+  return [...new Set(hosts.map(h=>h.replace(/\/+$/,"")))];
+}
 async function fetchProxyJson(url,timeoutMs=20000){
-  let lastErr;
-  for(let attempt=0;attempt<6;attempt++){
-    const ctl=new AbortController(); const timer=setTimeout(()=>ctl.abort(),timeoutMs);
-    try{
-      const sep=url.includes("?")?"&":"?";
-      const res=await fetch(url+sep+"_="+Date.now()+attempt,{credentials:"omit",cache:"no-store",signal:ctl.signal});
-      const text=await res.text(); clearTimeout(timer);
-      let j=null; try{j=JSON.parse(text)}catch{}
-      if(res.status===202||(!j&&res.ok)){ lastErr=new Error("HTTP 202 من خادم MMZ (فحص مؤقت) بعد إعادة المحاولة"); await new Promise(r=>setTimeout(r,900*(attempt+1))); continue; }
-      if(!res.ok||!j?.ok) throw new Error(j?.error||("HTTP "+res.status));
-      return j;
-    }catch(e){ clearTimeout(timer); lastErr=e; if(e?.name==="AbortError") break;
-      if(attempt<5) await new Promise(r=>setTimeout(r,900*(attempt+1))); }
+  const errors=[];
+  for(const host of proxyHostChain(url)){
+    const target=url.replace(/^https?:\/\/[^/]+/i,host);
+    for(let attempt=0;attempt<3;attempt++){
+      const ctl=new AbortController(); const timer=setTimeout(()=>ctl.abort(),timeoutMs);
+      try{
+        const sep=target.includes("?")?"&":"?";
+        const res=await fetch(target+sep+"_="+Date.now()+attempt,{credentials:"omit",cache:"no-store",signal:ctl.signal});
+        const text=await res.text(); clearTimeout(timer);
+        let j=null; try{j=JSON.parse(text)}catch{}
+        if(res.status===202||(!j&&res.ok)){ errors.push(host+" HTTP 202"); await new Promise(r=>setTimeout(r,700*(attempt+1))); continue; }
+        if(!res.ok||!j?.ok) throw new Error(j?.error||("HTTP "+res.status));
+        j._host=host; return j;
+      }catch(e){ clearTimeout(timer);
+        if(e?.name==="AbortError"){ errors.push(host+" timeout"); break; }
+        if(attempt===2) errors.push(host+" "+(e?.message||"error"));
+        else await new Promise(r=>setTimeout(r,700*(attempt+1))); }
+    }
   }
-  throw lastErr||new Error("تعذّر الاتصال");
+  throw new Error("HTTP 202/تعذّر من خوادم MMZ ["+[...new Set(errors)].join("؛ ")+"] (فحص مؤقت) بعد إعادة المحاولة");
 }
 async function fetchProxyImport(key,account){
   const url=proxyImportUrl(key,account); if(!url) return null;
