@@ -9,10 +9,17 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v46-2026-12-22";
+const VERSION = "v47-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
+/* v47 export/import arrows (Ahmad): one symmetric icon set everywhere —
+   export = arrow DOWN into tray (download/out), import = arrow UP out of
+   tray (upload/in). Inline SVG in a fixed flex slot so RTL bidi can never
+   flip icon position between the two buttons again. */
+const ioIcon=dir=>`<span class="io-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${dir==="down"?'<path d="M12 3v11"/><path d="m7 10 5 5 5-5"/>':'<path d="M12 14V3"/><path d="m7 7 5-5 5 5"/>'}<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>`;
+const ICON_EXPORT=ioIcon("down"), ICON_IMPORT=ioIcon("up");
+
 const store = {
   get(k, d){ try { const v = localStorage.getItem("mmz-"+k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v){ try { localStorage.setItem("mmz-"+k, JSON.stringify(v)); } catch {} },
@@ -843,7 +850,7 @@ function onboardingHtml(){
       <div class="row"><a class="btn" data-signin-go="${k}" target="_blank" rel="noopener noreferrer" href="${esc(signinUrl(svc))}">سجّل الدخول في ${esc(svc.name)} ↗</a></div>
       <p class="dim" style="font-size:12px;margin:4px 0">سيُفتح تسجيل الدخول في تبويب/تطبيق منفصل وMMZ باقٍ هنا. سجّل ثم ارجع هنا وألصق اسم المستخدم/رابط ملفك. إن فتح التطبيق بدل المتصفح، سجّل فيه ثم اضغط رجوع وارجع إلى MMZ.</p>
       <div class="row"><input data-onb-acct="${k}" dir="ltr" style="text-align:left" placeholder="username أو رابط الملف" value="${esc(a?.username||a?.profileUrl||"")}" aria-label="حساب ${esc(svc.name)}">
-      <button type="button" class="btn btn-accent" data-onb-link="${k}">اربط واستورد 📥</button></div></div>`;}).join("")}
+      <button type="button" class="btn btn-accent io-btn" data-onb-link="${k}">${ICON_IMPORT}<span>اربط واستورد</span></button></div></div>`;}).join("")}
     <p class="dim" style="font-size:12px">إن كانت قائمتك خاصة أو تعذّر جلبها، سنخبرك بصراحة ويمكنك استيراد CSV من الإعدادات.</p>
     ${nav()}`;
   else if(step===2) body=`<h2>ما الأنواع التي تحبها؟ ♥</h2>
@@ -917,7 +924,7 @@ function render(){
     <nav class="drawer-nav" aria-label="أقسام الإعدادات والحسابات">
       <button type="button" class="chip" data-drawer-go="sync">🔄 المزامنة</button>
       <button type="button" class="chip" data-drawer-go="settings">⚙ الإعدادات</button>
-      <button type="button" class="chip" data-drawer-go="offline">📥 دون اتصال</button>
+      <button type="button" class="chip io-btn" data-drawer-go="offline">${ICON_EXPORT}<span>دون اتصال</span></button>
       <button type="button" class="chip" data-drawer-go="accounts">👤 حساباتي</button>
     </nav>
     ${syncSection(pending)}${settingsSection()}${offlineSection()}${accountsSection()}
@@ -1203,8 +1210,8 @@ function offlineSection(){
       <p class="dim" style="margin:4px 0">نسخة تلقائية من كل بياناتك (المكتبة، التقييمات، قائمة المشاهدة، الملاحظات، الحسابات المرتبطة، طابور المزامنة) تُحفظ على الجهاز مع كل تغيير، ولا يحذف التحديث بياناتك أبدًا.
       ${backupInfo()}</p>
       <div class="row">
-        <button class="btn btn-accent" id="exportBtn">⬇ صدّر نسخة احتياطية</button>
-        <label class="btn" style="display:flex;align-items:center;justify-content:center;cursor:pointer">⬆ استيراد / استرجاع
+        <button class="btn btn-accent io-btn" id="exportBtn">${ICON_EXPORT}<span>صدّر نسخة احتياطية</span></button>
+        <label class="btn io-btn" style="cursor:pointer">${ICON_IMPORT}<span>استيراد / استرجاع</span>
           <input type="file" id="importFile" accept="application/json,.json" hidden aria-label="استيراد نسخة احتياطية"></label>
       </div>
       ${backupRisk()}
@@ -1891,8 +1898,8 @@ function accountsSection(){
           ${s.kind==="rating"&&isLinked&&["tmdb","trakt","anilist","mal"].includes(s.key)?`<p class="dim" style="margin:0;font-size:12px">${esc(s.name)} لديه تفويض رسمي قد يتيح كتابة مباشرة في خطوة لاحقة — دون كلمة مرور أو رمز هنا أبدًا.</p>`:""}
           ${WATCHLIST_SERVICES.includes(s.key)&&isLinked?(()=>{const st=state.watchlistImports?.[s.key];return `<div class="watchlist-import">
             <div class="row">
-              <button type="button" class="btn btn-accent" data-import-watchlist="${s.key}" ${st?.status==="loading"?"disabled":""}>${st?.status==="loading"?"جارٍ الاستيراد…":"استورد قائمة مشاهدتي 📥"}</button>
-              <button type="button" class="btn" data-csv-fallback="${s.key}">استيراد CSV</button>
+              <button type="button" class="btn btn-accent io-btn" data-import-watchlist="${s.key}" ${st?.status==="loading"?"disabled":""}>${st?.status==="loading"?"جارٍ الاستيراد…":ICON_IMPORT+"<span>استورد قائمة مشاهدتي</span>"}</button>
+              <button type="button" class="btn io-btn" data-csv-fallback="${s.key}">${ICON_IMPORT}<span>استيراد CSV</span></button>
             </div>
             <p class="dim" style="margin:6px 0 0;font-size:12px">يُجلب من قائمتك العامة فقط، وقد يمر رابطها العام عبر وسيط CORS عام إذا حُظر الاتصال المباشر. تُحذف المكررات بالعنوان والسنة.</p>
             ${st?.msg?`<p class="notice" role="status" style="margin-top:8px">${esc(st.msg)}</p>`:""}
@@ -1905,7 +1912,7 @@ function accountsSection(){
             <br><span class="dim">وللجلب العام الصق رابط ملفك أو قائمتك (فيه ur أو p. أو ls) — اسم المستخدم وحده لا يكفي عند IMDb.</span></div>`:""}
           ${s.key==="letterboxd"?`<p class="dim signin-note">قائمة Letterboxd العامة تُجلب من اسم المستخدم مباشرة. إن فشل الجلب: Letterboxd ← Settings ← Data ← Export your data، ثم استورد CSV هنا.</p>`:""}
           ${s.kind!=="rating"?`<p class="dim signin-note">${esc(s.name)} لا ينشر قائمة مشاهدة عامة ولا تصديرًا، فلا استيراد منه — الربط هنا لفتح حسابك و«أين أشاهده؟» فقط، بصراحة.</p>`:""}
-          ${IMPORT_ADAPTERS[s.key]?`<p class="dim import-mode">📥 الاستيراد: ${esc(IMPORT_ADAPTERS[s.key].note)} — يحتاج: ${esc(IMPORT_ADAPTERS[s.key].needs)}.${["proxy","proxy-direct","proxy-url","proxy-key"].includes(IMPORT_ADAPTERS[s.key].mode)&&!proxyBase()?" (الخادم الوسيط غير مضبوط بعد — الصق رابطه أعلى «حساباتي».)":""}</p>`:""}
+          ${IMPORT_ADAPTERS[s.key]?`<p class="dim import-mode">الاستيراد: ${esc(IMPORT_ADAPTERS[s.key].note)} — يحتاج: ${esc(IMPORT_ADAPTERS[s.key].needs)}.${["proxy","proxy-direct","proxy-url","proxy-key"].includes(IMPORT_ADAPTERS[s.key].mode)&&!proxyBase()?" (الخادم الوسيط غير مضبوط بعد — الصق رابطه أعلى «حساباتي».)":""}</p>`:""}
           ${s.key==="rottentomatoes"?`<p class="dim signin-note">لاستيراد قائمة المشاهدة الصق رابط ملفك أو قائمتك العامة — اسم المستخدم وحده لا يكفي عند Rotten Tomatoes.</p>`:""}
           <p class="dim signin-note">🔒 لا نطلب كلمة مرور أبدًا — تسجيل الدخول يتم في موقع الخدمة الرسمي فقط، ويُحفظ الربط على جهازك.</p>
         </div>`:""}
@@ -2943,7 +2950,7 @@ function profileSection(){
       <option value="">— اختيار ${i+1} —</option>
       ${candidates.map(m=>`<option value="${esc(m.title)}" ${state.top4[i]===m.title?"selected":""}>${esc(m.title)}${m.year?` (${m.year})`:""}</option>`).join("")}
     </select>`).join("")}</div>
-  <button class="btn btn-accent" id="shareTop4" data-share="${esc(shareText)}" style="width:100%;margin-top:10px">شارك أقوى أربعة 📤</button>
+  <button class="btn btn-accent io-btn" id="shareTop4" data-share="${esc(shareText)}" style="width:100%;margin-top:10px">${ICON_IMPORT}<span>شارك أقوى أربعة</span></button>
   <h3>إحصائيات ذوقي</h3>
   <div class="stats">
     <div class="stat"><b>${st.rated.length}</b><span>عناوين قيّمتها</span></div>
@@ -3450,9 +3457,9 @@ async function importWatchlist(key){
 function csvImportHtml(){
   const pv=state.csvPreview;
   return `<div class="sync-row" style="margin-top:12px">
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>📥 استيراد ملف CSV</b><span class="dim" style="font-size:12px;display:inline-flex;align-items:center;gap:6px">من <bdi dir="ltr">IMDb</bdi> أو <bdi dir="ltr">Letterboxd</bdi></span></div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b class="io-title">${ICON_IMPORT}<span>استيراد ملف CSV</span></b><span class="dim" style="font-size:12px;display:inline-flex;align-items:center;gap:6px">من <bdi dir="ltr">IMDb</bdi> أو <bdi dir="ltr">Letterboxd</bdi></span></div>
     <p class="dim" style="margin:4px 0">صدّر تقييماتك أو قائمة مشاهدتك من حسابك، وارفع الملف هنا — معاينة أولًا ثم دمج دون تكرار.</p>
-    <label class="btn" style="display:flex;align-items:center;justify-content:center;cursor:pointer">📥 اختر ملف CSV
+    <label class="btn io-btn" style="cursor:pointer">${ICON_IMPORT}<span>اختر ملف CSV</span>
       <input type="file" id="csvFile" accept=".csv,text/csv" hidden aria-label="استيراد CSV"></label>
     ${pv?`<p class="notice" role="status">معاينة: ${pv.total} عنوان — ${pv.newCount} جديد، ${pv.mergeCount} سيُدمج مع موجود.
       <span dir="ltr">${esc(pv.sample)}</span></p>
