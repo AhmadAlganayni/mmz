@@ -6,7 +6,7 @@
    (IMDb, Netflix, …) get instant one-tap open/search from the title —
    nothing is ever claimed written there until you mark it applied.
    Passwords are never asked for or stored. */
-const VERSION = "v6-2026-12-22";
+const VERSION = "v7-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -87,13 +87,14 @@ const UPDATES=[
 ];
 const NINES=["Game of Thrones","Breaking Bad","Attack on Titan","The Sopranos","Shawshank","Interstellar","The Dark Knight","The Godfather","The Godfather Part II","Inception","Dark","The Departed","Fight Club","GoodFellas","Parasite","Chernobyl","Death Note","Memories of Murder","Once Upon a Time in America","Your Name","Lawrence of Arabia","Paris, Texas","Cowboy Bebop","Ran"];
 
+let backupTimer=null;
 let state={
   movies: store.get("movies", null),
   sync: store.get("sync", []),
   accounts: store.get("accounts", {}),
   recs: store.get("recs", []),
   mood:"chill", filter:"all", search:"", sort:"added",
-  notice:"", undo:null, editingAccount:null,
+  notice:"", undo:null, editingAccount:null, drawer:false, drawerTarget:null, drawerOpener:null,
   dl: store.get("download", {status:"idle",done:0,total:0,at:null}),
 };
 if(!state.movies){
@@ -103,7 +104,6 @@ if(!state.movies){
 }
 function backupData(){ return {app:"MMZ — My Movie Zone",version:VERSION,exportedAt:new Date().toISOString(),
   movies:state.movies,sync:state.sync,accounts:state.accounts,recs:state.recs}; }
-let backupTimer=null;
 function save(){ store.set("movies",state.movies); store.set("sync",state.sync); store.set("accounts",state.accounts); store.set("recs",state.recs);
   clearTimeout(backupTimer);
   backupTimer=setTimeout(()=>store.set("backup",{at:new Date().toISOString(),data:backupData()}),400);
@@ -148,10 +148,18 @@ function render(){
   const rated=state.movies.filter(m=>m.rating);
   const avg=rated.length?(rated.reduce((a,m)=>a+m.rating,0)/rated.length).toFixed(1):"—";
   const pending=state.sync.filter(i=>i.status==="pending");
+  document.body.classList.toggle("drawer-open",!!state.drawer);
   $("#app").innerHTML=`
+  <div class="topbar">
+    <span class="font-display topbrand" dir="ltr">MMZ <small>MY MOVIE ZONE</small></span>
+    <span class="topbtns">
+      <button class="btn topbtn" data-open-drawer="offline" aria-haspopup="dialog">⚙ الإعدادات</button>
+      <button class="btn topbtn" data-open-drawer="accounts" aria-haspopup="dialog">👤 حساباتي</button>
+      <button class="btn topbtn" data-open-drawer="sync" aria-haspopup="dialog">🔄 المزامنة${pending.length?`<span class="pill-badge">${pending.length}</span>`:""}</button>
+    </span>
+  </div>
   <header>
-    <p class="font-display brand" dir="ltr" style="text-align:right">MMZ <small>MY MOVIE ZONE</small></p>
-    <h1>ليلة فيلم يا أحمد؟</h1>
+    <h1>ليلة فيلم يا أحمد؟ 🎬</h1>
     <div class="stats">
       <div class="stat"><b>${watched.length}</b><span>شفته</span></div>
       <div class="stat"><b>${state.movies.length-watched.length}</b><span>في القائمة</span></div>
@@ -159,15 +167,49 @@ function render(){
       <div class="stat"><b>${pending.length}</b><span>مزامنة معلّقة</span></div>
     </div>
     <nav class="nav" aria-label="تنقل سريع">
-      <a href="#add">+ ضيف عنوان</a><a href="#mood">ترشيحات الليلة</a><a href="#updates">المستجدات</a>
-      <a href="#accounts">حساباتي المرتبطة</a><a href="#library">مكتبتي</a><a href="#sync">المزامنة الفورية</a>
+      <a href="#add">+ ضيف عنوان</a><a href="#mood">🍿 ترشيحات الليلة</a><a href="#updates">المستجدات</a><a href="#library">مكتبتي</a>
     </nav>
     ${state.notice?`<p class="notice" role="status">${esc(state.notice)}</p>`:""}
     ${state.undo?`<div class="notice" role="status" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(state.undo.label)}</span><button class="btn btn-accent" id="undoBtn">تراجع ↩</button></div>`:""}
   </header>
-  ${addSection()}${syncSection(pending)}${offlineSection()}${moodSection()}${updatesSection()}${accountsSection()}${librarySection()}${tasteSection()}`;
+  ${addSection()}${moodSection()}${updatesSection()}${librarySection()}${tasteSection()}
+  <div class="backdrop ${state.drawer?"open":""}" id="drawerBackdrop" ${state.drawer?"":"hidden"}></div>
+  <aside class="drawer ${state.drawer?"open":""}" id="drawer" role="dialog" aria-modal="true" aria-label="الإعدادات والحسابات والمزامنة" ${state.drawer?"":"hidden"}>
+    <div class="drawer-head">
+      <b>⚙ الإعدادات والحسابات</b>
+      <button class="btn drawer-close" id="drawerClose" aria-label="اقفل">✕</button>
+    </div>
+    ${syncSection(pending)}${offlineSection()}${accountsSection()}
+  </aside>`;
   wire(); loadPosters();
+  if(state.drawer&&state.drawerTarget){
+    const t=document.getElementById(state.drawerTarget), d=$("#drawer");
+    if(t&&d) d.scrollTop=Math.max(0,t.offsetTop-64);
+  }
 }
+
+let drawerPopping=false;
+function openDrawer(target,opener){
+  state.drawer=true; state.drawerTarget=target||null;
+  state.drawerOpener=opener||null;
+  history.pushState({mmzDrawer:true},"");
+  render();
+  const c=$("#drawerClose"); if(c) c.focus();
+}
+function closeDrawer(fromPop){
+  if(!state.drawer) return;
+  state.drawer=false; state.drawerTarget=null;
+  render();
+  if(state.drawerOpener){ const o=document.querySelector(`[data-open-drawer="${state.drawerOpener}"]`); if(o) o.focus(); }
+  if(!fromPop){ drawerPopping=true; history.back(); }
+}
+window.addEventListener("popstate",()=>{
+  if(drawerPopping){ drawerPopping=false; return; }
+  if(state.drawer) closeDrawer(true);
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&state.drawer) closeDrawer(false);
+});
 
 function addSection(){ return `
 <section class="card" id="add" aria-label="ضيف عنوان">
@@ -220,16 +262,18 @@ function syncSection(pending){
 
 let deferredInstall=null;
 window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferredInstall=e; });
+const isInstalled=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+window.addEventListener("appinstalled",()=>render());
 function installGuide(){
   const ua=navigator.userAgent;
-  if(matchMedia("(display-mode: standalone)").matches) return "MMZ مثبّت عندك كتطبيق ✓";
+  if(isInstalled()) return "MMZ مثبّت عندك كتطبيق ✓";
   if(/iphone|ipad/i.test(ua)) return "على آيفون: دوس زر المشاركة ⬆ وبعدين «إضافة إلى الشاشة الرئيسية».";
   if(/android/i.test(ua)) return "على أندرويد: دوس ⋮ وبعدين «تثبيت التطبيق» — أو زر التثبيت اللي تحت.";
   return "من المتصفح: دوس أيقونة التثبيت في شريط العنوان أو ⋮ ← «تثبيت التطبيق».";
 }
 function backupInfo(){
   const b=store.get("backup",null);
-  return b?.at?`آخر نسخة تلقائية: ${new Date(b.at).toLocaleString("ar-EG",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}.`:"لسه ما اتعملتش نسخة تلقائية.";
+  return b?.at?`آخر نسخة تلقائية: ${new Date(b.at).toLocaleString("ar-EG",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}.`:"أول نسخة تلقائية بتتعمل دلوقتي على الجهاز.";
 }
 function backupRisk(){
   // Non-nagging: warn only on real risk — lots of data, never exported.
@@ -245,9 +289,9 @@ function offlineSection(){
     <b style="color:var(--accent)">${navigator.onLine?"متصل":"أوفلاين"}</b></div>
     <p class="dim">بياناتك محفوظة على جهازك وبتشتغل أوفلاين بعد أول فتح (Service Worker). أول ما تفتح، الموقع بيفحص لو في نسخة أحدث وبيحدّث نفسه من غير ما يمس بياناتك.</p>
     <div class="sync-row">
-      <div style="display:flex;justify-content:space-between;font-size:14px"><b>${dl.status==="done"?"بياناتك محفوظة على الجهاز ✓":dl.status==="downloading"?"بيحفظ بياناتك في الخلفية…":dl.status==="paused"?"الحفظ واقف مؤقتًا":"احفظ بياناتك على الجهاز"}</b>
-      <span dir="ltr"><b>${dl.done}/${dl.total} · ${pct}%</b></span></div>
-      <progress value="${pct}" max="100" aria-label="تقدم حفظ البيانات" style="margin-top:8px"></progress>
+      <div style="display:flex;justify-content:space-between;font-size:14px"><b id="dlLabel">${dl.status==="done"?"بياناتك محفوظة على الجهاز ✓":dl.status==="downloading"?"بيحفظ بياناتك في الخلفية…":dl.status==="paused"?"الحفظ واقف مؤقتًا":"احفظ بياناتك على الجهاز"}</b>
+      <span dir="ltr"><b id="dlCount">${dl.done}/${dl.total} · ${pct}%</b></span></div>
+      <progress id="dlBar" value="${pct}" max="100" aria-label="تقدم حفظ البيانات" style="margin-top:8px"></progress>
       <div class="row" style="margin-top:8px">
         ${dl.status==="downloading"?`<button class="btn" id="dlPause">إيقاف مؤقت</button>`
           :`<button class="btn btn-accent" id="dlStart">${dl.status==="paused"?"استكمل الحفظ":dl.status==="done"?"احفظ من جديد":"احفظ دلوقتي"}</button>`}
@@ -258,7 +302,7 @@ function offlineSection(){
     <div class="sync-row" style="margin-top:12px">
       <b>ثبّت MMZ كتطبيق</b>
       <p class="dim" style="margin:4px 0">${installGuide()}</p>
-      <button class="btn btn-accent" id="installBtn" style="width:100%">📲 تثبيت التطبيق</button>
+      ${isInstalled()?"":`<button class="btn btn-accent" id="installBtn" style="width:100%">📲 تثبيت التطبيق</button>`}
     </div>
     <div class="sync-row" style="margin-top:12px">
       <b>النسخة الاحتياطية</b>
@@ -597,28 +641,40 @@ function personalize(pool){
 
 let dlTimer=null;
 const RESOURCES=["./","index.html","app.js","icon.svg","icon-192.png","icon-512.png","manifest.webmanifest"];
+function dlPaint(){
+  const dl=state.dl, pct=dl.total?Math.round(dl.done/dl.total*100):0;
+  const bar=$("#dlBar"), cnt=$("#dlCount"), lbl=$("#dlLabel");
+  if(bar) bar.value=pct;
+  if(cnt) cnt.textContent=`${dl.done}/${dl.total} · ${pct}%`;
+  if(lbl) lbl.textContent=dl.status==="done"?"بياناتك محفوظة على الجهاز ✓":dl.status==="downloading"?"بيحفظ بياناتك في الخلفية…":dl.status==="paused"?"الحفظ واقف مؤقتًا":"احفظ بياناتك على الجهاز";
+}
 function runDownload(){
   const items=[...RESOURCES.map(r=>"res:"+r),...state.movies.map(m=>"movie:"+m.id),...state.sync.map(i=>"sync:"+i.id)];
-  if(state.dl.total!==items.length) state.dl={status:"downloading",done:0,total:items.length,at:state.dl.at};
+  if(state.dl.total!==items.length||state.dl.status==="done"&&state.dl.done>=state.dl.total&&items.length!==state.dl.total)
+    state.dl={status:"downloading",done:0,total:items.length,at:state.dl.at};
+  if(state.dl.done>=state.dl.total&&state.dl.total>0&&state.dl.status!=="downloading"){ /* restart fresh save */ state.dl.done=0; }
   state.dl.status="downloading"; store.set("download",state.dl); render();
   clearInterval(dlTimer);
   dlTimer=setInterval(()=>{
     const records=[...RESOURCES.map(r=>["res:"+r,r]),...state.movies.map(m=>["movie:"+m.id,m]),...state.sync.map(i=>["sync:"+i.id,i])];
-    for(const [k] of records.slice(state.dl.done,next)){
-      if(k.startsWith("res:")&&"caches" in window){
-        const url=k.slice(4);
-        caches.open("mmz-data-v1").then(c=>c.add(url)).catch(()=>{});
-      }
-    }
     const next=Math.min(state.dl.total,state.dl.done+4);
-    for(const [k,v] of records.slice(state.dl.done,next)) store.set("item-"+k,v);
+    for(const [k,v] of records.slice(state.dl.done,next)){
+      if(k.startsWith("res:")&&"caches" in window){
+        caches.open("mmz-data-v1").then(c=>c.add(k.slice(4))).catch(()=>{});
+      }
+      store.set("item-"+k,v);
+    }
     state.dl.done=next;
     if(next>=state.dl.total){ state.dl.status="done"; state.dl.at=new Date().toISOString(); clearInterval(dlTimer); }
-    store.set("download",state.dl); render();
+    store.set("download",state.dl);
+    if(state.dl.status==="done") render(); else dlPaint();
   },140);
 }
 
 function wire(){
+  document.querySelectorAll("[data-open-drawer]").forEach(b=>b.onclick=()=>openDrawer(b.dataset.openDrawer,b.dataset.openDrawer));
+  const dc=$("#drawerClose"); if(dc) dc.onclick=()=>closeDrawer(false);
+  const db=$("#drawerBackdrop"); if(db) db.onclick=()=>closeDrawer(false);
   const undoBtn=$("#undoBtn"); if(undoBtn) undoBtn.onclick=()=>{ const r=state.undo.run; state.undo=null; r(); };
   /* Add form + autocomplete */
   let picked=null, selType="movie", selStatus="want", active=-1, suggestions=[];
@@ -804,6 +860,7 @@ async function checkUpdate(manual){
 }
 
 render();
+if(!store.get("backup",null)) save(); // first automatic snapshot on this device
 checkUpdate(false);
 if(navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
 if(state.dl.status!=="done"&&state.dl.status!=="paused") setTimeout(runDownload,800);
