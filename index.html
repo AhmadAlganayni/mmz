@@ -761,6 +761,13 @@ section.card .pcard .pactions .btn{background:var(--surface2)}
 .drawer .acct-pill{background:var(--surface2)}
 .acct-pill.on{background:var(--accent);color:var(--on-accent);border-color:transparent}
 .acct-open .signin-card{margin-top:8px}
+/* v44: expanded panel in normal flow — tile must not fill the whole
+   expanded row (height:100% pushed panel under following cards) */
+.acct-grid{align-items:start}
+.acct-grid .acct{display:flex;flex-direction:column;height:auto}
+.acct-grid .acct-open{position:relative;z-index:1}
+.acct-grid .acct-open .acct-tile{height:auto;flex:0 0 auto}
+.acct-grid .signin-card{position:relative;z-index:2;flex:0 0 auto}
 @media(max-width:340px){.acct-tile{min-height:88px;padding:8px 4px}.acct-name{font-size:12.5px}}
 @media(min-width:900px){.acct-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.drawer .acct-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
