@@ -9,11 +9,26 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v96-2026-12-22";
+const VERSION = "v97-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
 const enc = encodeURIComponent;
+/* v97 critical layout, injected by app.js itself so it always matches
+   the markup even if a cached index.html is one version behind. */
+try{ const _cs=document.createElement("style"); _cs.id="mmz-critical";
+_cs.textContent=`html,body{touch-action:pan-x pan-y}
+.topbar{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;align-items:center;gap:8px;flex-wrap:nowrap!important;overflow:visible}
+.top-greet{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;height:44px;padding:0 10px;border-radius:999px;background:var(--surface2,#1d1a2e);font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden}
+.top-greet-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-gear{position:relative;width:44px!important;height:44px;min-height:44px;flex:0 0 44px;padding:0;border-radius:50%;font-size:21px;display:inline-flex;align-items:center;justify-content:center;overflow:visible}
+.top-gear .pill-badge{position:absolute;top:-4px;inset-inline-end:-4px;margin:0;min-width:20px;height:20px;padding:0 5px;font-size:11px;line-height:20px}
+header .stats-4{grid-template-columns:repeat(4,minmax(0,1fr))!important;margin-top:12px}
+header .stats-4 .stat{min-height:64px;min-width:0}
+header .stats-4 .stat span{white-space:nowrap;font-size:11.5px}
+@media(max-width:340px){.topbar{grid-template-columns:40px minmax(0,1fr) 40px!important;gap:6px}.top-gear{width:40px!important;height:40px;min-height:40px;flex-basis:40px}.top-greet{font-size:13.5px;height:40px}header .stats-4 .stat span{font-size:10.5px}}`;
+document.head.appendChild(_cs); }catch{}
+
 /* v47 export/import arrows (Ahmad): one symmetric icon set everywhere —
    export = arrow DOWN into tray (download/out), import = arrow UP out of
    tray (upload/in). Inline SVG in a fixed flex slot so RTL bidi can never
@@ -1112,10 +1127,11 @@ function render(){
     <div class="greeting-row"><button type="button" class="random-pick" id="randomPickBtn" aria-label="اختر لي عنوانًا على ذوقي" title="اختر لي عنوانًا على ذوقي"><span class="rp-dice" aria-hidden="true">🎲</span><span class="rp-label">اختر لي</span></button><h1 dir="rtl">ما فيلم الليلة؟ 🎬</h1></div>
     <div class="quick-row">${topShortcuts()}</div>
     ${!state.profileName&&!state.namePromptDismissed?`<form class="notice name-prompt" id="namePromptForm"><label for="namePromptInput"><b>ما اسمك؟</b> <span class="dim">سيظهر في تحية الشريط العلوي، ويمكنك تغييره لاحقًا من الإعدادات ⚙.</span></label><div class="name-row"><input id="namePromptInput" maxlength="40" autocomplete="name" placeholder="اسمك"><button class="btn btn-accent" type="submit">حفظ الاسم</button><button class="btn" type="button" id="namePromptDismiss">لاحقًا</button></div></form>`:""}
-    <div class="stats stats-3" role="group" aria-label="إحصائيات سريعة">
+    <div class="stats stats-4" role="group" aria-label="إحصائيات سريعة">
       <button type="button" class="stat" data-stat-nav="watched" aria-label="شاهدته: ${watchedCount()} — انتقل إلى خانة شاهدته"><b>${watchedCount()}</b><span>شاهدته</span></button>
       <button type="button" class="stat" data-stat-nav="want" aria-label="في القائمة: ${state.movies.length-watched.length} — انتقل إلى قائمة المشاهدة"><b>${state.movies.length-watched.length}</b><span>في القائمة</span></button>
       <button type="button" class="stat" data-stat-nav="profile" aria-label="متوسط تقييمي: ${avg} — افتح إعدادات الملف الشخصي"><b>${avg}</b><span>متوسط تقييمي</span></button>
+      <button type="button" class="stat" data-stat-nav="profile" aria-label="قيّمتها: ${rated.length} — افتح إعدادات الملف الشخصي"><b>${rated.length}</b><span>قيّمتها ⭐</span></button>
     </div>
     <nav class="nav" aria-label="تنقل سريع">
       <a href="#mood">🍿 ترشيحات الليلة</a><a href="#discover">اكتشف</a><a href="#coming">صدر حديثًا وقادم 🎬</a><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">تقويمي 📅</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">يومياتي 📔</button><button type="button" class="navchip" data-view="lists" aria-haspopup="dialog">قوائمي 📚</button><button type="button" class="navchip" data-view="follow" aria-haspopup="dialog">المتابعة 👥</button><button type="button" class="navchip" data-view="arabAsian" aria-haspopup="dialog">العربية والآسيوية 🌏</button><button type="button" class="navchip" data-view="animation" aria-haspopup="dialog">الأنيميشن 🎨</button>
@@ -2009,7 +2025,7 @@ async function fetchPoster(title,year,type){
     const tries=[
       async()=>{ // v94: IMDb official poster via MMZ proxy, exact title+year+type
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-        const j=await fetchProxyJson(`${base}/poster?title=${enc(alias)}&year=${year||""}&type=${type||"movie"}`,12000);
+        const j=await fetchProxyJson(`${base}/poster?title=${enc(alias)}&year=${year||""}&type=${type||"movie"}`,8000);
         return j?.poster||null; },
       async()=>{ // AniList cover (anime)
         if(type!=="anime") return null;
@@ -2089,42 +2105,46 @@ async function enrichPoster(m){
   if(u){ m.poster=u; save(); paintPoster(m.title,u); }
 }
 let postersRequested=false;
-const posterAttempted=new Set(); // v85: failed titles retry next open, not in a loop
+const posterAttempted=new Map(); // title -> last fail time (retry after 60s)
 function loadPosters(){
   if(postersRequested||!navigator.onLine) return;
   postersRequested=true;
   const universe=new Map();
   const add=(t,y,ty)=>{ if(t&&!universe.has(t)) universe.set(t,[y,ty]); };
-  /* v85: the user's own library/watched posters FIRST — pools last.
-     (Amélie/Common Side Effects stayed gradient while 60 pool
-     posters fetched ahead of them.) */
-  state.movies.forEach(m=>add(m.title,m.year,m.type));
-  (state.watchedSet||[]).forEach(x=>add(x.title,x.year,x.type));
-  Object.keys(TITLE_META).forEach(t=>add(t,null,null));
+  /* v97: what is ON SCREEN first (mood/discovery cards Ahmad is
+     looking at stayed gradient while 1000+ library posters queued
+     ahead of them), then the curated pools, library last. */
+  document.querySelectorAll("[data-open-title]").forEach(b=>{
+    if(b.querySelector("img")) return;
+    add(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie");
+  });
+  Object.values(REC_POOL).flat().forEach(([t,y,ty])=>add(t,y,ty));
   UPDATES.forEach(u=>add(u[0],u[4],"movie"));
   CATALOG.forEach(([t,y,ty])=>add(t,y,ty));
-  Object.values(REC_POOL).flat().forEach(([t,y,ty])=>add(t,y,ty));
-  ONBOARD_FAVS.forEach(([t,y,ty])=>add(t,y,ty));
   ARAB_ASIAN_POOL.forEach(([t,y,ty])=>add(t,y,ty));
   ANIMATION_POOL.forEach(([t,y,ty])=>add(t,y,ty));
-  const missing=[...universe].filter(([t])=>!posterFor(t)&&!posterAttempted.has(t));
-  if(!missing.length) return;
-  /* v63: never fetch 1000+ missing posters in one run — one batch of
-     60, 4 at a time, then one coalesced render. Next render/open
-     continues with the next batch; visible cards already lazy-load. */
-  const batch=missing.slice(0,60);
+  ONBOARD_FAVS.forEach(([t,y,ty])=>add(t,y,ty));
+  Object.keys(TITLE_META).forEach(t=>add(t,null,null));
+  state.movies.forEach(m=>add(m.title,m.year,m.type));
+  (state.watchedSet||[]).forEach(x=>add(x.title,x.year,x.type));
+  const now=Date.now();
+  const missing=[...universe].filter(([t])=>!posterFor(t)&&now-(posterAttempted.get(t)||0)>60000);
+  if(!missing.length){ postersRequested=false; return; }
+  const batch=missing.slice(0,48);
   (async()=>{
-    let i=0;
-    const worker=async()=>{ while(i<batch.length){ const [t,[y,ty]]=batch[i++]; posterAttempted.add(t);
-      const u=await fetchPoster(t,y,ty); if(u) paintPoster(t,u); } };
-    await Promise.all([worker(),worker(),worker(),worker()]);
-    postersRequested=false; // v83: painted in place, never a re-render
-    /* v85: keep going batch by batch until no poster is missing
-       (painted in place, 4 parallel — no re-render, no freeze). */
-    if(navigator.onLine&&missing.length>batch.length) setTimeout(loadPosters,1500);
+    let i=0,failed=false;
+    const worker=async()=>{ while(i<batch.length){ const [t,[y,ty]]=batch[i++];
+      const u=await fetchPoster(t,y,ty);
+      if(u){ posterAttempted.delete(t); paintPoster(t,u); }
+      else { posterAttempted.set(t,Date.now()); failed=true; } } };
+    await Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]);
+    postersRequested=false; // painted in place, never a re-render
+    if(!navigator.onLine) return;
+    if(missing.length>batch.length) setTimeout(loadPosters,800);
+    else if(failed) setTimeout(loadPosters,65000); // one honest retry round
   })();
 }
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden) checkReleaseReminders(); });
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ checkReleaseReminders(); loadPosters(); } });
 window.addEventListener("online",()=>{ postersRequested=false; loadPosters(); });
 
 /* Elegant poster card shared by recommendations + updates (RTL:
@@ -5129,3 +5149,14 @@ document.addEventListener("selectstart",e=>{ if(!_isField(e)) e.preventDefault()
 document.addEventListener("dragstart",e=>{ if(e.target.closest?.("img")) e.preventDefault(); });
 document.addEventListener("pointerover",_prefetchInfo,{passive:true});
 document.addEventListener("pointerdown",_prefetchInfo,{passive:true});
+
+/* v97 (Ahmad): no zoom gestures — repeated taps / three fingers must
+   never magnify the page. touch-action + viewport do most of it;
+   these guards cover pinch and iOS gesture events. Scrolling and
+   normal taps are untouched. */
+["gesturestart","gesturechange","gestureend"].forEach(ev=>
+  document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+document.addEventListener("touchstart",e=>{
+  if(e.touches.length>1) e.preventDefault(); // pinch / multi-finger
+},{passive:false});
+document.addEventListener("dblclick",e=>{ if(!_isField(e)) e.preventDefault(); });

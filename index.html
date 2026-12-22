@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#04122e">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="MMZ — My Movie Zone: أفلام ومسلسلات وأنمي، قائمة مشاهدة وتقييمات وترشيحات وفق ذوقك وحسابات مرتبطة.">
@@ -1369,7 +1369,7 @@ body:has(dialog[open]) .rtlb-progress,body:has(.where-sheet) .rtlb-progress,body
 /* ===== v95 (Ahmad 20:49-20:56): no Google tap-to-search on any
    press; top bar = logo | time greeting + username | one gear;
    profile avatar editor + avatar wherever a profile/list is shared. */
-html,body{touch-action:manipulation}
+html,body{touch-action:pan-x pan-y}
 body,body *:not(input):not(textarea):not(select):not([contenteditable]){user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important}
 input,textarea,select,[contenteditable]{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
 img{-webkit-user-drag:none}
@@ -1399,6 +1399,19 @@ header .stats-3 .stat{min-height:64px}
 .quick-row .qchip .brand-ic{width:20px;height:20px}
 header .nav{margin-top:12px}
 @media(max-width:340px){.quick-row .qchip{height:54px!important;min-height:54px!important}header .stats-3 .stat{min-height:60px}}
+
+/* ===== v97 (Ahmad 21:08-21:12): old top bar restored exactly
+   (logo | greeting pill | gear circle), rated-count stat fills the
+   empty slot, no zoom gestures. ===== */
+.topbar{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;align-items:center;gap:8px;flex-wrap:nowrap!important;overflow:visible}
+.top-greet{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;height:44px;padding:0 10px;border-radius:999px;background:var(--surface2);font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden}
+.top-greet-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-gear{position:relative;width:44px!important;height:44px;min-height:44px;flex:0 0 44px;padding:0;border-radius:50%;font-size:21px;display:inline-flex;align-items:center;justify-content:center;overflow:visible}
+.top-gear .pill-badge{position:absolute;top:-4px;inset-inline-end:-4px;margin:0;min-width:20px;height:20px;padding:0 5px;font-size:11px;line-height:20px}
+header .stats-4{grid-template-columns:repeat(4,minmax(0,1fr))!important;margin-top:12px}
+header .stats-4 .stat{min-height:64px;min-width:0}
+header .stats-4 .stat span{white-space:nowrap;font-size:11.5px}
+@media(max-width:340px){.topbar{grid-template-columns:40px minmax(0,1fr) 40px!important;gap:6px}.top-gear{width:40px!important;height:40px;min-height:40px;flex-basis:40px}.top-greet{font-size:13.5px;height:40px}header .stats-4 .stat span{font-size:10.5px}}
 </style>
 </head>
 <body>
