@@ -1,6 +1,6 @@
 // MMZ offline + instant update: network-first for the app shell so a new
 // version is picked up on open within seconds; cache is offline fallback.
-const CACHE = "mmz-v99-2026-12-22";
+const CACHE = "mmz-v100-2026-12-22";
 const POSTER_CACHE = "mmz-posters-v2";
 const ASSETS = ["./", "index.html", "app.js", "icon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
 self.addEventListener("install", e => {
@@ -15,10 +15,10 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   if (url.pathname.endsWith("version.json")) return; // always fresh for update check
-  if ((url.hostname==="www.google.com"&&url.pathname==="/s2/favicons")||["upload.wikimedia.org","thumb.wikimedia.org","media.themoviedb.org","image.tmdb.org","is1-ssl.mzstatic.com","is2-ssl.mzstatic.com","is3-ssl.mzstatic.com","is4-ssl.mzstatic.com","is5-ssl.mzstatic.com","static.tvmaze.com","s4.anilist.co"].includes(url.hostname)) {
+  if ((url.hostname==="www.google.com"&&url.pathname==="/s2/favicons")||["upload.wikimedia.org","thumb.wikimedia.org","media.themoviedb.org","image.tmdb.org","is1-ssl.mzstatic.com","is2-ssl.mzstatic.com","is3-ssl.mzstatic.com","is4-ssl.mzstatic.com","is5-ssl.mzstatic.com","static.tvmaze.com","s4.anilist.co","m.media-amazon.com","images-na.ssl-images-amazon.com","ia.media-imdb.com"].includes(url.hostname)) {
     // posters: cache-first, only real ok responses cached
     e.respondWith(caches.open(POSTER_CACHE).then(c => c.match(e.request).then(hit =>
-      hit || fetch(e.request).then(res => { if (res.ok) c.put(e.request, res.clone()); return res; })
+      hit || fetch(e.request).then(res => { if (res.ok || res.type === "opaque") c.put(e.request, res.clone()); return res; })
     )));
     return;
   }

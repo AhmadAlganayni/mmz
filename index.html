@@ -27,6 +27,8 @@ window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=nu
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://media.themoviedb.org" crossorigin>
 <link rel="preconnect" href="https://upload.wikimedia.org" crossorigin>
+<link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
+<link rel="preconnect" href="https://mmz-proxy.vercel.app" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* v75: dark cinematic theme ALWAYS (Ahmad approved) — no light theme. */
@@ -1430,6 +1432,9 @@ button.genre-chip-btn:active{transform:scale(.96)}
 .search-clear[hidden]{display:none!important}
 .card-leaving{opacity:0!important;transform:scale(.96);transition:opacity .18s ease,transform .18s ease;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.card-leaving{transition:none}}
+/* v100 speed: off-screen vertical cards skip layout/paint until near */
+.lib-card,.watched-card{content-visibility:auto;contain-intrinsic-size:auto 400px}
+img.pimg,img.libimg{transform:translateZ(0)}
 </style>
 </head>
 <body>

@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v99-2026-12-22";
+const VERSION = "v100-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -38,7 +38,10 @@ const ICON_EXPORT=ioIcon("down"), ICON_IMPORT=ioIcon("up");
 
 const store = {
   get(k, d){ try { const v = localStorage.getItem("mmz-"+k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v){ try { localStorage.setItem("mmz-"+k, JSON.stringify(v)); } catch {} },
+  /* v100: a failed write (quota) must NEVER be silent — the action
+     looked done, then vanished on reload (watched 402 -> 397). */
+  set(k, v){ try { localStorage.setItem("mmz-"+k, JSON.stringify(v)); return true; } catch { return false; } },
+  setRaw(k, raw){ try { localStorage.setItem("mmz-"+k, raw); return localStorage.getItem("mmz-"+k)===raw; } catch { return false; } },
 };
 
 const SERVICES = [
@@ -260,24 +263,80 @@ for(const k of Object.keys(state.watchlistImports||{})){
   if(state.watchlistImports[k]?.status==="loading")
     state.watchlistImports[k]={status:"error",msg:"انقطع الاستيراد السابق قبل اكتماله — ما وصل قبل الانقطاع محفوظ في قائمتك. اضغط «استورد قائمة مشاهدتي» للمحاولة من جديد، أو استخدم CSV.",at:new Date().toISOString()};
 }
-function backupData(){ return {app:"MMZ — My Movie Zone",version:VERSION,exportedAt:new Date().toISOString(),
+function backupData(light){ return {app:"MMZ — My Movie Zone",version:VERSION,exportedAt:new Date().toISOString(),
   movies:state.movies,sync:state.sync,accounts:state.accounts,recs:state.recs,syncTargets:state.syncTargets,autoApply:state.autoApply,
-  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,profileAvatar:state.profileAvatar,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,pendingLink:state.pendingLink,proxyUrl:normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL,onboarded:state.onboarded,reminders:state.reminders,following:state.following,customLists:state.customLists,sharePublic:state.sharePublic,shareList:state.shareList,openedSync:state.openedSync,installBannerDismissed:state.installBannerDismissed,dl:state.dl,titleInfo:store.get("titleInfo",{}),posters:store.get("posters",{}),ratingsCache:store.get("ratings-cache",{})}; }
-function saveNow(){ store.set("movies",state.movies); store.set("sync",state.sync); store.set("accounts",state.accounts); store.set("recs",state.recs); store.set("sync-targets",state.syncTargets); store.set("opened-sync",state.openedSync); store.set("auto-apply",state.autoApply);
-  store.set("diary",state.diary); store.set("top4",state.top4); store.set("not-for-me",state.notForMe); store.set("genre-prefs",state.genrePrefs); store.set("location",state.location); store.set("profile-name",state.profileName); store.set("profile-avatar",state.profileAvatar); store.set("name-prompt-dismissed",state.namePromptDismissed); store.set("watched-set",state.watchedSet); store.set("library-migration-v21",state.libraryMigrationV21); store.set("watchlist-imports",state.watchlistImports); store.set("pending-link",state.pendingLink); state.proxyUrl=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL; store.set("proxy-url",state.proxyUrl); store.set("proxy-health",state.proxyHealth||null); store.set("onboarded",state.onboarded); store.set("following",state.following); store.set("share-public",state.sharePublic); store.set("custom-lists",state.customLists); store.set("reminders",state.reminders); store.set("share-list",state.shareList); store.set("download",state.dl); store.set("install-banner-dismissed",state.installBannerDismissed);
-  clearTimeout(backupTimer);
-  backupTimer=setTimeout(()=>store.set("backup",{at:new Date().toISOString(),data:backupData()}),1500);
+  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,profileAvatar:state.profileAvatar,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,pendingLink:state.pendingLink,proxyUrl:normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL,onboarded:state.onboarded,reminders:state.reminders,following:state.following,customLists:state.customLists,sharePublic:state.sharePublic,shareList:state.shareList,openedSync:state.openedSync,installBannerDismissed:state.installBannerDismissed,dl:state.dl,titleInfo:light?{}:store.get("titleInfo",{}),posters:light?{}:store.get("posters",{}),ratingsCache:light?{}:store.get("ratings-cache",{})}; }
+/* v100 (Ahmad 21:35): every press must REALLY persist — watched,
+   add-to-watchlist, remove, rate — and the app must stay fast and
+   smooth, no hang, no delay. Root causes fixed here:
+   (1) save() waited 200ms and store.set swallowed quota errors, so
+       an action could look done and be gone after reload/update.
+   (2) every save scheduled a full backup (library + poster/title/
+       ratings caches stringified) 1.5s later — main-thread jank and
+       double quota use, which then made the REAL write fail.
+   (3) a second open copy (browser tab vs installed PWA) held stale
+       state and its next save overwrote newer actions.
+   Now: saves coalesce only within the same tick, critical keys are
+   written first and read-back verified, quota failure prunes only
+   rebuildable caches and retries, the auto-backup is light and at
+   most every 5 minutes in idle time, and a revision marker lets
+   another open copy reload instead of overwriting. */
+const TAB_ID=Math.random().toString(36).slice(2);
+let dataRevN=+(store.get("rev",{})?.n||0);
+let lastBackupAt=0, saveWarnAt=0;
+function pruneCachesForQuota(){
+  for(const k of ["backup","posters","titleInfo","ratings-cache"])
+    try{ localStorage.removeItem("mmz-"+k); }catch{}
 }
-/* v63: many imported titles made every save() stringify the whole
-   library synchronously on the tap. Coalesce bursts (import loops,
-   poster enrichment, rapid taps) into one write; flush on hide. */
+function saveNow(){
+  state.proxyUrl=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+  const entries=[
+    ["movies",state.movies],["watched-set",state.watchedSet],["diary",state.diary],
+    ["sync",state.sync],["custom-lists",state.customLists],["accounts",state.accounts],
+    ["not-for-me",state.notForMe],["top4",state.top4],["reminders",state.reminders],
+    ["following",state.following],["profile-name",state.profileName],
+    ["profile-avatar",state.profileAvatar],["genre-prefs",state.genrePrefs],
+    ["recs",state.recs],["sync-targets",state.syncTargets],["opened-sync",state.openedSync],
+    ["auto-apply",state.autoApply],["location",state.location],
+    ["name-prompt-dismissed",state.namePromptDismissed],
+    ["library-migration-v21",state.libraryMigrationV21],
+    ["watchlist-imports",state.watchlistImports],["pending-link",state.pendingLink],
+    ["proxy-url",state.proxyUrl],["proxy-health",state.proxyHealth||null],
+    ["onboarded",state.onboarded],["share-public",state.sharePublic],
+    ["share-list",state.shareList],["download",state.dl],
+    ["install-banner-dismissed",state.installBannerDismissed],
+  ];
+  let ok=true, pruned=false;
+  for(const [k,v] of entries){
+    let raw; try{ raw=JSON.stringify(v); }catch{ ok=false; continue; }
+    if(store.setRaw(k,raw)) continue;
+    if(!pruned){ pruned=true; pruneCachesForQuota(); if(store.setRaw(k,raw)) continue; }
+    ok=false;
+  }
+  if(ok) store.set("rev",{tab:TAB_ID,n:++dataRevN,at:Date.now()});
+  else if(Date.now()-saveWarnAt>60000){ saveWarnAt=Date.now();
+    try{ notify("⚠ تعذّر الحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح. صدّر نسخة احتياطية من الإعدادات ثم أعد المحاولة."); }catch{} }
+  /* Light auto-backup, idle + at most every 5 min: never on the tap. */
+  if(ok&&Date.now()-lastBackupAt>5*60000){
+    clearTimeout(backupTimer);
+    const writeBackup=()=>{ lastBackupAt=Date.now();
+      if(!store.set("backup",{at:new Date().toISOString(),data:backupData(true)})) lastBackupAt=0; };
+    backupTimer=setTimeout(()=>{ if(window.requestIdleCallback) requestIdleCallback(writeBackup,{timeout:4000}); else writeBackup(); },3000);
+  }
+  return ok;
+}
 let saveTimer=null;
-function save(){ clearTimeout(saveTimer); saveTimer=setTimeout(()=>{saveTimer=null;saveNow();},200); }
-function flushSave(){ if(saveTimer){clearTimeout(saveTimer);saveTimer=null;saveNow();} }
+function save(){ if(saveTimer) return;
+  saveTimer=setTimeout(()=>{saveTimer=null;saveNow();},0); }
+function flushSave(){ if(saveTimer){clearTimeout(saveTimer);saveTimer=null;} return saveNow(); }
+function commitSave(){ if(saveTimer){clearTimeout(saveTimer);saveTimer=null;} return saveNow(); }
+/* Read the persisted library back and prove the action is in it. */
+function verifyPersisted(fn){
+  try{ const ms=JSON.parse(localStorage.getItem("mmz-movies")||"[]");
+    return Array.isArray(ms)&&!!fn(ms); }catch{ return false; }
+}
 window.addEventListener("pagehide",flushSave);
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) flushSave(); });
-/* v63: coalesce render bursts into one frame (search typing, poster
-   batches, load-more observer) instead of rebuilding the page per event. */
 let renderQueued=false;
 function scheduleRender(){ if(renderQueued) return; renderQueued=true;
   requestAnimationFrame(()=>{renderQueued=false;render();}); }
@@ -370,6 +429,12 @@ function forgetWatched(title,year){
   state.watchedSet=state.watchedSet.filter(x=>!(titleKey(x.title)===titleKey(title)&&(!year||!x.year||Math.abs(x.year-year)<=1)));
   return state.watchedSet.length!==before;
 }
+/* v100: one fuzzy identity for actions — a year off by one or a
+   spelling variant must update the SAME library entry, never create
+   a duplicate while the original stays «want». */
+const sameTitle=(a,b)=>titleKey(a)===titleKey(b);
+const findMovie=(title,year)=>state.movies.find(m=>sameTitle(m.title,title)
+  &&(!year||!m.year||Math.abs(m.year-Number(year))<=1));
 const actBtn=(attrs,icon,label,cls="",aria="")=>`<button type="button" class="btn card-act ${cls}" ${attrs}${aria?` aria-label="${aria}"`:""}><span class="card-act-ic" aria-hidden="true">${icon}</span><span class="card-act-lb">${label}</span></button>`;
 const watchedBtn=(title,year,type)=>actBtn(`data-mark-watched="${esc(title)}" data-watched-year="${year||""}" data-watched-type="${type||"movie"}"`,"👁","شاهدته","btn-watched-full",`شاهدته: ${esc(title)}`);
 
@@ -909,16 +974,24 @@ function closeWhere(fromPop){
 
 function addMovie(title,year,type,status,ext=null,poster=null){
   title=canonTitle(title);
-  const dup=state.movies.find(m=>canonTitle(m.title).toLowerCase()===title.toLowerCase()&&(!year||!m.year||m.year===year));
-  if(dup){ notify(`«${dup.title}» موجود في مكتبتك بالفعل.`); return dup; }
+  const dup=findMovie(title,year);
+  if(dup){
+    /* v100: pressing «شاهدته» on a title already in the watchlist
+       must actually mark it watched — it used to just say «موجود». */
+    if(status==="watched"&&dup.status!=="watched") return markWatched(dup.title,dup.year,dup.type);
+    notify(dup.status==="watched"?`«${dup.title}» في خانة «شاهدته» بالفعل ✓`:`«${dup.title}» في قائمتك بالفعل ✓`);
+    return dup;
+  }
   const m={id:Date.now(),title,year:year||null,type,status,rating:null,fav:false,note:"",ext:ext||null,poster:poster||posterFor(title)||null,genres:GENRE_OF[title]||[]};
   if(status==="watched"){ m.watchedAt=new Date().toISOString(); rememberWatched(title,year,type); }
   state.movies.unshift(m);
   if(status==="watched") logDiary(m,null);
   const q=queueSync(m,status==="watched"?"watched":"watchlist_add");
-  save();
-  enrichExt(m); enrichPoster(m); if(typeof fetchTitleInfo==="function") fetchTitleInfo(m).catch(()=>{}); // v39: fetch+cache genres for new titles
-  afterQueue(q,`أُضيف «${title}» إلى قائمتك فورًا ✓`);
+  const ok=commitSave()&&verifyPersisted(ms=>ms.some(x=>sameTitle(x.title,title)
+    &&x.status===status));
+  enrichExt(m); enrichPoster(m); if(typeof fetchTitleInfo==="function") fetchTitleInfo(m).catch(()=>{});
+  afterQueue(q,ok?(status==="watched"?`«${title}» في خانة «شاهدته» وحُفظ ✓`:`أُضيف «${title}» إلى قائمة مشاهدتك وحُفظ ✓`)
+    :`⚠ «${title}» لم يُحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح.`);
   return m;
 }
 function logDiary(m,rating){
@@ -936,8 +1009,13 @@ function updateMovie(m,patch){
   let queued=null;
   if(patch.status&&patch.status!==before.status) queued=queueSync(m,patch.status==="want"?"watchlist_add":"watched");
   if("rating" in patch&&patch.rating!==before.rating) queued=queueSync(m,patch.rating===null?"rating_remove":"rate",patch.rating);
-  save(); render(); enrichExt(m); enrichPoster(m);
-  if(queued) afterQueue(queued,"طُبّق لديك فورًا ✓");
+  const ok=commitSave()&&(!("rating" in patch)||verifyPersisted(ms=>{
+    const x=ms.find(y=>String(y.id)===String(m.id)); return x&&(x.rating??null)===(patch.rating??null); }));
+  render(); enrichExt(m); enrichPoster(m);
+  if("rating" in patch&&patch.rating!==before.rating)
+    notify(ok?(patch.rating?`حُفظ تقييمك لـ«${m.title}»: ${patch.rating}/10 ✓`:`أُزيل تقييمك لـ«${m.title}» وحُفظ ✓`)
+      :"⚠ لم يُحفظ التقييم على الجهاز — مساحة التخزين ممتلئة على الأرجح.");
+  else if(queued) afterQueue(queued,ok?"طُبّق وحُفظ لديك فورًا ✓":"⚠ لم يُحفظ على الجهاز.");
 }
 
 /* One tap «شاهدته» on any card: library watched + diary today + sync
@@ -947,7 +1025,7 @@ function markWatched(title,year,type){
   title=canonTitle(title);
   year=year?Number(year):null; type=type||"movie";
   const recsBefore=[...state.recs];
-  let m=state.movies.find(x=>normTitle(x.title)===normTitle(title)&&(!year||!x.year||x.year===year));
+  let m=findMovie(title,year);
   const movieBefore=m?{...m}:null;
   const setAdded=rememberWatched(title,year,type);
   let diaryId=null, created=false;
@@ -962,25 +1040,29 @@ function markWatched(title,year,type){
   const queued=queueSync(m,"watched")||[];
   const queuedIds=queued.map(i=>i.id);
   state.recs=state.recs.filter(r=>normTitle(r.title)!==normTitle(title));
-  save(); render(); enrichExt(m); enrichPoster(m);
-  offerUndo(`👁 «${title}» في خانة «شاهدته» ولن يُرشَّح لك مجددًا.`,()=>{
+  const ok=commitSave()&&verifyPersisted(ms=>ms.some(x=>sameTitle(x.title,title)&&x.status==="watched"));
+  render(); enrichExt(m); enrichPoster(m);
+  offerUndo(ok?`👁 «${title}» في خانة «شاهدته» وحُفظ ✓ ولن يُرشَّح لك مجددًا.`
+    :`⚠ «${title}» لم يُحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح.`,()=>{
     state.diary=state.diary.filter(d=>d.id!==diaryId);
     state.sync=state.sync.filter(i=>!queuedIds.includes(i.id));
     if(setAdded) forgetWatched(title,year);
     if(created) state.movies=state.movies.filter(x=>x.id!==m.id);
     else { const cur=state.movies.find(x=>x.id===m.id); if(cur) Object.assign(cur,movieBefore); }
     state.recs=recsBefore;
-    save(); render(); notify(`عاد «${title}» كما كان ✓`);
+    commitSave(); render(); notify(`عاد «${title}» كما كان ✓`);
   });
   return m; // v88: undo bar above is the confirmation — no second toast
 }
 function unmarkWatched(title,year){
-  const m=state.movies.find(x=>normTitle(x.title)===normTitle(title)&&(!year||!x.year||x.year===year));
+  const m=findMovie(title,year);
   forgetWatched(title,year);
   let queued=null;
   if(m&&m.status==="watched"){ m.status="want"; delete m.watchedAt; queued=queueSync(m,"watchlist_add"); }
-  save(); render();
-  afterQueue(queued,`«${title}» عاد إلى قائمة المشاهدة.`);
+  const ok=commitSave()&&verifyPersisted(ms=>!ms.some(x=>sameTitle(x.title,title)&&x.status==="watched"));
+  render();
+  afterQueue(queued,ok?`«${title}» عاد إلى قائمة مشاهدتك وحُفظ ✓`
+    :`⚠ لم يُحفظ التغيير على الجهاز — مساحة التخزين ممتلئة على الأرجح.`);
 }
 /* Remove one library/list item: instant locally, queued for every linked
    rating account, and fully undoable (item, place, Top 4 and the queued
@@ -994,13 +1076,15 @@ function removeFromLibrary(id){
   state.top4=state.top4.filter(t=>normTitle(t)!==normTitle(snap.title));
   const queued=queueSync(snap,snap.status==="want"?"watchlist_remove":"library_remove")||[];
   const queuedIds=queued.map(i=>i.id);
-  save(); render();
-  offerUndo(`أُزيل «${snap.title}» من قائمتك.`,()=>{
+  const ok=commitSave()&&verifyPersisted(ms=>!ms.some(x=>String(x.id)===String(snap.id)));
+  render();
+  offerUndo(ok?`أُزيل «${snap.title}» من قائمتك وحُفظ ✓`
+    :`⚠ إزالة «${snap.title}» لم تُحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح.`,()=>{
     state.sync=state.sync.filter(i=>!queuedIds.includes(i.id));
     if(!state.movies.some(x=>x.id===snap.id))
       state.movies.splice(Math.min(idx,state.movies.length),0,snap);
     state.top4=top4Before;
-    save(); render(); notify(`عاد «${snap.title}» كما كان ✓`);
+    commitSave(); render(); notify(`عاد «${snap.title}» كما كان ✓`);
   });
   return true; // v88: undo bar is the confirmation
 }
@@ -1129,7 +1213,7 @@ function stopTrailer(){
   });
 }
 function render(){
-  watchedCache=null; titleIndex=null;
+  watchedCache=null; titleIndex=null; libIndex=null; posterEagerBudget=8;
   /* v79: background renders (RT/LB fill, posters, toast) must never
      steal focus / close the keyboard while typing. Capture the
      focused field and restore it synchronously after re-render. */
@@ -1185,7 +1269,7 @@ function render(){
         return `<button type="button" role="tab" id="drawer-tab-${key}" aria-selected="${on}" aria-controls="${key}" tabindex="${on?0:-1}" class="chip${key==="offline"?" io-btn":""}${on?" on":""}" data-drawer-go="${key}">${key==="offline"?`${ICON_EXPORT}<span>دون اتصال</span>`:label}</button>`;
       }).join("")}
     </nav>
-    ${{sync:()=>syncSection(pending),settings:settingsSection,offline:offlineSection,accounts:accountsSection}[state.drawerTab||"accounts"]()}
+    ${state.drawer?{sync:()=>syncSection(pending),settings:settingsSection,offline:offlineSection,accounts:accountsSection}[state.drawerTab||"accounts"]():""}
   </aside>${whereSheet()}${showSheet()}
   <button type="button" id="toTopBtn" class="to-top" aria-label="العودة إلى الأعلى">↑</button>${onboardingHtml()}`;
   wire(); loadPosters();
@@ -1964,10 +2048,23 @@ const metaFor=(title,wiki)=>({imdb:TITLE_META[title]?.imdb??null,rt:TITLE_META[t
    invisible. Scales are explicit: IMDb ★/10, Rotten Tomatoes %,
    Letterboxd ★/5. «—» only when truly no rating exists yet. */
 const ratingsCache=store.get("ratings-cache",{});
+/* v100: mergedRatings/fillRtLb scanned the whole library per title
+   (1500 x 1125 normTitle every 10s = visible jank). One index. */
+let libIndex=null;
+function libByTitle(title,year){
+  if(!libIndex||libIndex.n!==state.movies.length){
+    const map=new Map();
+    for(const m of state.movies){ const k=titleKey(m.title);
+      if(!map.has(k)) map.set(k,[]); map.get(k).push(m); }
+    libIndex={n:state.movies.length,map};
+  }
+  const arr=libIndex.map.get(titleKey(title))||[];
+  return arr.find(m=>!year||!m.year||Math.abs(m.year-Number(year))<=1)||null;
+}
 const ratingsKey=(title,year)=>normTitle(canonTitle(title))+"|"+(year||"");
 function mergedRatings(title,year,src){
   const meta=metaFor(title);
-  const lib=src||state.movies.find(m=>normTitle(m.title)===normTitle(title)&&(!year||!m.year||m.year===year));
+  const lib=src||libByTitle(title,year);
   const c=ratingsCache[ratingsKey(title,year)]||ratingsCache[ratingsKey(title,null)]||{};
   return {imdb:lib?.imdb??c.imdb??meta.imdb??null, rt:lib?.rt??c.rt??meta.rt??null, lb:lib?.lb??c.lb??meta.lb??null};
 }
@@ -2051,20 +2148,46 @@ const posterFetching=new Map();
 let posterCacheTimer=null;
 function schedulePosterCacheSave(){ clearTimeout(posterCacheTimer);
   posterCacheTimer=setTimeout(()=>store.set("posters",posterCache),800); }
-async function fetchPoster(title,year,type){
-  const hit=posterFor(title); if(hit) return hit;
+/* v100 (Ahmad 21:31): «لازم التطبيق يكون متأكد إن مفيش ولا بوستر
+   مش ظاهر». Causes: AniList/TVMaze/iTunes/Wikipedia fetches had NO
+   timeout — one hung request stalled a worker forever and
+   postersRequested stayed true, so nothing after it ever loaded;
+   strict exact-title matching dropped variants (Dr. Strangelove);
+   a broken embedded poster was "retried" with itself. Now every
+   source times out, title variants get a second pass, and a broken
+   URL is bypassed, never returned again. */
+const posterFetch=(url,opts={},ms=6000)=>{
+  const c=new AbortController(); const t=setTimeout(()=>c.abort(),ms);
+  return fetch(url,{...opts,signal:c.signal}).finally(()=>clearTimeout(t));
+};
+const titleVariants=t=>{
+  const out=[t];
+  const noSub=t.split(":")[0].trim(); if(noSub&&noSub!==t) out.push(noSub);
+  const dr=t.replace(/^Dr\.\s+/i,"Doctor "); if(dr!==t) out.push(dr);
+  const amp=t.replace(/\s*&\s*/g," and "); if(amp!==t) out.push(amp);
+  const noParen=t.replace(/\s*\([^)]*\)\s*$/,"").trim();
+  if(noParen&&noParen!==t) out.push(noParen);
+  return [...new Set(out)];
+};
+async function fetchPoster(title,year,type,opts={}){
+  const hit=posterFor(title);
+  if(hit&&hit!==opts.bypass&&posterSized(hit,342)!==opts.bypass) return hit;
   if(posterFetching.has(title)) return posterFetching.get(title);
   const job=(async()=>{
     const alias=titleEn(title);
+    const variants=titleVariants(alias);
     const q=year?`${alias} ${year}`:alias;
     const tries=[
       async()=>{ // v94: IMDb official poster via MMZ proxy, exact title+year+type
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-        const j=await fetchProxyJson(`${base}/poster?title=${enc(alias)}&year=${year||""}&type=${type||"movie"}`,8000);
-        return j?.poster||null; },
+        for(const v of variants){
+          const j=await fetchProxyJson(`${base}/poster?title=${enc(v)}&year=${year||""}&type=${type||"movie"}`,7000);
+          if(j?.poster&&j.poster!==opts.bypass) return j.poster;
+        }
+        return null; },
       async()=>{ // AniList cover (anime)
         if(type!=="anime") return null;
-        const r=await fetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},
+        const r=await posterFetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify({query:"query($s:String){Media(search:$s,type:ANIME){title{english romaji} seasonYear coverImage{extraLarge large}}}",variables:{s:title}})});
         const j=await r.json(); const md=j.data?.Media;
         if(!md||!(exactTitle(md.title?.english||"",title)||exactTitle(md.title?.romaji||"",title))) return null;
@@ -2072,25 +2195,30 @@ async function fetchPoster(title,year,type){
         const c=md.coverImage; return c?.extraLarge||c?.large; },
       async()=>{ // TVMaze (series/anime key art), year-checked
         if(type==="movie") return null;
-        const r=await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${enc(alias)}`);
+        const r=await posterFetch(`https://api.tvmaze.com/singlesearch/shows?q=${enc(alias)}`);
         if(!r.ok) return null; const j=await r.json();
         if(!exactTitle(j.name||"",alias)&&!exactTitle(j.name||"",title)) return null;
         const y=Number(String(j.premiered||"").slice(0,4))||null;
         if(year&&y&&Math.abs(y-year)>1) return null; // v94: The Thing cartoon (1979) can never pose as the 1982 film
         return j.image?.original||j.image?.medium; },
-      async()=>{ // iTunes artwork, year-checked
+      async()=>{ // iTunes artwork, year-checked, variants accepted
         const media=type==="movie"?"movie":"tvShow";
-        const r=await fetch(`https://itunes.apple.com/search?term=${enc(alias)}&media=${media}&limit=8`);
-        const res=(await r.json()).results||[];
-        const m=res.find(x=>x.artworkUrl100&&(exactTitle(x.trackName||"",title)||exactTitle(x.collectionName||"",title)||exactTitle(x.trackName||"",alias)||exactTitle(x.collectionName||"",alias))
-          &&(!year||!x.releaseDate||Math.abs(Number(String(x.releaseDate).slice(0,4))-year)<=1));
-        return m?.artworkUrl100?.replace("100x100","600x600"); },
+        for(const v of variants){
+          const r=await posterFetch(`https://itunes.apple.com/search?term=${enc(v)}&media=${media}&limit=8`);
+          const res=(await r.json()).results||[];
+          const names=[title,...variants];
+          const m=res.find(x=>x.artworkUrl100&&names.some(n=>exactTitle(x.trackName||"",n)||exactTitle(x.collectionName||"",n))
+            &&(!year||!x.releaseDate||Math.abs(Number(String(x.releaseDate).slice(0,4))-year)<=1));
+          const u=m?.artworkUrl100?.replace("100x100","600x600");
+          if(u&&u!==opts.bypass) return u;
+        }
+        return null; },
       async()=>{ // Wikipedia pageimages — v94: year AND type must agree
-        const r=await fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc(q)}&gsrlimit=5&prop=pageimages|description&pilicense=any&pithumbsize=500&format=json&origin=*`);
+        const r=await posterFetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc(q)}&gsrlimit=5&prop=pageimages|description&pilicense=any&pithumbsize=500&format=json&origin=*`);
         const pages=Object.values((await r.json()).query?.pages||{}).sort((a,b)=>(a.index||9)-(b.index||9));
         const ok=pg=>{const base=String(pg.title||"").replace(/\s*\([^)]*\)\s*$/,"");
           if(!pg.thumbnail?.source||/logo/i.test(pg.thumbnail.source)) return false;
-          if(!(exactTitle(base,title)||exactTitle(base,alias.replace(/\s*\([^)]*\)\s*$/,"")))) return false;
+          if(![title,...variants].some(n=>exactTitle(base,n.replace(/\s*\([^)]*\)\s*$/,"")))) return false;
           const hint=(String(pg.title)+" "+String(pg.description||"")).toLowerCase();
           if(type==="movie"&&/tv series|television|animated series/.test(hint)) return false;
           if(type==="series"&&!/tv series|television/.test(hint)&&!/\(tv series\)/i.test(pg.title)) return false;
@@ -2112,8 +2240,10 @@ window.__mmzPosterRetry=async img=>{
   const title=img.dataset.posterTitle; if(!title){ img.remove(); return; }
   delete posterCache[title];
   const m=state.movies.find(x=>x.title===title); if(m&&m.poster===img.src) delete m.poster;
-  const u=await fetchPoster(title,m?.year,m?.type);
-  if(u&&img.isConnected) img.src=u; else if(!u) img.remove();
+  const broken=img.src;
+  const u=await fetchPoster(title,m?.year,m?.type,{bypass:broken});
+  if(u&&u!==broken&&img.isConnected) img.src=posterSized(u,342);
+  else { img.remove(); posterAttempted.set(title,Date.now()-45000); setTimeout(loadPosters,300); }
   if(u&&m){ m.poster=u; save(); }
 };
 /* v83: a fetched poster swaps into its card in place — background
@@ -2123,16 +2253,35 @@ function paintPoster(title,url){
   document.querySelectorAll("img[data-poster-title]").forEach(img=>{
     if(img.dataset.posterTitle===title&&img.getAttribute("src")!==posterSized(url,342)) img.src=posterSized(url,342);
   });
-  document.querySelectorAll("[data-open-title]").forEach(btn=>{
-    if(btn.dataset.openTitle!==title) return;
-    if(!/mini-poster|pwrap/.test(btn.className)||btn.querySelector("img")) return;
+  const addImg=(box,cls)=>{
+    if(!box||box.querySelector("img")) return;
     const img=document.createElement("img");
-    img.className="pimg"; img.alt="ملصق "+title; img.loading="lazy"; img.decoding="async";
+    img.className=cls; img.alt="ملصق "+title; img.loading="lazy"; img.decoding="async";
     img.referrerPolicy="no-referrer"; img.dataset.posterTitle=title;
     img.onload=()=>img.classList.add("loaded");
     img.onerror=()=>window.__mmzPosterRetry&&window.__mmzPosterRetry(img);
-    img.src=posterSized(url,342); btn.appendChild(img);
+    img.src=posterSized(url,342); box.appendChild(img);
+  };
+  document.querySelectorAll("[data-open-title]").forEach(btn=>{
+    if(btn.dataset.openTitle!==title) return;
+    if(/pwrap/.test(btn.className)) addImg(btn,"pimg");
+    else if(/mini-poster/.test(btn.className)) addImg(btn,"pimg");
+    else if(/follow-poster/.test(btn.className)) addImg(btn,"follow-img");
   });
+  /* library cards open by id, not title — paint via the card */
+  document.querySelectorAll("[data-card-title]").forEach(card=>{
+    if(card.dataset.cardTitle!==title) return;
+    addImg(card.querySelector(".lib-poster"),"libimg");
+  });
+  const d=document.querySelector("#detail");
+  if(d?.open&&d.dataset.detailTitle===title){
+    const slot=d.querySelector(".detail-noposter");
+    if(slot){ const img=document.createElement("img");
+      img.className="pimg-detail"; img.alt="ملصق "+title; img.decoding="async";
+      img.dataset.posterTitle=title; img.onload=()=>img.classList.add("loaded");
+      img.onerror=()=>window.__mmzPosterRetry&&window.__mmzPosterRetry(img);
+      img.src=posterSized(url,500); slot.replaceWith(img); }
+  }
 }
 async function enrichPoster(m){
   if(!m||m.poster) { if(m?.poster){posterCache[m.title]=m.poster;} return; }
@@ -2144,14 +2293,23 @@ const posterAttempted=new Map(); // title -> last fail time (retry after 60s)
 function loadPosters(){
   if(postersRequested||!navigator.onLine) return;
   postersRequested=true;
+  state.movies.forEach(m=>{ if(m.poster&&!posterCache[m.title]) posterCache[m.title]=m.poster; });
   const universe=new Map();
   const add=(t,y,ty)=>{ if(t&&!universe.has(t)) universe.set(t,[y,ty]); };
   /* v97: what is ON SCREEN first (mood/discovery cards Ahmad is
      looking at stayed gradient while 1000+ library posters queued
      ahead of them), then the curated pools, library last. */
-  document.querySelectorAll("[data-open-title]").forEach(b=>{
-    if(b.querySelector("img")) return;
-    add(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie");
+  /* v100: posters the user can SEE (or is about to scroll to) first,
+     sorted by distance from the viewport — not DOM order. */
+  const vh=window.innerHeight||800;
+  const onScreen=[...document.querySelectorAll("[data-open-title]")]
+    .filter(b=>!b.querySelector("img")&&/pwrap|mini-poster|follow-poster/.test(b.className))
+    .map(b=>({b,top:b.getBoundingClientRect().top}))
+    .sort((a,b2)=>Math.abs(a.top-vh/2)-Math.abs(b2.top-vh/2));
+  onScreen.forEach(({b})=>add(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie"));
+  document.querySelectorAll("[data-card-title]").forEach(card=>{
+    if(card.querySelector("img")) return;
+    add(card.dataset.cardTitle,card.dataset.cardYear?Number(card.dataset.cardYear):null,card.dataset.cardType||"movie");
   });
   Object.values(REC_POOL).flat().forEach(([t,y,ty])=>add(t,y,ty));
   UPDATES.forEach(u=>add(u[0],u[4],"movie"));
@@ -2163,9 +2321,9 @@ function loadPosters(){
   state.movies.forEach(m=>add(m.title,m.year,m.type));
   (state.watchedSet||[]).forEach(x=>add(x.title,x.year,x.type));
   const now=Date.now();
-  const missing=[...universe].filter(([t])=>!posterFor(t)&&now-(posterAttempted.get(t)||0)>60000);
+  const missing=[...universe].filter(([t])=>!posterFor(t)&&now-(posterAttempted.get(t)||0)>30000);
   if(!missing.length){ postersRequested=false; return; }
-  const batch=missing.slice(0,48);
+  const batch=missing.slice(0,24);
   (async()=>{
     let i=0,failed=false;
     const worker=async()=>{ while(i<batch.length){ const [t,[y,ty]]=batch[i++];
@@ -2175,8 +2333,8 @@ function loadPosters(){
     await Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]);
     postersRequested=false; // painted in place, never a re-render
     if(!navigator.onLine) return;
-    if(missing.length>batch.length) setTimeout(loadPosters,800);
-    else if(failed) setTimeout(loadPosters,65000); // one honest retry round
+    if(missing.length>batch.length) setTimeout(loadPosters,250);
+    else if(failed) setTimeout(loadPosters,30000); // retry round, sooner
   })();
 }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ checkReleaseReminders(); loadPosters(); } });
@@ -2705,7 +2863,7 @@ function openDetail(m){
   const d=$("#detail");
   stopTrailer(); // v99: never carry a playing trailer into a new/refresh view
   const prevDetailScroll=(d.open&&d.dataset.detailTitle===m.title)?d.scrollTop:0;
-  const watchedMark=m.status==="watched"||isWatchedTitle(m.title,m.year);
+  const watchedMark=m._temp?isWatchedTitle(m.title,m.year):m.status==="watched"; /* v100: rated/diary history must not trap the toggle after unmark */
   const stars=m.rating||0; const _mr=mergedRatings(m.title,m.year,m);
   d.innerHTML=`
   <div class="hero detail-hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
@@ -4024,11 +4182,11 @@ async function fillRtLb(){
      const c=ratingsCache[ratingsKey(x.title,x.year)];
      return !c||!c.checked||now-c.checked>30*864e5; }
    const c=ratingsCache[ratingsKey(x.title,x.year)];
-   const lib=state.movies.find(m=>normTitle(m.title)===normTitle(x.title)&&(!x.year||!m.year||m.year===x.year));
+   const lib=libByTitle(x.title,x.year);
    const checked=Math.max(c?.checked||0,(lib?.rtLbV>=91&&lib?.rtLbChecked)||0);
    return !checked||c?.v<91||now-checked>864e5; };
  const all=ratingsUniverse().filter(need);
- if(!all.length){rtLbProgress(0,0);return;}
+ if(!all.length){rtLbProgress(0,0);scheduleRtLb(60000);return;}
  const visible=new Set([...document.querySelectorAll(".lib-title,.mini-title,.ptitle")].map(e=>normTitle(e.textContent)));
  const todo=[...all].sort((a,b)=>
    ((visible.has(normTitle(b.title))?1:0)-(visible.has(normTitle(a.title))?1:0))||a.prio-b.prio).slice(0,20);
@@ -4046,7 +4204,7 @@ async function fillRtLb(){
     if(j.imdb!=null)c.imdb=j.imdb; if(j.rt!=null)c.rt=j.rt; if(j.lb!=null)c.lb=j.lb;
     if(j.ext)c.ext={...(c.ext||{}),...j.ext};
     c.checked=now; c.v=91; ratingsCache[k]=c;
-    const lib=state.movies.find(m=>normTitle(m.title)===normTitle(x.title)&&(!x.year||!m.year||m.year===x.year));
+    const lib=libByTitle(x.title,x.year);
     if(lib){ if(j.imdb!=null&&lib.imdb==null)lib.imdb=j.imdb;
       if(j.rt!=null)lib.rt=j.rt; if(j.lb!=null)lib.lb=j.lb;
       if(j.ext)lib.ext={...(lib.ext||{}),...j.ext};
@@ -4064,8 +4222,12 @@ async function fillRtLb(){
     focus, keyboard and open dialogs are untouched. */
  if(changed){ store.set("ratings-cache",ratingsCache); save(); }
  setTimeout(()=>{if(!rtLbRunning)rtLbProgress(0,0);},2500);
+ scheduleRtLb(all.length>todo.length?4000:60000);
 }
-setTimeout(fillRtLb,1500); setInterval(fillRtLb,10000);
+let rtLbTimer=null;
+function scheduleRtLb(ms){ clearTimeout(rtLbTimer);
+  rtLbTimer=setTimeout(()=>{ if(document.visibilityState==="visible") fillRtLb(); else scheduleRtLb(30000); },ms); }
+setTimeout(fillRtLb,1500);
 
 async function fetchProxyImport(key,account){
   const url=proxyImportUrl(key,account); if(!url) return null;
@@ -5240,6 +5402,29 @@ try{
   if(uid){ state.view="follow"; state.viewOpener="follow";
     setTimeout(()=>viewPerson(uid,(q.get("name")||uid).slice(0,40),normShareList(q.get("list")),avatarFromToken(q.get("av"))),0); }
 }catch{}
+/* v100: another open copy (tab vs installed PWA) saved newer data —
+   reload it here instead of letting this stale copy overwrite it. */
+window.addEventListener("storage",e=>{
+  if(e.key!=="mmz-rev"||!e.newValue) return;
+  let rev; try{ rev=JSON.parse(e.newValue); }catch{ return; }
+  if(!rev||rev.tab===TAB_ID||!(rev.n>dataRevN)) return;
+  dataRevN=rev.n;
+  state.movies=store.get("movies",state.movies);
+  state.sync=store.get("sync",state.sync);
+  state.diary=store.get("diary",state.diary);
+  state.watchedSet=store.get("watched-set",state.watchedSet);
+  state.accounts=store.get("accounts",state.accounts);
+  state.customLists=store.get("custom-lists",state.customLists);
+  state.reminders=store.get("reminders",state.reminders);
+  state.notForMe=store.get("not-for-me",state.notForMe);
+  state.top4=store.get("top4",state.top4);
+  state.genrePrefs=store.get("genre-prefs",state.genrePrefs);
+  state.profileName=store.get("profile-name",state.profileName);
+  state.profileAvatar=store.get("profile-avatar",state.profileAvatar);
+  state.recs=store.get("recs",state.recs);
+  watchedCache=null; titleIndex=null; libIndex=null;
+  scheduleRender();
+});
 render();
 setTimeout(resumePendingLink,500);
 /* v94: he marks watched on IMDb, MMZ must notice by itself —
