@@ -1012,6 +1012,22 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .drawer .row{justify-content:center;flex-wrap:wrap}
 .drawer .row>.btn,.drawer .row>.chip{flex:0 1 auto;min-width:104px;padding-inline:20px;text-align:center}
 .drawer .row>input{flex:1 1 100%}
+
+/* ===== v61: drawer buttons were STILL full-width stacked on Ahmad's
+   phone (17:08): v60 set flex but an older `.row .btn{width:100%}`
+   won, so each button took a whole wrapped line. Drawer rows are now
+   an explicit 2-column grid; each button is label-sized, centred in
+   its column, pair baselines equal. A lone button spans both columns
+   but stays label-sized. Proxy row keeps input wide + test button fit. */
+.drawer .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;justify-items:center;align-items:center}
+.drawer .row>.btn,.drawer .row>.chip{width:fit-content;max-width:100%;min-width:min(132px,100%);height:auto;min-height:44px;padding:8px 18px;text-align:center;justify-content:center;white-space:normal;line-height:1.3}
+.drawer .row>.btn:only-child,.drawer .row>.chip:only-child{grid-column:1/-1}
+.drawer .proxy-box .row{grid-template-columns:minmax(0,1fr) auto;justify-items:stretch}
+.drawer .proxy-box .row>input{width:100%;min-width:0}
+.drawer .proxy-box .row>.btn{min-width:76px}
+.signin-form>button.btn{justify-self:center;width:fit-content;max-width:100%;min-height:44px;padding:8px 22px;white-space:normal;line-height:1.3}
+.drawer .signin-go{justify-self:center;width:fit-content;max-width:100%;min-height:44px;padding:8px 22px;text-align:center}
+@media(max-width:360px){.drawer .row>.btn,.drawer .row>.chip{min-width:min(112px,100%);padding-inline:12px;font-size:12.5px}}
 </style>
 </head>
 <body>

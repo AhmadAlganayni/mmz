@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v60-2026-12-22";
+const VERSION = "v61-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -162,9 +162,22 @@ const DEFAULT_PROXY_URL="https://mmz-proxy.vercel.app";
    of that exact old default (localStorage or an imported backup) is
    migrated to the new default; a genuinely custom proxy is untouched. */
 const LEGACY_PROXY_URL="https://mmz-imdb.midoooooboss.workers.dev";
+/* v61 ROOT CAUSE of Ahmad's 17:08 screenshot: a profile URL
+   (https://www.imdb.com/user/p.…) had been stored as the proxy URL,
+   so proxyImportUrl built imdb.com/user/p.…/watchlist?user=p.… and
+   the v58 host-swap kept that path on Vercel/Workers -> «مسار غير
+   معروف» on both, HTTP 202 on imdb.com itself. A proxy value is
+   ONLY an https origin: any path/query is dropped, and known
+   service/profile hosts are rejected back to the default. */
+const PROXY_REJECT_HOSTS=/(^|\.)(imdb\.com|letterboxd\.com|rottentomatoes\.com|themoviedb\.org|trakt\.tv|anilist\.co|myanimelist\.net|netflix\.com|primevideo\.com|disneyplus\.com|max\.com|hulu\.com|youtube\.com|crunchyroll\.com|shahid\.net|watchit\.com|osn\.com|tod\.tv|starzplay\.com|jawwy\.tv|viu\.com)$/i;
 const normalizeProxyUrl=value=>{
   const raw=String(value||"").trim().replace(/\/+$/,"");
-  return raw.toLowerCase()===LEGACY_PROXY_URL ? DEFAULT_PROXY_URL : raw;
+  if(!raw) return "";
+  if(raw.toLowerCase()===LEGACY_PROXY_URL) return DEFAULT_PROXY_URL;
+  let u; try{ u=new URL(raw); }catch{ return ""; }
+  if(u.protocol!=="https:"&&u.hostname!=="localhost") return "";
+  if(PROXY_REJECT_HOSTS.test(u.hostname)) return DEFAULT_PROXY_URL;
+  return u.origin; // origin only — a pasted path can never leak in
 };
 let state={
   movies: store.get("movies", null),
@@ -1892,7 +1905,7 @@ function accountsSection(){
             ${s.key==="imdb"?`<p class="notice" role="note" style="margin:0;font-size:13px;line-height:1.9"><b>هنا مكان رابط ur:</b> افتح تطبيق IMDb ← ملفك ← مشاركة ← نسخ الرابط، ثم الصقه في الخانة التالية واضغط «حفظ الربط» — وسيبدأ استيراد قائمة مشاهدتك تلقائيًا.</p>`:""}
             <label>${s.key==="imdb"?"اسم مستخدم IMDb (اختياري)":`اسم المستخدم على ${esc(s.name)}`}<input name="username" aria-label="اسم المستخدم على ${esc(s.name)}" dir="ltr" placeholder="${s.key==="imdb"?"اسم مستخدمك على IMDb":`اسم مستخدمك على ${esc(s.name)}`}" value="${esc(a?.username||"")}" maxlength="120" autocomplete="off"></label>
             <label>${s.key==="imdb"?"الصق رابط ملف IMDb هنا (ur...)":s.key==="rottentomatoes"?"الصق رابط ملف أو قائمة Rotten Tomatoes العامة هنا":`رابط ملفك على ${esc(s.name)} (اختياري)`}<input name="profileUrl" aria-label="${s.key==="imdb"?"الصق رابط ملف IMDb هنا ur":`رابط الملف الشخصي على ${esc(s.name)}`}" dir="ltr" placeholder="${s.key==="imdb"?"https://www.imdb.com/user/ur12345678/":s.key==="letterboxd"?"https://letterboxd.com/username/":s.key==="rottentomatoes"?"https://www.rottentomatoes.com/...":"https://…"}" value="${esc(a?.profileUrl||"")}" maxlength="500" autocomplete="off"></label>
-            <button class="btn" type="button" data-paste-profile="${s.key}" style="width:100%">📋 الصق من الحافظة واحفظ الربط</button>
+            <button class="btn" type="button" data-paste-profile="${s.key}">📋 الصق من الحافظة واحفظ الربط</button>
             <div class="row"><button class="btn btn-accent" type="submit">حفظ الربط</button>
             ${a?`<button class="btn" type="button" data-acct-unlink="${s.key}" style="color:var(--crimson)">فك الربط</button>`:`<button class="btn" type="button" data-acct-close="${s.key}">إلغاء</button>`}</div>
           </form>
@@ -3083,15 +3096,22 @@ function proxyImportUrl(key,account){
    (workers.dev did; Vercel may too). Try hosts in order and name the
    failing host in the error so diagnosis is never guesswork. */
 const PROXY_HOSTS=[DEFAULT_PROXY_URL,LEGACY_PROXY_URL];
+const PROXY_ENDPOINTS=new Set(["/health","/resolve","/watchlist","/ratings","/list","/letterboxd","/rottentomatoes","/tmdb","/trakt","/anilist","/mal"]);
 function proxyHostChain(url){
-  let origin=""; try{origin=new URL(url).origin}catch{}
+  let origin=""; try{origin=normalizeProxyUrl(new URL(url).origin)}catch{}
   const hosts=[origin,...PROXY_HOSTS].filter(Boolean);
-  return [...new Set(hosts.map(h=>h.replace(/\/+$/,"")))];
+  return [...new Set(hosts)];
 }
 async function fetchProxyJson(url,timeoutMs=20000){
+  /* v61: build every target from endpoint path+query only, on a
+     validated proxy host — never origin-swap an arbitrary URL. */
+  let parsed; try{ parsed=new URL(url); }catch{ throw new Error("رابط خادم الاستيراد غير صالح"); }
+  if(!PROXY_ENDPOINTS.has(parsed.pathname))
+    throw new Error("مسار استيراد غير معروف: "+parsed.pathname);
+  const pathQuery=parsed.pathname+parsed.search;
   const errors=[];
   for(const host of proxyHostChain(url)){
-    const target=url.replace(/^https?:\/\/[^/]+/i,host);
+    const target=host+pathQuery;
     for(let attempt=0;attempt<3;attempt++){
       const ctl=new AbortController(); const timer=setTimeout(()=>ctl.abort(),timeoutMs);
       try{
@@ -3099,8 +3119,11 @@ async function fetchProxyJson(url,timeoutMs=20000){
         const res=await fetch(target+sep+"_="+Date.now()+attempt,{credentials:"omit",cache:"no-store",signal:ctl.signal});
         const text=await res.text(); clearTimeout(timer);
         let j=null; try{j=JSON.parse(text)}catch{}
-        if(res.status===202||(!j&&res.ok)){ errors.push(host+" HTTP 202"); await new Promise(r=>setTimeout(r,700*(attempt+1))); continue; }
-        if(!res.ok||!j?.ok) throw new Error(j?.error||("HTTP "+res.status));
+        if(res.status===202||(!j&&res.ok)){ if(attempt===2) errors.push(host+" HTTP 202"); await new Promise(r=>setTimeout(r,700*(attempt+1))); continue; }
+        if(!res.ok||!j?.ok){
+          errors.push(host+" "+(j?.error||("HTTP "+res.status)));
+          break; // real answer (4xx/5xx JSON): next host, no retry storm
+        }
         j._host=host; return j;
       }catch(e){ clearTimeout(timer);
         if(e?.name==="AbortError"){ errors.push(host+" timeout"); break; }
@@ -3108,7 +3131,7 @@ async function fetchProxyJson(url,timeoutMs=20000){
         else await new Promise(r=>setTimeout(r,700*(attempt+1))); }
     }
   }
-  throw new Error("HTTP 202/تعذّر من خوادم MMZ ["+[...new Set(errors)].join("؛ ")+"] (فحص مؤقت) بعد إعادة المحاولة");
+  throw new Error("تعذّر من خوادم MMZ ["+[...new Set(errors)].join("؛ ")+"] بعد إعادة المحاولة");
 }
 async function fetchProxyImport(key,account){
   const url=proxyImportUrl(key,account); if(!url) return null;
@@ -3946,7 +3969,7 @@ function wire(){
   document.querySelectorAll("[data-import-watchlist]").forEach(b=>b.onclick=()=>importWatchlist(b.dataset.importWatchlist));
   const proxySave=$("#proxySave");
   if(proxySave) proxySave.onclick=async()=>{
-    const raw=normalizeProxyUrl($("#proxyUrl")?.value||"");
+    const raw=normalizeProxyUrl($("#proxyUrl")?.value||"")||DEFAULT_PROXY_URL;
     if(raw&&!/^https:\/\/\S+$/.test(raw)){ notify("رابط الخادم يجب أن يبدأ بـ https://"); return; }
     state.proxyUrl=raw; state.proxyHealth=null; save(); render();
     if(!raw){ notify("أُزيل رابط الخادم الوسيط — الاستيراد المباشر وCSV كما هما."); return; }
