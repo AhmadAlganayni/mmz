@@ -1,15 +1,15 @@
 "use strict";
 /* MMZ — My Movie Zone (standalone website, GitHub Pages ready)
-   Data lives in localStorage on this device. Sync is instant in the site:
-   every rating/watchlist/account change applies immediately and enters the
-   sync queue with a clear status. Offline presses save instantly and
-   auto-process on reconnect; online presses auto-open the first linked
-   target's title page in the same gesture (auto-apply, toggleable).
+   Data lives in localStorage on this device. v70 (Ahmad): watched /
+   remove / rate / add execute LOCALLY and instantly, and NEVER open
+   IMDb or any external site by themselves. Changes enter a silent
+   sync queue visible only in the drawer, where applying one to a
+   linked service is a manual press there — no auto-apply, no banner.
    Services with no public write API (IMDb, Letterboxd, Rotten Tomatoes, …) can never
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v69-2026-12-22";
+const VERSION = "v70-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -184,7 +184,7 @@ let state={
   sync: store.get("sync", []),
   accounts: store.get("accounts", {}),
   syncTargets: store.get("sync-targets", null),
-  autoApply: store.get("auto-apply", true),
+  autoApply: false, /* v70: never auto-open external sites */
   recs: store.get("recs", []),
   mood:"chill", moodChosen:false, filter:"all", updFilter:"all", show:null, search:"", sort:"added",
   diary: store.get("diary", []), top4: store.get("top4", []),
@@ -410,9 +410,9 @@ function markOpened(i){
   i.status="opened"; i.phase="opened"; i.openedAt=new Date().toISOString();
   state.openedSync={id:i.id,at:Date.now()}; save();
 }
-/* One press -> execution: open the direct title page (stars/watchlist)
-   on the target service. Returns false if the browser blocked the popup
-   (no gesture), so the caller shows the instant «طبّق الآن ⚡» banner. */
+/* MANUAL apply only (drawer «طبّق الآن» press): open the direct title
+   page on the target service. Never called from watched/remove/rate/
+   add, reconnect, or any automatic path. */
 function openEntry(i){
   const svc=i.target?svcByKey(i.target):null;
   if(!svc) return false;
@@ -422,49 +422,24 @@ function openEntry(i){
   if(win){ markOpened(i); return true; }
   i.phase="ready"; save(); return false;
 }
-/* Auto-process the queue: offline = «محفوظ — بانتظار الاتصال»; the moment
-   connection returns (online event / visibility / 30s retry) entries
-   become «جاهز للتطبيق فورًا» with an instant banner — no questions.
-   Auto-open only inside a user gesture (rating/watchlist press). */
-function processSync(reason,autoOpenFirst=false){
+/* v70: queue bookkeeping only — offline = «بانتظار الاتصال», online =
+   «جاهز». This NEVER opens anything and shows no banner/popup; the
+   queue waits silently in the drawer for a manual apply press there. */
+function processSync(reason){
   let changed=false;
   for(const i of pendingSync()){
     const phase=isOnline()?"ready":"waiting-net";
     if(i.phase!==phase){ i.phase=phase; changed=true; }
   }
   if(changed) save();
-  let opened=null,blocked=false;
-  if(isOnline()&&autoOpenFirst&&state.autoApply){
-    const first=readySync()[0];
-    if(first){ if(openEntry(first)) opened=first; else blocked=true; }
-  }
-  return {online:isOnline(),changed,opened,blocked,ready:readySync()};
+  return {online:isOnline(),changed,ready:readySync()};
 }
-/* After a rating/watchlist press: save is already done; now apply in the
-   same moment. Online + auto-apply -> first target opens right away,
-   the rest wait behind the instant banner (popup limits). Offline ->
-   saved, auto-processed on reconnect. No where-question / no confirmation. */
+/* v70 (Ahmad): after watched/remove/rate/add the change is already
+   done locally — confirm that and stop. No external page opens, no
+   «طبّق الآن» banner; the queued entry waits silently in the drawer
+   (المزامنة) until he applies it manually there. */
 function afterQueue(queued,baseMsg){
-  const items=(queued||[]).filter(i=>i.target&&!i.action.startsWith("account"));
-  if(!items.length){ notify(baseMsg); return; }
-  if(!isOnline()){
-    items.forEach(i=>i.phase="waiting-net"); save();
-    notify(`حُفظ فورًا ✓ — بانتظار الاتصال، وبمجرد أن يتصل سيُجهَّز تلقائيًا للتطبيق على ${targetNames(items.map(i=>i.target))}.`);
-    return;
-  }
-  if(state.autoApply){
-    const first=items[0];
-    if(openEntry(first)){
-      const left=readySync().length;
-      const rest=items.slice(1).map(i=>targetName(i.target));
-      notify(`فُتح «${first.title}» على ${targetName(first.target)} فورًا ⚡ طبّقه هناك.${rest.length?` والباقي جاهز خلف «طبّق الآن ⚡» على ${rest.join(" و")}.`:left?` وما يزال ${left} جاهزًا — اضغط «طبّق الآن ⚡».`:""}`);
-      render(); return;
-    }
-    notify(`جاهز للتطبيق فورًا على ${targetNames(items.map(i=>i.target))} ⚡ اضغط «طبّق الآن ⚡».`);
-    render(); return;
-  }
-  notify(`حُفظ وسُجِّل لحظيًا على ${targetNames(items.map(i=>i.target))} — جاهز للتطبيق فورًا، اضغط «طبّق الآن ⚡».`);
-  render();
+  notify(baseMsg);
 }
 /* v41: one pending entry per title+target — the latest action wins, so
    «أضفه لقائمة المشاهدة» then «شاهدته» never sit contradictory in the
@@ -756,7 +731,6 @@ const topShortcuts=()=>`<span class="qrow topshort" role="group" aria-label="ا�
 }).join("")}</span>`;
 function whereSheet(){
   const w=state.where; if(!w) return "";
-  const syncItem=w.syncId?state.sync.find(x=>String(x.id)===String(w.syncId)):null;
   return `<div class="backdrop open" id="whereBackdrop"></div>
   <div class="where-sheet" role="dialog" aria-modal="true" aria-label="أين أشاهده">
     <div class="drawer-head" style="position:static;padding-top:2px">
@@ -764,8 +738,6 @@ function whereSheet(){
       <button class="btn drawer-close" id="whereClose" aria-label="أغلق">✕</button>
     </div>
     <p class="dim" style="margin:8px 0 0">اختر أي خدمة — حساباتك المرتبطة أولًا ومميزة بـ✓. يفتح كل زر بحث العنوان هناك مباشرة في علامة تبويب جديدة، ويختلف التوفر حسب البلد والاشتراك.</p>
-    ${syncItem&&syncItem.status==="pending"?`<p class="notice">${!syncItem.target?"بانتظار ربط حساب — اربط حساب تقييم لكي يُطبَّق عليه":`${isOnline()?"⚡ جاهز للتطبيق فورًا":"محفوظ — بانتظار الاتصال"} على ${esc(targetName(syncItem.target))}`}. ضغطة واحدة تفتح العنوان هناك عند النجوم وقائمة المشاهدة. لن نقول «تمت مزامنته» على ${esc(targetName(syncItem.target))} من تلقاء أنفسنا — لا تمنح أي خدمة كتابة رسمية من الخارج لموقع ثابت.</p>
-    ${syncItem.target?`<a class="btn btn-accent" style="display:flex;align-items:center;justify-content:center;width:100%" target="_blank" rel="noreferrer" data-apply-entry="${syncItem.id}" href="${directUrl(syncItem.target,w.title,w.year,entryExt(syncItem),w.type)}">طبّق الآن على ${svcRef(syncItem.target)} ⚡</a>`:""}`:""}
     ${serviceGroups(w.title,w.year,w.type)}
   </div>`;
 }
@@ -968,10 +940,6 @@ function render(){
       <button type="button" class="btn drawer-close" id="installBannerDismiss" aria-label="أخفِ شريط التثبيت">✕</button>
     </div>`:""}
 
-    ${(()=>{const ready=readySync(),waiting=pendingSync().filter(i=>i.target&&!i.action.startsWith("account"));
-      if(ready.length&&!state.drawer) return `<div class="notice sync-banner" role="status"><span>⚡ ${ready.length} تغيير جاهز للتطبيق فورًا على ${esc(targetNames([...new Set(ready.map(i=>i.target))]))}</span><button class="btn btn-crimson" id="syncBannerBtn">طبّق الآن ⚡</button></div>`;
-      if(!isOnline()&&waiting.length) return `<p class="notice" role="status">محفوظ — بانتظار الاتصال (${waiting.length})، وبمجرد أن يتصل سيُجهَّز تلقائيًا.</p>`;
-      return "";})()}
     ${state.undo?`<div class="notice" role="status" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(state.undo.label)}</span><button class="btn btn-accent" id="undoBtn">تراجع ↩</button></div>`:""}
   </header>
   ${addSection()}${discoverySection()}${comingSoonSection()}${upNextSection()}${moodSection()}${watchedSection()}${librarySection()}${sideView()}
@@ -1156,7 +1124,7 @@ function syncSection(pending){
       :i.status==="failed"?"تعثّر"
       :!i.target?"بانتظار ربط حساب"
       :!isOnline()?"بانتظار الاتصال"
-      :"جاهز ⚡";
+      :"بانتظار التطبيق اليدوي";
     const isAcct=i.action.startsWith("account");
     const who=isAcct?(accountDisplay(i.target)||i.title):null;
     return `<li class="sync-row${i.status==="opened"?" opened":""}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
@@ -1185,23 +1153,19 @@ function syncSection(pending){
   const heldPending=pending.filter(i=>!i.target);
   const status=!pending.length?"لا شيء في الانتظار ✓"
     :!targets.length?`${heldPending.length||pending.length} بانتظار ربط حساب`
-    :isOnline()?`${readyPending.length} جاهز ⚡`:`${readyPending.length} بانتظار الاتصال`;
+    :isOnline()?`${readyPending.length} بانتظار التطبيق اليدوي`:`${readyPending.length} بانتظار الاتصال`;
   const live=[...failed,...pending];
-  return `<section class="card" id="sync" role="tabpanel" aria-labelledby="drawer-tab-sync" aria-label="المزامنة الفورية">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2>المزامنة ⚡</h2>
+  return `<section class="card" id="sync" role="tabpanel" aria-labelledby="drawer-tab-sync" aria-label="المزامنة">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2>المزامنة</h2>
     <b style="color:var(--accent);white-space:nowrap">${status}</b></div>
     ${targetChips}
-    <div class="sync-row switch-row" style="margin-top:10px">
-      <span><b>التطبيق التلقائي فورًا ⚡</b><small class="dim" style="display:block">${state.autoApply?"يفتح أول حساب مباشرة":"زر «طبّق الآن» فقط"}</small></span>
-      <button class="switch${state.autoApply?" on":""}" id="autoApplyToggle" role="switch" aria-checked="${state.autoApply}" aria-label="التطبيق التلقائي فورًا"><i></i></button>
-    </div>
     ${targets.length&&readyPending.length?`<button class="btn-crimson" id="syncNow" style="width:100%;padding:12px;margin-top:10px" ${isOnline()?"":"disabled"}>
-      ${isOnline()?`طبّق الآن ⚡ (${readyPending.length} جاهز)`:`محفوظ — بانتظار الاتصال (${readyPending.length})`}</button>`:""}
+      ${isOnline()?`طبّق يدويًا الآن (${readyPending.length} في الانتظار)`:`محفوظ — بانتظار الاتصال (${readyPending.length})`}</button>`:""}
     ${live.length?`<ul class="list">${live.map(row).join("")}</ul>`
       :`<p class="notice">لا تغييرات في الانتظار. قيّم أو أضف عنوانًا وسيظهر هنا فورًا.</p>`}
     ${history.length?`<details class="how-sync"><summary>السابق (${history.length})</summary><ul class="list">${history.map(row).join("")}</ul></details>`:""}
     <details class="how-sync"><summary>كيف تعمل؟</summary>
-      <p class="dim">يُحفظ كل تغيير فورًا على جهازك ويُجهَّز لكل حساب مرتبط. أونلاين يفتح أول حساب العنوان عند النجوم وقائمة المشاهدة، والباقي خلف «طبّق الآن». بصراحة: لا تمنح خدمات التقييم كتابة صامتة لموقع ثابت، فما فُتح يُسمّى «فُتح» لا «تمت مزامنته».</p>
+      <p class="dim">كل تغيير (شاهدته، إزالة، تقييم، إضافة) يُنفَّذ فورًا هنا على جهازك، ولا يفتح أي موقع خارجي من تلقاء نفسه. تُحفظ التغييرات بصمت في هذه القائمة، ولا تُطبَّق على حساب مرتبط إلا عندما تضغط «طبّق» بنفسك هنا. بصراحة: لا تمنح خدمات التقييم كتابة صامتة لموقع ثابت، فما فُتح يُسمّى «فُتح» لا «تمت مزامنته».</p>
     </details>
   </section>`;
 }
@@ -1958,7 +1922,7 @@ function accountsSection(){
           </form>
           <div class="row">
             <a class="chip" style="justify-content:center" target="_blank" rel="noreferrer" href="${esc(open)}" aria-label="${isLinked?"صفحتك على":"افتح"} ${esc(s.name)}">${isLinked?"صفحتك هناك ↗":"افتح الموقع ↗"}</a>
-            ${s.kind==="rating"&&isLinked?`<button class="chip${isSyncTarget(s.key)?" on":""}" data-sync-target="${s.key}" aria-pressed="${isSyncTarget(s.key)}" style="justify-content:center">${isSyncTarget(s.key)?"✓ مزامنة لحظية":"فعّل المزامنة"}</button>`:""}
+            ${s.kind==="rating"&&isLinked?`<button class="chip${isSyncTarget(s.key)?" on":""}" data-sync-target="${s.key}" aria-pressed="${isSyncTarget(s.key)}" style="justify-content:center">${isSyncTarget(s.key)?"✓ تُحفظ للمزامنة اليدوية":"المزامنة اليدوية"}</button>`:""}
           </div>
           ${s.kind==="rating"&&isLinked&&["tmdb","trakt","anilist","mal"].includes(s.key)?`<p class="dim" style="margin:0;font-size:12px">${esc(s.name)} لديه تفويض رسمي قد يتيح كتابة مباشرة في خطوة لاحقة — دون كلمة مرور أو رمز هنا أبدًا.</p>`:""}
           ${WATCHLIST_SERVICES.includes(s.key)&&isLinked?(()=>{const st=state.watchlistImports?.[s.key];return `<div class="watchlist-import">
@@ -4090,28 +4054,21 @@ function wire(){
     addMovie(title,year,(picked&&picked.title.toLowerCase()===title.toLowerCase()&&picked.type)||"movie",selStatus,null,(picked&&picked.title.toLowerCase()===title.toLowerCase())?picked.poster||posterFor(title):posterFor(title));
     titleInput.value=""; picked=null;
   });
-  /* Sync */
+  /* Sync — v70: manual apply from the drawer only. */
   const openFirstReady=()=>{
     const first=readySync()[0]||pendingSync()[0];
     if(!first) return;
-    if(!first.target){ const a=document.getElementById("accounts"); if(a) a.scrollIntoView({behavior:"smooth"}); return; }
+    if(!first.target){ state.drawerTab="accounts"; render(); return; }
     if(openEntry(first)){
       const left=readySync().length;
-      notify(`فُتح «${first.title}» على ${targetName(first.target)} فورًا ⚡${left?` وما يزال ${left} جاهزًا — اضغط «طبّق الآن ⚡».`:""}`);
-    }else notify("المتصفح منع الفتح التلقائي — اضغط «طبّق الآن ⚡» وسيفتح فورًا.");
+      notify(`فُتح «${first.title}» على ${targetName(first.target)} — طبّقه هناك.${left?` وما يزال ${left} في قائمة المزامنة هنا.`:""}`);
+    }else notify("المتصفح منع الفتح — اضغط «طبّق» بجانب العنوان في القائمة.");
     render();
   };
   const syncNow=$("#syncNow"); if(syncNow) syncNow.onclick=openFirstReady;
-  const bannerBtn=$("#syncBannerBtn"); if(bannerBtn) bannerBtn.onclick=openFirstReady;
-  const autoT=$("#autoApplyToggle");
-  if(autoT) autoT.onclick=()=>{
-    state.autoApply=!state.autoApply; save(); render();
-    notify(state.autoApply?"التطبيق التلقائي يعمل ⚡ بمجرد أن تقيّم والاتصال يعمل سيفتح أول حساب مرتبط مباشرة."
-                           :"التطبيق التلقائي متوقف — ستُجهَّز التغييرات خلف زر «طبّق الآن ⚡».");
-  };
   document.querySelectorAll("[data-sync-target]").forEach(b=>b.onclick=()=>{
     const key=b.dataset.syncTarget;
-    notify(`المزامنة اللحظية تعمل على كل حسابات التقييم المرتبطة، ومنها ${targetName(key)} ✓ لفكّها عن خدمة، افصل حسابها.`);
+    notify(`تغييراتك تُنفَّذ فورًا هنا وتُحفظ بصمت لقائمة المزامنة في الدرج، ومنها ${targetName(key)} — ولا تُطبَّق هناك إلا بضغطة يدوية منك في الدرج.`);
   });
   document.querySelectorAll("[data-scroll-to]").forEach(b=>b.onclick=()=>{
     const t=document.getElementById(b.dataset.scrollTo);
@@ -4147,11 +4104,11 @@ function wire(){
       const data=JSON.parse(await file.text());
       if(!Array.isArray(data.movies)) throw new Error("bad backup");
       const before=backupData();
-      state.movies=data.movies; state.sync=data.sync||[]; state.accounts=data.accounts||{}; state.recs=data.recs||[]; state.syncTargets=data.syncTargets??null; state.autoApply=data.autoApply??true;
+      state.movies=data.movies; state.sync=data.sync||[]; state.accounts=data.accounts||{}; state.recs=data.recs||[]; state.syncTargets=data.syncTargets??null; state.autoApply=false;
       state.diary=data.diary||[]; state.top4=data.top4||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.namePromptDismissed=!!data.namePromptDismissed; state.watchedSet=data.watchedSet||[]; state.libraryMigrationV21=true; state.watchlistImports=data.watchlistImports||{}; state.pendingLink=data.pendingLink||null; state.proxyUrl=normalizeProxyUrl(data.proxyUrl)||normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL; if(normalizeProxyUrl(data.proxyUrl)!==String(data.proxyUrl||"").trim().replace(/\/+$/,"")) state.proxyHealth=null; state.onboarded=data.onboarded??true; migrateSync();
       save(); render();
       offerUndo("استرجعت النسخة الاحتياطية. ليست هذه التي تقصدها؟",()=>{
-        state.movies=before.movies; state.sync=before.sync; state.accounts=before.accounts; state.recs=before.recs; state.syncTargets=before.syncTargets??null; state.autoApply=before.autoApply??true;
+        state.movies=before.movies; state.sync=before.sync; state.accounts=before.accounts; state.recs=before.recs; state.syncTargets=before.syncTargets??null; state.autoApply=false;
         state.diary=before.diary||[]; state.top4=before.top4||[]; state.notForMe=before.notForMe||[]; state.genrePrefs=before.genrePrefs||{liked:[],disliked:[]}; state.location=before.location||{country:"EG",city:"",label:"مصر"}; state.profileName=before.profileName||""; state.namePromptDismissed=!!before.namePromptDismissed; state.watchedSet=before.watchedSet||[]; state.libraryMigrationV21=before.libraryMigrationV21??true; state.watchlistImports=before.watchlistImports||{};
         save(); render(); notify("عادت بياناتك التي قبل الاسترجاع ✓");
       });
@@ -4292,17 +4249,9 @@ document.addEventListener("visibilitychange",()=>{
   const r=processSync("visible");
   if(r.changed) render();
 });
-/* Reconnect: auto-process the saved queue the moment net returns. */
-window.addEventListener("online",()=>{
-  const r=processSync("reconnect");
-  if(r.ready.length) notify(`عاد الاتصال ⚡ ${r.ready.length} تغيير جاهز للتطبيق فورًا — اضغط «طبّق الآن ⚡».`);
-  render();
-});
-window.addEventListener("offline",()=>{
-  processSync("offline");
-  if(pendingSync().length) notify("انقطع الاتصال — تغييراتك محفوظة، بانتظار الاتصال.");
-  render();
-});
+/* Reconnect: silent queue bookkeeping only — no popup, no opening. */
+window.addEventListener("online",()=>{ processSync("reconnect"); render(); });
+window.addEventListener("offline",()=>{ processSync("offline"); render(); });
 /* 30s retry while open (silent unless something actually changed). */
 setInterval(()=>{
   if(document.visibilityState!=="visible") return;
