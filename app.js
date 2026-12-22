@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v93-2026-12-22";
+const VERSION = "v94-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -307,25 +307,43 @@ const watchedKey=(title,year)=>normTitle(title)+"|"+(year||"");
 /* v63: isWatchedTitle used to scan 1125 movies + watchedSet (with
    normTitle per row) on EVERY call — discovery alone calls it hundreds
    of times per render. One index per data size, rebuilt on change. */
+/* v94 (Ahmad 20:43-20:47): titles he watched / watchlisted on IMDb
+   still appeared in recommendations and without a watched mark.
+   Causes: matching was exact lowercase only (The Thing vs Thing,
+   Amélie vs Amelie, punctuation, Arabic ة/ه), a year off by one
+   (festival vs release year) broke watched matching, diary/rated
+   titles did not count as watched, and several rows never excluded
+   the library at all. One fuzzy key everywhere now. */
+const titleKey=t=>canonTitle(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+  .replace(/[\u064b-\u0652\u0640]/g,"").replace(/[إأآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي")
+  .toLowerCase().replace(/&/g," and ").replace(/['’]/g,"")
+  .replace(/[^a-z0-9\u0600-\u06ff]+/g," ").replace(/^(the|a|an)\s+/,"")
+  .replace(/\s+/g," ").trim();
 let titleIndex=null;
 function getTitleIndex(){
-  const n=state.movies.length+state.watchedSet.length;
+  let watchedCount=0,ratedCount=0;
+  state.movies.forEach(m=>{ if(m.status==="watched")watchedCount++; if(m.rating)ratedCount++; });
+  const n=[state.movies.length,state.watchedSet.length,(state.diary||[]).length,watchedCount,ratedCount].join("|");
   if(titleIndex&&titleIndex.n===n) return titleIndex;
-  const setKeys=new Set(), setNoYear=new Set(), watchedYears=new Map(), libraryTitles=new Set();
-  state.watchedSet.forEach(x=>{ setKeys.add(x.key); if(!x.year) setNoYear.add(normTitle(x.title)); });
-  state.movies.forEach(m=>{ const t=normTitle(m.title); libraryTitles.add(t);
-    if(m.status==="watched"){ if(!watchedYears.has(t)) watchedYears.set(t,new Set());
-      watchedYears.get(t).add(m.year||null); } });
-  titleIndex={n,setKeys,setNoYear,watchedYears,libraryTitles};
+  const watchedYears=new Map(), libraryTitles=new Set();
+  const addWatched=(title,year)=>{ const t=titleKey(title); if(!t)return;
+    if(!watchedYears.has(t)) watchedYears.set(t,new Set());
+    watchedYears.get(t).add(year?Number(year):null); };
+  state.watchedSet.forEach(x=>addWatched(x.title,x.year));
+  (state.diary||[]).forEach(d=>addWatched(d.title,d.year));
+  state.movies.forEach(m=>{ libraryTitles.add(titleKey(m.title));
+    if(m.status==="watched"||m.rating) addWatched(m.title,m.year); });
+  titleIndex={n,watchedYears,libraryTitles};
   return titleIndex;
 }
 function isWatchedTitle(title,year){
-  const ix=getTitleIndex(), t=normTitle(title);
-  if(ix.setKeys.has(watchedKey(title,year))||ix.setNoYear.has(t)) return true;
-  const ys=ix.watchedYears.get(t);
-  return !!ys&&(!year||ys.has(null)||ys.has(year));
+  const ys=getTitleIndex().watchedYears.get(titleKey(title));
+  if(!ys) return false;
+  if(!year||ys.has(null)) return true;
+  for(const y of ys) if(y&&Math.abs(y-Number(year))<=1) return true;
+  return false;
 }
-const inLibraryTitle=title=>getTitleIndex().libraryTitles.has(normTitle(title));
+const inLibraryTitle=title=>getTitleIndex().libraryTitles.has(titleKey(title));
 function rememberWatched(title,year,type){
   const k=watchedKey(title,year);
   if(state.watchedSet.some(x=>x.key===k)) return false;
@@ -334,7 +352,7 @@ function rememberWatched(title,year,type){
 }
 function forgetWatched(title,year){
   const before=state.watchedSet.length;
-  state.watchedSet=state.watchedSet.filter(x=>!(normTitle(x.title)===normTitle(title)&&(!year||!x.year||x.year===year)));
+  state.watchedSet=state.watchedSet.filter(x=>!(titleKey(x.title)===titleKey(title)&&(!year||!x.year||Math.abs(x.year-year)<=1)));
   return state.watchedSet.length!==before;
 }
 const actBtn=(attrs,icon,label,cls="",aria="")=>`<button type="button" class="btn card-act ${cls}" ${attrs}${aria?` aria-label="${aria}"`:""}><span class="card-act-ic" aria-hidden="true">${icon}</span><span class="card-act-lb">${label}</span></button>`;
@@ -1904,11 +1922,27 @@ function paintRatings(title,year){
    upload.wikimedia.org thumbnails), cached on-device for offline.
    Graceful gradient + title fallback when a poster is missing/offline. */
 const posterCache=store.get("posters",{});
+/* v94 one-time: cached Wikipedia/iTunes posters included wrong art
+   (The Thing cartoon, letterboxed Victoria with white bars,
+   missing Paddington 2). Purge them; embedded + IMDb/TMDB posters
+   stay, the rest refetch official-first in batches. */
+try{ if(!store.get("poster-v94",false)){ let changed=false;
+  for(const k of Object.keys(posterCache)) if(/wikimedia|mzstatic/.test(posterCache[k]||"")){ delete posterCache[k]; changed=true; }
+  state.movies.forEach(m=>{ if(m.poster&&/wikimedia|mzstatic/.test(m.poster)){ m.poster=null; changed=true; } });
+  if(changed){ store.set("posters",posterCache); save(); }
+  store.set("poster-v94",true);
+} }catch{}
 /* v33 best-poster rule: embedded TMDB key art first; new/search titles fetch AniList extraLarge -> TVMaze original -> iTunes 600 -> Wikipedia 500, never logo-only. v32 posters everywhere, anytime: embedded POSTERS first, then the
    on-device cache, then a live chain (Wikipedia pageimages -> iTunes
    artwork -> TVMaze/AniList) that caches the result on the library
    item itself. Fallback art shows only while loading. */
 const posterFor=(title,movie)=>POSTERS[title]||movie?.poster||posterCache[metaFor(title).wiki]||posterCache[title]||null; // v33 embedded best key art wins over stale cache
+/* v94: Arabic titles are documented under their English name —
+   searching Wikipedia/iTunes in Arabic found nothing (باب الحديد,
+   عمارة يعقوبيان… stayed gradient). Alias used for poster/trailer/
+   availability lookups; display stays Arabic. */
+const TITLE_EN={"المومياء":"The Night of Counting the Years","باب الحديد":"Cairo Station","الأرض":"The Land","الكيت كات":"Kit Kat","عمارة يعقوبيان":"The Yacoubian Building","الفيل الأزرق":"The Blue Elephant","تراب الماس":"Diamond Dust","كفرناحوم":"Capernaum","ذيب":"Theeb","عمر":"Omar","الجنة الآن":"Paradise Now","على كف عفريت":"Beauty and the Dogs","يد إلهية":"Divine Intervention","بحب السيما":"I Love Cinema","سهر الليالي":"Sleepless Nights","أسماء":"Asmaa"};
+const titleEn=t=>TITLE_EN[canonTitle(t)]||metaFor(t).wiki||t;
 /* v33 speed: cards load w342 (never original), detail w500; lazy below
    fold, first posters eager, async decode, fade-in over shimmer. */
 const posterSized=(u,w)=>{ if(!u) return u;
@@ -1928,35 +1962,50 @@ async function fetchPoster(title,year,type){
   const hit=posterFor(title); if(hit) return hit;
   if(posterFetching.has(title)) return posterFetching.get(title);
   const job=(async()=>{
-    const alias=metaFor(title).wiki||title;
+    const alias=titleEn(title);
     const q=year?`${alias} ${year}`:alias;
     const tries=[
+      async()=>{ // v94: IMDb official poster via MMZ proxy, exact title+year+type
+        const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+        const j=await fetchProxyJson(`${base}/poster?title=${enc(alias)}&year=${year||""}&type=${type||"movie"}`,12000);
+        return j?.poster||null; },
       async()=>{ // AniList cover (anime)
         if(type!=="anime") return null;
         const r=await fetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({query:"query($s:String){Media(search:$s,type:ANIME){title{english romaji} coverImage{extraLarge large}}}",variables:{s:title}})});
+          body:JSON.stringify({query:"query($s:String){Media(search:$s,type:ANIME){title{english romaji} seasonYear coverImage{extraLarge large}}}",variables:{s:title}})});
         const j=await r.json(); const md=j.data?.Media;
         if(!md||!(exactTitle(md.title?.english||"",title)||exactTitle(md.title?.romaji||"",title))) return null;
+        if(year&&md.seasonYear&&Math.abs(md.seasonYear-year)>1) return null;
         const c=md.coverImage; return c?.extraLarge||c?.large; },
-
-      async()=>{ // TVMaze (series/anime key art)
+      async()=>{ // TVMaze (series/anime key art), year-checked
         if(type==="movie") return null;
-        const r=await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${enc(title)}`);
+        const r=await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${enc(alias)}`);
         if(!r.ok) return null; const j=await r.json();
-        if(!exactTitle(j.name||"",title)) return null; // v39 never wrong art
+        if(!exactTitle(j.name||"",alias)&&!exactTitle(j.name||"",title)) return null;
+        const y=Number(String(j.premiered||"").slice(0,4))||null;
+        if(year&&y&&Math.abs(y-year)>1) return null; // v94: The Thing cartoon (1979) can never pose as the 1982 film
         return j.image?.original||j.image?.medium; },
-      async()=>{ // iTunes artwork (movies + TV + anime seasons)
+      async()=>{ // iTunes artwork, year-checked
         const media=type==="movie"?"movie":"tvShow";
-        const r=await fetch(`https://itunes.apple.com/search?term=${enc(title)}&media=${media}&limit=5`);
+        const r=await fetch(`https://itunes.apple.com/search?term=${enc(alias)}&media=${media}&limit=8`);
         const res=(await r.json()).results||[];
-        const m=res.find(x=>x.artworkUrl100&&(exactTitle(x.trackName||"",title)||exactTitle(x.collectionName||"",title)||exactTitle(x.trackName||"",alias)||exactTitle(x.collectionName||"",alias))); // v39 no res[0] fallback: wrong poster worse than fallback art
+        const m=res.find(x=>x.artworkUrl100&&(exactTitle(x.trackName||"",title)||exactTitle(x.collectionName||"",title)||exactTitle(x.trackName||"",alias)||exactTitle(x.collectionName||"",alias))
+          &&(!year||!x.releaseDate||Math.abs(Number(String(x.releaseDate).slice(0,4))-year)<=1));
         return m?.artworkUrl100?.replace("100x100","600x600"); },
-      async()=>{ // Wikipedia search + pageimages (non-free posters too)
-        const r=await fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc(q)}&gsrlimit=3&prop=pageimages&pilicense=any&pithumbsize=500&format=json&origin=*`);
+      async()=>{ // Wikipedia pageimages — v94: year AND type must agree
+        const r=await fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc(q)}&gsrlimit=5&prop=pageimages|description&pilicense=any&pithumbsize=500&format=json&origin=*`);
         const pages=Object.values((await r.json()).query?.pages||{}).sort((a,b)=>(a.index||9)-(b.index||9));
         const ok=pg=>{const base=String(pg.title||"").replace(/\s*\([^)]*\)\s*$/,"");
-          return pg.thumbnail?.source&&!/logo/i.test(pg.thumbnail.source)&&(exactTitle(base,title)||exactTitle(base,alias.replace(/\s*\([^)]*\)\s*$/,"")));};
-        return pages.find(ok)?.thumbnail.source; },    ];
+          if(!pg.thumbnail?.source||/logo/i.test(pg.thumbnail.source)) return false;
+          if(!(exactTitle(base,title)||exactTitle(base,alias.replace(/\s*\([^)]*\)\s*$/,"")))) return false;
+          const hint=(String(pg.title)+" "+String(pg.description||"")).toLowerCase();
+          if(type==="movie"&&/tv series|television|animated series/.test(hint)) return false;
+          if(type==="series"&&!/tv series|television/.test(hint)&&!/\(tv series\)/i.test(pg.title)) return false;
+          const y=Number((hint.match(/\b(19|20)\d{2}\b/)||[])[0])||null;
+          if(year&&y&&Math.abs(y-year)>1) return false;
+          return true;};
+        return pages.find(ok)?.thumbnail.source; },
+    ];
     for(const t of tries){ try{ const u=await t(); if(u){ posterCache[title]=u; schedulePosterCacheSave(); return u; } }catch{} }
     return null;
   })();
@@ -2042,7 +2091,7 @@ function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,s
   return `<li class="pcard">
     <button type="button" class="pwrap" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer">
       <span class="pfall" style="background:linear-gradient(165deg,${hue(title)},#120e1a 135%)"><span class="font-display" dir="ltr" style="font-size:${title.length>22?12:title.length>15?14:title.length>10?16:19}px">${esc(title)}</span></span>
-      ${posterImg(title,"pimg")}
+      ${posterImg(title,"pimg")}${isWatchedTitle(title,year)?'<span class="watched-badge">👁 شاهدته</span>':""}
     </button>
     <div class="pbody">
       <div class="ptitle"><button type="button" class="font-display" dir="ltr" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:left">${esc(title)}</button></div>
@@ -2070,8 +2119,8 @@ function moodSection(){
     </div>
     <button class="btn-crimson" id="recommend" style="width:100%;padding:12px;margin-top:12px">${hasOwnTaste?"رشّح لي وفق ذوقي":"رشّح لي ترشيحات قوية ⭐"}</button>
     <p class="dim">${intro}</p>
-    ${state.recs.filter(r=>!isWatchedTitle(r.title,r.year)&&isReleasedTitle(r.title,r.year)).length?`<ul class="list list2">${state.recs.map((r,i)=>{
-      if(isWatchedTitle(r.title,r.year)||!isReleasedTitle(r.title,r.year)) return "";
+    ${state.recs.filter(r=>!isWatchedTitle(r.title,r.year)&&!inLibraryTitle(r.title)&&isReleasedTitle(r.title,r.year)).length?`<ul class="list list2">${state.recs.map((r,i)=>{
+      if(isWatchedTitle(r.title,r.year)||inLibraryTitle(r.title)||!isReleasedTitle(r.title,r.year)) return "";
       const meta=metaFor(r.title,r.wiki);
       return posterCard({title:r.title,year:r.year,type:r.type,imdb:r.imdb??meta.imdb,score:r.strong?null:r.score,strong:r.strong,why:r.why,wiki:meta.wiki,
         actions:`${actBtn(`data-rec-add="${i}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(r.title)}`)}${watchedBtn(r.title,r.year,r.type)}${whereBtn(r.title,r.year,r.type)}${actBtn(`data-not-for-me="${esc(r.title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(r.title)}`)}`});
@@ -2393,16 +2442,27 @@ function fetchTitleInfo(m){ const k=infoKey({...m,title:canonTitle(m.title)});
 function fetchTrailerId(m,info,key){
   if(info.trailerId) return Promise.resolve(info.trailerId);
   if(_trailerInflight.has(key)) return _trailerInflight.get(key);
-  const pr=(async()=>{ const q=enc(m.title+" "+(m.year||"")+" official trailer");
-    const apis=[`https://pipedapi.kavin.rocks/search?q=${q}&filter=videos`,
-      `https://pipedapi.adminforge.de/search?q=${q}&filter=videos`,
-      `https://inv.nadeko.net/api/v1/search?q=${q}&type=video`];
+  const pr=(async()=>{
+    const saveId=id=>{ info.trailerId=id; info.trailerThumb=`https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+      titleInfoCache[key]=info; store.set("titleInfo",titleInfoCache); return id; };
+    /* v94: MMZ proxy first (server-side YouTube search, exact title+
+       year+trailer), public Piped/Invidious instances as fallback —
+       the old three instances were dead, so trailers never played. */
+    try{ const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+      const j=await fetchProxyJson(`${base}/trailer?title=${enc(titleEn(m.title))}&year=${m.year||""}`,15000);
+      if(j?.videoId) return saveId(j.videoId);
+    }catch{}
+    const q=enc(titleEn(m.title)+" "+(m.year||"")+" official trailer");
+    const apis=[`https://pipedapi.adminforge.de/search?q=${q}&filter=videos`,
+      `https://api.piped.yt/search?q=${q}&filter=videos`,
+      `https://pipedapi-libre.kavin.rocks/search?q=${q}&filter=videos`,
+      `https://inv.nadeko.net/api/v1/search?q=${q}&type=video`,
+      `https://invidious.nerdvpn.de/api/v1/search?q=${q}&type=video`];
     for(const api of apis){ try{ const r=await fetchT(api,{},3500); if(!r.ok) continue; const j=await r.json();
       const items=Array.isArray(j)?j:(j.items||[]);
-      const hit=items.find(x=>(x.url||x.videoId)&&/trailer/i.test(x.title||"")&&normTitle(x.title).includes(normTitle(m.title)))||items.find(x=>(x.url||x.videoId)&&normTitle(x.title).includes(normTitle(m.title)));
+      const hit=items.find(x=>(x.url||x.videoId)&&/trailer/i.test(x.title||"")&&normTitle(x.title).includes(normTitle(titleEn(m.title))))||items.find(x=>(x.url||x.videoId)&&normTitle(x.title).includes(normTitle(titleEn(m.title))));
       const id=hit?.videoId||(hit?.url||"").match(/[?&]v=([\w-]{6,})/)?.[1];
-      if(id){ info.trailerId=id; info.trailerThumb=`https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
-        titleInfoCache[key]=info; store.set("titleInfo",titleInfoCache); return id; } }catch{} }
+      if(id) return saveId(id); }catch{} }
     return null; })().finally(()=>_trailerInflight.delete(key));
   _trailerInflight.set(key,pr); return pr; }
 async function fetchTitleInfoInner(m){
@@ -2518,7 +2578,7 @@ function similarTitles(m){
   CATALOG.forEach(([t,y,ty])=>add(t,y,ty));
   const animKin=(a,b)=>(a==="animation"||a==="anime")&&(b==="animation"||b==="anime");
   return [...pool.values()]
-    .filter(x=>!isWatchedTitle(x.title,x.year)&&!state.notForMe.includes(x.title.toLowerCase())&&isReleasedTitle(x.title,x.year))
+    .filter(x=>!isWatchedTitle(x.title,x.year)&&!inLibraryTitle(x.title)&&!state.notForMe.includes(x.title.toLowerCase())&&isReleasedTitle(x.title,x.year))
     .map(x=>{
       const theirs=new Set(keysOf(x.title));
       const shared=[...mine].filter(g=>theirs.has(g));
@@ -2546,6 +2606,7 @@ function openTitleDetail(title,year,type){
 /* Detail dialog */
 function openDetail(m){
   const d=$("#detail");
+  const watchedMark=m.status==="watched"||isWatchedTitle(m.title,m.year);
   const stars=m.rating||0; const _mr=mergedRatings(m.title,m.year,m);
   d.innerHTML=`
   <div class="hero detail-hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
@@ -2554,7 +2615,7 @@ function openDetail(m){
     <span class="font-display detail-title" dir="ltr">${esc(m.title)}</span>
     ${genreChips(m.title,m)}
     <p class="detail-meta"><span class="badge" style="background:rgba(0,0,0,.35);color:#f3efe6">${TYPE_AR[m.type]}</span>
-    ${m.year?`سنة الإنتاج: <b dir="ltr">${m.year}</b>`:"سنة الإنتاج: —"}${m.seasons?` · ${m.seasons} موسم`:""}${m.episodes?` · ${m.episodes} حلقة`:""}${m.airStatus?m.airStatus==="ongoing"?" · ما يزال يعمل":" · منتهي":""}</p>
+    ${watchedMark?'<span class="badge watched-meta">👁 شاهدته</span> ':""}${m.year?`سنة الإنتاج: <b dir="ltr">${m.year}</b>`:"سنة الإنتاج: —"}${m.seasons?` · ${m.seasons} موسم`:""}${m.episodes?` · ${m.episodes} حلقة`:""}${m.airStatus?m.airStatus==="ongoing"?" · ما يزال يعمل":" · منتهي":""}</p>
   </div>
   <div class="scoregrid" data-detail-ratings-title="${esc(normTitle(canonTitle(m.title)))}" data-detail-ratings-year="${m.year||""}">
     <div data-rate-service="imdb"><b dir="ltr" data-rate-value>${_mr.imdb?"★ "+Number(_mr.imdb).toFixed(1)+"/10":"—"}</b><span class="svc-badge">${brandIcon("imdb")}IMDb</span></div>
@@ -2593,7 +2654,7 @@ function openDetail(m){
   </div>
   <p class="dim detail-rate-note">يُحفظ تقييمك هنا فورًا.</p>
   <div class="row" style="margin-top:12px">
-    <button class="btn btn-accent" id="dStatus" aria-pressed="${m.status==="watched"}">${m.status==="watched"?"✓ شاهدته — أعده لقائمتي":"👁 شاهدته"}</button>
+    <button class="btn btn-accent" id="dStatus" aria-pressed="${watchedMark}">${watchedMark?"✓ شاهدته — أعده لقائمتي":"👁 شاهدته"}</button>
     <button class="btn" id="dFav" aria-pressed="${m.fav}" ${m.fav?'style="background:var(--crimson);color:#fff"':""}>♥ مفضل</button>
   </div>
   ${m.type!=="movie"?`<h3>تقدّمي 📺</h3>
@@ -2627,6 +2688,8 @@ function openDetail(m){
     state.customLists.unshift(l); save(); openDetail(m); notify(`أُنشئت قائمة «${name}» وأُضيف «${m.title}» إليها 📚`); };
   const playBtn=$("#dTrailerPlay",d);
   if(playBtn) playBtn.onclick=async()=>{
+    playBtn.setAttribute("aria-busy","true");
+    const note0=$("#dTrailerNote",d); if(note0) note0.textContent="جارٍ جلب الإعلان للتشغيل داخل الصفحة…";
     let info=titleInfoCache[infoKey(m)]||await fetchTitleInfo(m);
     if(!info?.trailerId) await fetchTrailerId(m,info,infoKey(m));
     const box=$("#dTrailer",d); if(!box) return;
@@ -2671,7 +2734,7 @@ function openDetail(m){
     const target=ensureLib("watched"); updateMovie(target,{rating:next}); openDetail(target);
   });
   $("#dStatus",d).onclick=()=>{
-    if(m.status==="watched"){ unmarkWatched(m.title,m.year); }
+    if(m.status==="watched"||isWatchedTitle(m.title,m.year)){ unmarkWatched(m.title,m.year); }
     else markWatched(m.title,m.year,m.type);
     const cur=state.movies.find(x=>x.title.toLowerCase()===m.title.toLowerCase()); if(cur) openDetail(cur);
   };
@@ -2792,8 +2855,7 @@ function personalize(pool){
   });
   return pool
     .filter(([t])=>!state.notForMe.includes(t.toLowerCase()))
-    .filter(([t,y])=>!isWatchedTitle(t,y))
-    .filter(([t])=>!inLibraryTitle(t))
+    .filter(([t,y])=>!isWatchedTitle(t,y)&&!inLibraryTitle(t))
     .filter(([t,y])=>isReleasedTitle(t,y))
     .map(([title,year,type,base,why])=>{
       const meta=metaFor(title);
@@ -2880,7 +2942,7 @@ function runDownload(){
   store.set("download",state.dl); render();
   const finish=ok=>{ state.dl={status:ok?"done":"error",done:ok?RESOURCES.length:0,total:RESOURCES.length,at:ok?new Date().toISOString():state.dl.at}; store.set("download",state.dl); render(); };
   if(!("caches" in window)){ finish(false); return; }
-  caches.open("mmz-shell-v93").then(c=>c.addAll(RESOURCES)).then(()=>finish(true)).catch(()=>finish(false));
+  caches.open("mmz-shell-v94").then(c=>c.addAll(RESOURCES)).then(()=>finish(true)).catch(()=>finish(false));
 }
 
 /* ===== v12: discovery rows, diary, up next, calendar, CSV, profile ===== */
@@ -2981,7 +3043,7 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer}){
   return `<li class="mini">
     <button type="button" class="mini-poster" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="${tdir}" style="font-size:14px">${esc(title)}</span>
-      ${posterImg(title,"pimg",state.movies.find(m=>m.title===title))}
+      ${posterImg(title,"pimg",state.movies.find(m=>titleKey(m.title)===titleKey(title)))}${isWatchedTitle(title,year)?'<span class="watched-badge">👁 شاهدته</span>':""}
     </button>
     <button type="button" class="mini-title" dir="${tdir}" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${esc(title)}</button>
     <span class="mini-meta">${TYPE_AR[type]||""}${year?` · <span dir="ltr">${year}</span>`:""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
@@ -3000,7 +3062,7 @@ function discoveryPool(){
   const all=Object.values(REC_POOL).flat();
   const seen=new Map();
   all.forEach(([title,year,type,score,why])=>{ if(!seen.has(title)) seen.set(title,{title,year,type,score,why,imdb:metaFor(title).imdb}); });
-  return [...seen.values()].filter(x=>!state.notForMe.includes(x.title.toLowerCase())&&!isWatchedTitle(x.title,x.year)&&isReleasedTitle(x.title,x.year));
+  return [...seen.values()].filter(x=>!state.notForMe.includes(x.title.toLowerCase())&&!isWatchedTitle(x.title,x.year)&&!inLibraryTitle(x.title)&&isReleasedTitle(x.title,x.year));
 }
 function discPass(x){
   const f=state.discFilter;
@@ -3008,6 +3070,7 @@ function discPass(x){
   if(f.minYear&&(!x.year||x.year<f.minYear)) return false;
   if(f.minRating&&(!x.imdb||x.imdb<f.minRating)) return false;
   if(isWatchedTitle(x.title,x.year)) return false; // watched never recommended, filter or not
+  if(inLibraryTitle(x.title)&&!x._ownWant) return false; // v94: watchlist titles are not "recommendations" either (own want row opts in)
   if(!isReleasedTitle(x.title,x.year,x)) return false; // v90: unreleased never recommended
   return true;
 }
@@ -3156,8 +3219,8 @@ function discoverySection(){
   const genreRow=topGenre?take(diverseOrder(personalize(allPoolTuples()
     .filter(([t])=>((typeof GENRE_OF!=="undefined"&&GENRE_OF[t])||[]).includes(topGenre))),36),18):[];
   const want=take(state.movies.filter(m=>m.status==="want"&&!isWatchedTitle(m.title,m.year)&&isReleasedTitle(m.title,m.year,m))
-    .map(m=>({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,why:"في قائمة مشاهدتك — أتشاهده الليلة؟"})),24);
-  const fresh=take(UPDATES.filter(u=>u[2]==="recent"&&isReleasedTitle(u[0],u[4])&&!state.notForMe.includes(u[0].toLowerCase())&&!isWatchedTitle(u[0],u[4]))
+    .map(m=>({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,why:"في قائمة مشاهدتك — أتشاهده الليلة؟",_ownWant:true})),24);
+  const fresh=take(UPDATES.filter(u=>u[2]==="recent"&&isReleasedTitle(u[0],u[4])&&!state.notForMe.includes(u[0].toLowerCase())&&!isWatchedTitle(u[0],u[4])&&!inLibraryTitle(u[0]))
     .map(u=>({title:u[0],year:u[4],type:"movie",imdb:null,why:u[3],venue:u[6]}))
     .filter(x=>!state.discFilter.platform||x.venue==="streaming"),18);
   const moodTuples=[...(REC_POOL[state.mood]||[]),...(MOOD_RELATED[state.mood]||[]).flatMap(k=>REC_POOL[k]||[])];
@@ -3282,7 +3345,7 @@ const ARAB_ASIAN_FILTERS=[["all","الكل"],["arabic","عربي"],["japanese","
 const ANIMATION_FILTERS=[["all","الكل"],["world","عالمي"],["japanese","ياباني"]];
 const CAT_AR={arabic:"عربي",japanese:"ياباني",korean:"كوري",chinese:"صيني",indian:"هندي",turkish:"تركي",world:"عالمي"};
 function sectionCards(pool,filter){
-  return pool.filter(([t,y,ty,cat])=>(filter==="all"||cat===filter)&&!state.notForMe.includes(t.toLowerCase())&&!isWatchedTitle(t,y))
+  return pool.filter(([t,y,ty,cat])=>(filter==="all"||cat===filter)&&!state.notForMe.includes(t.toLowerCase())&&!isWatchedTitle(t,y)&&!inLibraryTitle(t))
     .map(([title,year,type,cat,why])=>miniCard({title,year,type,imdb:metaFor(title).imdb,why:`${CAT_AR[cat]} · ${why}`,trailer:true}));
 }
 function arabAsianSection(){
@@ -3726,7 +3789,7 @@ function proxyImportUrl(key,account){
    (workers.dev did; Vercel may too). Try hosts in order and name the
    failing host in the error so diagnosis is never guesswork. */
 const PROXY_HOSTS=[DEFAULT_PROXY_URL,LEGACY_PROXY_URL];
-const PROXY_ENDPOINTS=new Set(["/health","/resolve","/watchlist","/ratings","/list","/letterboxd","/rottentomatoes","/tmdb","/trakt","/anilist","/mal","/ratings-lookup","/resolve-user","/where"]);
+const PROXY_ENDPOINTS=new Set(["/health","/resolve","/watchlist","/ratings","/list","/letterboxd","/rottentomatoes","/tmdb","/trakt","/anilist","/mal","/ratings-lookup","/resolve-user","/where","/poster","/trailer"]);
 function proxyHostChain(url){
   let origin=""; try{origin=normalizeProxyUrl(new URL(url).origin)}catch{}
   const hosts=[origin,...PROXY_HOSTS].filter(Boolean);
@@ -4931,6 +4994,21 @@ try{
 }catch{}
 render();
 setTimeout(resumePendingLink,500);
+/* v94: he marks watched on IMDb, MMZ must notice by itself —
+   refresh ratings from the linked IMDb account on open, at most
+   every 6 hours, silently; render once only if something changed. */
+setTimeout(async()=>{ try{
+  const acct=state.accounts.imdb; if(!acct||!navigator.onLine) return;
+  const last=+store.get("imdb-refresh-at",0)||0;
+  if(Date.now()-last<6*3600*1000) return;
+  const items=await fetchImdbRatings(acct);
+  store.set("imdb-refresh-at",Date.now());
+  if(!items?.length) return;
+  const before=state.movies.filter(m=>m.status==="watched").length;
+  mergeImportedRatings(items);
+  const after=state.movies.filter(m=>m.status==="watched").length;
+  if(after!==before) render();
+}catch{} },2500);
 if(sessionStorage.getItem("mmz-updated-to")===VERSION){
   sessionStorage.removeItem("mmz-updated-to");
   sessionStorage.removeItem("mmz-update-at");
