@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v45-2026-12-22";
+const VERSION = "v46-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -1846,15 +1846,15 @@ function accountsSection(){
   return `<section class="card" id="accounts" aria-label="حساباتي المرتبطة">
     <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>حساباتي المرتبطة</h2><b style="color:var(--accent)">${linked} مرتبطة</b></div>
     <p class="dim">اضغط أي حساب لربطه باسم المستخدم أو رابط الملف فقط — <b>دون كلمة مرور أبدًا</b> — ويُحفظ الربط على جهازك فورًا.</p>
-    <div class="sync-row proxy-box">
-      <b>🛰️ خادم MMZ الوسيط <span dir="ltr">(Proxy)</span></b>
-      <p class="dim" style="margin:4px 0 0;font-size:12.5px">هو الذي يجلب قوائم IMDb وLetterboxd وRotten Tomatoes وTrakt وTMDB العامة التي تحجب الموقع الثابت. مضبوط افتراضيًا على خادم MMZ، وكل الاستيرادات تعمل من خلاله. يمكنك تغييره إن نقلت الخادم. لا كلمة مرور ولا مفتاح يُحفظ هنا.</p>
+    <details class="sync-row proxy-box">
+      <summary style="cursor:pointer;font-weight:700">⚙️ إعدادات متقدمة — خادم الاستيراد</summary>
+      <p class="dim" style="margin:8px 0 0;font-size:12.5px">مضبوط تلقائيًا، لا تحتاج تغييره. هو الذي يجلب قوائمك العامة عند الاستيراد.</p>
       <div class="row">
-        <input id="proxyUrl" dir="ltr" placeholder="https://mmz-imdb.…workers.dev" value="${esc(state.proxyUrl||DEFAULT_PROXY_URL)}" aria-label="رابط خادم MMZ الوسيط" autocomplete="off">
-        <button type="button" class="btn btn-accent" id="proxySave">احفظ واختبر</button>
+        <input id="proxyUrl" dir="ltr" placeholder="https://…" value="${esc(state.proxyUrl||DEFAULT_PROXY_URL)}" aria-label="رابط خادم الاستيراد" autocomplete="off" style="text-align:left">
+        <button type="button" class="btn btn-accent" id="proxySave">اختبر</button>
       </div>
-      <p class="proxy-status" role="status">${state.proxyHealth?esc(state.proxyHealth.msg):proxyBase()?"محفوظ — اضغط «احفظ واختبر» للتحقق منه الآن.":"غير مضبوط بعد — الاستيراد المباشر وCSV يعملان بدونه حيث يتيح الموقع ذلك."}</p>
-    </div>
+      <p class="proxy-status" role="status">${state.proxyHealth?esc(state.proxyHealth.msg):"✓ جاهز للاستيراد من حساباتك المرتبطة."}</p>
+    </details>
     ${groups.map(([kind,label])=>`<h3>${label}</h3><ul class="acct-grid">${SERVICES.filter(s=>s.kind===kind).map(s=>{
       const a=state.accounts[s.key], isLinked=!!a;
       const open=profileUrl(s.key)||s.home;
@@ -3067,13 +3067,30 @@ function proxyImportUrl(key,account){
   }
   return null;
 }
+/* Cloudflare workers.dev sometimes answers a first mobile request with
+   HTTP 202 + empty challenge body (Ahmad phone 2026-12-22, curl 200).
+   Retry with cache-bust instead of declaring the server dead. */
+async function fetchProxyJson(url,timeoutMs=20000){
+  let lastErr;
+  for(let attempt=0;attempt<4;attempt++){
+    const ctl=new AbortController(); const timer=setTimeout(()=>ctl.abort(),timeoutMs);
+    try{
+      const sep=url.includes("?")?"&":"?";
+      const res=await fetch(url+sep+"_="+Date.now()+attempt,{credentials:"omit",cache:"no-store",signal:ctl.signal});
+      const text=await res.text(); clearTimeout(timer);
+      let j=null; try{j=JSON.parse(text)}catch{}
+      if(res.status===202||(!j&&res.ok)){ lastErr=new Error("HTTP 202"); await new Promise(r=>setTimeout(r,700*(attempt+1))); continue; }
+      if(!res.ok||!j?.ok) throw new Error(j?.error||("HTTP "+res.status));
+      return j;
+    }catch(e){ clearTimeout(timer); lastErr=e; if(e?.name==="AbortError") break;
+      if(attempt<3) await new Promise(r=>setTimeout(r,700*(attempt+1))); }
+  }
+  throw lastErr||new Error("تعذّر الاتصال");
+}
 async function fetchProxyImport(key,account){
   const url=proxyImportUrl(key,account); if(!url) return null;
-  const ctl=new AbortController(); const timer=setTimeout(()=>ctl.abort(),60000);
   try{
-    const res=await fetch(url,{credentials:"omit",signal:ctl.signal});
-    const j=await res.json().catch(()=>null);
-    if(!res.ok||!j?.ok) throw new Error(j?.error||("HTTP "+res.status));
+    const j=await fetchProxyJson(url,60000);
     const items=(j.items||[]).map(it=>({
       title:it.title,year:it.year||null,
       type:/tv|series|episode/i.test(it.type||"")?"series":it.type==="anime"?"anime":"movie",
@@ -3082,7 +3099,7 @@ async function fetchProxyImport(key,account){
       .filter(x=>x.title);
     if(!items.length) throw new Error("لم يُعثر على عناوين في القائمة العامة");
     return {items,total:j.total??items.length,source:j.source||key};
-  }finally{ clearTimeout(timer); }
+  }catch(e){ throw e; }
 }
 const decodeHtml=s=>String(s||"")
   .replace(/&#x([0-9a-f]+);/gi,(_,h)=>String.fromCodePoint(parseInt(h,16)))
@@ -3433,7 +3450,7 @@ async function importWatchlist(key){
 function csvImportHtml(){
   const pv=state.csvPreview;
   return `<div class="sync-row" style="margin-top:12px">
-    <b>📥 استيراد ملف <span dir="ltr">CSV</span></b> <span class="dim" style="font-size:12px">من ${brandIcon("imdb")}<span dir="ltr">IMDb</span> أو ${brandIcon("letterboxd")}<span dir="ltr">Letterboxd</span></span>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>📥 استيراد ملف CSV</b><span class="dim" style="font-size:12px;display:inline-flex;align-items:center;gap:6px">من <bdi dir="ltr">IMDb</bdi> أو <bdi dir="ltr">Letterboxd</bdi></span></div>
     <p class="dim" style="margin:4px 0">صدّر تقييماتك أو قائمة مشاهدتك من حسابك، وارفع الملف هنا — معاينة أولًا ثم دمج دون تكرار.</p>
     <label class="btn" style="display:flex;align-items:center;justify-content:center;cursor:pointer">📥 اختر ملف CSV
       <input type="file" id="csvFile" accept=".csv,text/csv" hidden aria-label="استيراد CSV"></label>
@@ -3823,18 +3840,14 @@ function wire(){
     if(!raw){ notify("أُزيل رابط الخادم الوسيط — الاستيراد المباشر وCSV كما هما."); return; }
     notify("جارٍ اختبار الخادم الوسيط…");
     try{
-      const ctl=new AbortController(); const timer=setTimeout(()=>ctl.abort(),15000);
-      const res=await fetch(raw+"/health",{credentials:"omit",signal:ctl.signal});
-      clearTimeout(timer);
-      const j=await res.json().catch(()=>null);
-      if(!res.ok||!j?.ok) throw new Error(j?.error||("HTTP "+res.status));
+      const j=await fetchProxyJson(raw+"/health",15000);
       const ready=Object.entries(j.adapters||{}).filter(([,v])=>v).map(([k])=>k).join(" · ");
       state.proxyHealth={ok:true,at:new Date().toISOString(),
         msg:`✓ الخادم يعمل${ready?" — جاهز: "+ready:""}. استورد الآن من أي حساب مرتبط.`};
       save(); render(); notify("✓ الخادم الوسيط يعمل — الاستيراد من حساباتك جاهز.");
     }catch(e){
       state.proxyHealth={ok:false,at:new Date().toISOString(),
-        msg:`✗ لم يرد الخادم (${e?.name==="AbortError"?"انتهت المهلة":e?.message||"خطأ"}) — تأكد من الرابط وأنه منشور، ثم أعد الاختبار.`};
+        msg:`تعذّر الاختبار الآن (${e?.name==="AbortError"?"انتهت المهلة":"اتصال مؤقت"}) — الاستيراد نفسه يعيد المحاولة تلقائيًا، جرّب الاستيراد أو أعد الاختبار بعد قليل.`};
       save(); render(); notify("لم يرد الخادم الوسيط — التفاصيل في «حساباتي».");
     }
   };
