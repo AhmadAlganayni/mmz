@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v20-2026-12-22";
+const VERSION = "v21-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -135,20 +135,24 @@ let state={
   location: store.get("location", {country:"EG",city:"",label:"مصر"}),
   profileName: store.get("profile-name", ""), namePromptDismissed: store.get("name-prompt-dismissed", false),
   watchedSet: store.get("watched-set", []), watchedSort:"recent",
+  libraryMigrationV21: store.get("library-migration-v21", false),
+  watchlistImports: store.get("watchlist-imports", {}),
   discFilter:{type:"all",minYear:0,minRating:0,platform:false,notWatched:true}, csvPreview:null,
   notice:"", undo:null, view:null, viewOpener:null, openedSync:store.get("opened-sync",null), editingAccount:null, kbPad:0, where:null, drawer:false, drawerTarget:null, drawerOpener:null,
   dl: store.get("download", {status:"idle",done:0,total:0,at:null}),
 };
-if(!state.movies){
-  state.movies=[["Looking for Mr. Goodbar",1977],["Kotch",1971],["Love Story",1970],["Last Embrace",1979]]
-    .map(([title,year],i)=>({id:Date.now()+i,title,year,type:"movie",status:"want",rating:null,fav:false,note:"",collection:"قائمة السبعينات",tag:"top"}));
+/* A new user's personal list starts at ZERO. Nothing is seeded or
+   auto-added: titles enter only through the user's own add/import/
+   watched actions. Libraries already stored on a device are preserved. */
+if(!Array.isArray(state.movies)){
+  state.movies=[];
   save();
 }
 function backupData(){ return {app:"MMZ — My Movie Zone",version:VERSION,exportedAt:new Date().toISOString(),
   movies:state.movies,sync:state.sync,accounts:state.accounts,recs:state.recs,syncTargets:state.syncTargets,autoApply:state.autoApply,
-  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet}; }
+  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports}; }
 function save(){ store.set("movies",state.movies); store.set("sync",state.sync); store.set("accounts",state.accounts); store.set("recs",state.recs); store.set("sync-targets",state.syncTargets); store.set("opened-sync",state.openedSync); store.set("auto-apply",state.autoApply);
-  store.set("diary",state.diary); store.set("top4",state.top4); store.set("not-for-me",state.notForMe); store.set("genre-prefs",state.genrePrefs); store.set("location",state.location); store.set("profile-name",state.profileName); store.set("name-prompt-dismissed",state.namePromptDismissed); store.set("watched-set",state.watchedSet);
+  store.set("diary",state.diary); store.set("top4",state.top4); store.set("not-for-me",state.notForMe); store.set("genre-prefs",state.genrePrefs); store.set("location",state.location); store.set("profile-name",state.profileName); store.set("name-prompt-dismissed",state.namePromptDismissed); store.set("watched-set",state.watchedSet); store.set("library-migration-v21",state.libraryMigrationV21); store.set("watchlist-imports",state.watchlistImports);
   clearTimeout(backupTimer);
   backupTimer=setTimeout(()=>store.set("backup",{at:new Date().toISOString(),data:backupData()}),400);
 }
@@ -177,13 +181,57 @@ function forgetWatched(title,year){
 }
 const watchedBtn=(title,year,type)=>`<button class="btn" data-mark-watched="${esc(title)}" data-watched-year="${year||""}" data-watched-type="${type||"movie"}" aria-label="شاهدته: ${esc(title)}">👁 شاهدته</button>`;
 
+/* v21 one-time library migration. Investigation: the current seed code
+   never contained Dark, and discovery/recommendation rendering never
+   writes to state.movies — only explicit add/watched/import/backup paths
+   do. Ahmad's stored list nevertheless held his approved four titles
+   plus an untouched Dark (2017) he never added. Remove that entry only
+   when the whole auto-entry signature matches exactly: the approved four
+   are present, Dark is the sole extra title, and it carries no user
+   rating, note, favourite, collection/tag, progress, watched date,
+   diary/top4/watched-set trace, or opened/applied sync action. Pending
+   sync rows generated for that same untouched entry are dropped with it.
+   The persisted marker makes this strictly one-time, so a Dark title the
+   user deliberately adds later is never removed. Existing libraries and
+   restored backups are otherwise preserved untouched. */
+function migrateLibraryV21(){
+  if(state.libraryMigrationV21) return false;
+  state.libraryMigrationV21=true;
+  const approved=[["Looking for Mr. Goodbar",1977],["Kotch",1971],["Love Story",1970],["Last Embrace",1979]];
+  const hasApproved=approved.every(([title,year])=>
+    state.movies.some(m=>normTitle(m.title)===normTitle(title)&&m.year===year));
+  const darks=state.movies.filter(m=>normTitle(m.title)==="dark"&&m.year===2017&&m.type==="series");
+  let removed=false;
+  if(hasApproved&&state.movies.length===5&&darks.length===1){
+    const m=darks[0];
+    const darkSync=state.sync.filter(i=>normTitle(i.title)==="dark"&&(!i.year||i.year===2017));
+    const untouched=m.status==="want"&&!m.rating&&!m.fav&&!String(m.note||"").trim()
+      &&!m.collection&&!m.tag&&!m.watchedAt&&!m.progress&&!m.aniStatus
+      &&!m.seasons&&!m.episodes&&!(m.genres&&m.genres.length)
+      &&!state.top4.some(t=>normTitle(t)==="dark")
+      &&!state.diary.some(d=>normTitle(d.title)==="dark"&&(!d.year||d.year===2017))
+      &&!state.watchedSet.some(x=>normTitle(x.title)==="dark"&&(!x.year||x.year===2017))
+      &&darkSync.every(i=>i.status==="pending");
+    if(untouched){
+      state.movies=state.movies.filter(x=>x.id!==m.id);
+      state.sync=state.sync.filter(i=>!(normTitle(i.title)==="dark"&&(!i.year||i.year===2017)&&i.status==="pending"));
+      removed=true;
+    }
+  }
+  save();
+  return removed;
+}
+migrateLibraryV21();
+
 /* Instant per-account sync: targets = the user's linked rating accounts
    they enabled. No service offers a public write API to a static site, so
    each target gets its own instant entry + one-tap apply; «تمت مزامنته» for a
    target is only claimed after the user applies/confirms it there. */
 const svcByKey=k=>SERVICES.find(x=>x.key===k);
 const linkedRating=()=>SERVICES.filter(x=>x.kind==="rating"&&state.accounts[x.key]);
-const syncTargetKeys=()=>linkedRating().filter(x=>!state.syncTargets||state.syncTargets[x.key]!==false).map(x=>x.key);
+/* Every linked rating service is a sync target: one queue entry per
+   linked IMDb/Letterboxd/RT (or other rating account), always. */
+const syncTargetKeys=()=>linkedRating().map(x=>x.key);
 const isSyncTarget=k=>syncTargetKeys().includes(k);
 const targetName=k=>k?(svcByKey(k)?.name||k):"حساب مرتبط";
 const targetNames=keys=>keys.map(targetName).join(" و");
@@ -257,7 +305,8 @@ function afterQueue(queued,baseMsg){
     const first=items[0];
     if(openEntry(first)){
       const left=readySync().length;
-      notify(`فُتح «${first.title}» على ${targetName(first.target)} فورًا ⚡ قيّمه أو أضفه هناك.${left?` وما يزال ${left} جاهزًا — اضغط «طبّق الآن ⚡».`:""}`);
+      const rest=items.slice(1).map(i=>targetName(i.target));
+      notify(`فُتح «${first.title}» على ${targetName(first.target)} فورًا ⚡ طبّقه هناك.${rest.length?` والباقي جاهز خلف «طبّق الآن ⚡» على ${rest.join(" و")}.`:left?` وما يزال ${left} جاهزًا — اضغط «طبّق الآن ⚡».`:""}`);
       render(); return;
     }
     notify(`جاهز للتطبيق فورًا على ${targetNames(items.map(i=>i.target))} ⚡ اضغط «طبّق الآن ⚡».`);
@@ -308,7 +357,7 @@ function expandPlaceholders(){
   if(changed){ state.sync=out; save(); }
 }
 migrateSync();
-const syncLabel=i=>i.action==="rate"?`تقييمك <span dir="ltr">${i.rating}/10</span>`:i.action==="rating_remove"?"إزالة تقييمك":i.action==="watchlist_add"?"إضافته إلى قائمة المشاهدة":i.action==="watchlist_remove"?"إزالته من قائمة المشاهدة":i.action==="watched"?"تعليمه بأنني شاهدته":i.action==="account_link"?"ربط حساب":"فكّ ربط حساب";
+const syncLabel=i=>i.action==="rate"?`تقييمك <span dir="ltr">${i.rating}/10</span>`:i.action==="rating_remove"?"إزالة تقييمك":i.action==="watchlist_add"?"إضافته إلى قائمة المشاهدة":i.action==="watchlist_remove"?"إزالته من قائمة المشاهدة":i.action==="library_remove"?"إزالته من قائمتك":i.action==="watched"?"تعليمه بأنني شاهدته":i.action==="account_link"?"ربط حساب":"فكّ ربط حساب";
 const isLinked=s=>!!state.accounts[s.key];
 /* Original mini brand badges (evocative shapes/colours, not copied logo
    artwork): IMDb gold label, LB three dots, RT red tomato-star. */
@@ -541,10 +590,10 @@ function addMovie(title,year,type,status,ext=null){
   if(status==="watched"){ m.watchedAt=new Date().toISOString(); rememberWatched(title,year,type); }
   state.movies.unshift(m);
   if(status==="watched") logDiary(m,null);
-  const q=status==="want"?queueSync(m,"watchlist_add"):null;
+  const q=queueSync(m,status==="watched"?"watched":"watchlist_add");
   save();
   enrichExt(m);
-  afterQueue(q,`أُأضف «${title}» فورًا ✓`);
+  afterQueue(q,`أُضيف «${title}» إلى قائمتك فورًا ✓`);
   return m;
 }
 function logDiary(m,rating){
@@ -560,7 +609,7 @@ function updateMovie(m,patch){
     logDiary(m,patch.rating??m.rating);
   save();
   let queued=null;
-  if(patch.status&&patch.status!==before.status) queued=queueSync(m,patch.status==="want"?"watchlist_add":"watchlist_remove");
+  if(patch.status&&patch.status!==before.status) queued=queueSync(m,patch.status==="want"?"watchlist_add":"watched");
   if("rating" in patch&&patch.rating!==before.rating) queued=queueSync(m,patch.rating===null?"rating_remove":"rate",patch.rating);
   save(); render(); enrichExt(m);
   if(queued) afterQueue(queued,"طُبّق لديك فورًا ✓");
@@ -597,14 +646,39 @@ function markWatched(title,year,type){
     state.recs=recsBefore;
     save(); render(); notify(`عاد «${title}» كما كان ✓`);
   });
+  afterQueue(queued,`👁 «${title}» في خانة «شاهدته» فورًا ✓`);
   return m;
 }
 function unmarkWatched(title,year){
   const m=state.movies.find(x=>normTitle(x.title)===normTitle(title)&&(!year||!x.year||x.year===year));
   forgetWatched(title,year);
-  if(m&&m.status==="watched"){ m.status="want"; delete m.watchedAt; queueSync(m,"watchlist_add"); }
+  let queued=null;
+  if(m&&m.status==="watched"){ m.status="want"; delete m.watchedAt; queued=queueSync(m,"watchlist_add"); }
   save(); render();
-  notify(`«${title}» عاد إلى قائمة المشاهدة.`);
+  afterQueue(queued,`«${title}» عاد إلى قائمة المشاهدة.`);
+}
+/* Remove one library/list item: instant locally, queued for every linked
+   rating account, and fully undoable (item, place, Top 4 and the queued
+   entries all return). Diary/watched history is preserved. */
+function removeFromLibrary(id){
+  const idx=state.movies.findIndex(x=>String(x.id)===String(id));
+  if(idx<0) return false;
+  const snap={...state.movies[idx]};
+  const top4Before=[...state.top4];
+  state.movies.splice(idx,1);
+  state.top4=state.top4.filter(t=>normTitle(t)!==normTitle(snap.title));
+  const queued=queueSync(snap,snap.status==="want"?"watchlist_remove":"library_remove")||[];
+  const queuedIds=queued.map(i=>i.id);
+  save(); render();
+  offerUndo(`أُزيل «${snap.title}» من قائمتك.`,()=>{
+    state.sync=state.sync.filter(i=>!queuedIds.includes(i.id));
+    if(!state.movies.some(x=>x.id===snap.id))
+      state.movies.splice(Math.min(idx,state.movies.length),0,snap);
+    state.top4=top4Before;
+    save(); render(); notify(`عاد «${snap.title}» كما كان ✓`);
+  });
+  afterQueue(queued,`أُزيل «${snap.title}» من قائمتك فورًا ✓`);
+  return true;
 }
 const HUES=["#3b2d5c","#5c1f2e","#173f4d","#4a3b28","#26303f","#6e2440"];
 const hue=t=>HUES[[...t].reduce((a,c)=>a+c.charCodeAt(0),0)%HUES.length];
@@ -844,7 +918,7 @@ function syncSection(pending){
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
       ${linked.map(x=>`<button class="chip${isSyncTarget(x.key)?" on":""}" data-sync-target="${x.key}" aria-pressed="${isSyncTarget(x.key)}">${brandIcon(x.key)}${isSyncTarget(x.key)?"✓ ":""}${esc(x.name)}</button>`).join("")}
       </div>
-      <p class="dim" style="margin:8px 0 0">هذه حسابات التقييم المرتبطة لديك — فعّل أو عطّل أيًّا منها، ويؤثر ذلك في التغييرات الجديدة فقط. يُسجَّل كل تقييم أو إضافة إلى قائمة المشاهدة أو إزالة منها لحظيًا لكل حساب مفعّل على حدة.</p>
+      <p class="dim" style="margin:8px 0 0">هذه حسابات التقييم المرتبطة لديك، وكلها أهداف مزامنة. يُسجَّل كل تقييم أو إضافة إلى قائمة المشاهدة أو إزالة أو تعليم بالمشاهدة لحظيًا لكل حساب مرتبط على حدة.</p>
     </div>`
     :`<div class="notice"><p style="margin:0 0 10px">لم تربط حساب تقييم بعد — اربط واحدًا لكي تتم مزامنة التقييم وقائمة المشاهدة عليه لحظيًا:</p>
       <div class="link-grid">${QUICK.map(([k,l])=>`<button class="chip" data-link-service="${k}">${brandIcon(k)}اربط ${l}</button>`).join("")}</div></div>`;
@@ -1105,8 +1179,10 @@ function moodSection(){
     <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px">
       ${MOODS.map(([k,l])=>`<button class="btn" data-mood="${k}" aria-pressed="${state.mood===k}" style="padding:12px 4px">${l}</button>`).join("")}
     </div>
-    <button class="btn-crimson" id="recommend" style="width:100%;padding:12px;margin-top:12px">رشّح لي وفق ذوقي</button>
-    <p class="dim">${signal>=5
+    <button class="btn-crimson" id="recommend" style="width:100%;padding:12px;margin-top:12px">${state.movies.length?"رشّح لي وفق ذوقي":"رشّح لي ترشيحات قوية ⭐"}</button>
+    <p class="dim">${state.movies.length===0
+      ?"قائمتك فارغة، فهذه ترشيحات قوية عالية التقييم ⭐ — وكلما أضفت وقيّمت، ستُبنى الترشيحات وفق ذوقك أنت."
+      :signal>=5
       ?"ترشيحات وفق ذوقك أنت: تُضبط من تقييماتك ومفضلتك وقائمتك، وكلما قيّمت أكثر أصبحت أدق. أفلام ومسلسلات وأنمي."
       :"ترشيحات تبدأ وفق ذوق أحمد (392 تقييمًا) حتى تقيّم وتضيف أكثر — وبعدها ستُضبط وفق ذوقك أنت تلقائيًا."}</p>
     ${state.recs.filter(r=>!isWatchedTitle(r.title,r.year)).length?`<ul class="list list2">${state.recs.map((r,i)=>{
@@ -1139,7 +1215,7 @@ function accountsSection(){
   const linked=Object.keys(state.accounts).length;
   return `<section class="card" id="accounts" aria-label="حساباتي المرتبطة">
     <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>حساباتي المرتبطة</h2><b style="color:var(--accent)">${linked} مرتبطة</b></div>
-    <p class="dim">اربط أي حساب باسم المستخدم أو رابط الملف الشخصي فقط — <b>دون كلمة مرور أبدًا</b>. يُطبَّق الربط فورًا ويُحفظ على جهازك. لا تمنح أي خدمة ربطًا رسميًا للكتابة، لذا يعني الربط مزامنة لحظية لكل حساب تقييم مرتبط ومفعّل (تطبيق بضغطة هناك وتأكيد هنا)، وفتحًا وبحثًا بضغطة واحدة في كل المنصات.</p>
+    <p class="dim">اربط أي حساب باسم المستخدم أو رابط الملف الشخصي فقط — <b>دون كلمة مرور أبدًا</b>. يُطبَّق الربط فورًا ويُحفظ على جهازك. لا تمنح أي خدمة ربطًا رسميًا للكتابة، لذا يعني الربط مزامنة لحظية لكل حساب تقييم مرتبط (تطبيق بضغطة هناك وتأكيد هنا)، وفتحًا وبحثًا بضغطة واحدة في كل المنصات.</p>
     ${groups.map(([kind,label])=>`<h3>${label}</h3><ul class="list list2">${SERVICES.filter(s=>s.kind===kind).map(s=>{
       const a=state.accounts[s.key], isLinked=!!a;
       const open=profileUrl(s.key)||s.home;
@@ -1160,6 +1236,14 @@ function accountsSection(){
           <a class="chip" style="justify-content:center" target="_blank" rel="noreferrer" href="${esc(quickProfile(s.key))}" aria-label="افتح قائمتك وتقييماتك على ${esc(s.name)}">${brandIcon(s.key)}قائمتك هناك ↗</a>
         </div>
         ${["tmdb","trakt","anilist","mal"].includes(s.key)?`<p class="dim" style="margin:8px 0 0;font-size:12px">${esc(s.name)} لديه تفويض رسمي قد يتيح كتابة مباشرة في خطوة لاحقة — دون كلمة مرور أو رمز هنا أبدًا.</p>`:""}`:""}
+        ${WATCHLIST_SERVICES.includes(s.key)&&isLinked?(()=>{const st=state.watchlistImports?.[s.key];return `<div class="watchlist-import">
+          <div class="row" style="margin-top:8px">
+            <button type="button" class="btn btn-accent" data-import-watchlist="${s.key}" ${st?.status==="loading"?"disabled":""}>${st?.status==="loading"?"جارٍ الاستيراد…":"استورد قائمة مشاهدتي 📥"}</button>
+            <button type="button" class="btn" data-csv-fallback="${s.key}">استيراد CSV</button>
+          </div>
+          <p class="dim" style="margin:6px 0 0;font-size:12px">يُجلب من قائمتك العامة فقط، وقد يمر رابطها العام عبر وسيط CORS عام إذا حُظر الاتصال المباشر. تُحذف المكررات بالعنوان والسنة.</p>
+          ${st?.msg?`<p class="notice" role="status" style="margin-top:8px">${esc(st.msg)}</p>`:""}
+        </div>`;})():""}
         ${editing?`<div class="signin-card" id="signin-${s.key}" role="group" aria-label="تسجيل الدخول في ${esc(s.name)}">
           <div class="signin-head">${brandIcon(s.key)}<b>تسجيل الدخول في <span dir="ltr">${esc(s.name)}</span></b>
             <button type="button" class="btn drawer-close signin-close" data-acct-close="${s.key}" aria-label="أغلق بطاقة تسجيل الدخول">✕</button></div>
@@ -1239,6 +1323,35 @@ function librarySection(){
   if(state.sort==="mine") list=[...list].sort((a,b)=>(b.rating||0)-(a.rating||0));
   if(state.sort==="year") list=[...list].sort((a,b)=>(b.year||0)-(a.year||0));
   const filters=[["all",`الكل (${counts.all})`],["want",`أريد مشاهدته (${counts.want})`],["watched",`شاهدته (${counts.watched})`],["fav",`المفضلة ♥ (${counts.fav})`],["movie",`أفلام (${counts.movie})`],["series",`مسلسلات (${counts.series})`],["anime",`أنمي (${counts.anime})`]];
+  const card=m=>{
+    const poster=POSTERS[m.title]||posterCache[metaFor(m.title).wiki]||posterCache[m.title];
+    const imdb=m.imdb??metaFor(m.title).imdb;
+    return `<li class="lib-card">
+      <button type="button" class="lib-poster" data-detail="${m.id}" aria-label="تفاصيل ${esc(m.title)}" style="background:linear-gradient(160deg,${hue(m.title)},#120e1a 130%)">
+        <span class="lib-fall font-display" dir="ltr">${esc(m.title)}</span>
+        ${poster?`<img class="libimg${LOGO_POSTERS.has(m.title)?" contain":""}" src="${esc(poster)}" alt="ملصق ${esc(m.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
+        <span class="lib-poster-badges"><span class="badge">${TYPE_AR[m.type]||""}</span>${m.fav?`<span class="lib-fav" aria-label="في المفضلة">♥</span>`:""}</span>
+      </button>
+      <div class="lib-body">
+        <button type="button" class="lib-title font-display" data-detail="${m.id}" dir="ltr">${esc(m.title)}</button>
+        <p class="lib-meta">${m.year?`<span dir="ltr">${m.year}</span> · `:""}${TYPE_AR[m.type]||""}${m.seasons?` · ${m.seasons} موسم`:""}${m.episodes?` · ${m.episodes} حلقة`:""}${m.source?` · من ${esc(m.source)}`:""}</p>
+        <p class="lib-ratings">
+          ${imdb?`<span class="badge rate svc-badge" dir="ltr">${brandIcon("imdb")}★ ${Number(imdb).toFixed(1)}</span>`:`<span class="badge">IMDb: غير مقيّم بعد</span>`}
+          <span class="badge${m.rating?" match":""}">${m.rating?`تقييمي <span dir="ltr">${m.rating}/10</span>`:"لم أقيّمه بعد"}</span>
+          <span class="badge">${m.status==="watched"?"✓ شاهدته":"أريد مشاهدته"}</span>
+        </p>
+        <div class="lib-actions">
+          ${m.status==="watched"
+            ?`<button type="button" class="btn" data-unmark-watched="${esc(m.title)}" data-watched-year="${m.year||""}">↩ لم أشاهده</button>`
+            :watchedBtn(m.title,m.year,m.type)}
+          <button type="button" class="btn lib-remove" data-lib-remove="${m.id}" aria-label="إزالة ${esc(m.title)} من القائمة">إزالة من القائمة</button>
+          <button type="button" class="btn" data-where data-where-title="${esc(m.title)}" data-where-year="${m.year||""}" data-where-type="${m.type}">أين أشاهده؟</button>
+          ${showBtn(m.title,m.year,m.type)}
+        </div>
+        ${quickChips(m.title,m.year,m.ext,m.type)}
+      </div>
+    </li>`;
+  };
   return `<section class="plain" id="library" aria-label="مكتبتي">
     <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>مكتبتي</h2><span class="dim">${list.length} عنوان</span></div>
     <div class="filters">${filters.map(([k,l])=>`<button class="chip ${state.filter===k?"on":""}" data-filter="${k}" aria-pressed="${state.filter===k}">${l}</button>`).join("")}</div>
@@ -1250,26 +1363,20 @@ function librarySection(){
         <option value="year" ${state.sort==="year"?"selected":""}>سنة الإصدار</option>
       </select>
     </div>
-    ${list.length?`<ul class="grid">${list.map(m=>`<li>
-      <button class="poster" data-detail="${m.id}" aria-label="تفاصيل ${esc(m.title)}" style="background:linear-gradient(160deg,${hue(m.title)},#120e1a 130%)">
-        ${(POSTERS[m.title]||posterCache[m.title])?`<img class="libimg${LOGO_POSTERS.has(m.title)?" contain":""}" src="${esc(POSTERS[m.title]||posterCache[m.title])}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
-        <span style="display:flex;justify-content:space-between"><span class="badge" style="background:rgba(0,0,0,.35);color:#f3efe6">${TYPE_AR[m.type]}</span><span>${m.fav?"♥":""}</span></span>
-        <span><span class="t" dir="ltr" style="display:block;text-align:left;overflow-wrap:anywhere;font-size:${m.title.length>22?17:m.title.length>14?20:26}px">${esc(m.title)}</span>
-        <span style="font-size:13px;font-weight:700;opacity:.95">${m.year?`سنة الإنتاج: <span dir="ltr">${m.year}</span>`:"سنة الإنتاج: —"}${m.seasons?` · ${m.seasons} موسم`:""}${m.episodes?` · ${m.episodes} حلقة`:""}</span>
-        <span style="display:flex;justify-content:space-between;font-size:12px;margin-top:8px">
-          <span>${m.status==="watched"?(m.rating?`تقييمي <span dir="ltr">${m.rating}/10</span>` :"شاهدته"):"أريد مشاهدته"}</span>
-          ${m.imdb?`<span dir="ltr" title="تقييم IMDb">★ ${m.imdb}</span>`:""}</span></span>
-      </button>
-      <div class="row" style="margin-top:6px"><button class="btn" data-where data-where-title="${esc(m.title)}" data-where-year="${m.year||""}" data-where-type="${m.type}">أين أشاهده؟</button>${showBtn(m.title,m.year,m.type)}</div>
-      ${quickChips(m.title,m.year,m.ext,m.type)}
-    </li>`).join("")}</ul>`
-    :`<div class="card" style="text-align:center"><b>${q?"لا يوجد عنوان مطابق لبحثك":"لا توجد عناوين هنا بعد"}</b>
+    ${list.length?`<ul class="grid lib-grid">${list.map(card).join("")}</ul>`
+    :state.movies.length===0&&!q?`<div class="card lib-empty"><b>قائمتك فارغة — أضف أول عنوان</b>
+      <p class="dim">ابدأ بكتابة اسم في الأعلى وستظهر لك اقتراحات، أو خذ ترشيحًا قويًا من ترشيحات الليلة. لا يُضاف أي عنوان إلى قائمتك إلا بضغطتك.</p>
+      <div class="row lib-empty-actions"><a class="chip" href="#add">+ أضف عنوانًا</a><a class="chip" href="#mood">ترشيحات الليلة</a></div></div>`
+    :`<div class="card lib-empty"><b>${q?"لا يوجد عنوان مطابق لبحثك":"لا توجد عناوين هنا بعد"}</b>
       <p class="dim">ابدأ بكتابة اسم في الأعلى وستظهر لك اقتراحات، أو خذ ترشيحات الليلة.</p>
-      <div class="row" style="max-width:360px;margin:12px auto 0"><a class="chip" style="justify-content:center;background:var(--crimson);color:#fff" href="#add">+ أضف عنوانًا</a><a class="chip" style="justify-content:center" href="#mood">ترشيحات الليلة</a></div></div>`}
+      <div class="row lib-empty-actions"><a class="chip" href="#add">+ أضف عنوانًا</a><a class="chip" href="#mood">ترشيحات الليلة</a></div></div>`}
   </section>`;
 }
 
 function tasteSection(){
+  if(state.movies.length===0)
+    return `<section class="card" aria-label="ذوقي في السينما"><h2>ذوقي في السينما 🎬</h2>
+    <p class="dim">قائمتك فارغة بعد. أضف عناوين وقيّمها، وسيتشكل ذوقك هنا من تقييماتك ومفضلتك.</p></section>`;
   const dist=[[9,24],[8,128],[7,209],[6,30],[1,1]];
   const genres=[["دراما Drama",572],["إثارة Thriller",254],["كوميديا Comedy",188],["جريمة Crime",168],["أكشن Action",125],["رومانسي Romance",115],["غموض Mystery",114],["أنيميشن Animation",114],["فانتازيا Fantasy",99],["خيال علمي Sci-Fi",95]];
   return `<section class="card" aria-label="ذوقي في السينما"><h2>ذوقي في السينما 🎬</h2>
@@ -1361,13 +1468,7 @@ function openDetail(m){
   $("#dDelete",d).onclick=()=>{
     $("#dDeleteZone",d).innerHTML=`<div class="row"><button class="btn-crimson" id="dDeleteYes">نعم، أزله نهائيًا</button><button class="btn" id="dDeleteNo">لا، اتركه</button></div>`;
     $("#dDeleteNo",d).onclick=()=>openDetail(m);
-    $("#dDeleteYes",d).onclick=()=>{
-      const snap={...m};
-      state.movies=state.movies.filter(x=>x.id!==m.id);
-      if(m.status==="want") queueSync(m,"watchlist_remove");
-      save(); d.close(); render();
-      offerUndo(`أُزيل «${snap.title}». أخطأت؟`,()=>{ state.movies.unshift(snap); if(snap.status==="want") queueSync(snap,"watchlist_add"); save(); render(); notify(`عاد «${snap.title}» كما كان ✓`); });
-    };
+    $("#dDeleteYes",d).onclick=()=>{ d.close(); removeFromLibrary(m.id); };
   };
 }
 
@@ -1470,6 +1571,12 @@ function personalize(pool){
 
 /* Taste first; when it runs dry, strong titles continue seamlessly. */
 function recommendForMood(){
+  if(state.movies.length===0){
+    return personalize(REC_POOL.strong||[])
+      .filter(r=>(r.imdb||0)>=8)
+      .slice(0,6)
+      .map(r=>({...r,strong:true,why:`ترشيح قوي بتقييم IMDb ${Number(r.imdb).toFixed(1)} — ${r.why}`}));
+  }
   const taste=personalize(REC_POOL[state.mood]||[]);
   if(taste.length>=3) return taste;
   const chosen=new Set(taste.map(r=>normTitle(r.title)));
@@ -1571,8 +1678,12 @@ function discoverySection(){
   const moodRow=personalize(REC_POOL[state.mood]||[]).filter(discPass).slice(0,8);
   const f=state.discFilter;
   const row=(title,items)=>items.length?`<h3 class="row-title">${title}</h3><ul class="hrow">${items.map(miniCard).join("")}</ul>`:"";
+  const emptyLibrary=state.movies.length===0;
+  const strongRow=personalize(REC_POOL.strong||[]).filter(discPass).slice(0,8)
+    .map(r=>({...r,why:`ترشيح قوي بتقييم IMDb ${Number(r.imdb).toFixed(1)} — ${r.why}`}));
   return `<section class="plain" id="discover" aria-label="اكتشف">
-    <h2>اكتشف وفق ذوقك 🎬</h2>
+    <h2>${emptyLibrary?"اكتشف — ترشيحات قوية ⭐":"اكتشف وفق ذوقك 🎬"}</h2>
+    ${emptyLibrary?`<p class="dim">قائمتك فارغة، فهذه ترشيحات قوية عالية التقييم. أضف وقيّم، وسيتشكل ذوقك هنا تدريجيًا.</p>`:""}
     <div class="filters" role="group" aria-label="فلاتر الاكتشاف">
       ${[["all","الكل"],["movie","أفلام"],["series","مسلسلات"],["anime","أنمي"]].map(([k,l])=>`<button class="chip${f.type===k?" on":""}" data-disc-type="${k}" aria-pressed="${f.type===k}">${l}</button>`).join("")}
       <button class="chip${f.minRating?" on":""}" data-disc-rating aria-pressed="${!!f.minRating}">★ 8+</button>
@@ -1580,11 +1691,12 @@ function discoverySection(){
       <button class="chip${f.platform?" on":""}" data-disc-platform aria-pressed="${f.platform}">📺 على منصاتي</button>
       <button class="chip${f.notWatched?" on":""}" data-disc-notwatched aria-pressed="${f.notWatched}">لم أشاهده بعد</button>
     </div>
+    ${emptyLibrary?row("⭐ ترشيحات قوية",strongRow):`
     ${row(`لأنك منحت <span dir="ltr">${esc(anchor)}</span> ${anchorRating} ⭐`,because)}
-    ${row("من قائمة مشاهدتك 🍿",want)}
+    ${row("من قائمة مشاهدتك 🍿",want)}`}
     ${row(linkedStream.length?`جديد على منصاتك (${esc(linkedStream.slice(0,3).join(" و"))}) 📺`:"صدر حديثًا 📺",fresh)}
-    ${row("مزاج الليلة 🌙",moodRow)}
-    ${(because.length+moodRow.length)<4?row("⭐ ترشيحات قوية",personalize(REC_POOL.strong||[]).filter(discPass).slice(0,8).map(r=>({...r,why:`ترشيح قوي بتقييم IMDb ${Number(r.imdb).toFixed(1)} — ${r.why}`}))):""}
+    ${emptyLibrary?"":row("مزاج الليلة 🌙",moodRow)}
+    ${!emptyLibrary&&(because.length+moodRow.length)<4?row("⭐ ترشيحات قوية",strongRow):""}
   </section>`;
 }
 function bumpEpisode(m){
@@ -1748,6 +1860,283 @@ function mergeCsvTitles(list){
   });
   state.diary.sort((a,b)=>b.date.localeCompare(a.date));
   save(); return {added,merged};
+}
+/* ===== Public watchlist import on link (IMDb / Letterboxd / RT) =====
+   Honest static-site behaviour: try the public watchlist page directly,
+   then public CORS proxies (the public URL passes through the proxy).
+   Private/blocked lists are reported as such — never faked — with the
+   guided CSV importer as fallback. Imported titles are deduped by
+   normalized title+year and tagged with their source; importing does
+   not queue sync back to the services. */
+const WATCHLIST_SERVICES=["imdb","letterboxd","rottentomatoes"];
+const decodeHtml=s=>String(s||"")
+  .replace(/&#x([0-9a-f]+);/gi,(_,h)=>String.fromCodePoint(parseInt(h,16)))
+  .replace(/&#(\d+);/g,(_,d)=>String.fromCodePoint(+d))
+  .replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&amp;/g,"&")
+  .replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&nbsp;/g," ")
+  .replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
+const similarTitleKey=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+  .toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9\u0600-\u06ff]+/g," ")
+  .replace(/^(the|a|an)\s+/,"").replace(/\s+/g," ").trim();
+function cleanImportedTitle(title,year){
+  let t=decodeHtml(title);
+  const m=t.match(/^(.*?)\s*\((\d{4})\)\s*$/);
+  if(m){ t=m[1].trim(); year=year||Number(m[2]); }
+  return {title:t,year:year?Number(year):null};
+}
+function parseLetterboxdWatchlist(html){
+  const out=[], seen=new Set();
+  const push=(title,year,slug)=>{
+    const c=cleanImportedTitle(title,year);
+    if(!c.title) return;
+    const k=similarTitleKey(c.title)+"|"+(c.year||"");
+    if(seen.has(k)) return; seen.add(k);
+    out.push({title:c.title,year:c.year,type:"movie",ext:slug?{letterboxd:slug}:null});
+  };
+  const tagRe=/<[^>]+data-film-slug="([^"]+)"[^>]*>/gi;
+  let m;
+  while((m=tagRe.exec(html))){
+    const tag=m[0], slug=m[1];
+    const name=tag.match(/data-film-name="([^"]+)"/i)?.[1]
+      ||tag.match(/data-film-title="([^"]+)"/i)?.[1];
+    const year=tag.match(/data-film-release-year="(\d{4})"/i)?.[1]
+      ||tag.match(/data-film-year="(\d{4})"/i)?.[1];
+    if(name) push(name,year,slug);
+    else{
+      const near=html.slice(m.index,m.index+900);
+      const alt=near.match(/<img[^>]+alt="([^"]+)"/i)?.[1];
+      if(alt) push(alt,year,slug);
+    }
+  }
+  if(!out.length){
+    const linkRe=/href="\/film\/([^"/]+)\/"[^>]*(?:title="([^"]+)")?[^>]*>([\s\S]{0,300}?)<\/a>/gi;
+    while((m=linkRe.exec(html))){
+      const alt=m[3].match(/alt="([^"]+)"/i)?.[1];
+      push(m[2]||alt||decodeHtml(m[3]),null,m[1]);
+    }
+  }
+  return out;
+}
+function parseImdbWatchlist(html){
+  const out=[], seen=new Set();
+  const push=(title,year,type,id)=>{
+    const c=cleanImportedTitle(title,year);
+    if(!c.title||c.title.length<2) return;
+    const k=similarTitleKey(c.title)+"|"+(c.year||"")+"|"+(id||"");
+    if(seen.has(k)) return; seen.add(k);
+    out.push({title:c.title,year:c.year,
+      type:/tv|series|episode/i.test(type||"")?"series":"movie",
+      ext:id?{imdb:id}:null});
+  };
+  const next=html.match(/<script[^>]+id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i)?.[1];
+  if(next){
+    try{
+      const walk=v=>{
+        if(!v||typeof v!=="object") return;
+        const title=v.titleText?.text||v.originalTitleText?.text;
+        const year=v.releaseYear?.year||v.releaseDate?.year;
+        const id=/^tt\d+$/.test(v.id||"")?v.id:null;
+        if(title&&(id||year)) push(title,year,v.titleType?.id||v.titleType?.text,id);
+        Object.values(v).forEach(walk);
+      };
+      walk(JSON.parse(decodeHtml(next)));
+    }catch{ /* HTML fallback below */ }
+  }
+  if(!out.length){
+    const re=/"titleText":\{"text":"((?:\\.|[^"\\])*)"\}[\s\S]{0,500}?"releaseYear":\{"year":(\d{4})/g;
+    let m;
+    while((m=re.exec(html))){
+      let title=m[1];
+      try{ title=JSON.parse('"'+title+'"'); }catch{}
+      push(title,m[2],"movie",null);
+    }
+  }
+  if(!out.length){
+    const re=/href="\/title\/(tt\d+)\/?[^"]*"[^>]*>([\s\S]{0,160}?)<\/a>([\s\S]{0,220}?)(?=<a\s|href="\/title\/|$)/gi;
+    let m;
+    while((m=re.exec(html))){
+      const title=decodeHtml(m[2]);
+      if(!title||/^\d+$/.test(title)) continue;
+      const year=(m[3].match(/\b(19|20)\d{2}\b/)||[])[0];
+      push(title,year,"movie",m[1]);
+    }
+  }
+  return out;
+}
+function parseRtWatchlist(html){
+  const out=[], seen=new Set();
+  const push=(title,year,kind,slug)=>{
+    const c=cleanImportedTitle(title,year);
+    if(!c.title||c.title.length<2||/^(watchlist|movies|tv shows|profile)$/i.test(c.title)) return;
+    const k=similarTitleKey(c.title)+"|"+(c.year||"")+"|"+(slug||"");
+    if(seen.has(k)) return; seen.add(k);
+    out.push({title:c.title,year:c.year,type:kind==="tv"?"series":"movie",
+      ext:slug?{rottentomatoes:kind+"/"+slug}:null});
+  };
+  let m;
+  const jsonRe=/"(?:title|name)":"((?:\\.|[^"\\])*)"[\s\S]{0,420}?"(?:url|vanity|slug)":"\/?(m|tv)\/([a-z0-9_]+)"/gi;
+  while((m=jsonRe.exec(html))){
+    let title=m[1];
+    try{ title=JSON.parse('"'+title+'"'); }catch{}
+    const near=html.slice(Math.max(0,m.index-250),m.index+700);
+    const year=near.match(/"(?:releaseYear|year)":\s*"?(\d{4})/)?.[1]
+      ||near.match(/\((\d{4})\)/)?.[1];
+    push(title,year,m[2],m[3]);
+  }
+  const linkRe=/href="\/(m|tv)\/([a-z0-9_]+)"[^>]*>([\s\S]{0,500}?)<\/a>([\s\S]{0,180}?)(?=<a\s|$)/gi;
+  while((m=linkRe.exec(html))){
+    const inner=m[3];
+    const title=inner.match(/alt="([^"]+)"/i)?.[1]
+      ||inner.match(/<[^>]+(?:class="[^"]*(?:title|name)[^"]*")[^>]*>([\s\S]*?)<\/[^>]+>/i)?.[1]
+      ||decodeHtml(inner);
+    const year=(inner+" "+m[4]).match(/\b(19|20)\d{2}\b/)?.[0];
+    push(title,year,m[1],m[2]);
+  }
+  return out;
+}
+function parseWatchlist(key,text){
+  if(key==="letterboxd") return parseLetterboxdWatchlist(text);
+  if(key==="imdb") return parseImdbWatchlist(text);
+  if(key==="rottentomatoes") return parseRtWatchlist(text);
+  return [];
+}
+function watchlistPageUrls(key,account){
+  const username=String(account?.username||"").trim();
+  const profileUrl=String(account?.profileUrl||"").trim();
+  if(key==="letterboxd"){
+    let user=username.replace(/^@+/,"");
+    const fromUrl=profileUrl.match(/letterboxd\.com\/([^/?#]+)/i)?.[1];
+    if(fromUrl&&!["film","films","list","lists"].includes(fromUrl.toLowerCase())) user=decodeURIComponent(fromUrl);
+    user=user.replace(/[^a-z0-9_-]/gi,"");
+    if(!user) return null;
+    return Array.from({length:8},(_,i)=>i===0
+      ?`https://letterboxd.com/${enc(user)}/watchlist/`
+      :`https://letterboxd.com/${enc(user)}/watchlist/page/${i+1}/`);
+  }
+  if(key==="imdb"){
+    let base="";
+    const listId=(profileUrl+" "+username).match(/\bls\d+\b/)?.[0];
+    const userId=(profileUrl+" "+username).match(/\b(?:ur\d+|p\.[a-z0-9]+)\b/i)?.[0];
+    if(/imdb\.com\/list\/ls\d+/i.test(profileUrl)) base=profileUrl.split(/[?#]/)[0];
+    else if(/imdb\.com\/user\/[^/]+\/watchlist/i.test(profileUrl)) base=profileUrl.split(/[?#]/)[0];
+    else if(userId) base=`https://www.imdb.com/user/${userId}/watchlist/`;
+    else if(listId) base=`https://www.imdb.com/list/${listId}/`;
+    if(!base) return null;
+    base=base.replace(/\/?$/,"/");
+    return Array.from({length:8},(_,i)=>i===0?base:`${base}?page=${i+1}`);
+  }
+  if(key==="rottentomatoes"){
+    if(/rottentomatoes\.com\/(profiles\/watchlist|user)\//i.test(profileUrl))
+      return [profileUrl];
+    if(/^[a-z0-9_-]{24,}$/i.test(username))
+      return [`https://www.rottentomatoes.com/profiles/watchlist/${enc(username)}/movie`];
+    return null;
+  }
+  return null;
+}
+async function fetchPublicText(url){
+  const routes=[url,
+    "https://api.allorigins.win/raw?url="+enc(url),
+    "https://api.codetabs.com/v1/proxy?quest="+enc(url)];
+  let lastError=null;
+  for(const route of routes){
+    try{
+      const ctl=typeof AbortController!=="undefined"?new AbortController():null;
+      const timer=ctl?setTimeout(()=>ctl.abort(),15000):null;
+      const r=await fetch(route,{credentials:"omit",signal:ctl?.signal});
+      if(timer) clearTimeout(timer);
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      const text=await r.text();
+      if(!text||text.length<40) throw new Error("empty");
+      if(/just a moment|attention required|captcha|are you a robot/i.test(text.slice(0,4000)))
+        throw new Error("blocked");
+      return text;
+    }catch(e){ lastError=e; }
+  }
+  throw lastError||new Error("fetch failed");
+}
+function mergeImportedWatchlist(key,titles){
+  const svc=svcByKey(key);
+  let added=0,duplicates=0;
+  const seenImport=new Set();
+  for(const item of titles){
+    const title=String(item.title||"").trim();
+    if(!title) continue;
+    const year=item.year?Number(item.year):null;
+    const importKey=similarTitleKey(title)+"|"+(year||"");
+    if(seenImport.has(importKey)){ duplicates++; continue; }
+    seenImport.add(importKey);
+    const existing=state.movies.find(m=>similarTitleKey(m.title)===similarTitleKey(title)
+      &&(!year||!m.year||m.year===year));
+    if(existing){
+      duplicates++;
+      if(year&&!existing.year) existing.year=year;
+      if(item.ext) existing.ext={...(existing.ext||{}),...item.ext};
+      existing.sources=[...new Set([...(existing.sources||[]),key])];
+      if(!existing.source) existing.source=svc?.name||key;
+      continue;
+    }
+    state.movies.push({id:Date.now()+Math.random(),title,year,type:item.type||"movie",
+      status:"want",rating:null,fav:false,note:"",ext:item.ext||null,
+      source:svc?.name||key,sources:[key],importedAt:new Date().toISOString()});
+    added++;
+  }
+  save();
+  return {added,duplicates};
+}
+const watchlistImporting=new Set();
+async function importWatchlist(key){
+  const svc=svcByKey(key), account=state.accounts[key];
+  if(!svc||!account||watchlistImporting.has(key)) return null;
+  const urls=watchlistPageUrls(key,account);
+  const fail=msg=>{
+    state.watchlistImports={...state.watchlistImports,
+      [key]:{status:"error",msg,at:new Date().toISOString()}};
+    save(); render(); notify(msg);
+    return {added:0,duplicates:0,error:msg};
+  };
+  if(!urls)
+    return fail(key==="rottentomatoes"
+      ?"تعذّر جلب قائمة Rotten Tomatoes من اسم المستخدم وحده — الصق رابط ملفك أو قائمتك العامة في حقل رابط الملف الشخصي، أو استخدم استيراد CSV. لم يُستورد شيء."
+      :`تعذّر تحديد رابط قائمة ${svc.name} العامة من بيانات الربط — الصق رابط ملفك الشخصي، أو استخدم استيراد CSV. لم يُستورد شيء.`);
+  watchlistImporting.add(key);
+  state.watchlistImports={...state.watchlistImports,
+    [key]:{status:"loading",msg:`جارٍ جلب قائمة مشاهدتك العامة من ${svc.name}…`,at:new Date().toISOString()}};
+  save(); render();
+  notify(`جارٍ جلب قائمة مشاهدتك العامة من ${svc.name}…`);
+  try{
+    const all=[]; const seenPages=new Set(); let partial=false;
+    for(let i=0;i<urls.length;i++){
+      let text;
+      try{ text=await fetchPublicText(urls[i]); }
+      catch(e){
+        if(i===0) throw e;
+        partial=true; break;
+      }
+      const items=parseWatchlist(key,text);
+      if(!items.length){
+        if(i===0) throw new Error("no titles parsed");
+        break;
+      }
+      let fresh=0;
+      for(const item of items){
+        const k=similarTitleKey(item.title)+"|"+(item.year||"");
+        if(!seenPages.has(k)){ seenPages.add(k); all.push(item); fresh++; }
+      }
+      if(!fresh) break;
+    }
+    if(!all.length) throw new Error("no titles parsed");
+    const {added,duplicates}=mergeImportedWatchlist(key,all);
+    const msg=`أُضيف ${added} عنوانًا من ${svc.name}، وحُذف ${duplicates} مكررًا${partial?" — استيراد جزئي لأن صفحة لاحقة حُظرت أو تعذّر جلبها":""}.`;
+    state.watchlistImports={...state.watchlistImports,
+      [key]:{status:"done",msg,added,duplicates,partial,at:new Date().toISOString()}};
+    save(); render(); notify(msg);
+    return {added,duplicates,partial};
+  }catch(e){
+    return fail(`تعذّر جلب قائمة ${svc.name}: قد تكون خاصة أو حظر المتصفح/الخدمة الجلب من موقع ثابت. اجعل القائمة عامة ثم أعد الاستيراد، أو استخدم استيراد CSV. لم يُستورد شيء.`);
+  }finally{
+    watchlistImporting.delete(key);
+  }
 }
 function csvImportHtml(){
   const pv=state.csvPreview;
@@ -1950,9 +2339,7 @@ function wire(){
   };
   document.querySelectorAll("[data-sync-target]").forEach(b=>b.onclick=()=>{
     const key=b.dataset.syncTarget;
-    state.syncTargets={...(state.syncTargets||{}),[key]:!isSyncTarget(key)};
-    save(); render();
-    notify(isSyncTarget(key)?`المزامنة اللحظية مفعّلة على ${targetName(key)} ✓ (للتغييرات الجديدة)`:`أوقفت المزامنة على ${targetName(key)} — للتغييرات الجديدة فقط، وما في الانتظار كما هو.`);
+    notify(`المزامنة اللحظية تعمل على كل حسابات التقييم المرتبطة، ومنها ${targetName(key)} ✓ لفكّها عن خدمة، افصل حسابها.`);
   });
   document.querySelectorAll("[data-scroll-to]").forEach(b=>b.onclick=()=>{
     const t=document.getElementById(b.dataset.scrollTo);
@@ -1992,11 +2379,11 @@ function wire(){
       if(!Array.isArray(data.movies)) throw new Error("bad backup");
       const before=backupData();
       state.movies=data.movies; state.sync=data.sync||[]; state.accounts=data.accounts||{}; state.recs=data.recs||[]; state.syncTargets=data.syncTargets??null; state.autoApply=data.autoApply??true;
-      state.diary=data.diary||[]; state.top4=data.top4||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.namePromptDismissed=!!data.namePromptDismissed; state.watchedSet=data.watchedSet||[]; migrateSync();
+      state.diary=data.diary||[]; state.top4=data.top4||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.namePromptDismissed=!!data.namePromptDismissed; state.watchedSet=data.watchedSet||[]; state.libraryMigrationV21=true; state.watchlistImports=data.watchlistImports||{}; migrateSync();
       save(); render();
       offerUndo("استرجعت النسخة الاحتياطية. ليست هذه التي تقصدها؟",()=>{
         state.movies=before.movies; state.sync=before.sync; state.accounts=before.accounts; state.recs=before.recs; state.syncTargets=before.syncTargets??null; state.autoApply=before.autoApply??true;
-        state.diary=before.diary||[]; state.top4=before.top4||[]; state.notForMe=before.notForMe||[]; state.genrePrefs=before.genrePrefs||{liked:[],disliked:[]}; state.location=before.location||{country:"EG",city:"",label:"مصر"}; state.profileName=before.profileName||""; state.namePromptDismissed=!!before.namePromptDismissed; state.watchedSet=before.watchedSet||[];
+        state.diary=before.diary||[]; state.top4=before.top4||[]; state.notForMe=before.notForMe||[]; state.genrePrefs=before.genrePrefs||{liked:[],disliked:[]}; state.location=before.location||{country:"EG",city:"",label:"مصر"}; state.profileName=before.profileName||""; state.namePromptDismissed=!!before.namePromptDismissed; state.watchedSet=before.watchedSet||[]; state.libraryMigrationV21=before.libraryMigrationV21??true; state.watchlistImports=before.watchlistImports||{};
         save(); render(); notify("عادت بياناتك التي قبل الاسترجاع ✓");
       });
       notify(`استُرجعت بياناتك: ${state.movies.length} عنوان ✓`);
@@ -2039,7 +2426,15 @@ function wire(){
     save(); render();
     const svc=SERVICES.find(s=>s.key===key);
     notify(`رُبط حساب ${svc?.name||key}${username?" ("+username+")":""} فورًا ✓${svc?.kind==="rating"&&isSyncTarget(key)?" وستتم مزامنة التقييم وقائمة المشاهدة عليه لحظيًا.":""}`);
+    if(WATCHLIST_SERVICES.includes(key)) importWatchlist(key);
   }));
+  document.querySelectorAll("[data-import-watchlist]").forEach(b=>b.onclick=()=>importWatchlist(b.dataset.importWatchlist));
+  document.querySelectorAll("[data-csv-fallback]").forEach(b=>b.onclick=()=>{
+    const svc=SERVICES.find(s=>s.key===b.dataset.csvFallback);
+    notify(`صدّر قائمة المشاهدة CSV من ${svc?.name||"الخدمة"} ثم اختر الملف — ستظهر معاينة قبل الدمج.`);
+    const input=$("#csvFile");
+    if(input){ input.scrollIntoView({behavior:"smooth",block:"center"}); setTimeout(()=>input.click(),250); }
+  });
   document.querySelectorAll("[data-acct-unlink]").forEach(b=>b.onclick=()=>{
     const key=b.dataset.acctUnlink;
     delete state.accounts[key]; state.editingAccount=null; acctPopping=true; history.back();
@@ -2055,6 +2450,7 @@ function wire(){
   document.querySelectorAll("[data-detail]").forEach(b=>b.onclick=()=>{
     const m=state.movies.find(x=>String(x.id)===b.dataset.detail); if(m) openDetail(m);
   });
+  document.querySelectorAll("[data-lib-remove]").forEach(b=>b.onclick=()=>removeFromLibrary(b.dataset.libRemove));
 }
 
 let updateChecking=false;
