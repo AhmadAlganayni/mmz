@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v50-2026-12-22";
+const VERSION = "v52-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -105,7 +105,7 @@ function resumePendingLink(){
   pl.returned=true; store.set("pending-link",pl);
   if(!state.onboarded){ state.onboardStep=1; render();
     notify(`أهلًا بعودتك 👋 أكمل ربط ${svc.name}: الصق اسم المستخدم أو رابط ملفك هنا — لم يُربط بعد.`); return; }
-  state.drawer=true; state.drawerTarget="accounts"; state.editingAccount=pl.key;
+  state.drawer=true; state.drawerTarget="accounts"; state.drawerTab="accounts"; state.editingAccount=pl.key;
   render(); scrollDrawerToCard(pl.key);
   const input=document.querySelector(`[data-acct-form="${pl.key}"] input[name="profileUrl"]`)
     ||document.querySelector(`[data-acct-form="${pl.key}"] input[name="username"]`);
@@ -174,7 +174,7 @@ let state={
   watchlistImports: store.get("watchlist-imports", {}), pendingLink: store.get("pending-link", null), proxyUrl: store.get("proxy-url", "")||DEFAULT_PROXY_URL, proxyHealth: store.get("proxy-health", null),
   onboarded: store.get("onboarded", null), onboardStep:0, onboardFavs:[], installBannerDismissed: store.get("install-banner-dismissed", false),
   discFilter:{type:"all",minYear:0,minRating:0,platform:false,notWatched:true}, arabAsianFilter:"all", animationFilter:"all", csvPreview:null,
-  notice:"", undo:null, view:null, viewOpener:null, openedSync:store.get("opened-sync",null), editingAccount:null, kbPad:0, where:null, drawer:false, drawerTarget:null, drawerOpener:null,
+  notice:"", undo:null, view:null, viewOpener:null, openedSync:store.get("opened-sync",null), editingAccount:null, kbPad:0, where:null, drawer:false, drawerTarget:null, drawerTab:"accounts", drawerOpener:null,
   dl: store.get("download", {status:"idle",done:0,total:0,at:null}),
 };
 /* A new user's personal list starts at ZERO. Nothing is seeded or
@@ -921,13 +921,13 @@ function render(){
       <b>⚙ الإعدادات والحسابات</b>
       <button class="btn drawer-close" id="drawerClose" aria-label="أغلق">✕</button>
     </div>
-    <nav class="drawer-nav" aria-label="أقسام الإعدادات والحسابات">
-      <button type="button" class="chip" data-drawer-go="sync">🔄 المزامنة</button>
-      <button type="button" class="chip" data-drawer-go="settings">⚙ الإعدادات</button>
-      <button type="button" class="chip io-btn" data-drawer-go="offline">${ICON_EXPORT}<span>دون اتصال</span></button>
-      <button type="button" class="chip" data-drawer-go="accounts">👤 حساباتي</button>
+    <nav class="drawer-nav" role="tablist" aria-label="أقسام الإعدادات والحسابات">
+      ${[["sync","🔄 المزامنة"],["settings","⚙ الإعدادات"],["offline",null],["accounts","👤 حساباتي"]].map(([key,label])=>{
+        const on=(state.drawerTab||"accounts")===key;
+        return `<button type="button" role="tab" id="drawer-tab-${key}" aria-selected="${on}" aria-controls="${key}" tabindex="${on?0:-1}" class="chip${key==="offline"?" io-btn":""}${on?" on":""}" data-drawer-go="${key}">${key==="offline"?`${ICON_EXPORT}<span>دون اتصال</span>`:label}</button>`;
+      }).join("")}
     </nav>
-    ${syncSection(pending)}${settingsSection()}${offlineSection()}${accountsSection()}
+    ${{sync:()=>syncSection(pending),settings:settingsSection,offline:offlineSection,accounts:accountsSection}[state.drawerTab||"accounts"]()}
   </aside>${whereSheet()}${showSheet()}
   ${state.notice?`<div class="toast" role="status">${esc(state.notice)}</div>`:""}<button type="button" id="toTopBtn" class="to-top" aria-label="العودة إلى الأعلى">↑</button>${onboardingHtml()}`;
   wire(); loadPosters(); if(!window.__mmzRemindersChecked){ window.__mmzRemindersChecked=true; setTimeout(checkReleaseReminders,600); }
@@ -939,11 +939,7 @@ function render(){
        «اربط حسابي» jump); scroll to a target only when the drawer was
        just opened to it. */
     d.scrollTop=prevDrawerScroll;
-    if(drawerScrollPending&&state.drawerTarget){
-      const t=document.getElementById(state.drawerTarget);
-      if(t) d.scrollTop=Math.max(0,d.scrollTop+t.getBoundingClientRect().top-d.getBoundingClientRect().top-64);
-      drawerScrollPending=false;
-    }
+    if(drawerScrollPending){ d.scrollTop=0; drawerScrollPending=false; }
   }
 }
 
@@ -988,11 +984,13 @@ function closeView(fromPop){
   if(chip) chip.focus({preventScroll:true});
   if(!fromPop){ viewPopping=true; history.back(); }
 }
+const DRAWER_TABS=["sync","settings","offline","accounts"];
 function openDrawer(target,opener){
   const wasOpen=state.drawer;
   state.drawer=true; state.drawerTarget=target||null;
+  if(DRAWER_TABS.includes(target)) state.drawerTab=target;
   state.drawerOpener=opener||null;
-  if(!wasOpen){ history.pushState({mmzDrawer:true},""); drawerScrollPending=!!target; }
+  if(!wasOpen){ history.pushState({mmzDrawer:true},""); drawerScrollPending=true; }
   render();
   const c=$("#drawerClose"); if(c) c.focus({preventScroll:true});
 }
@@ -1015,7 +1013,7 @@ function scrollDrawerToCard(key){
 function openAcctCard(key){
   if(state.editingAccount===key){ closeAcctCard(false); return; }
   const replacing=!!state.editingAccount;
-  state.editingAccount=key;
+  state.editingAccount=key; state.drawerTab="accounts";
   if(!state.drawer) openDrawer("accounts","accounts");
   if(!replacing) history.pushState({mmzAcctCard:key},"");
   render();
@@ -1131,7 +1129,7 @@ function syncSection(pending){
     :!targets.length?`${heldPending.length||pending.length} بانتظار ربط حساب`
     :isOnline()?`${readyPending.length} جاهز ⚡`:`${readyPending.length} بانتظار الاتصال`;
   const live=[...failed,...pending];
-  return `<section class="card" id="sync" aria-label="المزامنة الفورية">
+  return `<section class="card" id="sync" role="tabpanel" aria-labelledby="drawer-tab-sync" aria-label="المزامنة الفورية">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2>المزامنة ⚡</h2>
     <b style="color:var(--accent);white-space:nowrap">${status}</b></div>
     ${targetChips}
@@ -1185,7 +1183,7 @@ function backupRisk(){
 }
 function offlineSection(){
   const dl=state.dl, pct=dl.total?Math.round(dl.done/dl.total*100):0;
-  return `<section class="card" id="offline" aria-label="التحديث والعمل دون اتصال">
+  return `<section class="card" id="offline" role="tabpanel" aria-labelledby="drawer-tab-offline" aria-label="التحديث والعمل دون اتصال">
     <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>التحديث والعمل دون اتصال</h2>
     <b style="color:var(--accent)">${navigator.onLine?"متصل":"دون اتصال"}</b></div>
     <p class="dim">بياناتك محفوظة على جهازك وتعمل دون اتصال بعد أول مرة تفتحه (Service Worker). التحديث لحظة بلحظة: يفحص عن نسخة أحدث بمجرد أن تفتحه، وكلما عدت إلى علامة التبويب، وكل دقيقة أثناء فتحه — وإذا توفر جديد حدّث نفسه فورًا دون أن يمسّ بياناتك.</p>
@@ -1850,7 +1848,7 @@ function accountsSection(){
      sync toggle, watchlist import all live inside that card). No
      duplicate «اربطه» chip + «اربط حسابي» button, no repeated icon
      in an open button. Linked state + real username on the tile. */
-  return `<section class="card" id="accounts" aria-label="حساباتي المرتبطة">
+  return `<section class="card" id="accounts" role="tabpanel" aria-labelledby="drawer-tab-accounts" aria-label="حساباتي المرتبطة">
     <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>حساباتي المرتبطة</h2><b style="color:var(--accent)">${linked} مرتبطة</b></div>
     <p class="dim">اضغط أي حساب لربطه باسم المستخدم أو رابط الملف فقط — <b>دون كلمة مرور أبدًا</b> — ويُحفظ الربط على جهازك فورًا.</p>
     <details class="sync-row proxy-box">
@@ -2911,7 +2909,7 @@ function settingsSection(){
   const gp=state.genrePrefs;
   const chip=([k,l])=>{const st=gp.liked.includes(k)?"liked":gp.disliked.includes(k)?"disliked":"";
     return `<button class="chip${st==="liked"?" on":""}" data-genre-pref="${k}" aria-pressed="${st==="liked"}" ${st==="disliked"?'style="background:var(--crimson);color:#fff"':""}>${st==="liked"?"♥ ":st==="disliked"?"🚫 ":""}${l}</button>`;};
-  return `<section class="card" id="settings" aria-label="ذوقي وإعداداتي"><h2>ذوقي وإعداداتي ⚙</h2>
+  return `<section class="card" id="settings" role="tabpanel" aria-labelledby="drawer-tab-settings" aria-label="ذوقي وإعداداتي"><h2>ذوقي وإعداداتي ⚙</h2>
   <h3>اسمك 👤</h3>
   <form id="profileNameForm"><div class="name-row profile-name-row"><input id="profileNameInput" maxlength="40" autocomplete="name" placeholder="اسمك" value="${esc(state.profileName||"")}" aria-label="اسمك"><button class="btn btn-accent" type="submit" style="flex:0 0 auto">حفظ الاسم</button></div><p class="dim" style="margin:6px 0 0">يظهر في التحية والشريط العلوي، ويُحفظ على جهازك وفي النسخة الاحتياطية.</p></form>
   <h3>أنواع أحبها / ليس لي</h3>
@@ -3645,9 +3643,26 @@ function wire(){
     else go(b.dataset.statNav);
   });
   document.querySelectorAll("[data-open-drawer]").forEach(b=>b.onclick=()=>openDrawer(b.dataset.openDrawer,b.dataset.openDrawer));
-  document.querySelectorAll("[data-drawer-go]").forEach(b=>b.onclick=()=>{
-    const d=$("#drawer"), t=document.getElementById(b.dataset.drawerGo);
-    if(d&&t) d.scrollTo({top:Math.max(0,d.scrollTop+t.getBoundingClientRect().top-d.getBoundingClientRect().top-64),behavior:"smooth"});
+  document.querySelectorAll("[data-drawer-go]").forEach(b=>{
+    const go=()=>{
+      if(state.drawerTab===b.dataset.drawerGo){ const d=$("#drawer"); if(d) d.scrollTo({top:0,behavior:"smooth"}); return; }
+      if(state.editingAccount&&b.dataset.drawerGo!=="accounts") closeAcctCard(false);
+      state.drawerTab=b.dataset.drawerGo; state.drawerTarget=b.dataset.drawerGo;
+      drawerScrollPending=true; render();
+      const nb=document.querySelector(`[data-drawer-go="${b.dataset.drawerGo}"]`);
+      if(nb) nb.focus({preventScroll:true});
+    };
+    b.onclick=go;
+    b.onkeydown=e=>{
+      const tabs=[...document.querySelectorAll("[data-drawer-go]")], i=tabs.indexOf(b);
+      let j=null;
+      if(e.key==="ArrowLeft"||e.key==="ArrowDown") j=(i+1)%tabs.length;
+      else if(e.key==="ArrowRight"||e.key==="ArrowUp") j=(i-1+tabs.length)%tabs.length;
+      else if(e.key==="Home") j=0;
+      else if(e.key==="End") j=tabs.length-1;
+      if(j===null) return;
+      e.preventDefault(); tabs[j].click();
+    };
   });
   const dc=$("#drawerClose"); if(dc) dc.onclick=()=>closeDrawer(false);
   const db=$("#drawerBackdrop"); if(db) db.onclick=()=>closeDrawer(false);
