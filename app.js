@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v48-2026-12-22";
+const VERSION = "v49-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -849,7 +849,7 @@ function onboardingHtml(){
       return `<div class="onb-acct"><span class="onb-acct-head">${svcRef(k)}${a?`<span class="badge">مرتبط ✓</span>`:""}</span>
       <div class="row"><a class="btn" data-signin-go="${k}" target="_blank" rel="noopener noreferrer" href="${esc(signinUrl(svc))}">سجّل الدخول في ${esc(svc.name)} ↗</a></div>
       <p class="dim" style="font-size:12px;margin:4px 0">سيُفتح تسجيل الدخول في تبويب/تطبيق منفصل وMMZ باقٍ هنا. سجّل ثم ارجع هنا وألصق اسم المستخدم/رابط ملفك. إن فتح التطبيق بدل المتصفح، سجّل فيه ثم اضغط رجوع وارجع إلى MMZ.</p>
-      <div class="row"><input data-onb-acct="${k}" dir="ltr" style="text-align:left" placeholder="${k==='imdb'?'الصق رابط ملف IMDb هنا (ur...)':'اسم المستخدم أو رابط الملف'}" value="${esc(a?.username||a?.profileUrl||"")}" aria-label="حساب ${esc(svc.name)}">
+      <div class="row"><input data-onb-acct="${k}" dir="ltr" style="text-align:left" placeholder="${k==='imdb'?'الصق رابط ملف IMDb هنا (p. أو ur...)':'اسم المستخدم أو رابط الملف'}" value="${esc(a?.username||a?.profileUrl||"")}" aria-label="حساب ${esc(svc.name)}">
       <button type="button" class="btn btn-accent io-btn" data-onb-link="${k}">${ICON_IMPORT}<span>اربط واستورد</span></button></div></div>`;}).join("")}
     <p class="dim" style="font-size:12px">إن كانت قائمتك خاصة أو تعذّر جلبها، سنخبرك بصراحة ويمكنك استيراد CSV من الإعدادات.</p>
     ${nav()}`;
@@ -3033,7 +3033,7 @@ const WATCHLIST_SERVICES=["imdb","letterboxd","rottentomatoes","tmdb","trakt","a
    anilist/mal: direct public API (proxy as fallback route).
    streaming/arabic platforms: no public list/export — link only. */
 const IMPORT_ADAPTERS={
- imdb:{mode:"proxy",needs:"رابط ملفك (فيه ur) أو رابط قائمة (ls)",note:"عبر خادم MMZ الوسيط مباشرة، أو CSV المضمون"},
+ imdb:{mode:"proxy",needs:"رابط ملفك (فيه p. أو ur) أو رابط قائمة (ls)",note:"عبر خادم MMZ الوسيط مباشرة، أو CSV المضمون"},
  letterboxd:{mode:"proxy-direct",needs:"اسم المستخدم",note:"قائمتك العامة عبر الوسيط أو مباشرة، أو CSV"},
  rottentomatoes:{mode:"proxy-url",needs:"رابط قائمتك/ملفك العام",note:"اسم المستخدم وحده لا يكفي"},
  tmdb:{mode:"proxy-key",needs:"رابط/رقم قائمة TMDB عامة",note:"يحتاج مفتاح TMDB في الخادم الوسيط (سرّي هناك، لا في الموقع)"},
@@ -3393,7 +3393,11 @@ async function importWatchlist(key){
   const progress=(page,route)=>setStatus("loading",
     `جارٍ الاستيراد من ${svc.name}… صفحة ${page} من ${urls.length}${route?` (محاولة ${route+1})`:""} — وُجد ${found} عنوانًا حتى الآن، أُضيف ${added} وحُذف ${duplicates} مكررًا.`,
     {found,added,duplicates,page,pages:urls.length});
-  progress(1,0);
+  if(viaProxy) setStatus("loading",
+    key==="imdb"
+      ?"جارٍ الاستيراد عبر خادم MMZ… نحوّل رابط ملفك (p./ur) ونجلب قائمتك العامة، لحظات."
+      :`جارٍ الاستيراد من ${svc.name} عبر خادم MMZ… لحظات.`,{via:"proxy"});
+  else progress(1,0);
   notify(`جارٍ جلب قائمة مشاهدتك العامة من ${svc.name}…`);
   if(viaProxy){
     try{
@@ -3406,8 +3410,10 @@ async function importWatchlist(key){
         return {added:m.added,duplicates:m.duplicates,found:got.items.length,via:"proxy"};
       }
     }catch(e){
-      if(!urls){ watchlistImporting.delete(key);
-        return fail(`تعذّر الاستيراد من ${svc.name} عبر الخادم: ${e?.name==="AbortError"?"انتهت المهلة":e?.message||"خطأ"}. لم يُستورد شيء هذه المرة.`); }
+      /* IMDb direct fetch is WAF-blocked (202) and hangs through
+         page fallbacks — never fall through for IMDb; fail clear. */
+      if(!urls||key==="imdb"){ watchlistImporting.delete(key);
+        return fail(`تعذّر الاستيراد من ${svc.name} عبر الخادم: ${e?.name==="AbortError"?"انتهت المهلة":e?.message||"خطأ"}. تأكد أن رابط ملفك كامل (p. أو ur) وقائمتك عامة، أو استخدم CSV. لم يُستورد شيء هذه المرة.`); }
       notify(`تعذّر الجلب عبر الخادم (${e?.message||"خطأ"}) — نجرب الجلب المباشر الآن…`);
     }
   }
