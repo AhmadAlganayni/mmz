@@ -9,11 +9,25 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v102-2026-12-22";
+const VERSION = "v103-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
 const enc = encodeURIComponent;
+/* v103 all-devices: <dialog>.showModal is missing on older Safari /
+   in-app WebViews — detail must still open there, never throw. */
+const detailIsOpen=d=>!!d&&(d.open||d.hasAttribute("open"));
+function openDetailDialog(d){
+  if(detailIsOpen(d)) return;
+  try{ if(typeof d.showModal==="function"){ d.showModal(); return; } }catch{}
+  d.classList.add("dialog-fallback"); d.setAttribute("open","");
+}
+function closeDetailDialog(d){
+  if(!detailIsOpen(d)) return;
+  try{ if(typeof d.close==="function"&&d.open){ d.close(); return; } }catch{}
+  d.removeAttribute("open"); d.classList.remove("dialog-fallback");
+  try{ d.dispatchEvent(new Event("close")); }catch{}
+}
 /* v97 critical layout, injected by app.js itself so it always matches
    the markup even if a cached index.html is one version behind. */
 try{ const _cs=document.createElement("style"); _cs.id="mmz-critical";
@@ -702,7 +716,7 @@ function profileUrl(key){
 function openLinkForm(key){
   if(state.show) state.show=null;
   if(state.where) state.where=null;
-  const d=$("#detail"); if(d&&d.open) d.close();
+  const d=$("#detail"); if(detailIsOpen(d)) closeDetailDialog(d);
   openAcctCard(key);
 }
 /* «أين أشاهده؟» — every service, linked accounts first/highlighted.
@@ -753,7 +767,7 @@ function setLocation(country,city,label){
   state.location={country:country||"EG",city:(city||"").trim(),label:label||COUNTRIES[country]?.label||country||"مصر"};
   save(); render();
   const d=$("#detail");
-  if(d&&d.open&&state.detailMovie) openDetail(state.detailMovie);
+  if(detailIsOpen(d)&&state.detailMovie) openDetail(state.detailMovie);
   notify(`موقع السينمات: ${locLabel()} ✓`);
 }
 async function useMyLocation(){
@@ -1447,7 +1461,7 @@ window.addEventListener("popstate",()=>{
   if(viewPopping){ viewPopping=false; return; }
   if(acctPopping){ acctPopping=false; return; }
   if(drawerPopping){ drawerPopping=false; return; }
-  const det=$("#detail"); if(det&&det.open){ det.close(); return; }
+  const det=$("#detail"); if(detailIsOpen(det)){ closeDetailDialog(det); return; }
   if(state.show){ closeShow(true); return; }
   if(state.where){ closeWhere(true); return; }
   if(state.editingAccount){ closeAcctCard(true); return; }
@@ -2183,7 +2197,18 @@ try{ if(!store.get("poster-v94",false)){ let changed=false;
    on-device cache, then a live chain (Wikipedia pageimages -> iTunes
    artwork -> TVMaze/AniList) that caches the result on the library
    item itself. Fallback art shows only while loading. */
-const posterFor=(title,movie)=>POSTERS[title]||movie?.poster||posterCache[metaFor(title).wiki]||posterCache[title]||null; // v33 embedded best key art wins over stale cache
+/* v103 ROOT CAUSE of the missing LOTR poster (Ahmad screenshot
+   22:16): posterSized synthesized a 342px Wikimedia thumbnail, but
+   that poster's original is narrower than 342px, so Wikimedia
+   answered 400 and the card fell back to gradient. Worse, the
+   broken <img> was removed while posterFor() still returned the
+   embedded URL, so loadPosters() considered the title "has poster"
+   and never retried it. Fixes: never synthesize Wikimedia thumbs,
+   remember broken URLs for the session, and treat a card with no
+   <img> as missing even when a URL is known. */
+const brokenPosterUrls=new Set();
+const posterCandidates=(title,movie)=>[POSTERS[title],movie?.poster,posterCache[metaFor(title).wiki],posterCache[title]].filter(Boolean);
+const posterFor=(title,movie)=>posterCandidates(title,movie).find(u=>!brokenPosterUrls.has(u)&&!brokenPosterUrls.has(posterSized(u,342))&&!brokenPosterUrls.has(posterSized(u,500)))||null;
 /* v94: Arabic titles are documented under their English name —
    searching Wikipedia/iTunes in Arabic found nothing (باب الحديد,
    عمارة يعقوبيان… stayed gradient). Alias used for poster/trailer/
@@ -2195,7 +2220,8 @@ const titleEn=t=>TITLE_EN[canonTitle(t)]||metaFor(t).wiki||t;
 const posterSized=(u,w)=>{ if(!u) return u;
   if(/image\.tmdb\.org|media\.themoviedb\.org/.test(u)) return u.replace(/\/t\/p\/(w\d+|original)\//,`/t/p/w${w}/`);
   if(u.includes("m.media-amazon.com")) return u.replace(/@\._V1_.*\.jpg$/,`@._V1_UX${w}_.jpg`);
-  if(u.includes("upload.wikimedia.org")&&!u.includes("/thumb/")){ const m=u.match(/^https:\/\/upload\.wikimedia\.org\/wikipedia\/([^/]+)\/(.+)$/); if(m) return `https://thumb.wikimedia.org/wikipedia/${m[1]}/thumb/${m[2]}/${w}px-${m[2].split("/").pop()}`; }
+  /* v103: Wikimedia originals are already small; a synthesized thumb
+     wider than the original returns 400 (LOTR). Use the original. */
   return u; };
 let posterEagerBudget=6;
 const posterImg=(title,cls,movie)=>{const u=posterFor(title,movie); if(!u) return "";
@@ -2227,8 +2253,9 @@ const titleVariants=t=>{
   return [...new Set(out)];
 };
 async function fetchPoster(title,year,type,opts={}){
+  const bypass=new Set([opts.bypass].flat().filter(Boolean));
   const hit=posterFor(title);
-  if(hit&&hit!==opts.bypass&&posterSized(hit,342)!==opts.bypass) return hit;
+  if(hit&&!bypass.has(hit)&&!bypass.has(posterSized(hit,342))) return hit;
   if(posterFetching.has(title)) return posterFetching.get(title);
   const job=(async()=>{
     const alias=titleEn(title);
@@ -2239,7 +2266,7 @@ async function fetchPoster(title,year,type,opts={}){
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
         for(const v of variants){
           const j=await fetchProxyJson(`${base}/poster?title=${enc(v)}&year=${year||""}&type=${type||"movie"}`,7000);
-          if(j?.poster&&j.poster!==opts.bypass) return j.poster;
+          if(j?.poster&&!bypass.has(j.poster)) return j.poster;
         }
         return null; },
       async()=>{ // AniList cover (anime)
@@ -2267,7 +2294,7 @@ async function fetchPoster(title,year,type,opts={}){
           const m=res.find(x=>x.artworkUrl100&&names.some(n=>exactTitle(x.trackName||"",n)||exactTitle(x.collectionName||"",n))
             &&(!year||!x.releaseDate||Math.abs(Number(String(x.releaseDate).slice(0,4))-year)<=1));
           const u=m?.artworkUrl100?.replace("100x100","600x600");
-          if(u&&u!==opts.bypass) return u;
+          if(u&&!bypass.has(u)) return u;
         }
         return null; },
       async()=>{ // Wikipedia pageimages — v94: year AND type must agree
@@ -2284,7 +2311,7 @@ async function fetchPoster(title,year,type,opts={}){
           return true;};
         return pages.find(ok)?.thumbnail.source; },
     ];
-    for(const t of tries){ try{ const u=await t(); if(u){ posterCache[title]=u; schedulePosterCacheSave(); return u; } }catch{} }
+    for(const t of tries){ try{ const u=await t(); if(u&&!bypass.has(u)&&!brokenPosterUrls.has(u)){ posterCache[title]=u; schedulePosterCacheSave(); return u; } }catch{} }
     return null;
   })();
   posterFetching.set(title,job);
@@ -2292,16 +2319,26 @@ async function fetchPoster(title,year,type,opts={}){
 }
 /* Broken image -> fetch a replacement and swap it in, never blank. */
 window.__mmzPosterRetry=async img=>{
-  if(img.dataset.retried) { img.remove(); return; }
-  img.dataset.retried="1";
   const title=img.dataset.posterTitle; if(!title){ img.remove(); return; }
-  delete posterCache[title];
-  const m=state.movies.find(x=>x.title===title); if(m&&m.poster===img.src) delete m.poster;
-  const broken=img.src;
-  const u=await fetchPoster(title,m?.year,m?.type,{bypass:broken});
-  if(u&&u!==broken&&img.isConnected) img.src=posterSized(u,342);
+  const broken=img.currentSrc||img.src;
+  if(broken) brokenPosterUrls.add(broken);
+  if(posterCache[title]===broken) delete posterCache[title];
+  const m=state.movies.find(x=>x.title===title);
+  if(m&&m.poster===broken) delete m.poster;
+  /* v103: a sized variant failed (e.g. old cached Wikimedia thumb) —
+     try the next known candidate/original in place before any fetch. */
+  const next=posterFor(title,m);
+  if(next&&posterSized(next,342)!==broken&&img.isConnected&&!img.dataset.triedAlt){
+    img.dataset.triedAlt="1"; img.classList.remove("loaded");
+    img.src=img.classList.contains("pimg-detail")?posterSized(next,500):posterSized(next,342);
+    return;
+  }
+  if(img.dataset.retried){ img.remove(); posterAttempted.set(title,Date.now()-45000); setTimeout(loadPosters,300); return; }
+  img.dataset.retried="1";
+  const u=await fetchPoster(title,m?.year,m?.type,{bypass:[...brokenPosterUrls]});
+  if(u&&img.isConnected){ img.classList.remove("loaded"); img.src=img.classList.contains("pimg-detail")?posterSized(u,500):posterSized(u,342); }
   else { img.remove(); posterAttempted.set(title,Date.now()-45000); setTimeout(loadPosters,300); }
-  if(u&&m){ m.poster=u; save(); }
+  if(u){ paintPoster(title,u); if(m){ m.poster=u; save(); } }
 };
 /* v83: a fetched poster swaps into its card in place — background
    enrichment never re-renders the page under the user's finger. */
@@ -2331,8 +2368,16 @@ function paintPoster(title,url){
     addImg(card.querySelector(".lib-poster"),"libimg");
   });
   const d=document.querySelector("#detail");
-  if(d?.open&&d.dataset.detailTitle===title){
+  if(detailIsOpen(d)&&d.dataset.detailTitle===title){
     const slot=d.querySelector(".detail-noposter");
+    if(!slot&&!d.querySelector("img.pimg-detail")){
+      const hero=d.querySelector(".detail-hero"); const titleEl=d.querySelector(".detail-title");
+      if(hero){ const img=document.createElement("img");
+        img.className="pimg-detail"; img.alt="ملصق "+title; img.decoding="async";
+        img.dataset.posterTitle=title; img.onload=()=>img.classList.add("loaded");
+        img.onerror=()=>window.__mmzPosterRetry&&window.__mmzPosterRetry(img);
+        img.src=posterSized(url,500); hero.insertBefore(img,titleEl||null); }
+    }
     if(slot){ const img=document.createElement("img");
       img.className="pimg-detail"; img.alt="ملصق "+title; img.decoding="async";
       img.dataset.posterTitle=title; img.onload=()=>img.classList.add("loaded");
@@ -2363,9 +2408,11 @@ function loadPosters(){
     .filter(b=>!b.querySelector("img")&&/pwrap|mini-poster|follow-poster/.test(b.className))
     .map(b=>({b,top:b.getBoundingClientRect().top}))
     .sort((a,b2)=>Math.abs(a.top-vh/2)-Math.abs(b2.top-vh/2));
-  onScreen.forEach(({b})=>add(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie"));
+  const domMissing=new Set();
+  onScreen.forEach(({b})=>{ domMissing.add(b.dataset.openTitle); add(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie"); });
   document.querySelectorAll("[data-card-title]").forEach(card=>{
     if(card.querySelector("img")) return;
+    domMissing.add(card.dataset.cardTitle);
     add(card.dataset.cardTitle,card.dataset.cardYear?Number(card.dataset.cardYear):null,card.dataset.cardType||"movie");
   });
   Object.values(REC_POOL).flat().forEach(([t,y,ty])=>add(t,y,ty));
@@ -2378,7 +2425,7 @@ function loadPosters(){
   state.movies.forEach(m=>add(m.title,m.year,m.type));
   (state.watchedSet||[]).forEach(x=>add(x.title,x.year,x.type));
   const now=Date.now();
-  const missing=[...universe].filter(([t])=>!posterFor(t)&&now-(posterAttempted.get(t)||0)>30000);
+  const missing=[...universe].filter(([t])=>(domMissing.has(t)||!posterFor(t))&&now-(posterAttempted.get(t)||0)>30000);
   if(!missing.length){ postersRequested=false; return; }
   const batch=missing.slice(0,24);
   (async()=>{
@@ -2920,7 +2967,7 @@ function openTitleDetail(title,year,type){
 function openDetail(m){
   const d=$("#detail");
   stopTrailer(); // v99: never carry a playing trailer into a new/refresh view
-  const prevDetailScroll=(d.open&&d.dataset.detailTitle===m.title)?d.scrollTop:0;
+  const prevDetailScroll=(detailIsOpen(d)&&d.dataset.detailTitle===m.title)?d.scrollTop:0;
   const watchedMark=m._temp?isWatchedTitle(m.title,m.year):m.status==="watched"; /* v100: rated/diary history must not trap the toggle after unmark */
   const stars=m.rating||0; const _mr=mergedRatings(m.title,m.year,m);
   d.innerHTML=`
@@ -2993,7 +3040,7 @@ function openDetail(m){
   </div>`}`;
   state.detailMovie=m._temp?null:m; enrichPoster(m);
   d.dataset.detailTitle=m.title;
-  if(!d.open){ d.showModal(); history.pushState({mmzDetail:m.title},""); }
+  if(!detailIsOpen(d)){ openDetailDialog(d); history.pushState({mmzDetail:m.title},""); }
   d.scrollTop=prevDetailScroll;
   const ensureLib=status=>{ if(!m._temp) return m;
     const created=addMovie(m.title,m.year,m.type,status||"want",null,posterFor(m.title));
@@ -3023,7 +3070,7 @@ function openDetail(m){
     }
   };
   fetchTitleInfo(m).then(info=>{
-    const box=$("#dInfo",d); if(!box||!d.open) return;
+    const box=$("#dInfo",d); if(!box||!detailIsOpen(d)) return;
     const genres=[...new Set(((info.genres&&info.genres.length)?info.genres:((typeof GENRE_OF!=="undefined"&&GENRE_OF[canonTitle(m.title)])||m.genres||[])).map(genreLabel).filter(Boolean))];
     const bits=[];
     if(info.runtimeMin) bits.push(`المدة: <b dir="ltr">${info.runtimeMin}</b> دقيقة`);
@@ -3049,7 +3096,7 @@ function openDetail(m){
     if(saveBtn) saveBtn.onclick=apply;
     if(cityIn) cityIn.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); apply(); } };
   });
-  $("#dClose",d).onclick=()=>d.close();
+  $("#dClose",d).onclick=()=>closeDetailDialog(d);
   d.querySelectorAll("[data-edit-type]").forEach(b=>b.onclick=()=>{ if(m.type!==b.dataset.editType){ if(m._temp){ m.type=b.dataset.editType; openDetail(m); } else { updateMovie(m,{type:b.dataset.editType}); openDetail(m); } } });
   d.querySelectorAll("[data-star]").forEach(b=>b.onclick=()=>{
     const n=+b.dataset.star, next=stars===n?null:n;
@@ -3061,7 +3108,7 @@ function openDetail(m){
     const cur=state.movies.find(x=>titleKey(x.title)===titleKey(m.title)&&(!m.year||!x.year||Math.abs(x.year-m.year)<=1));
     openDetail(cur||m);
   };
-  const rmList=$("#dRemoveList",d); if(rmList) rmList.onclick=()=>{ d.close(); removeFromLibrary(m.id); };
+  const rmList=$("#dRemoveList",d); if(rmList) rmList.onclick=()=>{ closeDetailDialog(d); removeFromLibrary(m.id); };
   const inListBtn=$("#dInList",d); if(inListBtn) inListBtn.onclick=()=>notify(`«${m.title}» في قائمتك بالفعل ✓ — للإزالة اضغط «إزالة من قائمتي» بالأسفل.`);
   $("#dFav",d).onclick=()=>{ const target=ensureLib("want"); updateMovie(target,{fav:!target.fav}); openDetail(target); };
   const ne=$("#dNextEp",d); if(ne) ne.onclick=()=>{ bumpEpisode(m); openDetail(m); };
@@ -3071,7 +3118,7 @@ function openDetail(m){
   const delBtn=$("#dDelete",d); if(delBtn) delBtn.onclick=()=>{
     $("#dDeleteZone",d).innerHTML=`<div class="row"><button class="btn-crimson" id="dDeleteYes">نعم، أزله نهائيًا</button><button class="btn" id="dDeleteNo">لا، اتركه</button></div>`;
     $("#dDeleteNo",d).onclick=()=>openDetail(m);
-    $("#dDeleteYes",d).onclick=()=>{ d.close(); removeFromLibrary(m.id); };
+    $("#dDeleteYes",d).onclick=()=>{ closeDetailDialog(d); removeFromLibrary(m.id); };
   };
 }
 
@@ -3368,7 +3415,7 @@ function genreChips(title,src,plain){
 }
 function openGenre(key,label){
   state.genreBrowse={key,label:label||(GENRES.find(([k])=>k===key)||[])[1]||key};
-  const d=$("#detail"); if(d&&d.open) d.close();
+  const d=$("#detail"); if(detailIsOpen(d)) closeDetailDialog(d);
   if(state.view==="genre"){ render(); const b=$("#sideViewBody"); if(b) b.scrollTop=0; return; }
   openView("genre","genre");
 }

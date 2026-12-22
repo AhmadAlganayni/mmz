@@ -13,6 +13,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MMZ">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
 <script>
 /* Capture the install prompt as early as possible: Chrome may fire
@@ -1441,6 +1443,48 @@ img.pimg,img.libimg{transform:translateZ(0)}
 .my-rating-box{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin-top:8px;padding:5px 10px;border:1px solid rgba(232,179,75,.65);border-radius:10px;background:rgba(232,179,75,.14);color:#ffd76a;font-size:12.5px;font-weight:800;line-height:1.2}
 .my-rating-box b{font-size:14px}
 .mini,.pcard{content-visibility:auto;contain-intrinsic-size:auto 340px}
+
+/* ===== v103 all-devices audit (Ahmad 22:13: every device/OS) =====
+   vh fallbacks before dvh (older Safari/WebView), safe-area on the
+   notch sides in landscape, no horizontal spill on any width,
+   dialog fallback where showModal is missing, aspect-ratio and
+   color-mix fallbacks, iOS input zoom guard, foldable/landscape/
+   large-screen sizing. */
+html,body{overflow-x:hidden}
+@supports(overflow:clip){html,body{overflow-x:clip}}
+body{min-height:100vh;min-height:100dvh}
+main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+img,video,iframe{max-width:100%}
+dialog{max-height:92vh;max-height:92dvh}
+.where-sheet{max-height:88vh;max-height:88dvh}
+@media(max-height:500px){.where-sheet{max-height:96vh;max-height:96dvh}dialog{max-height:96vh;max-height:96dvh}}
+.topbar,.sideview-head,.onb,.prate{-webkit-backdrop-filter:blur(10px)}
+@supports not (background:color-mix(in srgb,red 50%,transparent)){
+  .topbar,.sideview-head{background:rgba(13,11,18,.94)}
+  .onb{background:rgba(13,11,18,.92)}
+  .onb-fav.on{background:var(--surface2)}
+}
+#detail:not([open]){display:none}
+#detail.dialog-fallback{position:fixed;inset:0;z-index:90;margin:auto;width:min(94vw,560px);height:fit-content;max-height:92vh;max-height:92dvh;overflow:auto;box-shadow:0 0 0 100vmax rgba(5,4,10,.72)}
+@supports not (aspect-ratio:2/3){
+  .mini-poster,.lib-poster{height:0;padding-top:150%}
+  .pcard .pwrap,.watched-card .pwrap{height:0;padding-top:150%}
+  .detail-hero .pimg-detail{height:auto}
+}
+@media(max-width:430px){input,select,textarea{font-size:16px}}
+@media(max-width:300px){
+  main{padding-left:10px;padding-right:10px}
+  header .stats-4{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .top-greet{font-size:12.5px;padding:0 6px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .detail-hero .pimg-detail{width:min(46vh,240px)}
+  .topbar{position:static}
+  section.card{padding:12px}
+}
+@media(min-width:1600px){main,.sideview-body{max-width:1280px}}
+@media(forced-colors:active){button,.btn,.chip,.rate-cell{border:1px solid ButtonText}}
 @keyframes mmzShellPulse{0%,100%{opacity:.45}50%{opacity:.9}}
 </style>
 </head>
