@@ -1146,6 +1146,59 @@ html{background:#020f29}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .filters>*:last-child:nth-child(3n+1){grid-column:2}
 .svc-grid>*:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;min-width:min(280px,100%)}
+
+/* ===== v81: Ahmad screenshots 18:08 + full re-audit ===== */
+/* Detail head: poster | title | close in a real grid — title can
+   never overlap the poster, genre chips wrap fully. */
+#detail{width:min(94vw,560px);padding:16px;overflow-x:hidden}
+.detail-head{display:grid;grid-template-columns:112px minmax(0,1fr) 44px;gap:12px;align-items:start;direction:rtl}
+.pimg-detail{width:112px;height:168px;object-fit:cover;object-position:top;border-radius:12px;display:block}
+.detail-noposter{display:grid;place-items:center;background:rgba(0,0,0,.3);font-size:34px}
+.detail-titlebox{min-width:0;display:flex;flex-direction:column;gap:8px;padding-top:2px}
+.detail-title{display:block;font-size:clamp(24px,7vw,36px);line-height:1.12;text-align:left;overflow-wrap:break-word;word-break:normal;hyphens:none;max-width:100%}
+.detail-close{background:rgba(0,0,0,.35);color:#fff;width:44px;height:44px;min-width:44px;padding:0;font-size:18px}
+.hero .genre-chips{flex-wrap:wrap!important;overflow:visible!important;height:auto!important;justify-content:flex-start}
+.hero .genre-chip{flex:0 0 auto;overflow:visible;text-overflow:clip}
+@media(max-width:380px){.detail-head{grid-template-columns:92px minmax(0,1fr) 40px;gap:10px}.pimg-detail{width:92px;height:138px}.detail-close{width:40px;height:40px;min-width:40px}}
+/* Ratings: balanced 2x2 on phones (never 3+1), 4 across larger. */
+.scoregrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.scoregrid>div{min-width:0;padding:10px 6px}
+.scoregrid .svc-badge{flex-wrap:wrap;max-width:100%}
+@media(min-width:640px){.scoregrid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+/* Service grid: odd last tile (Viu) centred at column width. */
+.svc-grid>*:last-child:nth-child(odd){grid-column:1/-1!important;justify-self:center!important;width:calc(50% - 3px)!important;min-width:0!important}
+.svc-grid .chip{justify-content:center;text-align:center;min-width:0;overflow:hidden}
+.svc-grid .chip bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* OSN+: white logo on transparent — show it whole on black,
+   never zoomed into a white disc. */
+.brand-osnplus{background:#0a0a12!important;border-radius:50%!important;overflow:hidden}
+.brand-osnplus img{object-fit:contain!important;transform:none!important;padding:2px;background:transparent!important}
+.acct-tile .acct-ic .brand-osnplus img{padding:4px}
+/* Rating stars + value adjacent, note short. */
+.detail-stars{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+.detail-stars .dim{margin-inline-start:8px}
+.detail-rate-note{margin:4px 0 0}
+/* Search: clear button sits at physical left; reserve that side so
+   English text is never clipped under it. Arabic still reads RTL. */
+#titleInput{direction:ltr;text-align:left;unicode-bidi:plaintext;padding-left:52px!important;padding-right:14px!important}
+.search-clear{left:8px;right:auto;inset-inline-end:auto}
+/* Suggestions: exactly the input width, nothing overflows. */
+.suggest{width:100%!important;max-width:100%!important;inset-inline:0;overflow-x:hidden}
+.suggest li{min-width:0;max-width:100%}
+.suggest li>button:first-child{min-width:0;overflow:hidden}
+.suggest .sug-text{min-width:0;flex:1 1 auto;overflow:hidden}
+.suggest .genre-chips{flex-wrap:wrap!important;overflow:visible!important;height:auto!important}
+.suggest .genre-chip{flex:0 0 auto}
+.sug-add{flex:0 0 44px}
+/* RT/LB progress: small, above bottom actions, never over a dialog. */
+.rtlb-progress{bottom:calc(76px + env(safe-area-inset-bottom))!important;max-width:min(92vw,420px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;padding:5px 12px;z-index:60}
+body:has(dialog[open]) .rtlb-progress{display:none!important}
+/* Re-audit: dialog/sheets/drawer never clip horizontally; long
+   words wrap; rows of equal tiles stay equal. */
+dialog,.where-sheet,.drawer,.sideview{overflow-x:hidden}
+.hero,.scoregrid,.svc-grid{max-width:100%}
+h2,h3,.dim,p{overflow-wrap:break-word}
+.chip,.btn{min-width:0}
 </style>
 </head>
 <body>

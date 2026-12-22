@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v80-2026-12-22";
+const VERSION = "v81-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -2232,9 +2232,10 @@ function openDetail(m){
   const stars=m.rating?Math.round(m.rating/2):0;
   d.innerHTML=`
   <div class="hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
-    <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
-      <span style="display:flex;gap:12px;align-items:flex-start;min-width:0">${posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),500))}" decoding="async" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)" style="width:128px;height:192px;flex:0 0 128px;object-fit:cover;object-position:top;border-radius:12px">`:""}<span style="min-width:0"><span class="font-display" dir="ltr" style="display:block;font-size:38px;line-height:1;text-align:left">${esc(m.title)}</span>${genreChips(m.title,m)}</span></span>
-      <button class="btn" id="dClose" aria-label="أغلق التفاصيل" style="background:rgba(0,0,0,.3);color:#fff;min-width:44px">×</button>
+    <div class="detail-head">
+      ${posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),500))}" decoding="async" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:`<span class="pimg-detail detail-noposter" aria-hidden="true">🎬</span>`}
+      <span class="detail-titlebox"><span class="font-display detail-title" dir="ltr">${esc(m.title)}</span>${genreChips(m.title,m)}</span>
+      <button class="btn detail-close" id="dClose" aria-label="أغلق التفاصيل">×</button>
     </div>
     <p style="font-size:14px;opacity:.9"><span class="badge" style="background:rgba(0,0,0,.35);color:#f3efe6">${TYPE_AR[m.type]}</span>
     ${m.year?`سنة الإنتاج: <b dir="ltr">${m.year}</b>`:"سنة الإنتاج: —"}${m.seasons?` · ${m.seasons} موسم`:""}${m.episodes?` · ${m.episodes} حلقة`:""}${m.airStatus?m.airStatus==="ongoing"?" · ما يزال يعمل":" · منتهي":""}</p>
@@ -2269,11 +2270,11 @@ function openDetail(m){
   <p class="dim" style="margin:0">كل الخدمات في مكان واحد، حساباتك المرتبطة أولًا ومميزة بـ✓ — يختلف التوفر حسب البلد والاشتراك.</p>
   ${serviceGroups(m.title,m.year,m.type)}
   <h3>تقييمك</h3>
-  <div class="stars" dir="ltr" style="text-align:right">
+  <div class="stars detail-stars" dir="ltr">
     ${[1,2,3,4,5].map(n=>`<button data-star="${n}" class="${stars>=n?"on":""}" aria-label="قيّمه ${n*2} من 10" aria-pressed="${stars>=n}">★</button>`).join("")}
     <span class="dim">${m.rating?`<span dir="ltr">${m.rating}/10</span>`:"اضغط نجمة لتقييمه"}</span>
   </div>
-  <p class="dim">يُطبَّق تقييمك هنا فورًا ويُسجَّل في طابور المزامنة في اللحظة نفسها.</p>
+  <p class="dim detail-rate-note">يُحفظ تقييمك هنا فورًا.</p>
   <div class="row" style="margin-top:12px">
     <button class="btn btn-accent" id="dStatus" aria-pressed="${m.status==="watched"}">${m.status==="watched"?"✓ شاهدته — أعده لقائمتي":"👁 شاهدته"}</button>
     <button class="btn" id="dFav" aria-pressed="${m.fav}" ${m.fav?'style="background:var(--crimson);color:#fff"':""}>♥ مفضل</button>
@@ -4100,7 +4101,7 @@ function wire(){
     list.innerHTML=items.map((s,i)=>{const pu=s.poster||posterFor(s.title,state.movies.find(m=>m.title===s.title));
       return `<li role="option" aria-selected="false"><button type="button" data-sug="${i}">
       ${pu?`<img class="sug-poster" src="${esc(pu)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-sug-poster="${esc(s.title)}">`:`<span class="tile-letter" dir="ltr" data-sug-letter="${esc(s.title)}" style="background:linear-gradient(160deg,${hue(s.title)},#120e1a 140%)">${esc(s.title[0]||"?")}</span>`}
-      <span style="flex:1;min-width:0"><b dir="ltr" style="display:block;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.title)}${s.year?` <span style="color:var(--dim);font-weight:400">(${s.year})</span>`:""}</b>
+      <span class="sug-text"><b dir="ltr" style="display:block;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.title)}${s.year?` <span style="color:var(--dim);font-weight:400">(${s.year})</span>`:""}</b>
       ${genreChips(s.title,s)}<span class="dim" style="font-size:12px">${esc(s.sub||"")}</span></span>
       <span class="badge">${TYPE_AR[s.type]||"فيلم"}</span></button><button type="button" class="sug-add" data-sug-add="${i}" aria-label="أضف ${esc(s.title)} إلى قائمتي">+</button></li>`;}).join("");
     /* Poster thumb for every suggestion: fetch missing art and swap
