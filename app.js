@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v49-2026-12-22";
+const VERSION = "v50-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -3080,18 +3080,18 @@ function proxyImportUrl(key,account){
    Retry with cache-bust instead of declaring the server dead. */
 async function fetchProxyJson(url,timeoutMs=20000){
   let lastErr;
-  for(let attempt=0;attempt<4;attempt++){
+  for(let attempt=0;attempt<6;attempt++){
     const ctl=new AbortController(); const timer=setTimeout(()=>ctl.abort(),timeoutMs);
     try{
       const sep=url.includes("?")?"&":"?";
       const res=await fetch(url+sep+"_="+Date.now()+attempt,{credentials:"omit",cache:"no-store",signal:ctl.signal});
       const text=await res.text(); clearTimeout(timer);
       let j=null; try{j=JSON.parse(text)}catch{}
-      if(res.status===202||(!j&&res.ok)){ lastErr=new Error("HTTP 202"); await new Promise(r=>setTimeout(r,700*(attempt+1))); continue; }
+      if(res.status===202||(!j&&res.ok)){ lastErr=new Error("HTTP 202 من خادم MMZ (فحص مؤقت) بعد إعادة المحاولة"); await new Promise(r=>setTimeout(r,900*(attempt+1))); continue; }
       if(!res.ok||!j?.ok) throw new Error(j?.error||("HTTP "+res.status));
       return j;
     }catch(e){ clearTimeout(timer); lastErr=e; if(e?.name==="AbortError") break;
-      if(attempt<3) await new Promise(r=>setTimeout(r,700*(attempt+1))); }
+      if(attempt<5) await new Promise(r=>setTimeout(r,900*(attempt+1))); }
   }
   throw lastErr||new Error("تعذّر الاتصال");
 }
@@ -3368,9 +3368,20 @@ function mergeImportedWatchlist(key,titles){
 }
 const watchlistImporting=new Set();
 async function importWatchlist(key){
-  const svc=svcByKey(key), account=state.accounts[key];
-  if(!svc||!account||watchlistImporting.has(key)) return null;
-  const urls=watchlistPageUrls(key,account);
+  const svc=svcByKey(key);
+  if(!svc||watchlistImporting.has(key)) return null;
+  /* v50: Ahmad typed p... link but import used old saved username
+     and fell to direct WAF fetch. Always take current form fields
+     (profileUrl first) and persist before importing. */
+  const form=document.querySelector(`[data-acct-form="${key}"]`);
+  if(form&&(form.profileUrl?.value.trim()||form.username?.value.trim())){
+    state.accounts[key]={username:form.username?.value.trim()||state.accounts[key]?.username||"",
+      profileUrl:form.profileUrl?.value.trim()||state.accounts[key]?.profileUrl||"",
+      at:new Date().toISOString()}; save();
+  }
+  const account=state.accounts[key];
+  if(!account) return null;
+  const urls=key==="imdb"?null:watchlistPageUrls(key,account); // IMDb: proxy only, never direct
   const viaProxy=proxyImportUrl(key,account);
   const setStatus=(status,msg,extra={})=>{
     state.watchlistImports={...state.watchlistImports,
@@ -3380,7 +3391,9 @@ async function importWatchlist(key){
   const fail=msg=>{ setStatus("error",msg); notify(msg);
     return {added:0,duplicates:0,error:msg}; };
   if(!urls&&!viaProxy)
-    return fail(key==="tmdb"
+    return fail(key==="imdb"
+      ?"لاستيراد IMDb الصق رابط ملفك الكامل (فيه p. أو ur) في خانة «الصق رابط ملف IMDb هنا» ثم اضغط «استورد قائمة مشاهدتي» — اسم المستخدم وحده لا يكفي. لم يُستورد شيء."
+      :key==="tmdb"
       ?"لاستيراد TMDB الصق رابط قائمة TMDB عامة (themoviedb.org/list/…) — قائمة حسابك نفسها تحتاج جلستك هناك. لم يُستورد شيء."
       :key==="trakt"&&!proxyBase()
       ?"استيراد Trakt يعمل عبر خادم MMZ الوسيط — الصق رابط الخادم في «حساباتي» أولًا. لم يُستورد شيء."
@@ -3391,8 +3404,8 @@ async function importWatchlist(key){
   const started=Date.now(), DEADLINE=90000; // never hang past 90s total
   let found=0, added=0, duplicates=0, partial=false, timedOut=false;
   const progress=(page,route)=>setStatus("loading",
-    `جارٍ الاستيراد من ${svc.name}… صفحة ${page} من ${urls.length}${route?` (محاولة ${route+1})`:""} — وُجد ${found} عنوانًا حتى الآن، أُضيف ${added} وحُذف ${duplicates} مكررًا.`,
-    {found,added,duplicates,page,pages:urls.length});
+    `جارٍ الاستيراد من ${svc.name}… صفحة ${page} من ${urls?.length||1}${route?` (محاولة ${route+1})`:""} — وُجد ${found} عنوانًا حتى الآن، أُضيف ${added} وحُذف ${duplicates} مكررًا.`,
+    {found,added,duplicates,page,pages:urls?.length||1});
   if(viaProxy) setStatus("loading",
     key==="imdb"
       ?"جارٍ الاستيراد عبر خادم MMZ… نحوّل رابط ملفك (p./ur) ونجلب قائمتك العامة، لحظات."
