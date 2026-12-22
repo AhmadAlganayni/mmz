@@ -708,6 +708,18 @@ section.card .pcard .pactions .btn{background:var(--surface2)}
 .to-top.show{opacity:.94}
 @media(max-width:380px){.rate-cell{font-size:10.5px}.pcard{gap:10px}.pwrap{flex-basis:104px;width:104px}}
 @media(max-width:340px){.pwrap{flex-basis:92px;width:92px}.rate-cell{font-size:10px}}
+
+/* ===== v36: sync badge never clipped (root cause fix) =====
+   v34 set overflow:hidden on every .topbtn while the badge is
+   positioned 9px above the sync button, so the button itself
+   clipped the badge. The sync button and the sticky topbar now
+   allow overflow; the badge stays inside the topbar's 12px top
+   padding (3px clear of the viewport edge when stuck/scrolled)
+   and 2px inside the inline-end edge, so html/body overflow-x
+   clipping cannot touch it either. */
+.topbar{overflow:visible}
+.topbar .topbtn-sync{overflow:visible}
+.topbar .pill-badge{position:absolute;top:-9px;inset-inline-end:2px;z-index:3;pointer-events:none;min-width:20px;height:20px;padding:0 5px;font-size:11px;line-height:1}
 </style>
 </head>
 <body>

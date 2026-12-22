@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v35-2026-12-22";
+const VERSION = "v36-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -753,7 +753,7 @@ function render(){
     <button type="button" class="top-home" id="topHomeBtn" aria-label="MMZ — العودة إلى الأعلى" title="MMZ"><img class="top-logo" src="icon-192.png" alt="" width="44" height="44"></button>
     ${state.profileName?(state.profileName.length<=14?`<span class="topname" title="${esc(state.profileName)}"><bdi>${esc(state.profileName)}</bdi></span>`:`<span class="topname topname-icon" title="${esc(state.profileName)}" aria-label="${esc(state.profileName)}">👤</span>`):""}
     <button class="btn topbtn" data-open-drawer="accounts" aria-haspopup="dialog">👤 حساباتي</button>
-    <button class="btn topbtn topbtn-sync" data-open-drawer="sync" aria-haspopup="dialog">🔄 المزامنة${pending.length?`<span class="pill-badge">${pending.length}</span>`:""}</button>
+    <button class="btn topbtn topbtn-sync" data-open-drawer="sync" aria-haspopup="dialog" aria-label="المزامنة${pending.length?` — ${pending.length} معلّقة`:""}">🔄 المزامنة${pending.length?`<span class="pill-badge" aria-hidden="true">${pending.length}</span>`:""}</button>
   </div>
   <header>
     <div class="greeting-row"><img class="greeting-logo" src="icon-192.png" alt="شعار MMZ" width="64" height="64"><h1 dir="rtl">${state.profileName?`ما فيلم الليلة يا <bdi class="greet-name">${esc(state.profileName)}</bdi>؟ 🎬`:`ما فيلم الليلة؟ 🎬`}</h1></div>
