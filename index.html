@@ -938,6 +938,43 @@ input,select{max-width:100%;min-width:0}
 .pcard .pactions .btn{min-height:44px;font-size:11.5px;padding:4px 2px;line-height:1.25}
 .pcard .qrow{margin-top:6px;gap:4px}
 .pcard .qchip{height:52px;min-height:52px;padding:5px 2px;font-size:10px}
+
+/* ===== v56: service buttons fit inside 2-column cards (Ahmad screenshot
+   16:53 — IMDb/Letterboxd/Rotten Tomatoes clipped, FAB on buttons).
+   Root cause: .qchip font was clamp(...,3vw,12.5px) sized for the full
+   screen, but a card column is ~half the screen and each chip ~1/6, so
+   "Letterboxd" (one word, cannot wrap) overflowed its chip. Card chips
+   now use a card-scale font, 3 equal minmax(0,1fr) columns, icon above a
+   centred name allowed exactly 2 lines ("Rotten / Tomatoes"), equal
+   heights, and no ↗ arrow stealing width in narrow cards (aria-label
+   still names the service). Applies to every card type that renders
+   quickChips: library, recommendation/watched pcard, discovery/section
+   mini. Full-width top shortcuts keep their larger size. */
+.qrow{max-width:100%;min-width:0}
+.qchip{min-width:0;overflow:hidden}
+.qname{max-width:100%;text-align:center}
+.lib-card .qrow,.pcard .qrow,.mini .qrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:100%;margin-top:8px;align-items:stretch}
+.lib-card .qchip,.pcard .qchip,.mini .qchip{width:100%;height:64px;min-height:64px;padding:6px 1px;gap:3px;justify-content:center;font-size:clamp(7px,2.1vw,9.5px);letter-spacing:-.02em;line-height:1.15;border-radius:14px}
+.mini .qchip{font-size:clamp(7.5px,2vw,8.2px)}
+.lib-card .qchip .brand-img,.pcard .qchip .brand-img,.mini .qchip .brand-img{width:18px;height:18px;flex:0 0 18px}
+.lib-card .qname,.pcard .qname,.mini .qname{display:flex;align-items:center;justify-content:center;min-height:2.3em;width:100%;line-height:1.15;overflow-wrap:normal;word-break:normal}
+.lib-card .qname bdi,.pcard .qname bdi,.mini .qname bdi{max-width:100%;text-align:center}
+.lib-card .qarrow,.pcard .qarrow,.mini .qarrow{display:none}
+@media(max-width:340px){.lib-card .qchip,.pcard .qchip,.mini .qchip{font-size:6.6px;padding-inline:0}}
+@media(min-width:641px){.lib-card .qchip,.pcard .qchip{font-size:10px}}
+/* back-to-top: smaller, tucked into the corner, and page/side-view
+   bottom padding reserves a clear lane so the last card's buttons can
+   always scroll fully above it instead of hiding underneath. */
+.to-top{width:42px;height:42px;min-height:42px;font-size:19px;inset-inline-end:10px;bottom:calc(14px + env(safe-area-inset-bottom))}
+main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.sideview-body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+
+/* ===== v57: library cards — no redundant unrated/want badges;
+   only the user's own rating badge remains, centered under the
+   ratings row. Actions stay bottom-aligned (margin-top:auto) so
+   rated and unrated cards in a row keep equal height/baselines. ===== */
+.lib-ratings{justify-content:center}
+.lib-ratings .badge{display:inline-flex;align-items:center;justify-content:center;min-height:24px;padding:3px 14px;font-size:12px;line-height:1.2;text-align:center}
 </style>
 </head>
 <body>

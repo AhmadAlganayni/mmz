@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v54-2026-12-22";
+const VERSION = "v57-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -155,7 +155,16 @@ const UPDATES=[
 ];
 
 let backupTimer=null;
-const DEFAULT_PROXY_URL="https://mmz-imdb.midoooooboss.workers.dev";
+const DEFAULT_PROXY_URL="https://mmz-proxy.vercel.app";
+/* v55: the old workers.dev host returned HTTP 202 challenge bodies to
+   Ahmad's phone, so the import proxy moved to Vercel. Any stored copy
+   of that exact old default (localStorage or an imported backup) is
+   migrated to the new default; a genuinely custom proxy is untouched. */
+const LEGACY_PROXY_URL="https://mmz-imdb.midoooooboss.workers.dev";
+const normalizeProxyUrl=value=>{
+  const raw=String(value||"").trim().replace(/\/+$/,"");
+  return raw.toLowerCase()===LEGACY_PROXY_URL ? DEFAULT_PROXY_URL : raw;
+};
 let state={
   movies: store.get("movies", null),
   sync: store.get("sync", []),
@@ -170,12 +179,16 @@ let state={
   profileName: store.get("profile-name", ""), namePromptDismissed: store.get("name-prompt-dismissed", false),
   watchedSet: store.get("watched-set", []), watchedSort:"recent", reminders: store.get("reminders", []),
   libraryMigrationV21: store.get("library-migration-v21", false),
-  watchlistImports: store.get("watchlist-imports", {}), pendingLink: store.get("pending-link", null), proxyUrl: store.get("proxy-url", "")||DEFAULT_PROXY_URL, proxyHealth: store.get("proxy-health", null),
+  watchlistImports: store.get("watchlist-imports", {}), pendingLink: store.get("pending-link", null), proxyUrl: normalizeProxyUrl(store.get("proxy-url", ""))||DEFAULT_PROXY_URL, proxyHealth: store.get("proxy-health", null),
   onboarded: store.get("onboarded", null), onboardStep:0, onboardFavs:[], installBannerDismissed: store.get("install-banner-dismissed", false),
   discFilter:{type:"all",minYear:0,minRating:0,platform:false,notWatched:true}, arabAsianFilter:"all", animationFilter:"all", csvPreview:null,
   notice:"", undo:null, view:null, viewOpener:null, openedSync:store.get("opened-sync",null), editingAccount:null, kbPad:0, where:null, drawer:false, drawerTarget:null, drawerTab:"accounts", drawerOpener:null,
   dl: store.get("download", {status:"idle",done:0,total:0,at:null}),
 };
+if(normalizeProxyUrl(store.get("proxy-url", ""))!==String(store.get("proxy-url", "")||"").trim().replace(/\/+$/,"")){
+  state.proxyHealth=null;
+  store.set("proxy-url",state.proxyUrl); store.set("proxy-health",null);
+}
 /* A new user's personal list starts at ZERO. Nothing is seeded or
    auto-added: titles enter only through the user's own add/import/
    watched actions. Libraries already stored on a device are preserved. */
@@ -203,9 +216,9 @@ for(const k of Object.keys(state.watchlistImports||{})){
 }
 function backupData(){ return {app:"MMZ — My Movie Zone",version:VERSION,exportedAt:new Date().toISOString(),
   movies:state.movies,sync:state.sync,accounts:state.accounts,recs:state.recs,syncTargets:state.syncTargets,autoApply:state.autoApply,
-  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,pendingLink:state.pendingLink,proxyUrl:state.proxyUrl,onboarded:state.onboarded,reminders:state.reminders,titleInfo:store.get("titleInfo",{}),posters:store.get("posters",{})}; }
+  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,pendingLink:state.pendingLink,proxyUrl:normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL,onboarded:state.onboarded,reminders:state.reminders,titleInfo:store.get("titleInfo",{}),posters:store.get("posters",{})}; }
 function save(){ store.set("movies",state.movies); store.set("sync",state.sync); store.set("accounts",state.accounts); store.set("recs",state.recs); store.set("sync-targets",state.syncTargets); store.set("opened-sync",state.openedSync); store.set("auto-apply",state.autoApply);
-  store.set("diary",state.diary); store.set("top4",state.top4); store.set("not-for-me",state.notForMe); store.set("genre-prefs",state.genrePrefs); store.set("location",state.location); store.set("profile-name",state.profileName); store.set("name-prompt-dismissed",state.namePromptDismissed); store.set("watched-set",state.watchedSet); store.set("library-migration-v21",state.libraryMigrationV21); store.set("watchlist-imports",state.watchlistImports); store.set("pending-link",state.pendingLink); store.set("proxy-url",state.proxyUrl||""); store.set("proxy-health",state.proxyHealth||null); store.set("onboarded",state.onboarded);
+  store.set("diary",state.diary); store.set("top4",state.top4); store.set("not-for-me",state.notForMe); store.set("genre-prefs",state.genrePrefs); store.set("location",state.location); store.set("profile-name",state.profileName); store.set("name-prompt-dismissed",state.namePromptDismissed); store.set("watched-set",state.watchedSet); store.set("library-migration-v21",state.libraryMigrationV21); store.set("watchlist-imports",state.watchlistImports); store.set("pending-link",state.pendingLink); state.proxyUrl=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL; store.set("proxy-url",state.proxyUrl); store.set("proxy-health",state.proxyHealth||null); store.set("onboarded",state.onboarded);
   clearTimeout(backupTimer);
   backupTimer=setTimeout(()=>store.set("backup",{at:new Date().toISOString(),data:backupData()}),400);
 }
@@ -684,7 +697,7 @@ async function enrichExt(m){
 }
 const quickChips=(title,year,ext,type)=>`<span class="qrow" role="group" aria-label="اختصارات ${esc(title)}">${QUICK.map(([key,label])=>{
   const svc=SERVICES.find(x=>x.key===key);
-  return `<a class="qchip" target="_blank" rel="noreferrer" href="${directUrl(key,title,year,ext,type)}" aria-label="${esc(title)} على ${esc(svc.name)}" title="${esc(svc.name)}">${brandIcon(key)}<span class="qname"><bdi dir="ltr">${label}</bdi> ↗</span></a>`;
+  return `<a class="qchip" target="_blank" rel="noreferrer" href="${directUrl(key,title,year,ext,type)}" aria-label="${esc(title)} على ${esc(svc.name)}" title="${esc(svc.name)}">${brandIcon(key)}<span class="qname"><bdi dir="ltr">${label}</bdi><span class="qarrow"> ↗</span></span></a>`;
 }).join("")}</span>`;
 const topShortcuts=()=>`<span class="qrow topshort" role="group" aria-label="اختصارات سريعة">${QUICK.map(([key,label])=>{
   const svc=SERVICES.find(x=>x.key===key), url=profileUrl(key);
@@ -1847,7 +1860,7 @@ function accountsSection(){
       <summary style="cursor:pointer;font-weight:700">⚙️ إعدادات متقدمة — خادم الاستيراد</summary>
       <p class="dim" style="margin:8px 0 0;font-size:12.5px">مضبوط تلقائيًا، لا تحتاج تغييره. هو الذي يجلب قوائمك العامة عند الاستيراد.</p>
       <div class="row">
-        <input id="proxyUrl" dir="ltr" placeholder="https://…" value="${esc(state.proxyUrl||DEFAULT_PROXY_URL)}" aria-label="رابط خادم الاستيراد" autocomplete="off" style="text-align:left">
+        <input id="proxyUrl" dir="ltr" placeholder="https://…" value="${esc(normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL)}" aria-label="رابط خادم الاستيراد" autocomplete="off" style="text-align:left">
         <button type="button" class="btn btn-accent" id="proxySave">اختبر</button>
       </div>
       <p class="proxy-status" role="status">${state.proxyHealth?esc(state.proxyHealth.msg):"✓ جاهز للاستيراد من حساباتك المرتبطة."}</p>
@@ -1989,8 +2002,7 @@ function librarySection(){
         <p class="lib-meta">${m.year?`<span dir="ltr">${m.year}</span> · `:""}${TYPE_AR[m.type]||""}${m.seasons?` · ${m.seasons} موسم`:""}${m.episodes?` · ${m.episodes} حلقة`:""}${m.source?` · من ${esc(m.source)}`:""}</p>
         <p class="lib-ratings">
           ${ratingsRow(m.title,imdb)}
-          <span class="badge${m.rating?" match":""}">${m.rating?`تقييمي <span dir="ltr">${m.rating}/10</span>`:"لم أقيّمه بعد"}</span>
-          <span class="badge">${m.status==="watched"?"✓ شاهدته":"أريد مشاهدته"}</span>
+          ${m.rating?`<span class="badge match">تقييمي <span dir="ltr">${m.rating}/10</span></span>`:""}
         </p>
         <div class="lib-actions">
           ${m.status==="watched"
@@ -3032,7 +3044,7 @@ const IMPORT_ADAPTERS={
  anilist:{mode:"direct",needs:"اسم المستخدم",note:"قائمتك العامة مباشرة من AniList"},
  mal:{mode:"direct",needs:"اسم المستخدم",note:"قائمة Plan to Watch العامة مباشرة"},
 };
-const proxyBase=()=>String(state.proxyUrl||DEFAULT_PROXY_URL).trim().replace(/\/+$/,"");
+const proxyBase=()=>normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
 function proxyImportUrl(key,account){
   const base=proxyBase(); if(!base) return null;
   const username=String(account?.username||"").trim(), profileUrl=String(account?.profileUrl||"").trim();
@@ -3066,9 +3078,9 @@ function proxyImportUrl(key,account){
   }
   return null;
 }
-/* Cloudflare workers.dev sometimes answers a first mobile request with
-   HTTP 202 + empty challenge body (Ahmad phone 2026-12-22, curl 200).
-   Retry with cache-bust instead of declaring the server dead. */
+/* An import server can occasionally answer a first mobile request with
+   HTTP 202 + an empty challenge body. Retry with cache-bust instead of
+   declaring the server dead. */
 async function fetchProxyJson(url,timeoutMs=20000){
   let lastErr;
   for(let attempt=0;attempt<6;attempt++){
@@ -3853,7 +3865,7 @@ function wire(){
       if(!Array.isArray(data.movies)) throw new Error("bad backup");
       const before=backupData();
       state.movies=data.movies; state.sync=data.sync||[]; state.accounts=data.accounts||{}; state.recs=data.recs||[]; state.syncTargets=data.syncTargets??null; state.autoApply=data.autoApply??true;
-      state.diary=data.diary||[]; state.top4=data.top4||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.namePromptDismissed=!!data.namePromptDismissed; state.watchedSet=data.watchedSet||[]; state.libraryMigrationV21=true; state.watchlistImports=data.watchlistImports||{}; state.pendingLink=data.pendingLink||null; state.proxyUrl=data.proxyUrl||state.proxyUrl||DEFAULT_PROXY_URL; state.onboarded=data.onboarded??true; migrateSync();
+      state.diary=data.diary||[]; state.top4=data.top4||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.namePromptDismissed=!!data.namePromptDismissed; state.watchedSet=data.watchedSet||[]; state.libraryMigrationV21=true; state.watchlistImports=data.watchlistImports||{}; state.pendingLink=data.pendingLink||null; state.proxyUrl=normalizeProxyUrl(data.proxyUrl)||normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL; if(normalizeProxyUrl(data.proxyUrl)!==String(data.proxyUrl||"").trim().replace(/\/+$/,"")) state.proxyHealth=null; state.onboarded=data.onboarded??true; migrateSync();
       save(); render();
       offerUndo("استرجعت النسخة الاحتياطية. ليست هذه التي تقصدها؟",()=>{
         state.movies=before.movies; state.sync=before.sync; state.accounts=before.accounts; state.recs=before.recs; state.syncTargets=before.syncTargets??null; state.autoApply=before.autoApply??true;
@@ -3922,7 +3934,7 @@ function wire(){
   document.querySelectorAll("[data-import-watchlist]").forEach(b=>b.onclick=()=>importWatchlist(b.dataset.importWatchlist));
   const proxySave=$("#proxySave");
   if(proxySave) proxySave.onclick=async()=>{
-    const raw=($("#proxyUrl")?.value||"").trim().replace(/\/+$/,"");
+    const raw=normalizeProxyUrl($("#proxyUrl")?.value||"");
     if(raw&&!/^https:\/\/\S+$/.test(raw)){ notify("رابط الخادم يجب أن يبدأ بـ https://"); return; }
     state.proxyUrl=raw; state.proxyHealth=null; save(); render();
     if(!raw){ notify("أُزيل رابط الخادم الوسيط — الاستيراد المباشر وCSV كما هما."); return; }
