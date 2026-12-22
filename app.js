@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v47-2026-12-22";
+const VERSION = "v48-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -34,7 +34,7 @@ const SERVICES = [
   ["anilist","AniList","rating","https://anilist.co/",q=>`https://anilist.co/search/anime?search=${enc(q)}`,u=>`https://anilist.co/user/${enc(u)}/`],
   ["mal","MyAnimeList","rating","https://myanimelist.net/",q=>`https://myanimelist.net/anime.php?q=${enc(q)}`,u=>`https://myanimelist.net/profile/${enc(u)}`],
   ["netflix","Netflix","streaming","https://www.netflix.com/",q=>`https://www.netflix.com/search?q=${enc(q)}`],
-  ["max","Max (HBO)","streaming","https://www.max.com/",q=>`https://www.max.com/search?q=${enc(q)}`],
+  ["max","Max","streaming","https://www.max.com/",q=>`https://www.max.com/search?q=${enc(q)}`],
   ["disneyplus","Disney+","streaming","https://www.disneyplus.com/",q=>`https://www.disneyplus.com/search?q=${enc(q)}`],
   ["primevideo","Prime Video","streaming","https://www.primevideo.com/",q=>`https://www.primevideo.com/search?phrase=${enc(q)}`],
   ["appletv","Apple TV+","streaming","https://tv.apple.com/",q=>`https://tv.apple.com/search?term=${enc(q)}`],
@@ -43,13 +43,13 @@ const SERVICES = [
   ["peacock","Peacock","streaming","https://www.peacocktv.com/",q=>`https://www.peacocktv.com/search?q=${enc(q)}`],
   ["youtube","YouTube","streaming","https://www.youtube.com/",q=>`https://www.youtube.com/results?search_query=${enc(q)}`],
   ["crunchyroll","Crunchyroll","streaming","https://www.crunchyroll.com/",q=>`https://www.crunchyroll.com/search?q=${enc(q)}`],
-  ["shahid","Shahid · شاهد","arabic","https://shahid.mbc.net/ar",q=>`https://shahid.mbc.net/ar/search?q=${enc(q)}`],
-  ["watchit","Watch It · واتش إت","arabic","https://www.watchit.com/",q=>`https://www.watchit.com/search?q=${enc(q)}`],
+  ["shahid","Shahid","arabic","https://shahid.mbc.net/ar",q=>`https://shahid.mbc.net/ar/search?q=${enc(q)}`],
+  ["watchit","Watch It","arabic","https://www.watchit.com/",q=>`https://www.watchit.com/search?q=${enc(q)}`],
   ["osnplus","OSN+","arabic","https://www.osnplus.com/",q=>`https://osnplus.com/search?q=${enc(q)}`],
-  ["tod","TOD beIN","arabic","https://www.tod.tv/",q=>`https://www.tod.tv/search?q=${enc(q)}`],
-  ["starzplay","StarzPlay · ستارزبلاي","arabic","https://starzplay.com/en",q=>`https://starzplay.com/search?q=${enc(q)}`],
-  ["jawwytv","Jawwy TV (stc tv) · جوي TV","arabic","https://www.jawwy.sa/content/jawwy/en/shop/subscriptions/stctv.html",()=>"https://www.jawwy.sa/content/jawwy/en/shop/subscriptions/stctv.html"],
-  ["viu","ViU","arabic","https://www.viu.com/",q=>`https://www.viu.com/ott/eg/en/search?q=${enc(q)}`],
+  ["tod","TOD","arabic","https://www.tod.tv/",q=>`https://www.tod.tv/search?q=${enc(q)}`],
+  ["starzplay","StarzPlay","arabic","https://starzplay.com/en",q=>`https://starzplay.com/search?q=${enc(q)}`],
+  ["jawwytv","Jawwy TV","arabic","https://www.jawwy.sa/content/jawwy/en/shop/subscriptions/stctv.html",()=>"https://www.jawwy.sa/content/jawwy/en/shop/subscriptions/stctv.html"],
+  ["viu","Viu","arabic","https://www.viu.com/",q=>`https://www.viu.com/ott/eg/en/search?q=${enc(q)}`],
 ].map(([key,name,kind,home,search,profile])=>({key,name,kind,home,search,profile}));
 /* Official sign-in pages (checked 2026-12-22). Services whose sign-in
    is a modal/in-app flow with no stable deep link open their official
@@ -849,7 +849,7 @@ function onboardingHtml(){
       return `<div class="onb-acct"><span class="onb-acct-head">${svcRef(k)}${a?`<span class="badge">مرتبط ✓</span>`:""}</span>
       <div class="row"><a class="btn" data-signin-go="${k}" target="_blank" rel="noopener noreferrer" href="${esc(signinUrl(svc))}">سجّل الدخول في ${esc(svc.name)} ↗</a></div>
       <p class="dim" style="font-size:12px;margin:4px 0">سيُفتح تسجيل الدخول في تبويب/تطبيق منفصل وMMZ باقٍ هنا. سجّل ثم ارجع هنا وألصق اسم المستخدم/رابط ملفك. إن فتح التطبيق بدل المتصفح، سجّل فيه ثم اضغط رجوع وارجع إلى MMZ.</p>
-      <div class="row"><input data-onb-acct="${k}" dir="ltr" style="text-align:left" placeholder="username أو رابط الملف" value="${esc(a?.username||a?.profileUrl||"")}" aria-label="حساب ${esc(svc.name)}">
+      <div class="row"><input data-onb-acct="${k}" dir="ltr" style="text-align:left" placeholder="${k==='imdb'?'الصق رابط ملف IMDb هنا (ur...)':'اسم المستخدم أو رابط الملف'}" value="${esc(a?.username||a?.profileUrl||"")}" aria-label="حساب ${esc(svc.name)}">
       <button type="button" class="btn btn-accent io-btn" data-onb-link="${k}">${ICON_IMPORT}<span>اربط واستورد</span></button></div></div>`;}).join("")}
     <p class="dim" style="font-size:12px">إن كانت قائمتك خاصة أو تعذّر جلبها، سنخبرك بصراحة ويمكنك استيراد CSV من الإعدادات.</p>
     ${nav()}`;
@@ -1885,8 +1885,9 @@ function accountsSection(){
           ${pending?`<p class="notice" role="status">⏳ أكمل ربط ${esc(s.name)} — لم يُربط بعد. انسخ رابط ملفك من ${esc(s.name)} ثم اضغط «الصق من الحافظة واحفظ الربط»، وسنستورد قائمة مشاهدتك تلقائيًا إن كانت عامة.</p>`:""}
           <a class="btn btn-crimson signin-go" data-signin-go="${s.key}" target="_blank" rel="noopener noreferrer" href="${esc(signinUrl(s))}">سجّل الدخول في ${svcRef(s.key)} ↗</a>
           <form data-acct-form="${s.key}" class="signin-form">
-            <label>اسم المستخدم<input name="username" aria-label="اسم المستخدم على ${esc(s.name)}" dir="ltr" placeholder="username" value="${esc(a?.username||"")}" maxlength="120" autocomplete="off"></label>
-            <label>رابط الملف الشخصي (اختياري)<input name="profileUrl" aria-label="رابط الملف الشخصي على ${esc(s.name)}" dir="ltr" placeholder="https://…" value="${esc(a?.profileUrl||"")}" maxlength="500" autocomplete="off"></label>
+            ${s.key==="imdb"?`<p class="notice" role="note" style="margin:0;font-size:13px;line-height:1.9"><b>هنا مكان رابط ur:</b> افتح تطبيق IMDb ← ملفك ← مشاركة ← نسخ الرابط، ثم الصقه في الخانة التالية واضغط «حفظ الربط» — وسيبدأ استيراد قائمة مشاهدتك تلقائيًا.</p>`:""}
+            <label>${s.key==="imdb"?"اسم مستخدم IMDb (اختياري)":`اسم المستخدم على ${esc(s.name)}`}<input name="username" aria-label="اسم المستخدم على ${esc(s.name)}" dir="ltr" placeholder="${s.key==="imdb"?"اسم مستخدمك على IMDb":`اسم مستخدمك على ${esc(s.name)}`}" value="${esc(a?.username||"")}" maxlength="120" autocomplete="off"></label>
+            <label>${s.key==="imdb"?"الصق رابط ملف IMDb هنا (ur...)":s.key==="rottentomatoes"?"الصق رابط ملف أو قائمة Rotten Tomatoes العامة هنا":`رابط ملفك على ${esc(s.name)} (اختياري)`}<input name="profileUrl" aria-label="${s.key==="imdb"?"الصق رابط ملف IMDb هنا ur":`رابط الملف الشخصي على ${esc(s.name)}`}" dir="ltr" placeholder="${s.key==="imdb"?"https://www.imdb.com/user/ur12345678/":s.key==="letterboxd"?"https://letterboxd.com/username/":s.key==="rottentomatoes"?"https://www.rottentomatoes.com/...":"https://…"}" value="${esc(a?.profileUrl||"")}" maxlength="500" autocomplete="off"></label>
             <button class="btn" type="button" data-paste-profile="${s.key}" style="width:100%">📋 الصق من الحافظة واحفظ الربط</button>
             <div class="row"><button class="btn btn-accent" type="submit">حفظ الربط</button>
             ${a?`<button class="btn" type="button" data-acct-unlink="${s.key}" style="color:var(--crimson)">فك الربط</button>`:`<button class="btn" type="button" data-acct-close="${s.key}">إلغاء</button>`}</div>
@@ -2015,7 +2016,7 @@ function librarySection(){
   };
   return `<section class="plain" id="library" aria-label="مكتبتي">
     <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>مكتبتي</h2><span class="dim">${list.length} عنوان</span></div>
-    <div class="filters">${filters.map(([k,l])=>`<button class="chip ${state.filter===k?"on":""}" data-filter="${k}" aria-pressed="${state.filter===k}">${l}</button>`).join("")}</div>
+    <div class="filters lib-filters">${filters.map(([k,l])=>`<button class="chip ${state.filter===k?"on":""}" data-filter="${k}" aria-pressed="${state.filter===k}">${l}</button>`).join("")}</div>
     <div class="row" style="margin-top:12px">
       <input id="libSearch" aria-label="ابحث في مكتبتك" placeholder="ابحث باسم العنوان…" value="${esc(state.search)}" style="background:var(--surface)">
       <select id="libSort" aria-label="رتّب حسب" style="flex:0 0 140px;background:var(--surface)">

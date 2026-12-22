@@ -852,6 +852,63 @@ section.card .pcard .pactions .btn{background:var(--surface2)}
 .io-icon{display:inline-flex;flex:0 0 18px;width:18px;height:18px;align-items:center;justify-content:center}
 .io-icon svg{display:block}
 .io-title{display:inline-flex;align-items:center;gap:8px}
+
+/* ===== v48 FULL proactive visual/UX audit (Ahmad 16:19-16:21) =====
+   Card redesign, clean service names, equal chips/tiles, normal title
+   case, no empty space, no truncation out of frame. */
+/* 1) Title case: Bebas Neue renders ALL-CAPS (KOTCH/LOOKING FOR...).
+   Normal-case bold sans everywhere titles appear. */
+.font-display{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;font-weight:800;letter-spacing:0;text-transform:none}
+/* 2) Recommendation/updates/watched card: poster LARGE on top,
+   centred; info + buttons below at FULL card width. No empty
+   column under the poster beside the buttons. */
+.pcard{flex-direction:column;align-items:stretch;gap:12px}
+.pcard .pwrap{flex:0 0 auto;width:min(220px,72%);aspect-ratio:2/3;margin-inline:auto;align-self:center}
+.watched-card .pwrap{width:min(180px,60%)}
+.pcard .pbody{width:100%;min-width:0}
+.pcard .ptitle{text-align:center;min-height:0}
+.pcard .ptitle .font-display{text-align:center!important;font-size:clamp(19px,5.4vw,24px);line-height:1.25;overflow-wrap:normal;word-break:normal}
+.pcard .genre-chips{justify-content:center;height:22px}
+.pcard .pbadges{justify-content:center;text-align:center}
+.pcard .pdate-line{text-align:center}
+.pcard .pwhy{text-align:center;min-height:0}
+.pcard .ratings-row{width:100%}
+.pcard .pactions{width:100%}
+@media(min-width:640px){.pcard .pwrap{width:min(200px,80%)}}
+@media(max-width:340px){.pcard .pwrap{width:min(190px,76%)}}
+/* 3) Accounts: one clean name, never truncated/out of frame;
+   equal fixed-height tiles; odd last tile centred at column width
+   (no lonely gap); OSN+ white favicon clipped/zoomed like LB/RT. */
+.acct-tile{min-height:118px;height:118px;padding:10px 6px;gap:4px;overflow:hidden}
+.acct-name{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2;min-height:32px;display:flex;align-items:center;justify-content:center;text-align:center;overflow-wrap:normal;word-break:normal}
+.acct-status{white-space:normal;overflow:visible;text-overflow:clip;max-width:100%}
+.acct-grid .acct:last-child:nth-child(odd):not(.acct-open){grid-column:1/-1;width:calc(50% - 4px);margin-inline:auto}
+@media(min-width:900px){.drawer .acct-grid .acct:last-child:nth-child(odd):not(.acct-open){width:calc(50% - 4px)}}
+.brand-osnplus{border-radius:50%!important;overflow:hidden}
+.brand-osnplus img{transform:scale(2.1)}
+.acct-tile .acct-ic .brand-osnplus{border-radius:50%}
+/* 4) Library filters: equal 3-column grid; 7th chip centred in its
+   row at the same width (never full-width «أنمي»). All filter rows
+   equal-height chips, text fits. */
+.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.filters .chip{width:100%;height:44px;min-height:44px;padding:0 4px;font-size:13px;white-space:normal;line-height:1.25;text-align:center}
+.lib-filters .chip:last-child:nth-child(3n+1){grid-column:2}
+@media(max-width:340px){.filters .chip{font-size:12px}}
+/* 5) General symmetry/truncation audit: nothing escapes its frame */
+img{max-width:100%}
+.btn,.chip,.qchip,.navchip{overflow-wrap:normal;word-break:normal}
+.mini-title,.lib-title{white-space:normal;overflow-wrap:normal;word-break:normal;line-height:1.3}
+.lib-title{font-size:16px}
+.qname{overflow-wrap:normal;word-break:normal}
+.svc-grid .chip{white-space:normal;height:auto;min-height:44px;line-height:1.3}
+h2,h3{overflow-wrap:normal;word-break:normal}
+input,select{max-width:100%;min-width:0}
+.row>*{min-width:0}
+
+/* mini titles: 2 full lines, never ellipsis-truncated */
+.mini-title{white-space:normal;overflow:hidden;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;min-height:40px;flex:0 0 40px;line-height:20px}
+.mini-meta{white-space:normal;overflow:visible;text-overflow:clip}
+.pcard .genre-chip:nth-child(n+4){display:none}
 </style>
 </head>
 <body>
