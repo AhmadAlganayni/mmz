@@ -28,7 +28,7 @@ window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=nu
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=109">
+<link rel="preload" as="script" href="app.js?v=110">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -1564,6 +1564,7 @@ button.rate-panel{cursor:pointer;font:inherit;font-size:12.5px;font-weight:800;c
    scroll stop already in JS; never sits on card actions. */
 .to-top{width:40px;height:40px;min-height:40px;font-size:18px;inset-inline-end:10px;bottom:calc(12px + env(safe-area-inset-bottom))}
 .to-top.show{opacity:.92}
+.sug-empty{padding:14px 16px;color:var(--dim);font-size:14px;text-align:center}
 </style>
 </head>
 <body>
@@ -1605,6 +1606,6 @@ button.rate-panel{cursor:pointer;font:inherit;font-size:12.5px;font-weight:800;c
   window.addEventListener("error",function(){ if(!window.__mmzBooted) setTimeout(fail,1500); });
 })();
 </script>
-<script src="app.js?v=109" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=110" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
