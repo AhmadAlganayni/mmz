@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v116-2026-12-23";
+const VERSION = "v117-2026-12-23";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -2831,7 +2831,7 @@ function mergedRatings(title,year,src){
   const meta=metaFor(title);
   const lib=src||libByTitle(title,year);
   const c=ratingsCache[ratingsKey(title,year)]||ratingsCache[ratingsKey(title,null)]||{};
-  return {imdb:lib?.imdb??c.imdb??meta.imdb??null, rt:lib?.rt??c.rt??meta.rt??null, lb:lib?.lb??c.lb??meta.lb??null};
+  return {imdb:lib?.imdb??c.imdb??meta.imdb??null, rt:lib?.rt??c.rt??meta.rt??null, rtKind:lib?.rtKind??c.rtKind??null, lb:lib?.lb??c.lb??meta.lb??null};
 }
 /* v101 (Ahmad 21:36-21:37): his own rating in a small box on the
    title PANEL (not on the poster itself), wherever the title shows
@@ -2860,7 +2860,7 @@ function ratingsRow(title,imdb,year,src){
   const r=mergedRatings(title,year,src);
   if(imdb!=null) r.imdb=imdb;
   const cell=(key,label)=>`<span class="rate-cell" dir="ltr" data-rate-service="${key}" title="${label}" aria-label="${label}: ${ratingText(key,r)}">${brandIcon(key)}<b data-rate-value>${ratingText(key,r).replace(/^★/,"")}</b></span>`; /* v86: no ★ in narrow pills — 100%/7.9/10/3.9/5 fit without overlap */
-  return `<span class="ratings-row" data-ratings-title="${esc(normTitle(canonTitle(title)))}" data-ratings-year="${year||""}" role="group" aria-label="تقييمات ${esc(title)} على IMDb من 10 وRotten Tomatoes بالنسبة المئوية وLetterboxd من 5">${cell("imdb","IMDb من 10")}${cell("rottentomatoes","Rotten Tomatoes")}${cell("letterboxd","Letterboxd من 5")}</span>`;
+  return `<span class="ratings-row" data-ratings-title="${esc(normTitle(canonTitle(title)))}" data-ratings-year="${year||""}" role="group" aria-label="تقييمات ${esc(title)} على IMDb من 10 وRotten Tomatoes بالنسبة المئوية وLetterboxd من 5">${cell("imdb","IMDb من 10")}${cell("rottentomatoes",r.rtKind==="audience"?"Rotten Tomatoes — تقييم الجمهور":"Rotten Tomatoes")}${cell("letterboxd","Letterboxd من 5")}</span>`;
 }
 /* v83 (Ahmad): fetched IMDb/Rotten Tomatoes/Letterboxd ratings paint
    IN PLACE — only the value text of matching cells changes. No
@@ -4856,7 +4856,7 @@ function calendarSection(){
         <button type="button" class="cal-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}">${esc(x.title)} <span class="dim" dir="ltr">(${x.year||""})</span></button>
         ${x.originalTitle&&x.originalTitle!==x.title?`<span class="dim cal-orig" dir="ltr">${esc(x.originalTitle)}</span>`:""}
         ${genreChips(x.title,x.genres?{genres:x.genres}:null)}
-        <span class="cal-date">📅 ${esc(dateLabelAr(x.iso))} · ${countdownAr(x.iso)} · ${x.venue==="streaming"?"📺 بثّ":"🎟️ سينما"}</span>
+        <span class="cal-date"><span>📅 ${esc(dateLabelAr(x.iso))}</span><span>${countdownAr(x.iso)}</span><span class="cal-venue">${x.venue==="streaming"?"📺 بثّ":"🎟️ سينما"}</span></span>
         <span class="cal-actions">
           <button type="button" class="btn" data-showtimes data-show-title="${esc(x.title)}" data-show-year="${x.year||""}" data-show-type="${x.type||"movie"}" data-show-date="${esc(dateLabelAr(x.iso))}" data-show-venue="${x.venue||""}">🗓 مواعيد العرض</button>
           <button type="button" class="btn${rem?" btn-accent":""}" data-rel-remind="1" ${relData} aria-pressed="${!!rem}" aria-label="${rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور"}: ${esc(x.title)}">🔔 <span class="card-act-lb">${rem?"مفعّل ✓ — إلغاء":"ذكّرني"}</span></button>
@@ -5344,8 +5344,8 @@ async function fillRtLb(){
      return !c||!c.checked||now-c.checked>30*864e5; }
    const c=ratingsCache[ratingsKey(x.title,x.year)];
    const lib=libByTitle(x.title,x.year);
-   const checked=Math.max(c?.checked||0,(lib?.rtLbV>=108&&lib?.rtLbChecked)||0);
-   return !checked||c?.v<108||now-checked>864e5; };
+   const checked=Math.max(c?.checked||0,(lib?.rtLbV>=117&&lib?.rtLbChecked)||0);
+   return !checked||c?.v<117||now-checked>864e5; /* v117: stored missing retried at once with AKA/alternate names */ };
  const all=ratingsUniverse().filter(need);
  if(!all.length){rtLbProgress(0,0);scheduleRtLb(60000);return;}
  const visible=new Set([...document.querySelectorAll(".lib-title,.mini-title,.ptitle")].map(e=>normTitle(e.textContent)));
@@ -5359,17 +5359,19 @@ async function fillRtLb(){
   while(i<todo.length&&!failed){
    const x=todo[i++];
    try{
-    const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(titleAliases(x.title)[1]||x.title)}&year=${x.year||""}&type=${x.type||"movie"}`,30000);
+    const lib0=libByTitle(x.title,x.year);
+    const altQ=lib0?.originalTitle&&lib0.originalTitle!==x.title?`&alt=${enc(lib0.originalTitle)}`:"";
+    const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(titleAliases(x.title)[1]||x.title)}&year=${x.year||""}&type=${x.type||"movie"}${altQ}`,30000);
     const k=ratingsKey(x.title,x.year);
     const c=ratingsCache[k]||{};
-    if(j.imdb!=null)c.imdb=j.imdb; if(j.rt!=null)c.rt=j.rt; if(j.lb!=null)c.lb=j.lb;
+    if(j.imdb!=null)c.imdb=j.imdb; if(j.rt!=null){c.rt=j.rt;c.rtKind=j.rtKind||"critics";} if(j.lb!=null)c.lb=j.lb;
     if(j.ext)c.ext={...(c.ext||{}),...j.ext};
-    c.checked=now; c.v=108; ratingsCache[k]=c;
+    c.checked=now; c.v=117; ratingsCache[k]=c;
     const lib=libByTitle(x.title,x.year);
     if(lib){ if(j.imdb!=null&&lib.imdb==null)lib.imdb=j.imdb;
-      if(j.rt!=null)lib.rt=j.rt; if(j.lb!=null)lib.lb=j.lb;
+      if(j.rt!=null){lib.rt=j.rt;lib.rtKind=j.rtKind||"critics";} if(j.lb!=null)lib.lb=j.lb;
       if(j.ext)lib.ext={...(lib.ext||{}),...j.ext};
-      lib.rtLbChecked=now; lib.rtLbV=108; }
+      lib.rtLbChecked=now; lib.rtLbV=117; }
     changed=true;
     paintRatings(x.title,x.year); // v83: in place, per title, as it lands
    }catch{ failed=true; }

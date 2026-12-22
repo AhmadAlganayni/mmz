@@ -28,7 +28,7 @@ window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=nu
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=116">
+<link rel="preload" as="script" href="app.js?v=117">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -1845,6 +1845,28 @@ html,body,#app,section,.lib-grid,.list2{overflow-anchor:none!important}
 .to-top{opacity:.92}
 .to-top:not(.show){pointer-events:none!important}
 .card-leaving{opacity:.25;transform:scale(.97);transition:opacity .15s ease,transform .15s ease}
+/* ===== v117 (Ahmad 00:53-00:55): calendar poster left empty space
+   under it and مواعيد/ذكّرني were disproportionate plain text.
+   Poster enlarged to fill row height; buttons framed, equal
+   height/font, balanced widths; date segments never split. ===== */
+.cal-row{align-items:stretch!important}
+.cal-poster{flex:0 0 92px!important;width:92px!important;align-self:stretch!important;
+  aspect-ratio:auto!important;min-height:138px}
+.cal-poster .pimg{object-fit:cover!important}
+.cal-date{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center}
+.cal-date>span{white-space:nowrap}
+.cal-venue{background:rgba(232,179,75,.14);border:1px solid rgba(232,179,75,.35);
+  border-radius:999px;padding:1px 9px;font-size:12px}
+.cal-actions{grid-template-columns:1fr 1fr!important;gap:8px!important}
+.cal-actions .btn{display:flex!important;align-items:center;justify-content:center;gap:6px;
+  height:48px!important;min-height:48px!important;padding:0 8px!important;
+  font-size:14.5px!important;font-weight:700;line-height:1.2;text-align:center;
+  border:1px solid var(--border)!important;border-radius:14px!important;
+  background:var(--surface)!important;color:var(--text)!important;white-space:nowrap}
+.cal-actions .btn.btn-accent{background:var(--accent)!important;color:var(--on-accent,#1a1206)!important;
+  border-color:transparent!important}
+@media(max-width:360px){.cal-poster{flex-basis:76px!important;width:76px!important;min-height:114px}
+  .cal-actions .btn{font-size:13.5px!important}}
 </style>
 </head>
 <body>
@@ -1886,6 +1908,6 @@ html,body,#app,section,.lib-grid,.list2{overflow-anchor:none!important}
   window.addEventListener("error",function(){ if(!window.__mmzBooted) setTimeout(fail,1500); });
 })();
 </script>
-<script src="app.js?v=116" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=117" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
