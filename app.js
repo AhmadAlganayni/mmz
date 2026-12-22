@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v42-2026-12-22";
+const VERSION = "v43-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -1884,7 +1884,15 @@ function accountsSection(){
             <p class="dim" style="margin:6px 0 0;font-size:12px">يُجلب من قائمتك العامة فقط، وقد يمر رابطها العام عبر وسيط CORS عام إذا حُظر الاتصال المباشر. تُحذف المكررات بالعنوان والسنة.</p>
             ${st?.msg?`<p class="notice" role="status" style="margin-top:8px">${esc(st.msg)}</p>`:""}
           </div>`;})():""}
-          ${s.key==="imdb"?`<p class="dim signin-note">لاستيراد قائمة المشاهدة الصق رابط ملفك أو قائمتك (فيه ur أو ls) — اسم المستخدم وحده لا يكفي عند IMDb.</p>`:""}
+          ${s.key==="imdb"?`<div class="notice" role="note" style="font-size:13px;line-height:1.9">
+            <b>استيراد قائمة IMDb — الطريقة المضمونة CSV:</b> IMDb يحجب الجلب الآلي من المواقع الثابتة (فحص «أنت إنسان؟») حتى لو قائمتك عامة، فالجلب المباشر قد يفشل بصراحة.
+            <br>١) افتح <a target="_blank" rel="noreferrer" href="https://www.imdb.com/list/watchlist/">قائمة مشاهدتك على IMDb ↗</a> في المتصفح (لا التطبيق) وسجّل دخولك.
+            <br>٢) اضغط أيقونة <b>Export</b> أعلى القائمة، ثم حمّل الملف من <a target="_blank" rel="noreferrer" href="https://www.imdb.com/exports/">Your exports ↗</a> بعد لحظات.
+            <br>٣) ارجع هنا واضغط «استيراد CSV» واختر الملف — تُدمج عناوينك كلها دون تكرار.
+            <br><span class="dim">وللجلب العام الصق رابط ملفك أو قائمتك (فيه ur أو p. أو ls) — اسم المستخدم وحده لا يكفي عند IMDb.</span></div>`:""}
+          ${s.key==="letterboxd"?`<p class="dim signin-note">قائمة Letterboxd العامة تُجلب من اسم المستخدم مباشرة. إن فشل الجلب: Letterboxd ← Settings ← Data ← Export your data، ثم استورد CSV هنا.</p>`:""}
+          ${s.kind!=="rating"?`<p class="dim signin-note">${esc(s.name)} لا ينشر قائمة مشاهدة عامة ولا تصديرًا، فلا استيراد منه — الربط هنا لفتح حسابك و«أين أشاهده؟» فقط، بصراحة.</p>`:""}
+          ${["tmdb","trakt"].includes(s.key)?`<p class="dim signin-note">استيراد قائمة ${esc(s.name)} يحتاج مفتاح API رسميًا لا نضعه في موقع ثابت — الربط للفتح والمزامنة اليدوية، أو صدّر CSV إن أتاحه حسابك واستورده هنا.</p>`:""}
           ${s.key==="rottentomatoes"?`<p class="dim signin-note">لاستيراد قائمة المشاهدة الصق رابط ملفك أو قائمتك العامة — اسم المستخدم وحده لا يكفي عند Rotten Tomatoes.</p>`:""}
           <p class="dim signin-note">🔒 لا نطلب كلمة مرور أبدًا — تسجيل الدخول يتم في موقع الخدمة الرسمي فقط، ويُحفظ الربط على جهازك.</p>
         </div>`:""}
@@ -2993,7 +3001,7 @@ function mergeCsvTitles(list){
    guided CSV importer as fallback. Imported titles are deduped by
    normalized title+year and tagged with their source; importing does
    not queue sync back to the services. */
-const WATCHLIST_SERVICES=["imdb","letterboxd","rottentomatoes"];
+const WATCHLIST_SERVICES=["imdb","letterboxd","rottentomatoes","anilist","mal"];
 const decodeHtml=s=>String(s||"")
   .replace(/&#x([0-9a-f]+);/gi,(_,h)=>String.fromCodePoint(parseInt(h,16)))
   .replace(/&#(\d+);/g,(_,d)=>String.fromCodePoint(+d))
@@ -3032,6 +3040,10 @@ function parseLetterboxdWatchlist(html){
       const alt=near.match(/<img[^>]+alt="([^"]+)"/i)?.[1];
       if(alt) push(alt,year,slug);
     }
+  }
+  if(!out.length){ /* r.jina.ai markdown: [Title (Year)](.../film/slug/) */
+    const mdRe=/\[([^\]]+)\]\(https?:\/\/letterboxd\.com\/film\/([^/)]+)\/?\)/gi;
+    let mm; while((mm=mdRe.exec(html))) push(mm[1],null,mm[2]);
   }
   if(!out.length){
     const linkRe=/href="\/film\/([^"/]+)\/"[^>]*(?:title="([^"]+)")?[^>]*>([\s\S]{0,300}?)<\/a>/gi;
@@ -3120,6 +3132,15 @@ function parseRtWatchlist(html){
   return out;
 }
 function parseWatchlist(key,text){
+  if(key==="anilist"||key==="mal"){
+    try{ const j=JSON.parse(text); const out=[];
+      if(key==="anilist"){ for(const l of j.data?.MediaListCollection?.lists||[])
+        for(const e of l.entries||[]){ const m=e.media||{};
+          out.push({title:m.title?.english||m.title?.romaji,year:m.seasonYear,type:"anime",ext:m.id?{anilist:m.id}:null}); } }
+      else for(const d of j.data||[]) out.push({title:d.title_english||d.title,year:d.year||d.aired?.prop?.from?.year,type:"anime",ext:d.mal_id?{mal:d.mal_id}:null});
+      return out.filter(x=>x.title);
+    }catch{ return []; }
+  }
   if(key==="letterboxd") return parseLetterboxdWatchlist(text);
   if(key==="imdb") return parseImdbWatchlist(text);
   if(key==="rottentomatoes") return parseRtWatchlist(text);
@@ -3150,6 +3171,10 @@ function watchlistPageUrls(key,account){
     base=base.replace(/\/?$/,"/");
     return Array.from({length:8},(_,i)=>i===0?base:`${base}?page=${i+1}`);
   }
+  if(key==="anilist"||key==="mal"){
+    const user=username.replace(/^@+/,"")||profileUrl.match(/\/(?:user|profile)\/([^/?#]+)/i)?.[1]||"";
+    return user?["api://"+key+"/"+enc(user)]:null;
+  }
   if(key==="rottentomatoes"){
     if(/rottentomatoes\.com\/(profiles\/watchlist|user)\//i.test(profileUrl))
       return [profileUrl];
@@ -3160,13 +3185,28 @@ function watchlistPageUrls(key,account){
   return null;
 }
 async function fetchPublicText(url,onRoute){
+  if(url.startsWith("api://")){
+    const [,key,user]=url.match(/^api:\/\/(\w+)\/(.+)$/)||[];
+    const ctl=new AbortController(); const timer=setTimeout(()=>ctl.abort(),15000);
+    try{
+      const res=key==="anilist"
+        ?await fetch("https://graphql.anilist.co",{method:"POST",credentials:"omit",signal:ctl.signal,
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({query:"query($u:String){MediaListCollection(userName:$u,type:ANIME){lists{name entries{media{id title{romaji english} seasonYear format}}}}}",
+              variables:{u:decodeURIComponent(user)}})})
+        :await fetch("https://api.jikan.moe/v4/users/"+user+"/animelist?status=plan_to_watch",{credentials:"omit",signal:ctl.signal});
+      if(!res.ok) throw new Error("HTTP "+res.status);
+      return await res.text();
+    }finally{ clearTimeout(timer); }
+  }
   /* v41 diagnosis: the old timer was cleared as soon as headers
      arrived, so a slow/hung proxy body (a ~733-title IMDb page via
      CORS proxy) hung «جارٍ الاستيراد» with no timeout at all.
      The abort now covers headers AND body, 12s per route. */
   const routes=[url,
     "https://api.allorigins.win/raw?url="+enc(url),
-    "https://api.codetabs.com/v1/proxy?quest="+enc(url)];
+    "https://api.codetabs.com/v1/proxy?quest="+enc(url),
+    "https://r.jina.ai/"+url];
   let lastError=null;
   for(let r=0;r<routes.length;r++){
     try{
