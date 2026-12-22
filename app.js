@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v39-2026-12-22";
+const VERSION = "v40-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -49,8 +49,8 @@ const SERVICES = [
    home, where the sign-in button lives. Passwords are entered only
    there — never in MMZ. */
 const SIGNIN={
- imdb:"https://www.imdb.com/registration/signin/",
- letterboxd:"https://letterboxd.com/sign-in/",
+ imdb:"https://www.imdb.com/registration/signin/?ref_=mmz_web",
+ letterboxd:"https://letterboxd.com/sign-in/?ref=mmz-web",
  rottentomatoes:"https://www.rottentomatoes.com/",
  tmdb:"https://www.themoviedb.org/login",
  trakt:"https://trakt.tv/auth/signin",
@@ -75,6 +75,36 @@ const SIGNIN={
  viu:"https://www.viu.com/ott/eg/en/",
 };
 const signinUrl=s=>SIGNIN[s.key]||s.home;
+/* v40 pending-link flow: signing in (e.g. IMDb with Google) may leave
+   MMZ or open the service APP. Save pending state BEFORE opening, open
+   official web sign-in in a NEW TAB (MMZ stays), and on return/focus
+   prompt to paste username/profile URL. Never claim linked until the
+   username/profile is saved here. */
+function setPendingLink(key){
+  state.pendingLink={key,at:new Date().toISOString(),returned:false};
+  store.set("pending-link",state.pendingLink); save();
+}
+function clearPendingLink(key){
+  if(state.pendingLink&&(!key||state.pendingLink.key===key)){
+    state.pendingLink=null; store.set("pending-link",null);
+  }
+}
+function resumePendingLink(){
+  const pl=state.pendingLink; if(!pl||!pl.key) return;
+  const svc=SERVICES.find(x=>x.key===pl.key); if(!svc){ clearPendingLink(); return; }
+  if(state.accounts[pl.key]&&(state.accounts[pl.key].username||state.accounts[pl.key].profileUrl)){ clearPendingLink(pl.key); return; }
+  if(pl.returned) return;
+  if(Date.now()-new Date(pl.at||0).getTime()<4000) return; // spurious focus right after tap
+  pl.returned=true; store.set("pending-link",pl);
+  if(!state.onboarded){ state.onboardStep=1; render();
+    notify(`أهلًا بعودتك 👋 أكمل ربط ${svc.name}: الصق اسم المستخدم أو رابط ملفك هنا — لم يُربط بعد.`); return; }
+  state.drawer=true; state.drawerTarget="accounts"; state.editingAccount=pl.key;
+  render(); scrollDrawerToCard(pl.key);
+  const input=document.querySelector(`[data-acct-form="${pl.key}"] input[name="profileUrl"]`)
+    ||document.querySelector(`[data-acct-form="${pl.key}"] input[name="username"]`);
+  if(input) setTimeout(()=>input.focus({preventScroll:true}),300);
+  notify(`أهلًا بعودتك 👋 أكمل ربط ${svc.name}: الصق اسم المستخدم أو رابط ملفك هنا واحفظ — لم يُربط بعد.`);
+}
 
 const TYPE_AR={movie:"فيلم",series:"مسلسل",anime:"أنمي"};
 const MOODS=[["laugh","أريد أن أضحك"],["thrill","إثارة وتشويق"],["cry","دراما مؤثرة"],["think","يجعلني أفكر"],["chill","ليلة هادئة"],["horror","رعب"],["romance","رومانسي"],["epic","ملحمي ومغامرة"]];
@@ -133,7 +163,7 @@ let state={
   profileName: store.get("profile-name", ""), namePromptDismissed: store.get("name-prompt-dismissed", false),
   watchedSet: store.get("watched-set", []), watchedSort:"recent", reminders: store.get("reminders", []),
   libraryMigrationV21: store.get("library-migration-v21", false),
-  watchlistImports: store.get("watchlist-imports", {}),
+  watchlistImports: store.get("watchlist-imports", {}), pendingLink: store.get("pending-link", null),
   onboarded: store.get("onboarded", null), onboardStep:0, onboardFavs:[], installBannerDismissed: store.get("install-banner-dismissed", false),
   discFilter:{type:"all",minYear:0,minRating:0,platform:false,notWatched:true}, arabAsianFilter:"all", animationFilter:"all", csvPreview:null,
   notice:"", undo:null, view:null, viewOpener:null, openedSync:store.get("opened-sync",null), editingAccount:null, kbPad:0, where:null, drawer:false, drawerTarget:null, drawerOpener:null,
@@ -159,9 +189,9 @@ if(state.onboarded===null){
 }
 function backupData(){ return {app:"MMZ — My Movie Zone",version:VERSION,exportedAt:new Date().toISOString(),
   movies:state.movies,sync:state.sync,accounts:state.accounts,recs:state.recs,syncTargets:state.syncTargets,autoApply:state.autoApply,
-  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,onboarded:state.onboarded,reminders:state.reminders,titleInfo:store.get("titleInfo",{}),posters:store.get("posters",{})}; }
+  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,pendingLink:state.pendingLink,onboarded:state.onboarded,reminders:state.reminders,titleInfo:store.get("titleInfo",{}),posters:store.get("posters",{})}; }
 function save(){ store.set("movies",state.movies); store.set("sync",state.sync); store.set("accounts",state.accounts); store.set("recs",state.recs); store.set("sync-targets",state.syncTargets); store.set("opened-sync",state.openedSync); store.set("auto-apply",state.autoApply);
-  store.set("diary",state.diary); store.set("top4",state.top4); store.set("not-for-me",state.notForMe); store.set("genre-prefs",state.genrePrefs); store.set("location",state.location); store.set("profile-name",state.profileName); store.set("name-prompt-dismissed",state.namePromptDismissed); store.set("watched-set",state.watchedSet); store.set("library-migration-v21",state.libraryMigrationV21); store.set("watchlist-imports",state.watchlistImports); store.set("onboarded",state.onboarded);
+  store.set("diary",state.diary); store.set("top4",state.top4); store.set("not-for-me",state.notForMe); store.set("genre-prefs",state.genrePrefs); store.set("location",state.location); store.set("profile-name",state.profileName); store.set("name-prompt-dismissed",state.namePromptDismissed); store.set("watched-set",state.watchedSet); store.set("library-migration-v21",state.libraryMigrationV21); store.set("watchlist-imports",state.watchlistImports); store.set("pending-link",state.pendingLink); store.set("onboarded",state.onboarded);
   clearTimeout(backupTimer);
   backupTimer=setTimeout(()=>store.set("backup",{at:new Date().toISOString(),data:backupData()}),400);
 }
@@ -754,6 +784,8 @@ function onboardingHtml(){
     <p class="dim">اربط IMDb أو Letterboxd أو Rotten Tomatoes باسم المستخدم أو رابط الملف فقط — <b>دون كلمة مرور أبدًا</b> — وسنستورد قائمة مشاهدتك العامة ونزيل المكرر. بقية المنصات (Netflix وشاهد وغيرها) في «حساباتي» لاحقًا.</p>
     ${QUICK.map(([k,l])=>{const svc=SERVICES.find(x=>x.key===k);const a=state.accounts[k];
       return `<div class="onb-acct"><span class="onb-acct-head">${brandIcon(k)}<b dir="ltr">${esc(svc.name)}</b>${a?`<span class="badge">مرتبط ✓</span>`:""}</span>
+      <div class="row"><a class="btn" data-signin-go="${k}" target="_blank" rel="noopener noreferrer" href="${esc(signinUrl(svc))}">سجّل الدخول في ${esc(svc.name)} ↗</a></div>
+      <p class="dim" style="font-size:12px;margin:4px 0">سيُفتح تسجيل الدخول في تبويب/تطبيق منفصل وMMZ باقٍ هنا. سجّل ثم ارجع هنا وألصق اسم المستخدم/رابط ملفك. إن فتح التطبيق بدل المتصفح، سجّل فيه ثم اضغط رجوع وارجع إلى MMZ.</p>
       <div class="row"><input data-onb-acct="${k}" dir="ltr" style="text-align:left" placeholder="username أو رابط الملف" value="${esc(a?.username||a?.profileUrl||"")}" aria-label="حساب ${esc(svc.name)}">
       <button type="button" class="btn btn-accent" data-onb-link="${k}">اربط واستورد 📥</button></div></div>`;}).join("")}
     <p class="dim" style="font-size:12px">إن كانت قائمتك خاصة أو تعذّر جلبها، سنخبرك بصراحة ويمكنك استيراد CSV من الإعدادات.</p>
@@ -1761,8 +1793,8 @@ function accountsSection(){
         <div style="display:flex;align-items:center;gap:10px">
           <span class="acct-ic" style="background:linear-gradient(150deg,${hue(s.name)},#120e1a 145%)">${brandIcon(s.key)}</span>
           <span style="flex:1;min-width:0"><b dir="ltr" style="display:block;text-align:right">${esc(s.name)}</b>
-          <span class="dim" style="font-size:12px">${isLinked?(a?.username?`مرتبط: ${esc(a.username)}`:"مرتبط ✓"):"غير مرتبط بعد"}</span></span>
-          <span class="badge" ${isLinked?'style="background:var(--accent);color:var(--on-accent)"':""}>${isLinked?"مرتبط ✓":"اربطه"}</span>
+          <span class="dim" style="font-size:12px">${isLinked?(a?.username?`مرتبط: ${esc(a.username)}`:"مرتبط ✓"):(state.pendingLink?.key===s.key?"بانتظار إكمال الربط — الصق اسم المستخدم/رابط ملفك":"غير مرتبط بعد")}</span></span>
+          <span class="badge" ${isLinked?'style="background:var(--accent);color:var(--on-accent)"':""}>${isLinked?"مرتبط ✓":(state.pendingLink?.key===s.key?"أكمل الربط":"اربطه")}</span>
         </div>
         <div class="row" style="margin-top:10px">
           <a class="chip" style="justify-content:center" target="_blank" rel="noreferrer" href="${esc(open)}" aria-label="${isLinked?"صفحتك على":"افتح"} ${esc(s.name)}">${brandIcon(s.key)}${isLinked?"صفحتك على":"افتح"} ${esc(s.name)} ↗</a>
@@ -1784,11 +1816,13 @@ function accountsSection(){
         ${editing?`<div class="signin-card" id="signin-${s.key}" role="group" aria-label="تسجيل الدخول في ${esc(s.name)}">
           <div class="signin-head">${brandIcon(s.key)}<b>تسجيل الدخول في <span dir="ltr">${esc(s.name)}</span></b>
             <button type="button" class="btn drawer-close signin-close" data-acct-close="${s.key}" aria-label="أغلق بطاقة تسجيل الدخول">✕</button></div>
-          <p class="dim signin-steps">١) سجّل الدخول في الموقع الرسمي. ٢) اكتب اسم المستخدم أو رابط ملفك هنا واحفظ الربط.</p>
-          <a class="btn btn-crimson signin-go" target="_blank" rel="noreferrer" href="${esc(signinUrl(s))}">${brandIcon(s.key)}سجّل الدخول في ${esc(s.name)} ↗</a>
+          <p class="dim signin-steps">١) اضغط تسجيل الدخول — سيُفتح في تبويب جديد وMMZ باقٍ هنا. ٢) سجّل ثم ارجع هنا وألصق اسم المستخدم/رابط ملفك واحفظ. إن فتح تطبيق ${esc(s.name)} بدل المتصفح، سجّل فيه ثم اضغط رجوع وارجع إلى MMZ — الربط لا يكتمل إلا بعد الحفظ هنا.</p>
+          ${state.pendingLink?.key===s.key?`<p class="notice" role="status">⏳ أكمل ربط ${esc(s.name)} — لم يُربط بعد. انسخ رابط ملفك من ${esc(s.name)} ثم اضغط «الصق من الحافظة واحفظ الربط»، وسنستورد قائمة مشاهدتك تلقائيًا إن كانت عامة.</p>`:""}
+          <a class="btn btn-crimson signin-go" data-signin-go="${s.key}" target="_blank" rel="noopener noreferrer" href="${esc(signinUrl(s))}">${brandIcon(s.key)}سجّل الدخول في ${esc(s.name)} ↗</a>
           <form data-acct-form="${s.key}" class="signin-form">
             <label>اسم المستخدم<input name="username" aria-label="اسم المستخدم على ${esc(s.name)}" dir="ltr" placeholder="username" value="${esc(a?.username||"")}" maxlength="120" autocomplete="off"></label>
             <label>رابط الملف الشخصي (اختياري)<input name="profileUrl" aria-label="رابط الملف الشخصي على ${esc(s.name)}" dir="ltr" placeholder="https://…" value="${esc(a?.profileUrl||"")}" maxlength="500" autocomplete="off"></label>
+            <button class="btn" type="button" data-paste-profile="${s.key}" style="width:100%">📋 الصق من الحافظة واحفظ الربط</button>
             <div class="row"><button class="btn btn-accent" type="submit">حفظ الربط</button>
             ${a?`<button class="btn" type="button" data-acct-unlink="${s.key}" style="color:var(--crimson)">فك الربط</button>`:`<button class="btn" type="button" data-acct-close="${s.key}">إلغاء</button>`}</div>
           </form>
@@ -3234,10 +3268,10 @@ function wire(){
     const v=(input?.value||"").trim();
     if(!v){ notify("اكتب اسم المستخدم أو رابط الملف أولًا، أو تخطَّ هذه الخطوة."); return; }
     const isUrl=/^https:\/\//.test(v);
-    state.accounts[key]={username:isUrl?"":v,profileUrl:isUrl?v:"",at:new Date().toISOString()};
+    state.accounts[key]={username:isUrl?"":v,profileUrl:isUrl?v:"",at:new Date().toISOString()}; clearPendingLink(key);
     queueSync({id:"acct-"+key,title:SERVICES.find(x=>x.key===key)?.name||key,year:null},"account_link",null,key);
     expandPlaceholders(); save(); render();
-    notify(`رُبط حساب ${SERVICES.find(x=>x.key===key)?.name||key} ✓ جارٍ استيراد قائمة مشاهدتك…`);
+    notify(`تم الربط بـ${SERVICES.find(x=>x.key===key)?.name||key} ✓ جارٍ استيراد قائمة مشاهدتك…`);
     importWatchlist(key);
   });
   const ibb=$("#installBannerBtn"); if(ibb) ibb.onclick=promptInstall;
@@ -3489,7 +3523,7 @@ function wire(){
       if(!Array.isArray(data.movies)) throw new Error("bad backup");
       const before=backupData();
       state.movies=data.movies; state.sync=data.sync||[]; state.accounts=data.accounts||{}; state.recs=data.recs||[]; state.syncTargets=data.syncTargets??null; state.autoApply=data.autoApply??true;
-      state.diary=data.diary||[]; state.top4=data.top4||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.namePromptDismissed=!!data.namePromptDismissed; state.watchedSet=data.watchedSet||[]; state.libraryMigrationV21=true; state.watchlistImports=data.watchlistImports||{}; state.onboarded=data.onboarded??true; migrateSync();
+      state.diary=data.diary||[]; state.top4=data.top4||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.namePromptDismissed=!!data.namePromptDismissed; state.watchedSet=data.watchedSet||[]; state.libraryMigrationV21=true; state.watchlistImports=data.watchlistImports||{}; state.pendingLink=data.pendingLink||null; state.onboarded=data.onboarded??true; migrateSync();
       save(); render();
       offerUndo("استرجعت النسخة الاحتياطية. ليست هذه التي تقصدها؟",()=>{
         state.movies=before.movies; state.sync=before.sync; state.accounts=before.accounts; state.recs=before.recs; state.syncTargets=before.syncTargets??null; state.autoApply=before.autoApply??true;
@@ -3522,6 +3556,12 @@ function wire(){
     addMovie(u[0],u[4],"movie","want"); render();
   });
   /* Accounts */
+  document.querySelectorAll("[data-signin-go]").forEach(a=>a.addEventListener("click",()=>{
+    /* Save pending BEFORE leaving; no re-render here so typed
+       username/profile in the form is never wiped. Guidance is
+       already written in the card above the button. */
+    setPendingLink(a.dataset.signinGo);
+  }));
   document.querySelectorAll("[data-acct-edit]").forEach(b=>b.onclick=()=>openAcctCard(b.dataset.acctEdit));
   document.querySelectorAll("[data-acct-close]").forEach(b=>b.onclick=()=>closeAcctCard(false));
   document.querySelectorAll("[data-acct-form]").forEach(f=>f.addEventListener("submit",e=>{
@@ -3529,15 +3569,26 @@ function wire(){
     const key=f.dataset.acctForm, username=f.username.value.trim(), profileUrl=f.profileUrl.value.trim();
     if(!username&&!profileUrl){ notify("اكتب اسم المستخدم أو رابط الملف الشخصي، واحد منهما يكفي."); return; }
     if(profileUrl&&!/^https:\/\/\S+$/.test(profileUrl)){ notify("يجب أن يبدأ رابط الملف الشخصي بـ https://"); return; }
-    state.accounts[key]={username,profileUrl,at:new Date().toISOString()};
+    state.accounts[key]={username,profileUrl,at:new Date().toISOString()}; clearPendingLink(key);
     state.editingAccount=null; acctPopping=true; history.back();
     queueSync({id:"acct-"+key,title:SERVICES.find(x=>x.key===key)?.name||key,year:null},"account_link",null,key);
     expandPlaceholders();
     save(); render();
     const svc=SERVICES.find(s=>s.key===key);
-    notify(`رُبط حساب ${svc?.name||key}${username?" ("+username+")":""} فورًا ✓${svc?.kind==="rating"&&isSyncTarget(key)?" وستتم مزامنة التقييم وقائمة المشاهدة عليه لحظيًا.":""}`);
+    notify(`تم الربط بـ${svc?.name||key} ✓${username?" ("+username+")":""}${WATCHLIST_SERVICES.includes(key)?" جارٍ استيراد قائمة مشاهدتك…":""}`);
     if(WATCHLIST_SERVICES.includes(key)) importWatchlist(key);
   }));
+  document.querySelectorAll("[data-paste-profile]").forEach(b=>b.onclick=async()=>{
+    const key=b.dataset.pasteProfile, form=document.querySelector(`[data-acct-form="${key}"]`);
+    if(!form) return;
+    try{
+      const text=(await navigator.clipboard.readText()||"").trim();
+      if(!text){ notify("الحافظة فارغة — انسخ رابط ملفك أو اسم المستخدم أولًا، أو الصقه يدويًا في الحقل."); return; }
+      if(/^https:\/\/\S+$/.test(text)) form.profileUrl.value=text;
+      else form.username.value=text.slice(0,120);
+      form.requestSubmit();
+    }catch{ notify("المتصفح لم يسمح بقراءة الحافظة — الصق يدويًا بالضغط المطوّل داخل الحقل ثم احفظ."); }
+  });
   document.querySelectorAll("[data-import-watchlist]").forEach(b=>b.onclick=()=>importWatchlist(b.dataset.importWatchlist));
   document.querySelectorAll("[data-csv-fallback]").forEach(b=>b.onclick=()=>{
     const svc=SERVICES.find(s=>s.key===b.dataset.csvFallback);
@@ -3547,7 +3598,7 @@ function wire(){
   });
   document.querySelectorAll("[data-acct-unlink]").forEach(b=>b.onclick=()=>{
     const key=b.dataset.acctUnlink;
-    delete state.accounts[key]; state.editingAccount=null; acctPopping=true; history.back();
+    delete state.accounts[key]; clearPendingLink(key); state.editingAccount=null; acctPopping=true; history.back();
     queueSync({id:"acct-"+key,title:SERVICES.find(x=>x.key===key)?.name||key,year:null},"account_unlink",null,key);
     save(); render(); notify("فُكّ الربط فورًا — لن تتم مزامنة التغييرات الجديدة عليه، وما في الانتظار كما هو ⚡");
   });
@@ -3589,7 +3640,7 @@ async function checkUpdate(manual){
 /* Update لحظة بلحظة: on open, on return to tab, on focus, every 60s. */
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState!=="visible") return;
-  checkUpdate(false);
+  checkUpdate(false); resumePendingLink();
   const r=processSync("visible");
   if(r.changed) render();
 });
@@ -3611,11 +3662,13 @@ setInterval(()=>{
   const ae=document.activeElement;
   if(r.changed&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))) render();
 },30000);
-window.addEventListener("focus",()=>checkUpdate(false));
+window.addEventListener("focus",()=>{ checkUpdate(false); resumePendingLink(); });
+window.addEventListener("pageshow",()=>resumePendingLink());
 window.addEventListener("scroll",()=>{ const b=$("#toTopBtn"); if(b&&!state.view) b.classList.toggle("show",(window.scrollY||0)>600); },{passive:true});
 setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(false); },60000);
 
 render();
+setTimeout(resumePendingLink,500);
 if(sessionStorage.getItem("mmz-updated-to")===VERSION){
   sessionStorage.removeItem("mmz-updated-to");
   sessionStorage.removeItem("mmz-update-at");
