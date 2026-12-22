@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v88-2026-12-22";
+const VERSION = "v89-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -2331,26 +2331,53 @@ async function translateAr(text){
   if(out&&/[\u0600-\u06FF]/.test(out)){ trCache[t]=out; store.set("tr-cache",trCache); return out; }
   return null;
 }
+
+/* v89 (Ahmad 19:43): «النبذة تعرّفني موضوعه» — a synopsis is the
+   STORY, not production data. Wikipedia summaries are definitional
+   ("X is a 2026 Chinese animated film directed by…, produced by…
+   company…, released by…") — that is exactly what Ahmad saw for
+   Niu Lai. So: embedded plot synopses win; plot sources (iTunes
+   description / TVMaze summary / AniList description) next; then the
+   Wikipedia Plot/الحبكة section; a Wikipedia summary is used only
+   after stripping every production/definitional sentence, and if
+   nothing story-like remains, no synopsis is shown rather than
+   production trivia. Cached production synopses are purged+refetched. */
+const PROD_SENTENCE=/(إخراج|تأليف|إنتاج|أنتجت|شركة|تم إصدار|صدر عام|صدر في|عُرض لأول|هو فيلم|هي فيلم|هو مسلسل|هو أنمي|directed by|produced by|written by|production compan|distributed by|is an? [^.]{0,60}\b(film|series|anime)\b|released (in|on) \d)/i;
+function plotOnly(text){
+  const t=String(text||"").replace(/\s+/g," ").trim(); if(!t) return null;
+  const kept=t.split(/(?<=[.!؟])\s+/).filter(x=>x.trim()&&!PROD_SENTENCE.test(x));
+  const out=kept.join(" ").trim();
+  if(out.length<40) return null; const cut=out.slice(0,700), end=Math.max(cut.lastIndexOf(". "),cut.lastIndexOf("؟ ")); return out.length>700&&end>350?cut.slice(0,end+1):cut;
+}
+async function wikiPlotSection(lang,page,m){
+  try{
+    const r=await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&titles=${enc(page.replace(/ /g,"_"))}&format=json&origin=*`);
+    if(!r.ok) return null;
+    const pages=Object.values((await r.json()).query?.pages||{});
+    const ex=pages[0]?.extract||""; if(!ex) return null;
+    const heads=lang==="ar"?["الحبكة","القصة","الملخص","أحداث"]:["Plot","Premise","Synopsis","Story"];
+    for(const h of heads){
+      const re=new RegExp("(?:^|\\n)==+\\s*"+h+"\\s*==+\\n([\\s\\S]*?)(?=\\n==+\\s*[^\\n]+\\s*==+\\n|$)","i");
+      const mm=ex.match(re);
+      if(mm){ const out=plotOnly(mm[1].replace(/\n+/g," ")); if(out) return out; }
+    }
+  }catch{}
+  return null;
+}
 async function fetchTitleInfo(m){
   m={...m,title:canonTitle(m.title)};
   const key=infoKey(m);
-  if(titleInfoCache[key]) return titleInfoCache[key];
-  const info={trailer:trailerUrl(m),poster:posterFor(m.title,m)}; if(SYNOPSIS_AR[m.title]){info.synopsis=SYNOPSIS_AR[m.title];info.synopsisLang="ar";} // cached persistently; video streams from YouTube
+  const cached=titleInfoCache[key];
+  if(cached&&(SYNOPSIS_AR[m.title]||!cached.synopsis||plotOnly(cached.synopsis)===cached.synopsis)) return cached;
+  const info=cached?{...cached}:{trailer:trailerUrl(m),poster:posterFor(m.title,m)};
+  delete info.synopsis; delete info.synopsisLang; // v89: purge cached production synopsis, refetch story
+  if(SYNOPSIS_AR[m.title]){info.synopsis=SYNOPSIS_AR[m.title];info.synopsisLang="ar";}
   const wiki=metaFor(m.title).wiki;
   const wikiSummary=async(lang,page)=>{
     const r=await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${enc(page.replace(/ /g,"_"))}`);
     if(!r.ok) return null; const j=await r.json();
     if(!j.extract||j.type==="disambiguation") return null;
     return wikiCandidateOk(m,j.title||page,j.extract,j.description)?j.extract:null; };
-  try{ // Arabic synopsis: exact title+year+type match only
-    const q=enc(m.title+" "+(m.year||"")+" "+(m.type==="series"?"مسلسل":m.type==="anime"?"أنمي":"فيلم"));
-    const r=await fetch(`https://ar.wikipedia.org/w/api.php?action=query&list=search&srsearch=${q}&srlimit=5&format=json&origin=*`);
-    for(const hit of ((await r.json()).query?.search||[])){
-      const ex=await wikiSummary("ar",hit.title);
-      if(ex&&/[\u0600-\u06FF]/.test(ex)){ info.synopsis=ex; info.synopsisLang="ar"; break; }
-    }
-  }catch{}
-  if(!info.synopsis){ try{ const ex=await wikiSummary("en",wiki); if(ex){ info.synopsisEn=ex; } }catch{} }
   try{
     if(m.type==="anime"){
       const r=await fetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},
@@ -2364,7 +2391,7 @@ async function fetchTitleInfo(m){
         if(cast.length) info.cast=cast;
         const dir=(md.staff?.edges||[]).find(e=>/director/i.test(e.role||""))?.node?.name?.full;
         if(dir) info.director=dir;
-        if(!info.synopsis&&md.description){ info.synopsisEn=md.description.replace(/<[^>]+>/g,""); } }
+        if(!info.synopsis&&md.description){ info.synopsisEn=plotOnly(md.description.replace(/<[^>]+>/g,""))||undefined; } }
     }else if(m.type==="series"){
       const r=await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${enc(m.title)}&embed=cast`);
       if(r.ok){ const j=await r.json();
@@ -2374,7 +2401,7 @@ async function fetchTitleInfo(m){
         if(j.genres?.length) info.genres=j.genres;
         const cast=(j._embedded?.cast||[]).slice(0,6).map(c=>c.person?.name).filter(Boolean);
         if(cast.length) info.cast=cast;
-        if(!info.synopsis&&j.summary){ info.synopsisEn=j.summary.replace(/<[^>]+>/g,""); } } }
+        if(!info.synopsis&&j.summary){ info.synopsisEn=plotOnly(j.summary.replace(/<[^>]+>/g,""))||undefined; } } }
     }else{
       const r=await fetch(`https://itunes.apple.com/search?term=${enc(m.title+" "+(m.year||""))}&media=movie&limit=10`);
       const res=(await r.json()).results||[];
@@ -2382,9 +2409,28 @@ async function fetchTitleInfo(m){
       if(hit){ if(hit.trackTimeMillis) info.runtimeMin=Math.round(hit.trackTimeMillis/60000);
         if(hit.primaryGenreName) info.genres=[hit.primaryGenreName];
         if(hit.artistName) info.director=hit.artistName;
-        if(!info.synopsis&&(hit.longDescription||hit.shortDescription)){ info.synopsisEn=hit.longDescription||hit.shortDescription; } }
+        if(!info.synopsis&&(hit.longDescription||hit.shortDescription)){ info.synopsisEn=plotOnly(hit.longDescription||hit.shortDescription)||undefined; } }
     }
   }catch{}
+  if(!info.synopsis&&!info.synopsisEn){ // v89: Wikipedia Plot/الحبكة section, then filtered summary only
+    try{
+      const q=enc(m.title+" "+(m.year||"")+" "+(m.type==="series"?"مسلسل":m.type==="anime"?"أنمي":"فيلم"));
+      const r=await fetch(`https://ar.wikipedia.org/w/api.php?action=query&list=search&srsearch=${q}&srlimit=5&format=json&origin=*`);
+      for(const hit of ((await r.json()).query?.search||[])){
+        const ex=await wikiSummary("ar",hit.title);
+        if(!ex||!/[\u0600-\u06FF]/.test(ex)) continue;
+        const plot=await wikiPlotSection("ar",hit.title,m);
+        const cand=plot||plotOnly(ex);
+        if(cand){ info.synopsis=cand; info.synopsisLang="ar"; break; }
+      }
+    }catch{}
+  }
+  if(!info.synopsis&&!info.synopsisEn){
+    try{ const plot=await wikiPlotSection("en",wiki,m);
+      if(plot) info.synopsisEn=plot;
+      else { const ex=await wikiSummary("en",wiki); const cand=ex&&plotOnly(ex); if(cand) info.synopsisEn=cand; }
+    }catch{}
+  }
   if(!info.trailerId){ // official trailer ID via public Piped/Invidious search, cached persistently
     const q=enc(m.title+" "+(m.year||"")+" official trailer");
     const apis=[`https://pipedapi.kavin.rocks/search?q=${q}&filter=videos`,
@@ -2404,18 +2450,39 @@ async function fetchTitleInfo(m){
   return info;
 }
 function similarTitles(m){
-  const mine=new Set((typeof GENRE_OF!=="undefined"&&GENRE_OF[m.title])||m.genres||[]);
+  /* v89 (Ahmad 19:43): «المشابه لتحت ده إيه علاقته بيه؟» — for Niu Lai
+     (animation/comedy/adventure) it showed 12 Angry Men + The Wire.
+     Cause: score rewarded IMDb rating even with ZERO shared genres,
+     and diverseOrder interleaved types. Now similarity means shared
+     genres first: at least one shared genre is required (two, or one
+     plus same type / animation-anime kinship), Jaccard overlap and
+     same type rank, era is a small penalty, rating only a tiebreak.
+     Unknown genres for the title -> no section, never unrelated
+     filler. Each card states the relation («يشبهه في: …»). */
+  const keysOf=(title,src)=>genresFor(title,src).map(l=>GENRE_KEYS[l]||l);
+  const mine=new Set(keysOf(m.title,m));
+  if(!mine.size) return [];
   const pool=new Map();
-  const add=(t,y,ty)=>{ if(t&&normTitle(t)!==normTitle(m.title)&&!pool.has(normTitle(t))) pool.set(normTitle(t),{title:t,year:y,type:ty}); };
+  const add=(t,y,ty)=>{ t=canonTitle(t); if(t&&normTitle(t)!==normTitle(m.title)&&!pool.has(normTitle(t))) pool.set(normTitle(t),{title:t,year:y,type:ty}); };
   Object.values(REC_POOL).flat().forEach(([t,y,ty])=>add(t,y,ty));
   (typeof ARAB_ASIAN_POOL!=="undefined"?ARAB_ASIAN_POOL:[]).forEach(([t,y,ty])=>add(t,y,ty));
   (typeof ANIMATION_POOL!=="undefined"?ANIMATION_POOL:[]).forEach(([t,y,ty])=>add(t,y,ty));
   CATALOG.forEach(([t,y,ty])=>add(t,y,ty));
-  const scored=[...pool.values()]
+  const animKin=(a,b)=>(a==="animation"||a==="anime")&&(b==="animation"||b==="anime");
+  return [...pool.values()]
     .filter(x=>!isWatchedTitle(x.title,x.year)&&!state.notForMe.includes(x.title.toLowerCase()))
-    .map(x=>({x,score:((typeof GENRE_OF!=="undefined"&&GENRE_OF[x.title])||[]).filter(g=>mine.has(g)).length*2+(x.type===m.type?1:0)+((metaFor(x.title).imdb||7)-7)}))
-    .filter(o=>o.score>0).sort((a,b)=>b.score-a.score).map(o=>o.x);
-  return diverseOrder(scored,18);
+    .map(x=>{
+      const theirs=new Set(keysOf(x.title));
+      const shared=[...mine].filter(g=>theirs.has(g));
+      const sameType=x.type===m.type, kin=animKin(x.type,m.type)||shared.includes("animation");
+      if(!shared.length||!(shared.length>=2||sameType||kin)) return null;
+      const jaccard=shared.length/new Set([...mine,...theirs]).size;
+      const era=(m.year&&x.year)?Math.min(3,Math.abs(m.year-x.year)/25):0;
+      const score=shared.length*10+jaccard*6+(sameType?3:kin?2:0)-era+((metaFor(x.title).imdb||7)-7)*0.3;
+      const labels=shared.map(g=>GENRES.find(([k])=>k===g)?.[1]||g);
+      return {...x,score,why:`يشبهه في: ${labels.join(" · ")}`};
+    })
+    .filter(Boolean).sort((a,b)=>b.score-a.score).slice(0,12);
 }
 const trailerUrl=m=>`https://www.youtube.com/results?search_query=${enc(m.title+" "+(m.year||"")+" official trailer")}`;
 /* Any title (library or not) opens its page; back closes one step. */
@@ -2489,7 +2556,7 @@ function openDetail(m){
     <button class="btn" id="dNextSeason">موسم جديد</button>
   </div>
   <div class="filters">${ANI_STATUSES.map(([k,l])=>`<button class="chip${m.aniStatus===k?" on":""}" data-ani-status="${k}" aria-pressed="${m.aniStatus===k}">${l}</button>`).join("")}</div>`:""}
-  ${similarTitles(m).length?`<h3>عناوين مشابهة</h3><ul class="hrow">${similarTitles(m).map(x=>miniCard({title:x.title,year:x.year,type:x.type,imdb:metaFor(x.title).imdb,why:""})).join("")}</ul>`:""}
+  ${similarTitles(m).length?`<h3>عناوين مشابهة له</h3><ul class="hrow">${similarTitles(m).map(x=>miniCard({title:x.title,year:x.year,type:x.type,imdb:metaFor(x.title).imdb,why:x.why||""})).join("")}</ul>`:""}
   ${m._temp?"":`  <label style="display:block;margin-top:16px;font-weight:700;font-size:14px">ملاحظاتك
     <textarea id="dNote" rows="3" placeholder="ما الذي أعجبك أو لم يعجبك؟" style="margin-top:6px">${esc(m.note||"")}</textarea></label>
   <button class="btn" id="dSaveNote" style="width:100%;margin-top:8px">احفظ الملاحظة</button>`}
@@ -2747,7 +2814,7 @@ function runDownload(){
   store.set("download",state.dl); render();
   const finish=ok=>{ state.dl={status:ok?"done":"error",done:ok?RESOURCES.length:0,total:RESOURCES.length,at:ok?new Date().toISOString():state.dl.at}; store.set("download",state.dl); render(); };
   if(!("caches" in window)){ finish(false); return; }
-  caches.open("mmz-shell-v88").then(c=>c.addAll(RESOURCES)).then(()=>finish(true)).catch(()=>finish(false));
+  caches.open("mmz-shell-v89").then(c=>c.addAll(RESOURCES)).then(()=>finish(true)).catch(()=>finish(false));
 }
 
 /* ===== v12: discovery rows, diary, up next, calendar, CSV, profile ===== */
