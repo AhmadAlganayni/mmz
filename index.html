@@ -22,6 +22,7 @@ window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();win
 window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=null;window.__mmzInstalled=true;});
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://www.google.com">
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://media.themoviedb.org" crossorigin>
 <link rel="preconnect" href="https://upload.wikimedia.org" crossorigin>
@@ -739,6 +740,29 @@ section.card .pcard .pactions .btn{background:var(--surface2)}
 .hero .genre-chips{margin-top:8px}
 .hero .genre-chip{background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.25);color:#f3efe6}
 .onb-fav .genre-chips{justify-content:center}
+
+/* ===== v42: real brand icons + compact accounts grid ===== */
+.brand-img{position:relative;width:20px;height:20px;border-radius:5px;overflow:hidden;background:#fff;color:#555;font-size:11px;font-weight:800;font-style:normal}
+.brand-img i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal}
+.brand-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
+.rate-cell .brand-img{width:16px;height:16px;border-radius:4px}
+.acct-grid{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+.drawer .acct-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.acct-grid .acct{padding:0;background:none;height:auto;min-width:0}
+.acct-grid .acct-open{grid-column:1/-1}
+.acct-tile{width:100%;height:100%;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 6px;border-radius:16px;background:var(--surface2);border:1px solid var(--border);color:var(--text);text-align:center}
+.drawer .acct-tile{background:var(--surface)}
+.acct-tile.linked{border-color:var(--accent)}
+.acct-tile .acct-ic{width:38px;height:38px;flex:0 0 38px;border-radius:11px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.acct-tile .acct-ic .brand-img{width:34px;height:34px;border-radius:9px;margin:0;transform:none;font-size:16px}
+.acct-name{font-size:13.5px;font-weight:800;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct-status{font-size:11.5px;color:var(--dim);line-height:1.3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct-pill{margin-top:2px;font-size:11px;font-weight:800;padding:2px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--accent);line-height:1.6}
+.drawer .acct-pill{background:var(--surface2)}
+.acct-pill.on{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.acct-open .signin-card{margin-top:8px}
+@media(max-width:340px){.acct-tile{min-height:88px;padding:8px 4px}.acct-name{font-size:12.5px}}
+@media(min-width:900px){.acct-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.drawer .acct-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>

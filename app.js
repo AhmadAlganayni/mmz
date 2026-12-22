@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v41-2026-12-22";
+const VERSION = "v42-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -461,21 +461,30 @@ function expandPlaceholders(){
 migrateSync(); collapseSyncQueue();
 const syncLabel=i=>i.action==="rate"?`تقييمك <span dir="ltr">${i.rating}/10</span>`:i.action==="rating_remove"?"إزالة تقييمك":i.action==="watchlist_add"?"إضافته إلى قائمة المشاهدة":i.action==="watchlist_remove"?"إزالته من قائمة المشاهدة":i.action==="library_remove"?"إزالته من قائمتك":i.action==="watched"?"تعليمه بأنني شاهدته":i.action==="account_link"?"ربط حساب":"فكّ ربط حساب";
 const isLinked=s=>!!state.accounts[s.key];
-/* Original mini brand badges (evocative shapes/colours, not copied logo
-   artwork): IMDb gold label, LB three dots, RT red tomato-star. */
+/* v42: the REAL brand icon/logo of every site (its own favicon via
+   Google's favicon service, sz=64; all 24 domains verified 200 on
+   2026-12-22), cached cache-first by the service worker. A letter
+   tile sits behind the image and is revealed only if the icon fails
+   to load (offline first visit / blocked) — never the default. */
+const BRAND_DOMAIN={imdb:"imdb.com",letterboxd:"letterboxd.com",rottentomatoes:"rottentomatoes.com",
+ tmdb:"themoviedb.org",trakt:"trakt.tv",anilist:"anilist.co",mal:"myanimelist.net",
+ netflix:"netflix.com",max:"max.com",disneyplus:"disneyplus.com",primevideo:"primevideo.com",
+ appletv:"tv.apple.com",hulu:"hulu.com",paramountplus:"paramountplus.com",peacock:"peacocktv.com",
+ youtube:"youtube.com",crunchyroll:"crunchyroll.com",shahid:"shahid.mbc.net",watchit:"watchit.com",
+ osnplus:"osnplus.com",tod:"tod.tv",starzplay:"starzplay.com",jawwytv:"jawwy.sa",viu:"viu.com"};
+const brandIconUrl=key=>BRAND_DOMAIN[key]
+  ?`https://www.google.com/s2/favicons?domain=${BRAND_DOMAIN[key]}&sz=64`:"";
 function brandIcon(key){
-  if(key==="imdb") return `<span class="brand-ic ic-imdb" dir="ltr" aria-hidden="true">IMDb</span>`;
-  if(key==="letterboxd") return `<span class="brand-ic ic-lb" aria-hidden="true"><i></i><i></i><i></i></span>`;
-  if(key==="rottentomatoes") return `<span class="brand-ic ic-rt" aria-hidden="true">★</span>`;
   const svc=SERVICES.find(x=>x.key===key);
-  return `<span class="brand-ic ic-gen" dir="ltr" aria-hidden="true">${esc((svc?.name||key||"?")[0])}</span>`;
+  const letter=esc((svc?.name||key||"?").replace(/[^A-Za-z]/g,"")[0]||"?");
+  const url=brandIconUrl(key);
+  if(!url) return `<span class="brand-ic ic-gen" dir="ltr" aria-hidden="true">${letter}</span>`;
+  return `<span class="brand-ic brand-img" aria-hidden="true"><i>${letter}</i><img src="${url}" alt="" width="64" height="64" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
 }
-/* v41: brand icon OR text once. The IMDb badge already reads «IMDb»,
-   so its name is never written beside it again. */
-const svcRef=key=>key==="imdb"?brandIcon(key)
-  :`${brandIcon(key)}<span dir="ltr">${esc(SERVICES.find(x=>x.key===key)?.name||key)}</span>`;
-const brandName=(key,name)=>key==="imdb"&&!name?brandIcon(key)
-  :`${brandIcon(key)}<span>${esc(name||SERVICES.find(x=>x.key===key)?.name||key)}</span>`;
+/* Icon + name once, name bidi-isolated so «Disney+»/«Apple TV+» keep
+   the plus on the correct side inside RTL text. */
+const svcRef=key=>`${brandIcon(key)}<bdi dir="ltr">${esc(SERVICES.find(x=>x.key===key)?.name||key)}</bdi>`;
+const brandName=(key,name)=>`${brandIcon(key)}<bdi dir="ltr">${esc(name||SERVICES.find(x=>x.key===key)?.name||key)}</bdi>`;
 /* Real linked username: stored username, else derived from profile URL
    (…/user/ur123, letterboxd.com/name, …/users/name) — never the
    generic service name. */
@@ -512,7 +521,7 @@ function serviceGroups(title,year,type,streamOnly){
   const order=list=>[...list].sort((a,b)=>Number(isLinked(b))-Number(isLinked(a)));
   const grp=(label,kinds)=>{const items=order(SERVICES.filter(x=>kinds.includes(x.kind)));
     return items.length?`<h3>${label}</h3><div class="svc-grid">${items.map(x=>
-      `<a class="chip svc${isLinked(x)?" linked":""}" target="_blank" rel="noreferrer" href="${x.search(q)}" data-svc="${x.key}" aria-label="ابحث عن ${esc(title)} في ${esc(x.name)}">${brandIcon(x.key)}${isLinked(x)?"✓ ":""}${x.key==="imdb"?"":esc(x.name)+" "}↗</a>`).join("")}</div>`:"";};
+      `<a class="chip svc${isLinked(x)?" linked":""}" target="_blank" rel="noreferrer" href="${x.search(q)}" data-svc="${x.key}" aria-label="ابحث عن ${esc(title)} في ${esc(x.name)}">${brandIcon(x.key)}${isLinked(x)?"✓ ":""}<bdi dir="ltr">${esc(x.name)}</bdi> ↗</a>`).join("")}</div>`:"";};
   return (streamOnly?"":grp("⭐ تقييم ومراجعات",["rating"]))+grp("🍿 منصات مشاهدة (بثّ)",["streaming"])+grp("🌙 منصات عربية (بثّ)",["arabic"]);
 }
 const whereBtn=(title,year,type,label="أين أشاهده؟")=>
@@ -668,13 +677,13 @@ async function enrichExt(m){
 }
 const quickChips=(title,year,ext,type)=>`<span class="qrow" role="group" aria-label="اختصارات ${esc(title)}">${QUICK.map(([key,label])=>{
   const svc=SERVICES.find(x=>x.key===key);
-  return `<a class="qchip" target="_blank" rel="noreferrer" href="${directUrl(key,title,year,ext,type)}" aria-label="${esc(title)} على ${esc(svc.name)}" title="${esc(svc.name)}">${brandIcon(key)}${key==="imdb"?"":label} ↗</a>`;
+  return `<a class="qchip" target="_blank" rel="noreferrer" href="${directUrl(key,title,year,ext,type)}" aria-label="${esc(title)} على ${esc(svc.name)}" title="${esc(svc.name)}">${brandIcon(key)}<bdi dir="ltr">${label}</bdi> ↗</a>`;
 }).join("")}</span>`;
 const topShortcuts=()=>`<span class="qrow topshort" role="group" aria-label="اختصارات سريعة">${QUICK.map(([key,label])=>{
   const svc=SERVICES.find(x=>x.key===key), url=profileUrl(key);
   return url
-    ?`<a class="qchip linked" target="_blank" rel="noreferrer" href="${esc(url)}" aria-label="صفحتك على ${esc(svc.name)}" title="صفحتك على ${esc(svc.name)}">${brandIcon(key)}${key==="imdb"?"":label} ↗</a>`
-    :`<button type="button" class="qchip" data-link-service="${key}" aria-label="اربط حسابك على ${esc(svc.name)}" title="اربط ${esc(svc.name)}">${brandIcon(key)}${key==="imdb"?"اربط":label+" · اربط"}</button>`;
+    ?`<a class="qchip linked" target="_blank" rel="noreferrer" href="${esc(url)}" aria-label="صفحتك على ${esc(svc.name)}" title="صفحتك على ${esc(svc.name)}">${brandIcon(key)}<bdi dir="ltr">${label}</bdi> ↗</a>`
+    :`<button type="button" class="qchip" data-link-service="${key}" aria-label="اربط حسابك على ${esc(svc.name)}" title="اربط ${esc(svc.name)}">${brandIcon(key)}<bdi dir="ltr">${label}</bdi> · اربط</button>`;
 }).join("")}</span>`;
 function whereSheet(){
   const w=state.where; if(!w) return "";
@@ -1103,10 +1112,10 @@ function syncSection(pending){
   </li>`;};
   const targetChips=linked.length?`<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px">
       <b>المزامنة على:</b>
-      ${linked.map(x=>{const u=accountDisplay(x.key);return `<button class="chip on" data-sync-target="${x.key}" aria-pressed="true" title="${esc(x.name)}">${brandIcon(x.key)}✓ ${u?`<bdi dir="ltr">${esc(u)}</bdi>`:(x.key==="imdb"?"":esc(x.name))}</button>`;}).join("")}
+      ${linked.map(x=>{const u=accountDisplay(x.key);return `<button class="chip on" data-sync-target="${x.key}" aria-pressed="true" title="${esc(x.name)}">${brandIcon(x.key)}✓ ${u?`<bdi dir="ltr">${esc(u)}</bdi>`:esc(x.name)}</button>`;}).join("")}
     </div>`
     :`<div class="notice" style="margin-top:10px"><p style="margin:0 0 10px">لم تربط حساب تقييم بعد — اربط واحدًا لتتم المزامنة عليه:</p>
-      <div class="link-grid">${QUICK.map(([k,l])=>`<button class="chip" data-link-service="${k}">اربط ${k==="imdb"?brandIcon(k):l}</button>`).join("")}</div></div>`;
+      <div class="link-grid">${QUICK.map(([k,l])=>`<button class="chip" data-link-service="${k}">اربط ${brandIcon(k)}<bdi dir="ltr">${l}</bdi></button>`).join("")}</div></div>`;
   const readyPending=pending.filter(i=>i.target);
   const heldPending=pending.filter(i=>!i.target);
   const status=!pending.length?"لا شيء في الانتظار ✓"
@@ -1825,42 +1834,35 @@ function updatesSection(){
 function accountsSection(){
   const groups=[["rating","حسابات التقييم"],["streaming","منصات عالمية"],["arabic","منصات عربية"]];
   const linked=Object.keys(state.accounts).length;
+  /* v42: compact 2-column tiles, ONE action per tile — tapping the
+     tile opens its link card below (sign-in, save, open profile,
+     sync toggle, watchlist import all live inside that card). No
+     duplicate «اربطه» chip + «اربط حسابي» button, no repeated icon
+     in an open button. Linked state + real username on the tile. */
   return `<section class="card" id="accounts" aria-label="حساباتي المرتبطة">
     <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>حساباتي المرتبطة</h2><b style="color:var(--accent)">${linked} مرتبطة</b></div>
-    <p class="dim">اربط أي حساب باسم المستخدم أو رابط الملف الشخصي فقط — <b>دون كلمة مرور أبدًا</b>. يُطبَّق الربط فورًا ويُحفظ على جهازك. لا تمنح أي خدمة ربطًا رسميًا للكتابة، لذا يعني الربط مزامنة لحظية لكل حساب تقييم مرتبط (تطبيق بضغطة هناك وتأكيد هنا)، وفتحًا وبحثًا بضغطة واحدة في كل المنصات.</p>
-    ${groups.map(([kind,label])=>`<h3>${label}</h3><ul class="list list2">${SERVICES.filter(s=>s.kind===kind).map(s=>{
+    <p class="dim">اضغط أي حساب لربطه باسم المستخدم أو رابط الملف فقط — <b>دون كلمة مرور أبدًا</b> — ويُحفظ الربط على جهازك فورًا.</p>
+    ${groups.map(([kind,label])=>`<h3>${label}</h3><ul class="acct-grid">${SERVICES.filter(s=>s.kind===kind).map(s=>{
       const a=state.accounts[s.key], isLinked=!!a;
       const open=profileUrl(s.key)||s.home;
       const editing=state.editingAccount===s.key;
-      return `<li class="acct">
-        <div style="display:flex;align-items:center;gap:10px">
-          <span class="acct-ic" style="background:linear-gradient(150deg,${hue(s.name)},#120e1a 145%)">${brandIcon(s.key)}</span>
-          <span style="flex:1;min-width:0">${s.key==="imdb"?"":`<b dir="ltr" style="display:block;text-align:right">${esc(s.name)}</b>`}
-          <span class="dim" style="font-size:12px">${isLinked?(accountDisplay(s.key)?`مرتبط: <bdi dir="ltr">${esc(accountDisplay(s.key))}</bdi>`:"مرتبط ✓"):(state.pendingLink?.key===s.key?"بانتظار إكمال الربط — الصق اسم المستخدم/رابط ملفك":"غير مرتبط بعد")}</span></span>
-          <span class="badge" ${isLinked?'style="background:var(--accent);color:var(--on-accent)"':""}>${isLinked?"مرتبط ✓":(state.pendingLink?.key===s.key?"أكمل الربط":"اربطه")}</span>
-        </div>
-        <div class="row" style="margin-top:10px">
-          <a class="chip" style="justify-content:center" target="_blank" rel="noreferrer" href="${esc(open)}" aria-label="${isLinked?"صفحتك على":"افتح"} ${esc(s.name)}">${isLinked?"صفحتك على":"افتح"} ${svcRef(s.key)} ↗</a>
-          <button class="btn" data-acct-edit="${s.key}" aria-expanded="${editing}" aria-controls="signin-${s.key}">${isLinked?"عدّل الربط":"اربط حسابي"}</button>
-        </div>
-        ${s.kind==="rating"&&isLinked?`<div class="row" style="margin-top:8px">
-          <button class="chip${isSyncTarget(s.key)?" on":""}" data-sync-target="${s.key}" aria-pressed="${isSyncTarget(s.key)}" style="justify-content:center">${brandIcon(s.key)}${isSyncTarget(s.key)?"✓ مزامنة لحظية":"فعّل المزامنة"}</button>
-          <a class="chip" style="justify-content:center" target="_blank" rel="noreferrer" href="${esc(quickProfile(s.key))}" aria-label="افتح قائمتك وتقييماتك على ${esc(s.name)}">${brandIcon(s.key)}قائمتك هناك ↗</a>
-        </div>
-        ${["tmdb","trakt","anilist","mal"].includes(s.key)?`<p class="dim" style="margin:8px 0 0;font-size:12px">${esc(s.name)} لديه تفويض رسمي قد يتيح كتابة مباشرة في خطوة لاحقة — دون كلمة مرور أو رمز هنا أبدًا.</p>`:""}`:""}
-        ${WATCHLIST_SERVICES.includes(s.key)&&isLinked?(()=>{const st=state.watchlistImports?.[s.key];return `<div class="watchlist-import">
-          <div class="row" style="margin-top:8px">
-            <button type="button" class="btn btn-accent" data-import-watchlist="${s.key}" ${st?.status==="loading"?"disabled":""}>${st?.status==="loading"?"جارٍ الاستيراد…":"استورد قائمة مشاهدتي 📥"}</button>
-            <button type="button" class="btn" data-csv-fallback="${s.key}">استيراد CSV</button>
-          </div>
-          <p class="dim" style="margin:6px 0 0;font-size:12px">يُجلب من قائمتك العامة فقط، وقد يمر رابطها العام عبر وسيط CORS عام إذا حُظر الاتصال المباشر. تُحذف المكررات بالعنوان والسنة.</p>
-          ${st?.msg?`<p class="notice" role="status" style="margin-top:8px">${esc(st.msg)}</p>`:""}
-        </div>`;})():""}
+      const pending=state.pendingLink?.key===s.key;
+      const user=accountDisplay(s.key);
+      const status=isLinked?(user?`<bdi dir="ltr">${esc(user)}</bdi>`:"مرتبط ✓")
+        :pending?"بانتظار إكمال الربط":"غير مرتبط";
+      const pill=isLinked?"مرتبط ✓":pending?"أكمل الربط":"اربط";
+      return `<li class="acct${editing?" acct-open":""}">
+        <button type="button" class="acct-tile${isLinked?" linked":""}" data-acct-edit="${s.key}" aria-expanded="${editing}" aria-controls="signin-${s.key}" aria-label="${isLinked?"حسابك المرتبط على":"اربط حسابك على"} ${esc(s.name)}">
+          <span class="acct-ic">${brandIcon(s.key)}</span>
+          <span class="acct-name"><bdi dir="ltr">${esc(s.name)}</bdi></span>
+          <span class="acct-status">${status}</span>
+          <span class="acct-pill${isLinked?" on":""}">${pill}</span>
+        </button>
         ${editing?`<div class="signin-card" id="signin-${s.key}" role="group" aria-label="تسجيل الدخول في ${esc(s.name)}">
           <div class="signin-head"><b>تسجيل الدخول في ${svcRef(s.key)}</b>
             <button type="button" class="btn drawer-close signin-close" data-acct-close="${s.key}" aria-label="أغلق بطاقة تسجيل الدخول">✕</button></div>
           <p class="dim signin-steps">١) اضغط تسجيل الدخول — سيُفتح في تبويب جديد وMMZ باقٍ هنا. ٢) سجّل ثم ارجع هنا وألصق اسم المستخدم/رابط ملفك واحفظ. إن فتح تطبيق ${esc(s.name)} بدل المتصفح، سجّل فيه ثم اضغط رجوع وارجع إلى MMZ — الربط لا يكتمل إلا بعد الحفظ هنا.</p>
-          ${state.pendingLink?.key===s.key?`<p class="notice" role="status">⏳ أكمل ربط ${esc(s.name)} — لم يُربط بعد. انسخ رابط ملفك من ${esc(s.name)} ثم اضغط «الصق من الحافظة واحفظ الربط»، وسنستورد قائمة مشاهدتك تلقائيًا إن كانت عامة.</p>`:""}
+          ${pending?`<p class="notice" role="status">⏳ أكمل ربط ${esc(s.name)} — لم يُربط بعد. انسخ رابط ملفك من ${esc(s.name)} ثم اضغط «الصق من الحافظة واحفظ الربط»، وسنستورد قائمة مشاهدتك تلقائيًا إن كانت عامة.</p>`:""}
           <a class="btn btn-crimson signin-go" data-signin-go="${s.key}" target="_blank" rel="noopener noreferrer" href="${esc(signinUrl(s))}">سجّل الدخول في ${svcRef(s.key)} ↗</a>
           <form data-acct-form="${s.key}" class="signin-form">
             <label>اسم المستخدم<input name="username" aria-label="اسم المستخدم على ${esc(s.name)}" dir="ltr" placeholder="username" value="${esc(a?.username||"")}" maxlength="120" autocomplete="off"></label>
@@ -1869,6 +1871,19 @@ function accountsSection(){
             <div class="row"><button class="btn btn-accent" type="submit">حفظ الربط</button>
             ${a?`<button class="btn" type="button" data-acct-unlink="${s.key}" style="color:var(--crimson)">فك الربط</button>`:`<button class="btn" type="button" data-acct-close="${s.key}">إلغاء</button>`}</div>
           </form>
+          <div class="row">
+            <a class="chip" style="justify-content:center" target="_blank" rel="noreferrer" href="${esc(open)}" aria-label="${isLinked?"صفحتك على":"افتح"} ${esc(s.name)}">${isLinked?"صفحتك هناك ↗":"افتح الموقع ↗"}</a>
+            ${s.kind==="rating"&&isLinked?`<button class="chip${isSyncTarget(s.key)?" on":""}" data-sync-target="${s.key}" aria-pressed="${isSyncTarget(s.key)}" style="justify-content:center">${isSyncTarget(s.key)?"✓ مزامنة لحظية":"فعّل المزامنة"}</button>`:""}
+          </div>
+          ${s.kind==="rating"&&isLinked&&["tmdb","trakt","anilist","mal"].includes(s.key)?`<p class="dim" style="margin:0;font-size:12px">${esc(s.name)} لديه تفويض رسمي قد يتيح كتابة مباشرة في خطوة لاحقة — دون كلمة مرور أو رمز هنا أبدًا.</p>`:""}
+          ${WATCHLIST_SERVICES.includes(s.key)&&isLinked?(()=>{const st=state.watchlistImports?.[s.key];return `<div class="watchlist-import">
+            <div class="row">
+              <button type="button" class="btn btn-accent" data-import-watchlist="${s.key}" ${st?.status==="loading"?"disabled":""}>${st?.status==="loading"?"جارٍ الاستيراد…":"استورد قائمة مشاهدتي 📥"}</button>
+              <button type="button" class="btn" data-csv-fallback="${s.key}">استيراد CSV</button>
+            </div>
+            <p class="dim" style="margin:6px 0 0;font-size:12px">يُجلب من قائمتك العامة فقط، وقد يمر رابطها العام عبر وسيط CORS عام إذا حُظر الاتصال المباشر. تُحذف المكررات بالعنوان والسنة.</p>
+            ${st?.msg?`<p class="notice" role="status" style="margin-top:8px">${esc(st.msg)}</p>`:""}
+          </div>`;})():""}
           ${s.key==="imdb"?`<p class="dim signin-note">لاستيراد قائمة المشاهدة الصق رابط ملفك أو قائمتك (فيه ur أو ls) — اسم المستخدم وحده لا يكفي عند IMDb.</p>`:""}
           ${s.key==="rottentomatoes"?`<p class="dim signin-note">لاستيراد قائمة المشاهدة الصق رابط ملفك أو قائمتك العامة — اسم المستخدم وحده لا يكفي عند Rotten Tomatoes.</p>`:""}
           <p class="dim signin-note">🔒 لا نطلب كلمة مرور أبدًا — تسجيل الدخول يتم في موقع الخدمة الرسمي فقط، ويُحفظ الربط على جهازك.</p>
@@ -2158,7 +2173,7 @@ function openDetail(m){
     ${m.year?`سنة الإنتاج: <b dir="ltr">${m.year}</b>`:"سنة الإنتاج: —"}${m.seasons?` · ${m.seasons} موسم`:""}${m.episodes?` · ${m.episodes} حلقة`:""}${m.airStatus?m.airStatus==="ongoing"?" · ما يزال يعمل":" · منتهي":""}</p>
   </div>
   <div class="scoregrid">
-    <div><b dir="ltr">${(m.imdb??metaFor(m.title).imdb)?"★ "+Number(m.imdb??metaFor(m.title).imdb).toFixed(1):"—"}</b><span class="svc-badge">${brandIcon("imdb")}</span></div>
+    <div><b dir="ltr">${(m.imdb??metaFor(m.title).imdb)?"★ "+Number(m.imdb??metaFor(m.title).imdb).toFixed(1):"—"}</b><span class="svc-badge">${brandIcon("imdb")}IMDb</span></div>
     <div><b dir="ltr">${(m.rt??metaFor(m.title).rt)!=null?(m.rt??metaFor(m.title).rt)+"%":"—"}</b><span class="svc-badge">${brandIcon("rottentomatoes")}Rotten Tomatoes</span></div>
     <div><b dir="ltr">${metaFor(m.title).lb!=null?"★ "+Number(metaFor(m.title).lb).toFixed(1):"—"}</b><span class="svc-badge">${brandIcon("letterboxd")}Letterboxd</span></div>
     <div><b dir="ltr">${m.rating?m.rating+"/10":"—"}</b><span>تقييمي</span></div>
@@ -3271,7 +3286,7 @@ async function importWatchlist(key){
 function csvImportHtml(){
   const pv=state.csvPreview;
   return `<div class="sync-row" style="margin-top:12px">
-    <b>📥 استيراد ملف <span dir="ltr">CSV</span></b> <span class="dim" style="font-size:12px">من ${brandIcon("imdb")} أو ${brandIcon("letterboxd")}<span dir="ltr">Letterboxd</span></span>
+    <b>📥 استيراد ملف <span dir="ltr">CSV</span></b> <span class="dim" style="font-size:12px">من ${brandIcon("imdb")}<span dir="ltr">IMDb</span> أو ${brandIcon("letterboxd")}<span dir="ltr">Letterboxd</span></span>
     <p class="dim" style="margin:4px 0">صدّر تقييماتك أو قائمة مشاهدتك من حسابك، وارفع الملف هنا — معاينة أولًا ثم دمج دون تكرار.</p>
     <label class="btn" style="display:flex;align-items:center;justify-content:center;cursor:pointer">📥 اختر ملف CSV
       <input type="file" id="csvFile" accept=".csv,text/csv" hidden aria-label="استيراد CSV"></label>
