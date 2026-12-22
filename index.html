@@ -28,7 +28,7 @@ window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=nu
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=107">
+<link rel="preload" as="script" href="app.js?v=109">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -1511,6 +1511,59 @@ button.stat-bar-row:active{background:var(--surface2)}
 button.stat{cursor:pointer;color:inherit;font:inherit}
 #profile .filters .chip,#settings .filters .chip{cursor:pointer}
 @media(forced-colors:active){button.stat-bar-row{border:1px solid ButtonText}}
+/* v108 reminder banner: named, tappable, never just a count */
+#coming .rem-banner{display:inline-flex;align-items:center;gap:6px;border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:800;padding:8px 14px;min-height:40px;white-space:normal;text-align:start;line-height:1.35}
+/* v108 watched/library compact + rating panel (Ahmad 23:38-23:39):
+   no huge empty gap, buttons aligned, readable labels, unrated
+   watched card carries a tappable «⭐ قيّمه» panel in the exact
+   slot/size of the rated box. */
+.lib-card,.watched-card{contain-intrinsic-size:auto 470px}
+.watched-card .ptitle{flex:0 0 auto!important;min-height:24px!important;max-height:48px}
+.watched-card .pbadges{flex:0 0 auto!important;min-height:20px!important;max-height:26px}
+.watched-card .pwhy{flex:0 0 auto!important;min-height:20px!important;max-height:20px!important;line-height:20px!important}
+.watched-card .genre-chips,.lib-body .genre-chips{flex:0 0 auto!important;height:auto!important;min-height:22px!important}
+.watched-card .my-rating-box{min-height:30px;box-sizing:border-box}
+button.rate-panel{cursor:pointer;font:inherit;font-size:12.5px;font-weight:800;color:#ffd76a}
+.rate-panel-stars{letter-spacing:1px;font-size:13px}
+.rate-stars{gap:0!important;padding:2px 6px!important;flex-wrap:nowrap}
+.rate-star{background:none;border:0;color:#ffd76a;font-size:17px;line-height:1;padding:5px 2px;min-width:24px;min-height:28px;cursor:pointer}
+.rate-star:active{transform:scale(1.25)}
+.pcard .pactions .btn-accent,.pcard .pactions .btn-accent .card-act-lb,.pcard .pactions .btn-accent .card-act-ic{color:#241a05!important;opacity:1!important;font-weight:800}
+
+/* ===== v109 library symmetry (Ahmad 23:42-23:45) =====
+   Filter chips: 7 chips in a 3-col grid left «أنمي» alone on row 2.
+   12-col grid: row 1 three chips (span 4), row 2 four (span 3) —
+   every row full, equal widths inside the row. */
+.lib-filters{display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr))!important;gap:8px}
+.lib-filters .chip{grid-column:span 4;width:100%;height:44px;min-height:44px;padding:0 4px;white-space:nowrap;font-size:13px}
+.lib-filters .chip:nth-child(n+4){grid-column:span 3}
+@media(max-width:380px){.lib-filters .chip{font-size:12px;padding:0 2px}}
+@media(max-width:320px){.lib-filters .chip{font-size:11px}}
+/* «شاهدته» badge: much more transparent, smaller, moved to the
+   poster bottom corner — poster art/title stay visible (23:43). */
+.watched-badge{top:auto!important;bottom:6px;inset-inline-start:6px;background:rgba(10,8,20,.38)!important;border-color:rgba(255,215,106,.35)!important;color:rgba(255,224,138,.95)!important;font-size:9.5px!important;padding:1px 7px!important;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.lib-poster-badges{top:auto!important;bottom:8px;justify-content:flex-start}
+.lib-poster-badges .badge{background:rgba(0,0,0,.32)!important;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);font-size:10px;padding:1px 7px}
+.lib-poster-badges .watched-badge{position:static}
+/* no empty gap between title and year/meta: title box hugs its
+   text (1 line = 1 line), meta directly under it, all cards. */
+.lib-title{flex:0 0 auto!important;min-height:22px!important;max-height:44px}
+.lib-meta{flex:0 0 auto!important;min-height:18px!important;max-height:none;margin-top:1px!important}
+.pcard .ptitle{flex:0 0 auto!important;min-height:22px!important;max-height:48px}
+.pcard .pbadges,.mini .pbadges{margin-top:1px!important}
+.lib-body .genre-chips,.pcard .genre-chips,.mini .genre-chips{margin-top:3px!important}
+/* buttons fill their row equally and widen into the empty space;
+   one-line labels, proportional height (23:44). */
+.pcard .pactions,.mini-actions,.lib-actions{display:grid!important;grid-auto-flow:column!important;grid-auto-columns:minmax(0,1fr)!important;gap:6px!important;width:100%;justify-items:stretch!important;align-items:stretch!important}
+.lib-actions{grid-auto-flow:row!important}
+.pcard .pactions .btn,.mini-actions .btn,.lib-actions .btn{width:100%!important;min-width:0!important;max-width:none!important;height:48px!important;min-height:48px!important;padding:4px 2px!important}
+.card-act-lb,.lib-act-lb{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;font-size:10.5px!important;line-height:1.2!important;max-width:100%}
+.card-act-ic,.lib-act-ic{font-size:16px!important;line-height:1}
+@media(max-width:360px){.card-act-lb,.lib-act-lb{font-size:9.5px!important}}
+/* back-to-top: smaller, semi-transparent, corner — auto-hide on
+   scroll stop already in JS; never sits on card actions. */
+.to-top{width:40px;height:40px;min-height:40px;font-size:18px;inset-inline-end:10px;bottom:calc(12px + env(safe-area-inset-bottom))}
+.to-top.show{opacity:.92}
 </style>
 </head>
 <body>
@@ -1552,6 +1605,6 @@ button.stat{cursor:pointer;color:inherit;font:inherit}
   window.addEventListener("error",function(){ if(!window.__mmzBooted) setTimeout(fail,1500); });
 })();
 </script>
-<script src="app.js?v=107" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=109" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
