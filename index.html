@@ -28,7 +28,7 @@ window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=nu
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=114">
+<link rel="preload" as="script" href="app.js?v=115">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -1782,6 +1782,41 @@ button.rate-panel{cursor:pointer;font:inherit;font-size:12.5px;font-weight:800;c
 .pcard .pbadges{flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important}
 .pcard .pactions,.mini-actions,.lib-actions{position:relative;z-index:1;flex:0 0 auto!important}
 .watched-card .pwhy{flex:0 0 auto!important;height:auto!important;max-height:none!important}
+
+/* ===== v115 (Ahmad 00:20-00:22): long titles overlapped year/meta
+   (Ringleader / Master and Commander) and reason text sat behind
+   buttons; calendar rows text-only/mixed numerals. Root: layered
+   fixed-height/clamp boxes. Final layer: title/why/meta boxes size
+   to content, full text wraps, actions pinned bottom, rows stretch
+   to one baseline. Calendar: poster thumb + symmetric rows. ===== */
+.mini-title,.lib-title,.pcard .ptitle,.pcard .ptitle .font-display{
+  display:block!important;flex:0 0 auto!important;height:auto!important;
+  min-height:0!important;max-height:none!important;overflow:visible!important;
+  white-space:normal!important;text-overflow:clip!important;
+  -webkit-line-clamp:unset!important;line-clamp:unset!important;
+  overflow-wrap:break-word;line-height:1.3!important}
+.mini-meta,.lib-meta{flex:0 0 auto!important;height:auto!important;overflow:visible!important}
+.mini-why,.pcard .pwhy{flex:0 0 auto!important;height:auto!important;min-height:0!important;
+  max-height:none!important;overflow:visible!important;display:block!important;
+  -webkit-line-clamp:unset!important;line-clamp:unset!important}
+.hrow>.mini{align-self:stretch!important;height:auto!important}
+.mini .mini-actions,.pcard .pactions,.lib-actions{margin-top:auto!important}
+.cal-list{display:flex;flex-direction:column;gap:10px;list-style:none;padding:0;margin:0}
+.cal-row{display:flex;gap:12px;align-items:stretch;background:var(--surface2,var(--surface));
+  border:1px solid var(--border);border-radius:16px;padding:10px}
+.cal-poster{position:relative;flex:0 0 64px;width:64px;aspect-ratio:2/3;border:0;border-radius:10px;
+  overflow:hidden;cursor:pointer;padding:0;align-self:flex-start}
+.cal-poster .pimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cal-poster .mini-fall{position:absolute;inset:0;display:flex;align-items:flex-end;padding:6px;
+  font-size:10px;line-height:1.25;color:#fff;text-align:left}
+.cal-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
+.cal-title{background:none;border:0;color:inherit;font:inherit;font-weight:700;font-size:16px;
+  cursor:pointer;padding:0;text-align:left;overflow-wrap:break-word;line-height:1.3}
+.cal-orig{font-size:12px;text-align:left}
+.cal-date{color:var(--accent);font-weight:700;font-size:13px}
+.cal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto;padding-top:6px}
+.cal-actions .btn{min-height:44px;justify-content:center;text-align:center}
+@media(max-width:360px){.cal-poster{flex-basis:54px;width:54px}.cal-title{font-size:15px}}
 </style>
 </head>
 <body>
@@ -1823,6 +1858,6 @@ button.rate-panel{cursor:pointer;font:inherit;font-size:12.5px;font-weight:800;c
   window.addEventListener("error",function(){ if(!window.__mmzBooted) setTimeout(fail,1500); });
 })();
 </script>
-<script src="app.js?v=114" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=115" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
