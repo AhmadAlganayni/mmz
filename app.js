@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v87-2026-12-22";
+const VERSION = "v88-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -269,8 +269,31 @@ function scheduleRender(){ if(renderQueued) return; renderQueued=true;
 const PAGE_SIZE=60;
 const loadMoreHtml=(key,shown,total)=>shown<total?
   `<div class="load-more" data-load-sentinel="${key}" style="text-align:center;padding:14px 0"><button type="button" class="btn" data-load-more="${key}">عرض المزيد (${shown} من ${total})</button></div>`:"";
-function notify(msg){ state.notice=msg; render(); clearTimeout(notify._t); notify._t=setTimeout(()=>{state.notice="";render();},5000); }
-function offerUndo(label,run){ state.undo={label,run}; render(); clearTimeout(offerUndo._t); offerUndo._t=setTimeout(()=>{state.undo=null;render();},9000); }
+/* v88 (Ahmad 19:40): «شاهدته» refreshed the page several times in a
+   row. Root cause: markWatched render() + offerUndo render() +
+   afterQueue->notify render(), then the toast (5s) and undo (9s)
+   timers each render() again — five full-page rebuilds per tap,
+   plus enrichExt render() when IDs landed. Toast and undo now
+   paint/remove ONLY their own fixed element outside #app; they
+   never call render(), so a tap rebuilds the page exactly once
+   (the card itself changing) and expiry rebuilds nothing. */
+function paintNotice(){
+  let el=document.getElementById("mmzToast");
+  if(!state.notice){ el?.remove(); return; }
+  if(!el){ el=document.createElement("div"); el.id="mmzToast"; el.className="toast"; el.setAttribute("role","status"); document.body.appendChild(el); }
+  if(el.textContent!==state.notice) el.textContent=state.notice;
+}
+function notify(msg){ state.notice=msg; paintNotice(); clearTimeout(notify._t);
+  notify._t=setTimeout(()=>{ state.notice=""; paintNotice(); },5000); }
+function paintUndo(){
+  let el=document.getElementById("mmzUndo");
+  if(!state.undo){ el?.remove(); return; }
+  if(!el){ el=document.createElement("div"); el.id="mmzUndo"; el.className="notice undo-bar"; el.setAttribute("role","status"); document.body.appendChild(el); }
+  el.innerHTML=`<span>${esc(state.undo.label)}</span><button type="button" class="btn btn-accent" id="undoBtn">تراجع ↩</button>`;
+  el.querySelector("#undoBtn").onclick=()=>{ const r=state.undo?.run; state.undo=null; paintUndo(); clearTimeout(offerUndo._t); if(r) r(); };
+}
+function offerUndo(label,run){ state.undo={label,run}; paintUndo(); clearTimeout(offerUndo._t);
+  offerUndo._t=setTimeout(()=>{ state.undo=null; paintUndo(); },9000); }
 /* Watched exclusion: library status + explicit persisted set (titles
    marked watched from a card without entering the library, and titles
    later removed from the library, stay excluded from recommendations). */
@@ -730,7 +753,7 @@ async function enrichExt(m){
     if(/^tt\d+$/.test(val("P345")||"")) ext.imdb=val("P345");
     if(val("P6127")) ext.letterboxd=String(val("P6127"));
     if(val("P1258")) ext.rottentomatoes=String(val("P1258"));
-    if(Object.keys(ext).length){ m.ext=ext; save(); render(); }
+    if(Object.keys(ext).length){ m.ext=ext; save(); } // v88: silent — IDs apply on next natural render, never refresh for them
   }catch{ /* search fallback still works */ }
   finally{ enriching.delete(m.id); }
 }
@@ -905,8 +928,7 @@ function markWatched(title,year,type){
     state.recs=recsBefore;
     save(); render(); notify(`عاد «${title}» كما كان ✓`);
   });
-  afterQueue(queued,`👁 «${title}» في خانة «شاهدته» فورًا ✓`);
-  return m;
+  return m; // v88: undo bar above is the confirmation — no second toast
 }
 function unmarkWatched(title,year){
   const m=state.movies.find(x=>normTitle(x.title)===normTitle(title)&&(!year||!x.year||x.year===year));
@@ -936,8 +958,7 @@ function removeFromLibrary(id){
     state.top4=top4Before;
     save(); render(); notify(`عاد «${snap.title}» كما كان ✓`);
   });
-  afterQueue(queued,`أُزيل «${snap.title}» من قائمتك فورًا ✓`);
-  return true;
+  return true; // v88: undo bar is the confirmation
 }
 const HUES=["#3b2d5c","#5c1f2e","#173f4d","#4a3b28","#26303f","#6e2440"];
 const hue=t=>HUES[[...t].reduce((a,c)=>a+c.charCodeAt(0),0)%HUES.length];
@@ -1034,7 +1055,6 @@ function render(){
       <button type="button" class="btn drawer-close" id="installBannerDismiss" aria-label="أخفِ شريط التثبيت">✕</button>
     </div>`:""}
 
-    ${state.undo?`<div class="notice" role="status" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(state.undo.label)}</span><button class="btn btn-accent" id="undoBtn">تراجع ↩</button></div>`:""}
   </header>
   ${addSection()}${discoverySection()}${comingSoonSection()}${upNextSection()}${moodSection()}${watchedSection()}${librarySection()}${sideView()}
   <div class="backdrop ${state.drawer?"open":""}" id="drawerBackdrop" ${state.drawer?"":"hidden"}></div>
@@ -1051,7 +1071,7 @@ function render(){
     </nav>
     ${{sync:()=>syncSection(pending),settings:settingsSection,offline:offlineSection,accounts:accountsSection}[state.drawerTab||"accounts"]()}
   </aside>${whereSheet()}${showSheet()}
-  ${state.notice?`<div class="toast" role="status">${esc(state.notice)}</div>`:""}<button type="button" id="toTopBtn" class="to-top" aria-label="العودة إلى الأعلى">↑</button>${onboardingHtml()}`;
+  <button type="button" id="toTopBtn" class="to-top" aria-label="العودة إلى الأعلى">↑</button>${onboardingHtml()}`;
   wire(); loadPosters();
   if(focusSave){ const n=document.getElementById(focusSave.id);
     if(n){ if(n.value!==focusSave.value) n.value=focusSave.value;
@@ -2727,7 +2747,7 @@ function runDownload(){
   store.set("download",state.dl); render();
   const finish=ok=>{ state.dl={status:ok?"done":"error",done:ok?RESOURCES.length:0,total:RESOURCES.length,at:ok?new Date().toISOString():state.dl.at}; store.set("download",state.dl); render(); };
   if(!("caches" in window)){ finish(false); return; }
-  caches.open("mmz-shell-v87").then(c=>c.addAll(RESOURCES)).then(()=>finish(true)).catch(()=>finish(false));
+  caches.open("mmz-shell-v88").then(c=>c.addAll(RESOURCES)).then(()=>finish(true)).catch(()=>finish(false));
 }
 
 /* ===== v12: discovery rows, diary, up next, calendar, CSV, profile ===== */
@@ -4392,7 +4412,6 @@ function wire(){
   });
   const dc=$("#drawerClose"); if(dc) dc.onclick=()=>closeDrawer(false);
   const db=$("#drawerBackdrop"); if(db) db.onclick=()=>closeDrawer(false);
-  const undoBtn=$("#undoBtn"); if(undoBtn) undoBtn.onclick=()=>{ const r=state.undo.run; state.undo=null; r(); };
   /* Add form + autocomplete */
   let picked=null, selStatus="want", active=-1, suggestions=[];
   const titleInput=$("#titleInput"), list=$("#suggestList");

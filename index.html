@@ -1313,6 +1313,9 @@ body:has(dialog[open]) .rtlb-progress,body:has(.where-sheet) .rtlb-progress{disp
 #app{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
 .rtlb-progress{position:fixed!important;top:auto!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;inset-inline-start:12px!important;inset-inline-end:auto!important;margin:0!important;max-width:40vw;font-size:10px;padding:3px 10px;opacity:.82;z-index:55;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body:has(dialog[open]) .rtlb-progress,body:has(.where-sheet) .rtlb-progress,body.drawer-open .rtlb-progress{display:none!important}
+/* v88: undo bar is a fixed overlay painted in place (no page
+   rebuild on show/expire); sits above the toast line. */
+.undo-bar{position:fixed;inset-inline:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:121;display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:560px;margin-inline:auto;box-shadow:0 16px 40px rgba(0,0,0,.45);border:1px solid var(--accent)}
 </style>
 </head>
 <body>
