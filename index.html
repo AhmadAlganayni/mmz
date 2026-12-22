@@ -1120,6 +1120,13 @@ html{background:#020f29}
 .pcard .qchip,.mini .qchip,.lib-card .qchip{height:52px!important;min-height:52px!important}
 .lib-actions-4 .btn.lib-act{height:52px!important;min-height:52px!important}
 @media(max-width:360px){.card-act-ic{font-size:14px}.card-act-lb{font-size:8.5px}.pcard .pactions,.mini-actions,.lib-actions{gap:4px!important}}
+
+.suggest li{display:flex;align-items:stretch}
+.suggest li>button:first-child{flex:1;min-width:0}
+.sug-add{flex:0 0 48px;font-size:22px;color:var(--accent);border-inline-start:1px solid var(--border)}
+.search-clear{position:absolute;inset-inline-end:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;background:var(--surface2);color:var(--text);font-size:15px;z-index:2}
+#titleInput{padding-inline-end:52px}
+.nav>*:last-child:nth-child(3n+1){grid-column:2}
 </style>
 </head>
 <body>
