@@ -13,6 +13,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MMZ">
 <link rel="manifest" href="manifest.webmanifest">
+<script>
+/* Capture the install prompt as early as possible: Chrome may fire
+   beforeinstallprompt before app.js loads; losing it makes the
+   install button fall back to a manual guide instead of installing. */
+window.__mmzDeferredInstall=null;window.__mmzInstalled=false;
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__mmzDeferredInstall=e;});
+window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=null;window.__mmzInstalled=true;});
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -630,6 +638,12 @@ header .stats{margin-top:16px}
 .sideview-brand .top-logo{width:40px;height:40px;flex:0 0 40px;border-radius:12px}
 .topbar-noname{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr)}
 @media(max-width:340px){.topbar-noname{grid-template-columns:40px minmax(0,1fr) minmax(0,1fr)}}
+
+/* v32 greeting: name beside greeting, balanced, no orphan line */
+.greeting-row h1{font-size:clamp(22px,5.6vw,32px);line-height:1.4;text-wrap:balance}
+.greet-name{unicode-bidi:isolate;white-space:nowrap;color:var(--accent)}
+.suggest .sug-poster{width:36px;height:54px;flex:0 0 36px;border-radius:6px;object-fit:cover;object-position:top;background:var(--surface2)}
+.suggest .tile-letter{width:36px;height:54px}
 </style>
 </head>
 <body>

@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v31-2026-12-22";
+const VERSION = "v32-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -592,16 +592,16 @@ function closeWhere(fromPop){
   if(!fromPop){ drawerPopping=true; history.back(); }
 }
 
-function addMovie(title,year,type,status,ext=null){
+function addMovie(title,year,type,status,ext=null,poster=null){
   const dup=state.movies.find(m=>m.title.toLowerCase()===title.toLowerCase()&&(!year||!m.year||m.year===year));
   if(dup){ notify(`«${dup.title}» موجود في مكتبتك بالفعل.`); return dup; }
-  const m={id:Date.now(),title,year:year||null,type,status,rating:null,fav:false,note:"",ext:ext||null};
+  const m={id:Date.now(),title,year:year||null,type,status,rating:null,fav:false,note:"",ext:ext||null,poster:poster||posterFor(title)||null};
   if(status==="watched"){ m.watchedAt=new Date().toISOString(); rememberWatched(title,year,type); }
   state.movies.unshift(m);
   if(status==="watched") logDiary(m,null);
   const q=queueSync(m,status==="watched"?"watched":"watchlist_add");
   save();
-  enrichExt(m);
+  enrichExt(m); enrichPoster(m);
   afterQueue(q,`أُضيف «${title}» إلى قائمتك فورًا ✓`);
   return m;
 }
@@ -620,7 +620,7 @@ function updateMovie(m,patch){
   let queued=null;
   if(patch.status&&patch.status!==before.status) queued=queueSync(m,patch.status==="want"?"watchlist_add":"watched");
   if("rating" in patch&&patch.rating!==before.rating) queued=queueSync(m,patch.rating===null?"rating_remove":"rate",patch.rating);
-  save(); render(); enrichExt(m);
+  save(); render(); enrichExt(m); enrichPoster(m);
   if(queued) afterQueue(queued,"طُبّق لديك فورًا ✓");
 }
 
@@ -645,7 +645,7 @@ function markWatched(title,year,type){
   const queued=queueSync(m,"watched")||[];
   const queuedIds=queued.map(i=>i.id);
   state.recs=state.recs.filter(r=>normTitle(r.title)!==normTitle(title));
-  save(); render(); enrichExt(m);
+  save(); render(); enrichExt(m); enrichPoster(m);
   offerUndo(`👁 «${title}» في خانة «شاهدته» ولن يُرشَّح لك مجددًا.`,()=>{
     state.diary=state.diary.filter(d=>d.id!==diaryId);
     state.sync=state.sync.filter(i=>!queuedIds.includes(i.id));
@@ -756,7 +756,7 @@ function render(){
     <button class="btn topbtn topbtn-sync" data-open-drawer="sync" aria-haspopup="dialog">🔄 المزامنة${pending.length?`<span class="pill-badge">${pending.length}</span>`:""}</button>
   </div>
   <header>
-    <div class="greeting-row"><img class="greeting-logo" src="icon-192.png" alt="شعار MMZ" width="72" height="72"><h1>${state.profileName?`<span class="greet-line">ما فيلم الليلة</span><span class="greet-line">يا <span class="greet-name" dir="auto"><bdi>${esc(state.profileName)}</bdi>؟</span> 🎬</span>`:`<span class="greet-line">ما فيلم الليلة؟ 🎬</span>`}</h1></div>
+    <div class="greeting-row"><img class="greeting-logo" src="icon-192.png" alt="شعار MMZ" width="64" height="64"><h1 dir="rtl">${state.profileName?`ما فيلم الليلة يا <bdi class="greet-name">${esc(state.profileName)}</bdi>؟ 🎬`:`ما فيلم الليلة؟ 🎬`}</h1></div>
     <div class="quick-row">${topShortcuts()}</div>
     ${!state.profileName&&!state.namePromptDismissed?`<form class="notice name-prompt" id="namePromptForm"><label for="namePromptInput"><b>ما اسمك؟</b> <span class="dim">سيظهر في التحية والشريط العلوي، ويمكنك تغييره لاحقًا من الإعدادات.</span></label><div class="name-row"><input id="namePromptInput" maxlength="40" autocomplete="name" placeholder="اسمك"><button class="btn btn-accent" type="submit">حفظ الاسم</button><button class="btn" type="button" id="namePromptDismiss">لاحقًا</button></div></form>`:""}
     <div class="stats" role="group" aria-label="إحصائيات سريعة">
@@ -1016,10 +1016,21 @@ function syncSection(pending){
   </section>`;
 }
 
-let deferredInstall=null;
-window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferredInstall=e; });
-const isInstalled=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
-window.addEventListener("appinstalled",()=>render());
+let deferredInstall=window.__mmzDeferredInstall||null;
+window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferredInstall=e; window.__mmzDeferredInstall=e; });
+const isInstalled=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true||window.__mmzInstalled===true;
+window.addEventListener("appinstalled",()=>{ deferredInstall=null; window.__mmzDeferredInstall=null; window.__mmzInstalled=true; state.installBannerDismissed=true; render(); notify("ثُبّت MMZ تطبيقًا على هاتفك ✓"); });
+/* One tap installs: prompt() runs synchronously in the tap handler
+   (event captured early in index.html head, before app.js loads).
+   Guide only when the browser has not offered a prompt. */
+async function promptInstall(){
+  const ev=deferredInstall||window.__mmzDeferredInstall;
+  if(ev){ deferredInstall=null; window.__mmzDeferredInstall=null;
+    try{ ev.prompt(); const c=await ev.userChoice;
+      if(c&&c.outcome==="accepted"){ state.installBannerDismissed=true; }
+      render(); return; }catch{ /* fall through to guide */ } }
+  notify(installGuide());
+}
 function installGuide(){
   const ua=navigator.userAgent;
   if(isInstalled()) return "MMZ مثبّت لديك تطبيقًا ✓";
@@ -1188,7 +1199,60 @@ const POSTERS={
  "Behemoth!": "https://upload.wikimedia.org/wikipedia/en/9/95/Behemoth%21_poster.jpg",
  "Tender Loving Care": "https://upload.wikimedia.org/wikipedia/en/e/ed/Tender_Loving_Care_poster.jpeg",
  "Love & War": "https://img-cdn.publive.online/filters:format(webp)/filters:format(webp)/movietalkies/media/media_files/2026/12/22/love-and-war-poster-1-2026-12-22-13-55-46.jpeg",
- "Wife and Dog": "https://i0.wp.com/streamingmovienight.com/wp-content/uploads/2026/12/920489358_1485313277043923_5448974409119578059_n_optimized.webp?fit=452%2C678&ssl=1"
+ "Wife and Dog": "https://i0.wp.com/streamingmovienight.com/wp-content/uploads/2026/12/920489358_1485313277043923_5448974409119578059_n_optimized.webp?fit=452%2C678&ssl=1",
+ /* v32 embedded posters batch 1 (Wikipedia infobox, verified 2026-12-22) */
+ "12 Angry Men": "https://upload.wikimedia.org/wikipedia/commons/b/b5/12_Angry_Men_%281957_film_poster%29.jpg",
+ "Alien": "https://upload.wikimedia.org/wikipedia/en/c/c3/Alien_movie_poster.jpg",
+ "Amadeus": "https://upload.wikimedia.org/wikipedia/en/2/2f/Amadeusmov.jpg",
+ "Attack on Titan": "https://upload.wikimedia.org/wikipedia/en/d/d6/Shingeki_no_Kyojin_manga_volume_1.jpg",
+ "Better Call Saul": "https://upload.wikimedia.org/wikipedia/en/1/1c/Better_Call_Saul_season_1.jpg",
+ "Breaking Bad": "https://upload.wikimedia.org/wikipedia/en/6/61/BreakingBadS1DVD.jpg",
+ "Casablanca": "https://upload.wikimedia.org/wikipedia/commons/b/b3/CasablancaPoster-Gold.jpg",
+ "Chernobyl": "https://upload.wikimedia.org/wikipedia/en/a/a7/Chernobyl_2019_Miniseries.jpg",
+ "Code Geass": "https://upload.wikimedia.org/wikipedia/en/7/74/Code_Geass_R1_box_set_cover.jpg",
+ "Cowboy Bebop": "https://upload.wikimedia.org/wikipedia/en/a/a9/Cowboy_Bebop_key_visual.jpg",
+ "Death Note": "https://upload.wikimedia.org/wikipedia/en/6/6f/Death_Note_Vol_1.jpg",
+ "Fargo": "https://upload.wikimedia.org/wikipedia/en/2/2d/Fargoseason1promo.jpg",
+ "Fight Club": "https://upload.wikimedia.org/wikipedia/en/f/fc/Fight_Club_poster.jpg",
+ "Forrest Gump": "https://upload.wikimedia.org/wikipedia/en/6/67/Forrest_Gump_poster.jpg",
+ "Fullmetal Alchemist: Brotherhood": "https://upload.wikimedia.org/wikipedia/en/7/7e/Fullmetal_Alchemist_Brotherhood_key_visual.png",
+ "Game of Thrones": "https://upload.wikimedia.org/wikipedia/en/e/e8/Game_of_Thrones_Season_1.jpg",
+ "Gladiator": "https://upload.wikimedia.org/wikipedia/en/f/fb/Gladiator_%282000_film_poster%29.png",
+ "Gone Girl": "https://upload.wikimedia.org/wikipedia/en/0/05/Gone_Girl_Poster.jpg",
+ /* v32 embedded posters batches 2-3 (Wikipedia infobox / TMDB, verified 2026-12-22) */
+ "GoodFellas": "https://upload.wikimedia.org/wikipedia/en/7/7b/Goodfellas.jpg",
+ "Hunter x Hunter": "https://upload.wikimedia.org/wikipedia/en/8/82/Hunter_%C3%97_Hunter_%282011%29.png",
+ "Inception": "https://upload.wikimedia.org/wikipedia/en/2/2e/Inception_%282010%29_theatrical_poster.jpg",
+ "Interstellar": "https://upload.wikimedia.org/wikipedia/en/b/bc/Interstellar_film_poster.jpg",
+ "Last Embrace": "https://upload.wikimedia.org/wikipedia/en/b/b9/Last_embrace.jpg",
+ "Memories of Murder": "https://upload.wikimedia.org/wikipedia/en/0/01/Salinui-chueok-south-korean-movie-poster-md.jpg",
+ "Mob Psycho 100": "https://upload.wikimedia.org/wikipedia/en/6/62/Mob_Psycho_100_TV.png",
+ "Oldboy": "https://upload.wikimedia.org/wikipedia/en/6/67/Oldboykoreanposter.jpg",
+ "Once Upon a Time in America": "https://upload.wikimedia.org/wikipedia/en/c/c2/Once_Upon_a_Time_in_America.png",
+ "Parasite": "https://upload.wikimedia.org/wikipedia/en/5/53/Parasite_%282019_film%29.png",
+ "Paris, Texas": "https://upload.wikimedia.org/wikipedia/en/d/db/Paris%2C_Texas_%281984_film_poster%29.png",
+ "Pulp Fiction": "https://upload.wikimedia.org/wikipedia/en/3/3b/Pulp_Fiction_%281994%29_poster.jpg",
+ "Ran": "https://upload.wikimedia.org/wikipedia/en/f/f2/Kuroran.jpg",
+ "Schindler's List": "https://upload.wikimedia.org/wikipedia/en/3/38/Schindler%27s_List_movie.jpg",
+ "Seven Samurai": "https://upload.wikimedia.org/wikipedia/en/c/c8/Seven_Samurai_Poster.png",
+ "Spirited Away": "https://upload.wikimedia.org/wikipedia/en/d/db/Spirited_Away_Japanese_poster.png",
+ "The Dark Knight": "https://upload.wikimedia.org/wikipedia/en/1/1c/The_Dark_Knight_%282008_film%29.jpg",
+ "The Departed": "https://upload.wikimedia.org/wikipedia/en/5/50/Departed234.jpg",
+ "The Godfather": "https://upload.wikimedia.org/wikipedia/en/1/1c/Godfather_ver1.jpg",
+ "The Godfather Part II": "https://upload.wikimedia.org/wikipedia/en/0/03/Godfather_part_ii.jpg",
+ "The Lord of the Rings: The Fellowship of the Ring": "https://upload.wikimedia.org/wikipedia/en/f/fb/Lord_Rings_Fellowship_Ring.jpg",
+ "The Lord of the Rings: The Return of the King": "https://upload.wikimedia.org/wikipedia/en/4/48/Lord_Rings_Return_King.jpg",
+ "The Matrix": "https://upload.wikimedia.org/wikipedia/en/d/db/The_Matrix.png",
+ "The Prestige": "https://upload.wikimedia.org/wikipedia/en/d/d2/Prestige_poster.jpg",
+ "The Shawshank Redemption": "https://upload.wikimedia.org/wikipedia/en/8/81/ShawshankRedemptionMoviePoster.jpg",
+ "Shawshank": "https://upload.wikimedia.org/wikipedia/en/8/81/ShawshankRedemptionMoviePoster.jpg",
+ "The Silence of the Lambs": "https://upload.wikimedia.org/wikipedia/en/8/86/The_Silence_of_the_Lambs_poster.jpg",
+ "The Sopranos": "https://upload.wikimedia.org/wikipedia/en/4/4a/The_Sopranos_S1_DVD.jpg",
+ "The Wire": "https://upload.wikimedia.org/wikipedia/en/2/2d/The_Wire_-_Season_1.jpg",
+ "Toy Story": "https://upload.wikimedia.org/wikipedia/en/1/13/Toy_Story.jpg",
+ "Up": "https://upload.wikimedia.org/wikipedia/en/0/05/Up_%282009_film%29.jpg",
+ "Whiplash": "https://upload.wikimedia.org/wikipedia/en/0/01/Whiplash_poster.jpg",
+ "Zodiac": "https://upload.wikimedia.org/wikipedia/en/3/3a/Zodiac2007Poster.jpg",
 };
 const LOGO_POSTERS=new Set([]); // v15: Dark/Severance now real key-art posters (TMDB, HEAD-verified)
 const metaFor=(title,wiki)=>({imdb:TITLE_META[title]?.imdb??null,rt:TITLE_META[title]?.rt??null,lb:TITLE_META[title]?.lb??null,wiki:wiki||TITLE_META[title]?.wiki||title});
@@ -1204,39 +1268,95 @@ function ratingsRow(title,imdb){
    upload.wikimedia.org thumbnails), cached on-device for offline.
    Graceful gradient + title fallback when a poster is missing/offline. */
 const posterCache=store.get("posters",{});
+/* v32 posters everywhere, anytime: embedded POSTERS first, then the
+   on-device cache, then a live chain (Wikipedia pageimages -> iTunes
+   artwork -> TVMaze/AniList) that caches the result on the library
+   item itself. Fallback art shows only while loading. */
+const posterFor=(title,movie)=>movie?.poster||POSTERS[title]||posterCache[metaFor(title).wiki]||posterCache[title]||null;
+const posterImg=(title,cls,movie)=>{const u=posterFor(title,movie);
+  return u?`<img class="${cls}" src="${esc(u)}" alt="ملصق ${esc(title)}" loading="lazy" referrerpolicy="no-referrer" data-poster-title="${esc(title)}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:"";};
+const posterFetching=new Map();
+async function fetchPoster(title,year,type){
+  const hit=posterFor(title); if(hit) return hit;
+  if(posterFetching.has(title)) return posterFetching.get(title);
+  const job=(async()=>{
+    const q=year?`${title} ${year}`:title;
+    const tries=[
+      async()=>{ // Wikipedia search + pageimages (non-free posters too)
+        const r=await fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc(q)}&gsrlimit=3&prop=pageimages&pilicense=any&pithumbsize=500&format=json&origin=*`);
+        const pages=Object.values((await r.json()).query?.pages||{}).sort((a,b)=>(a.index||9)-(b.index||9));
+        return pages.find(pg=>pg.thumbnail?.source&&!/logo/i.test(pg.thumbnail.source))?.thumbnail.source; },
+      async()=>{ // iTunes artwork (movies + TV + anime seasons)
+        const media=type==="movie"?"movie":"tvShow";
+        const r=await fetch(`https://itunes.apple.com/search?term=${enc(title)}&media=${media}&limit=5`);
+        const res=(await r.json()).results||[];
+        const m=res.find(x=>x.artworkUrl100&&(x.trackName||x.collectionName||"").toLowerCase().includes(title.toLowerCase().split(":")[0]))||res[0];
+        return m?.artworkUrl100?.replace("100x100","600x600"); },
+      async()=>{ // TVMaze (series/anime key art)
+        if(type==="movie") return null;
+        const r=await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${enc(title)}`);
+        if(!r.ok) return null; const j=await r.json();
+        return j.image?.original||j.image?.medium; },
+      async()=>{ // AniList cover (anime)
+        if(type!=="anime") return null;
+        const r=await fetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({query:"query($s:String){Media(search:$s,type:ANIME){coverImage{extraLarge large}}}",variables:{s:title}})});
+        const j=await r.json(); const c=j.data?.Media?.coverImage;
+        return c?.extraLarge||c?.large; },
+    ];
+    for(const t of tries){ try{ const u=await t(); if(u){ posterCache[title]=u; store.set("posters",posterCache); return u; } }catch{} }
+    return null;
+  })();
+  posterFetching.set(title,job);
+  try{ return await job; }finally{ posterFetching.delete(title); }
+}
+/* Broken image -> fetch a replacement and swap it in, never blank. */
+window.__mmzPosterRetry=async img=>{
+  if(img.dataset.retried) { img.remove(); return; }
+  img.dataset.retried="1";
+  const title=img.dataset.posterTitle; if(!title){ img.remove(); return; }
+  delete posterCache[title];
+  const m=state.movies.find(x=>x.title===title); if(m&&m.poster===img.src) delete m.poster;
+  const u=await fetchPoster(title,m?.year,m?.type);
+  if(u&&img.isConnected) img.src=u; else if(!u) img.remove();
+  if(u&&m){ m.poster=u; save(); }
+};
+async function enrichPoster(m){
+  if(!m||m.poster) { if(m?.poster){posterCache[m.title]=m.poster;} return; }
+  const u=await fetchPoster(m.title,m.year,m.type);
+  if(u){ m.poster=u; save(); render(); }
+}
 let postersRequested=false;
 function loadPosters(){
   if(postersRequested||!navigator.onLine) return;
   postersRequested=true;
-  const wanted=[...new Set([...Object.values(TITLE_META).map(m=>m.wiki),
-    ...UPDATES.map(u=>u[5]),...state.movies.map(m=>m.title)])].filter(w=>w&&!posterCache[w]&&!Object.values(POSTERS).includes(w));
-  if(!wanted.length) return;
-  const url="https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&pilicense=any&pithumbsize=400&titles="+enc(wanted.join("|"));
-  fetch(url).then(r=>r.ok?r.json():null).then(j=>{
-    if(!j?.query) return;
-    const alias={};
-    (j.query.normalized||[]).forEach(n=>alias[n.from]=n.to);
-    (j.query.redirects||[]).forEach(r=>alias[r.from]=r.to);
-    const byTitle={};
-    Object.values(j.query.pages||{}).forEach(p=>{ if(p.thumbnail?.source) byTitle[p.title]=p.thumbnail.source; });
+  const universe=new Map();
+  const add=(t,y,ty)=>{ if(t&&!universe.has(t)) universe.set(t,[y,ty]); };
+  Object.keys(TITLE_META).forEach(t=>add(t,null,null));
+  UPDATES.forEach(u=>add(u[0],u[4],"movie"));
+  CATALOG.forEach(([t,y,ty])=>add(t,y,ty));
+  Object.values(REC_POOL).flat().forEach(([t,y,ty])=>add(t,y,ty));
+  ONBOARD_FAVS.forEach(([t,y,ty])=>add(t,y,ty));
+  state.movies.forEach(m=>add(m.title,m.year,m.type));
+  const missing=[...universe].filter(([t])=>!posterFor(t));
+  if(!missing.length) return;
+  (async()=>{
     let changed=false;
-    wanted.forEach(w=>{
-      let t=w; const seen=new Set();
-      while(alias[t]&&!seen.has(t)){ seen.add(t); t=alias[t]; }
-      if(byTitle[t]){ posterCache[w]=byTitle[t]; changed=true; }
-    });
-    if(changed){ store.set("posters",posterCache); render(); }
-  }).catch(()=>{});
+    for(const [t,[y,ty]] of missing){ if(await fetchPoster(t,y,ty)) changed=true; }
+    postersRequested=false;
+    if(changed) render();
+  })();
 }
+window.addEventListener("online",()=>{ postersRequested=false; loadPosters();
+  state.movies.filter(m=>!m.poster).forEach(enrichPoster); });
 
 /* Elegant poster card shared by recommendations + updates (RTL:
    poster at inline-start = right). */
 function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,strong}){
-  const poster=POSTERS[title]||posterCache[wiki||title];
   return `<li class="pcard">
     <div class="pwrap" aria-hidden="true">
       <span class="pfall" style="background:linear-gradient(165deg,${hue(title)},#120e1a 135%)"><span class="font-display" dir="ltr" style="font-size:${title.length>22?12:title.length>15?14:title.length>10?16:19}px">${esc(title)}</span></span>
-      ${poster?`<img class="pimg${LOGO_POSTERS.has(title)?" contain":""}" src="${esc(poster)}" alt="ملصق ${esc(title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
+      ${posterImg(title,"pimg")}
     </div>
     <div class="pbody">
       <div class="ptitle"><span class="font-display" dir="ltr">${esc(title)}</span><span class="dim">${year||""}</span></div>
@@ -1374,11 +1494,11 @@ function watchedSection(){
       <button class="chip${state.watchedSort==="highest"?" on":""}" data-watched-sort="highest" aria-pressed="${state.watchedSort==="highest"}">الأعلى تقييمًا</button>
     </div>
     ${items.length?`<ul class="list list2">${items.map(it=>{
-      const poster=POSTERS[it.title]||posterCache[metaFor(it.title).wiki]||posterCache[it.title];
+      const poster=posterFor(it.title,state.movies.find(m=>m.id===it.movieId));
       return `<li class="pcard watched-card">
         <div class="pwrap" aria-hidden="true">
           <span class="pfall" style="background:linear-gradient(165deg,${hue(it.title)},#120e1a 135%)"><span class="font-display" dir="ltr" style="font-size:14px">${esc(it.title)}</span></span>
-          ${poster?`<img class="pimg" src="${esc(poster)}" alt="ملصق ${esc(it.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
+          ${posterImg(it.title,"pimg",state.movies.find(m=>m.id===it.movieId))}
         </div>
         <div class="pbody">
           <div class="ptitle"><span class="font-display" dir="ltr">${esc(it.title)}</span><span class="dim">${it.year||""}</span></div>
@@ -1404,12 +1524,12 @@ function librarySection(){
   if(state.sort==="year") list=[...list].sort((a,b)=>(b.year||0)-(a.year||0));
   const filters=[["all",`الكل (${counts.all})`],["want",`أريد مشاهدته (${counts.want})`],["watched",`شاهدته (${counts.watched})`],["fav",`المفضلة ♥ (${counts.fav})`],["movie",`أفلام (${counts.movie})`],["series",`مسلسلات (${counts.series})`],["anime",`أنمي (${counts.anime})`]];
   const card=m=>{
-    const poster=POSTERS[m.title]||posterCache[metaFor(m.title).wiki]||posterCache[m.title];
+    const poster=posterFor(m.title,m);
     const imdb=m.imdb??metaFor(m.title).imdb;
     return `<li class="lib-card">
       <button type="button" class="lib-poster" data-detail="${m.id}" aria-label="تفاصيل ${esc(m.title)}" style="background:linear-gradient(160deg,${hue(m.title)},#120e1a 130%)">
         <span class="lib-fall font-display" dir="ltr">${esc(m.title)}</span>
-        ${poster?`<img class="libimg${LOGO_POSTERS.has(m.title)?" contain":""}" src="${esc(poster)}" alt="ملصق ${esc(m.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
+        ${posterImg(m.title,"libimg",m)}
         <span class="lib-poster-badges"><span class="badge">${TYPE_AR[m.type]||""}</span>${m.fav?`<span class="lib-fav" aria-label="في المفضلة">♥</span>`:""}</span>
       </button>
       <div class="lib-body">
@@ -1485,8 +1605,8 @@ function openDetail(m){
   const stars=m.rating?Math.round(m.rating/2):0;
   d.innerHTML=`
   <div class="hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
-    <div style="display:flex;justify-content:space-between;gap:8px">
-      <span class="font-display" dir="ltr" style="font-size:38px;line-height:1;text-align:left">${esc(m.title)}</span>
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
+      <span style="display:flex;gap:12px;align-items:flex-start;min-width:0">${posterFor(m.title,m)?`<img src="${esc(posterFor(m.title,m))}" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)" style="width:72px;height:108px;flex:0 0 72px;object-fit:cover;object-position:top;border-radius:10px">`:""}<span class="font-display" dir="ltr" style="font-size:38px;line-height:1;text-align:left">${esc(m.title)}</span></span>
       <button class="btn" id="dClose" aria-label="أغلق التفاصيل" style="background:rgba(0,0,0,.3);color:#fff;min-width:44px">×</button>
     </div>
     <p style="font-size:14px;opacity:.9"><span class="badge" style="background:rgba(0,0,0,.35);color:#f3efe6">${TYPE_AR[m.type]}</span>
@@ -1532,7 +1652,7 @@ function openDetail(m){
   <div style="border-top:1px solid var(--border);margin-top:20px;padding-top:16px" id="dDeleteZone">
     <button class="btn" id="dDelete" style="color:var(--crimson);background:none">أزل العنوان من مكتبتي</button>
   </div>`;
-  state.detailMovie=m;
+  state.detailMovie=m; enrichPoster(m);
   if(!d.open) d.showModal();
   d.querySelectorAll("[data-use-location]").forEach(b=>b.onclick=useMyLocation);
   d.querySelectorAll(".loc-picker").forEach(pk=>{
@@ -1749,12 +1869,11 @@ const GENRE_OF={
  "Toy Story":["animation","comedy","adventure"]};
 const RELEASE_ISO={"Dune: Part Three":"2026-12-18","Behemoth!":"2026-12-04","Tender Loving Care":"2026-12-04","Ink":"2026-12-11","In Waves":"2026-12-11","King":"2026-12-24","Artificial":"2026-12-25","Werwulf":"2026-12-25","Look Back":"2026-12-30","Children of Blood and Bone":"2027-01-15","Love & War":"2027-01-21","The Rescue":"2027-01-29","Ice Age: Boiling Point":"2027-02-05","Wife and Dog":"2027-02-01"};
 function miniCard({title,year,type,imdb,why,venue,hideWatched}){
-  const poster=POSTERS[title]||posterCache[metaFor(title).wiki]||posterCache[title];
   const inLib=state.movies.some(m=>m.title.toLowerCase()===title.toLowerCase());
   return `<li class="mini">
     <div class="mini-poster" style="background:linear-gradient(165deg,${hue(title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${esc(title)}</span>
-      ${poster?`<img class="pimg${LOGO_POSTERS.has(title)?" contain":""}" src="${esc(poster)}" alt="ملصق ${esc(title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
+      ${posterImg(title,"pimg",state.movies.find(m=>m.title===title))}
     </div>
     <b class="mini-title" dir="ltr">${esc(title)}</b>
     <span class="mini-meta">${TYPE_AR[type]||""}${year?` · <span dir="ltr">${year}</span>`:""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
@@ -1830,7 +1949,7 @@ function upNextSection(){
   <ul class="hrow">${items.map(m=>`<li class="mini">
     <div class="mini-poster" style="background:linear-gradient(165deg,${hue(m.title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${esc(m.title)}</span>
-      ${(POSTERS[m.title]||posterCache[m.title])?`<img class="pimg${LOGO_POSTERS.has(m.title)?" contain":""}" src="${esc(POSTERS[m.title]||posterCache[m.title])}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
+      ${posterImg(m.title,"pimg",m)}
     </div>
     <b class="mini-title" dir="ltr">${esc(m.title)}</b>
     <span class="dim" style="font-size:12px">موسم ${m.progress?.season||1} · حلقة ${m.progress?.episode||0} · ${ANI_STATUSES.find(([k])=>k===m.aniStatus)?.[1]||"أتابع"}</span>
@@ -2326,13 +2445,9 @@ function wire(){
     notify(`رُبط حساب ${SERVICES.find(x=>x.key===key)?.name||key} ✓ جارٍ استيراد قائمة مشاهدتك…`);
     importWatchlist(key);
   });
-  const ibb=$("#installBannerBtn"); if(ibb) ibb.onclick=async()=>{
-    if(deferredInstall){ deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall=null; render(); }
-    else notify(installGuide()); };
+  const ibb=$("#installBannerBtn"); if(ibb) ibb.onclick=promptInstall;
   const ibd=$("#installBannerDismiss"); if(ibd) ibd.onclick=()=>{ state.installBannerDismissed=true; store.set("install-banner-dismissed",true); render(); };
-  const onbInstall=$("#onbInstall"); if(onbInstall) onbInstall.onclick=async()=>{
-    if(deferredInstall){ deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall=null; }
-    else notify(installGuide()); };
+  const onbInstall=$("#onbInstall"); if(onbInstall) onbInstall.onclick=promptInstall;
 
   const setProfileName=v=>{ state.profileName=(v||"").trim().slice(0,40); if(state.profileName) state.namePromptDismissed=false; save(); render(); notify(state.profileName?`أهلًا يا ${state.profileName} 🎬`:"حُذف الاسم."); };
   const npf=$("#namePromptForm"); if(npf) npf.onsubmit=e=>{ e.preventDefault(); setProfileName($("#namePromptInput").value); };
@@ -2437,11 +2552,19 @@ function wire(){
   function showSuggestions(items){
     suggestions=items; active=-1;
     if(!items.length){ list.hidden=true; titleInput.setAttribute("aria-expanded","false"); return; }
-    list.innerHTML=items.map((s,i)=>`<li role="option" aria-selected="false"><button type="button" data-sug="${i}">
-      <span class="tile-letter" dir="ltr" style="background:linear-gradient(160deg,${hue(s.title)},#120e1a 140%)">${esc(s.title[0]||"?")}</span>
+    list.innerHTML=items.map((s,i)=>{const pu=s.poster||posterFor(s.title,state.movies.find(m=>m.title===s.title));
+      return `<li role="option" aria-selected="false"><button type="button" data-sug="${i}">
+      ${pu?`<img class="sug-poster" src="${esc(pu)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-sug-poster="${esc(s.title)}">`:`<span class="tile-letter" dir="ltr" data-sug-letter="${esc(s.title)}" style="background:linear-gradient(160deg,${hue(s.title)},#120e1a 140%)">${esc(s.title[0]||"?")}</span>`}
       <span style="flex:1;min-width:0"><b dir="ltr" style="display:block;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.title)}${s.year?` <span style="color:var(--dim);font-weight:400">(${s.year})</span>`:""}</b>
       <span class="dim" style="font-size:12px">${esc(s.sub||"")}</span></span>
-      <span class="badge">${TYPE_AR[s.type]||"فيلم"}</span></button></li>`).join("");
+      <span class="badge">${TYPE_AR[s.type]||"فيلم"}</span></button></li>`;}).join("");
+    /* Poster thumb for every suggestion: fetch missing art and swap
+       the letter tile for the real poster as soon as it arrives. */
+    items.forEach(sg=>{ if(!(sg.poster||posterFor(sg.title))) fetchPoster(sg.title,sg.year,sg.type).then(u=>{
+      if(!u) return; sg.poster=u;
+      list.querySelectorAll("[data-sug-letter]").forEach(el=>{ if(el.dataset.sugLetter===sg.title){
+        const img=document.createElement("img"); img.className="sug-poster"; img.src=u; img.alt=""; img.loading="lazy"; img.referrerPolicy="no-referrer"; el.replaceWith(img); }});
+    }); });
     list.hidden=false; titleInput.setAttribute("aria-expanded","true");
     list.querySelectorAll("[data-sug]").forEach(b=>{
       b.addEventListener("mousedown",e=>{ e.preventDefault(); choose(suggestions[+b.dataset.sug]); });
@@ -2458,18 +2581,24 @@ function wire(){
     if(q.length<2){ list.hidden=true; return; }
     const ql=q.toLowerCase();
     const local=[
-      ...state.movies.filter(m=>m.title.toLowerCase().includes(ql)).map(m=>({title:m.title,year:m.year,type:m.type,sub:"في مكتبتك"})),
-      ...CATALOG.filter(([t])=>t.toLowerCase().includes(ql)).map(([title,year,type])=>({title,year,type,sub:""})),
+      ...state.movies.filter(m=>m.title.toLowerCase().includes(ql)).map(m=>({title:m.title,year:m.year,type:m.type,sub:"في مكتبتك",poster:posterFor(m.title,m)})),
+      ...CATALOG.filter(([t])=>t.toLowerCase().includes(ql)).map(([title,year,type])=>({title,year,type,sub:"",poster:posterFor(title)})),
     ].filter((v,i,a)=>a.findIndex(x=>x.title===v.title)===i).slice(0,8);
     showSuggestions(local);
     clearTimeout(debounce);
     const mySeq=++seq;
     debounce=setTimeout(async()=>{
       try{
-        const r=await fetch(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${enc(q)}&limit=6&namespace=0&format=json&origin=*`);
+        const r=await fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc(q)}&gsrlimit=6&prop=pageimages|description&pilicense=any&pithumbsize=200&format=json&origin=*`);
         const j=await r.json();
         if(mySeq!==seq||titleInput.value.trim()!==q) return; // stale response discarded
-        const remote=(j[1]||[]).map(t=>({title:t.replace(/\s*\((film|TV series|anime|manga)\)$/i,""),year:null,type:/anime|manga/i.test(t)?"anime":/TV series/i.test(t)?"series":"movie",sub:"Wikipedia"}));
+        const remote=Object.values(j.query?.pages||{}).sort((a,b)=>(a.index||9)-(b.index||9)).map(pg=>{
+          const t=pg.title, desc=pg.description||"";
+          const ym=desc.match(/(19|20)\d{2}/);
+          return {title:t.replace(/\s*\((film|TV series|anime|manga|[^)]*film|[^)]*series)\)$/i,""),
+            year:ym?Number(ym[0]):null,
+            type:/anime|manga/i.test(t+" "+desc)?"anime":/TV series|television/i.test(t+" "+desc)?"series":"movie",
+            sub:"Wikipedia",poster:pg.thumbnail?.source&&!/logo/i.test(pg.thumbnail.source)?pg.thumbnail.source:null};});
         const merged=[...local,...remote].filter((v,i,a)=>a.findIndex(x=>x.title.toLowerCase()===v.title.toLowerCase())===i).slice(0,8);
         showSuggestions(merged);
       }catch{ /* local suggestions already showing */ }
@@ -2491,7 +2620,7 @@ function wire(){
     if(!title){ err.hidden=false; err.textContent="اكتب اسم العنوان أولًا."; return; }
     const year=(picked&&picked.title.toLowerCase()===title.toLowerCase()&&picked.year)?Number(picked.year):null;
     err.hidden=true;
-    addMovie(title,year,(picked&&picked.title.toLowerCase()===title.toLowerCase()&&picked.type)||"movie",selStatus);
+    addMovie(title,year,(picked&&picked.title.toLowerCase()===title.toLowerCase()&&picked.type)||"movie",selStatus,null,(picked&&picked.title.toLowerCase()===title.toLowerCase())?picked.poster||posterFor(title):posterFor(title));
     titleInput.value=""; picked=null;
   });
   /* Sync */
@@ -2535,10 +2664,7 @@ function wire(){
   const dlStart=$("#dlStart"); if(dlStart) dlStart.onclick=runDownload;
   const dlPause=$("#dlPause"); if(dlPause) dlPause.onclick=()=>{ clearInterval(dlTimer); state.dl.status="paused"; store.set("download",state.dl); render(); };
   const cu=$("#checkUpdate"); if(cu) cu.onclick=()=>checkUpdate(true);
-  const ib=$("#installBtn"); if(ib) ib.onclick=async()=>{
-    if(deferredInstall){ deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall=null; }
-    else notify(installGuide());
-  };
+  const ib=$("#installBtn"); if(ib) ib.onclick=promptInstall;
   const eb=$("#exportBtn"); if(eb) eb.onclick=()=>{
     const blob=new Blob([JSON.stringify(backupData(),null,2)],{type:"application/json"});
     const a=document.createElement("a");
