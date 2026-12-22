@@ -1127,6 +1127,25 @@ html{background:#020f29}
 .search-clear{position:absolute;inset-inline-end:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;background:var(--surface2);color:var(--text);font-size:15px;z-index:2}
 #titleInput{padding-inline-end:52px}
 .nav>*:last-child:nth-child(3n+1){grid-column:2}
+
+/* v80 exhaustive audit layer */
+.follow-poster{flex:0 0 46px;width:46px;height:69px;border-radius:10px;overflow:hidden;position:relative;background:var(--surface2)}
+.follow-img{width:100%;height:100%;object-fit:cover;display:block}
+.follow-poster .tile-letter{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.acct-tile{height:auto!important;min-height:118px;overflow:visible!important}
+.scoregrid{grid-template-columns:repeat(4,1fr)!important}
+@media(max-width:400px){.scoregrid{grid-template-columns:repeat(2,1fr)!important}}
+.pactions,.mini-actions,.lib-actions{overflow:visible}
+.pactions .act,.mini-actions .act,.lib-actions .act{min-width:0;padding:4px 1px!important}
+.pactions .act span,.mini-actions .act span,.lib-actions .act span{white-space:normal!important;word-break:keep-all;line-height:1.15;font-size:9px}
+.genre-chips{height:auto!important;min-height:0}
+.genre-empty{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.toast,.rtlb-progress{bottom:calc(64px + env(safe-area-inset-bottom))!important}
+.topbar{padding-top:env(safe-area-inset-top)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.filters>*:last-child:nth-child(3n+1){grid-column:2}
+.svc-grid>*:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;min-width:min(280px,100%)}
 </style>
 </head>
 <body>
