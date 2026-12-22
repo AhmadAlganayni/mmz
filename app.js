@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v91-2026-12-22";
+const VERSION = "v92-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -989,7 +989,7 @@ function onboardingHtml(){
     <button type="button" class="btn-crimson" data-onb-next>${nextLabel}</button></div>
     <button type="button" class="onb-skipall" data-onb-skip-all>تخطَّ الإعداد كله وابدأ الآن</button>`;
   let body="";
-  if(step===0) body=`<img class="onb-logo" src="icon-512.png" alt="شعار MMZ" width="112" height="112">
+  if(step===0) body=`<img class="onb-logo" src="icon-512.png?v=92" alt="شعار MMZ" width="112" height="112">
     <h2>أهلًا بك في MMZ 🎬</h2>
     <p class="dim">منطقتك للأفلام والمسلسلات والأنمي: قائمة مشاهدة، تقييمات، ترشيحات على ذوقك، وأين تشاهد كل عنوان. إعداد سريع في دقيقة، ويمكنك تخطيه كله.</p>
     <label class="onb-label">ما اسمك؟<input id="onbName" maxlength="40" autocomplete="name" placeholder="اسمك (اختياري)" value="${esc(state.profileName||"")}"></label>
@@ -1013,7 +1013,7 @@ function onboardingHtml(){
     <div class="onb-favs">${ONBOARD_FAVS.map(([t,y,ty])=>{const on=state.onboardFavs.includes(t);
       return `<button type="button" class="onb-fav${on?" on":""}" data-onb-fav="${esc(t)}" data-onb-year="${y}" data-onb-type="${ty}" aria-pressed="${on}"><b dir="ltr">${esc(t)}</b><span>${TYPE_AR[ty]} · <span dir="ltr">${y}</span>${on?" · ♥":""}</span>${genreChips(t)}</button>`;}).join("")}</div>
     ${nav()}`;
-  else body=`<img class="onb-logo" src="icon-512.png" alt="شعار MMZ" width="96" height="96">
+  else body=`<img class="onb-logo" src="icon-512.png?v=92" alt="شعار MMZ" width="96" height="96">
     <h2>جاهز لليلة فيلم 🎬</h2>
     <p class="dim">${state.profileName?`أهلًا يا ${esc(state.profileName)}. `:""}${state.movies.length?`في قائمتك الآن ${state.movies.length} عنوانًا. `:"قائمتك تبدأ فارغة، أضف أول عنوان أو خذ ترشيحًا قويًا. "}ثبّت MMZ تطبيقًا على شاشتك ليعمل دون اتصال ويحدّث نفسه.</p>
     <p class="dim">${installGuide()}</p>
@@ -1041,7 +1041,7 @@ function render(){
   document.body.classList.toggle("drawer-open",!!state.drawer||!!state.view);
   $("#app").innerHTML=`
   <div class="topbar${state.profileName?"":" topbar-noname"}">
-    <button type="button" class="top-home" id="topHomeBtn" aria-label="MMZ — العودة إلى الأعلى" title="MMZ"><img class="top-logo" src="icon-192.png" alt="" width="44" height="44"></button>
+    <button type="button" class="top-home" id="topHomeBtn" aria-label="MMZ — العودة إلى الأعلى" title="MMZ"><img class="top-logo" src="icon-192.png?v=92" alt="" width="44" height="44"></button>
     ${state.profileName?(state.profileName.length<=14?`<span class="topname" title="${esc(state.profileName)}"><bdi>${esc(state.profileName)}</bdi></span>`:`<span class="topname topname-icon" title="${esc(state.profileName)}" aria-label="${esc(state.profileName)}">👤</span>`):""}
     <button class="btn topbtn" data-open-drawer="accounts" aria-haspopup="dialog">👤 حساباتي</button>
     <button class="btn topbtn topbtn-sync" data-open-drawer="sync" aria-haspopup="dialog" aria-label="المزامنة">🔄 المزامنة</button>
@@ -1060,7 +1060,7 @@ function render(){
       <a href="#add">+ أضف عنوانًا</a><a href="#discover">اكتشف</a><a href="#mood">🍿 ترشيحات الليلة</a><a href="#watched">👁 شاهدته (${watchedCount()})</a><a href="#library">مكتبتي</a><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">تقويمي 📅</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">يومياتي 📔</button><button type="button" class="navchip" data-view="profile" aria-haspopup="dialog">ملفي الشخصي</button><button type="button" class="navchip" data-view="follow" aria-haspopup="dialog">المتابعة 👥</button><button type="button" class="navchip" data-view="lists" aria-haspopup="dialog">قوائمي 📚</button><a href="#coming">صدر حديثًا وقادم 🎬</a><button type="button" class="navchip" data-view="arabAsian" aria-haspopup="dialog">العربية والآسيوية 🌏</button><button type="button" class="navchip" data-view="animation" aria-haspopup="dialog">الأنيميشن 🎨</button>
     </nav>
     ${!isInstalled()&&!state.installBannerDismissed?`<div class="notice install-banner" role="status">
-      <img class="top-logo" src="icon-192.png" alt="شعار MMZ" width="36" height="36">
+      <img class="top-logo" src="icon-192.png?v=92" alt="شعار MMZ" width="36" height="36">
       <span class="install-banner-text"><b>ثبّت <bdi dir="ltr">MMZ</bdi> تطبيقًا على هاتفك</b><small>${installGuide()}</small></span>
       <button type="button" class="btn btn-accent" id="installBannerBtn">تثبيت</button>
       <button type="button" class="btn drawer-close" id="installBannerDismiss" aria-label="أخفِ شريط التثبيت">✕</button>
@@ -1118,7 +1118,7 @@ function sideView(){
   return `<div class="sideview" id="sideView" role="dialog" aria-modal="true" aria-label="${esc(v.title)}">
     <div class="sideview-head">
       <button class="btn sideview-back" id="viewBack" aria-label="رجوع إلى الرئيسية">رجوع →</button>
-      <span class="sideview-brand"><img class="top-logo" src="icon-192.png" alt="شعار MMZ" width="40" height="40"></span>
+      <span class="sideview-brand"><img class="top-logo" src="icon-192.png?v=92" alt="شعار MMZ" width="40" height="40"></span>
       <b>${esc(v.title)}</b>
     </div>
     <div class="sideview-body" id="sideViewBody">${v.body()}</div>
@@ -2881,7 +2881,7 @@ function runDownload(){
   store.set("download",state.dl); render();
   const finish=ok=>{ state.dl={status:ok?"done":"error",done:ok?RESOURCES.length:0,total:RESOURCES.length,at:ok?new Date().toISOString():state.dl.at}; store.set("download",state.dl); render(); };
   if(!("caches" in window)){ finish(false); return; }
-  caches.open("mmz-shell-v91").then(c=>c.addAll(RESOURCES)).then(()=>finish(true)).catch(()=>finish(false));
+  caches.open("mmz-shell-v92").then(c=>c.addAll(RESOURCES)).then(()=>finish(true)).catch(()=>finish(false));
 }
 
 /* ===== v12: discovery rows, diary, up next, calendar, CSV, profile ===== */
