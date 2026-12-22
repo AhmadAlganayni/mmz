@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v19-2026-12-22";
+const VERSION = "v20-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -105,19 +105,19 @@ const CATALOG=[
 // Recent/upcoming titles have no verified IMDb rating yet -> honest badge.
 const UPDATES=[
  ["Dune: Part Three","18 ديسمبر 2026","recent","تتواصل ملحمة فيلنوف، وقد منحت Interstellar وInception تسعًا — الخيال العلمي الثقيل مجالك المفضل.",2026,"Dune: Part Three","cinema"],
- ["Behemoth!","4 ديسمبر 2026","recent","دراما موسيقية من Tony Gilroy، وبيدرو باسكال عازف تشيلو عائد إلى لوس أنجلوس — تضم قائمة مشاهدتك 572 عنوانًا دراميًا.",2026,"Behemoth! (film)","cinema"],
- ["Tender Loving Care","4 ديسمبر 2026","recent","دراما جديدة من Mike Leigh، من عائلة الدراما الإنسانية الهادئة نفسها التي تجمعها.",2026,"Tender Loving Care (film)","cinema"],
+ ["Behemoth!","4 ديسمبر 2026","recent","دراما موسيقية من Tony Gilroy، وبيدرو باسكال عازف تشيلو عائد إلى لوس أنجلوس — تضم قائمة مشاهدتك 572 عنوانًا دراميًا.",2026,"Behemoth!","cinema"],
+ ["Tender Loving Care","4 ديسمبر 2026","recent","دراما جديدة من Mike Leigh، من عائلة الدراما الإنسانية الهادئة نفسها التي تجمعها.",2026,"Tender Loving Care (2026 film)","cinema"],
  ["Ink","11 ديسمبر 2026","recent","دراما تاريخية وسيرة من Danny Boyle — ولديك 75 عنوانًا من السير الذاتية في القائمة.",2026,"Ink (2026 film)","cinema"],
  ["In Waves","11 ديسمبر 2026 · Netflix","recent","رسوم متحركة رومانسية درامية، وقد منحت Your Name تسعًا، ولديك 114 عنوانًا من الرسوم المتحركة.",2026,"In Waves (film)","streaming"],
  ["King","24 ديسمبر 2026","upcoming","فيلم حركة وإثارة هندي بشاروخان في دور قاتل من العالم السفلي — جريمة وإثارة، وهما أقوى نوعين لديك بعد الدراما.",2026,"King (2026 film)","cinema"],
- ["Artificial","25 ديسمبر 2026 (محدود)","upcoming","دراما كوميدية من Luca Guadagnino، مخرج مؤلف من النوع الذي تتابعه في قائمتك.",2026,"Artificial (film)","cinema"],
+ ["Artificial","25 ديسمبر 2026 (محدود)","upcoming","دراما كوميدية من Luca Guadagnino، مخرج مؤلف من النوع الذي تتابعه في قائمتك.",2026,"Artificial (2026 film)","cinema"],
  ["Werwulf","25 ديسمبر 2026","upcoming","رعب Robert Eggers — لكن انتبه: الرعب المبالغ فيه يحصل لديك على ست درجات، فهذا فضول لا ترشيح.",2026,"Werwulf","cinema"],
  ["Look Back","30 ديسمبر 2026","upcoming","دراما مقتبسة من عالم المانجا، قريبة من حبك للأنمي الذي منحته تسعًا.",2026,"Look Back (manga)","cinema"],
  ["Children of Blood and Bone","15 يناير 2027","upcoming","فانتازيا ملحمية، ولديك 99 عنوانًا من الفانتازيا، وLawrence of Arabia من عناوينك ذات التسع درجات.",2027,"Children of Blood and Bone","cinema"],
  ["Love & War","21 يناير 2027","upcoming","دراما Sanjay Leela Bhansali برانبير وعاليا وفيكي — دراما ثقيلة تناسب ذوقك.",2027,"Love & War (film)","cinema"],
  ["The Rescue","29 يناير 2027","upcoming","دراما وإثارة، وهما النوعان المسيطران على قائمة مشاهدتك وتقييماتك.",2027,"The Rescue (2027 film)","cinema"],
  ["Ice Age: Boiling Point","5 فبراير 2027","upcoming","رسوم متحركة ومغامرة لليلة خفيفة، والرسوم المتحركة ركن ثابت في ذوقك.",2027,"Ice Age: Boiling Point","cinema"],
- ["Wife and Dog","فبراير 2027","upcoming","إثارة وجريمة درامية بأنطوني هوبكنز وروزاموند بايك — مزيج الجريمة الذي منحته تسعًا.",2027,"Wife and Dog","cinema"],
+ ["Wife and Dog","فبراير 2027","upcoming","إثارة وجريمة درامية بأنطوني هوبكنز وروزاموند بايك — مزيج الجريمة الذي منحته تسعًا.",2027,"Wife & Dog","cinema"],
 ];
 const NINES=["Game of Thrones","Breaking Bad","Attack on Titan","The Sopranos","Shawshank","Interstellar","The Dark Knight","The Godfather","The Godfather Part II","Inception","Dark","The Departed","Fight Club","GoodFellas","Parasite","Chernobyl","Death Note","Memories of Murder","Once Upon a Time in America","Your Name","Lawrence of Arabia","Paris, Texas","Cowboy Bebop","Ran"];
 
@@ -136,7 +136,7 @@ let state={
   profileName: store.get("profile-name", ""), namePromptDismissed: store.get("name-prompt-dismissed", false),
   watchedSet: store.get("watched-set", []), watchedSort:"recent",
   discFilter:{type:"all",minYear:0,minRating:0,platform:false,notWatched:true}, csvPreview:null,
-  notice:"", undo:null, openedSync:store.get("opened-sync",null), editingAccount:null, kbPad:0, where:null, drawer:false, drawerTarget:null, drawerOpener:null,
+  notice:"", undo:null, view:null, viewOpener:null, openedSync:store.get("opened-sync",null), editingAccount:null, kbPad:0, where:null, drawer:false, drawerTarget:null, drawerOpener:null,
   dl: store.get("download", {status:"idle",done:0,total:0,at:null}),
 };
 if(!state.movies){
@@ -517,7 +517,7 @@ function whereSheet(){
       <button class="btn drawer-close" id="whereClose" aria-label="أغلق">✕</button>
     </div>
     <p class="dim" style="margin:8px 0 0">اختر أي خدمة — حساباتك المرتبطة أولًا ومميزة بـ✓. يفتح كل زر بحث العنوان هناك مباشرة في علامة تبويب جديدة، ويختلف التوفر حسب البلد والاشتراك.</p>
-    ${syncItem&&syncItem.status==="pending"?`<p class="notice">${isOnline()?"⚡ جاهز للتطبيق فورًا":"محفوظ — بانتظار الاتصال"} على ${esc(targetName(syncItem.target))}. ضغطة واحدة تفتح العنوان هناك عند النجوم وقائمة المشاهدة. لن نقول «تمت مزامنته» على ${esc(targetName(syncItem.target))} من تلقاء أنفسنا — لا تمنح أي خدمة كتابة رسمية من الخارج لموقع ثابت.</p>
+    ${syncItem&&syncItem.status==="pending"?`<p class="notice">${!syncItem.target?"بانتظار ربط حساب — اربط حساب تقييم لكي يُطبَّق عليه":`${isOnline()?"⚡ جاهز للتطبيق فورًا":"محفوظ — بانتظار الاتصال"} على ${esc(targetName(syncItem.target))}`}. ضغطة واحدة تفتح العنوان هناك عند النجوم وقائمة المشاهدة. لن نقول «تمت مزامنته» على ${esc(targetName(syncItem.target))} من تلقاء أنفسنا — لا تمنح أي خدمة كتابة رسمية من الخارج لموقع ثابت.</p>
     ${syncItem.target?`<a class="btn btn-accent" style="display:flex;align-items:center;justify-content:center;width:100%" target="_blank" rel="noreferrer" data-apply-entry="${syncItem.id}" href="${directUrl(syncItem.target,w.title,w.year,entryExt(syncItem),w.type)}">${brandIcon(syncItem.target)}طبّق الآن على ${esc(targetName(syncItem.target))} ⚡</a>`:""}`:""}
     ${serviceGroups(w.title,w.year,w.type)}
   </div>`;
@@ -615,7 +615,7 @@ function render(){
   const rated=state.movies.filter(m=>m.rating);
   const avg=rated.length?(rated.reduce((a,m)=>a+m.rating,0)/rated.length).toFixed(1):"—";
   const pending=state.sync.filter(i=>i.status==="pending");
-  document.body.classList.toggle("drawer-open",!!state.drawer);
+  document.body.classList.toggle("drawer-open",!!state.drawer||!!state.view);
   $("#app").innerHTML=`
   <div class="topbar">
     <span class="topbrand-wrap"><span class="font-display topbrand" dir="ltr">MMZ <small>MY MOVIE ZONE</small></span>${state.profileName?`<span class="topname">👤 ${esc(state.profileName)}</span>`:""}</span>
@@ -636,7 +636,7 @@ function render(){
       <button type="button" class="stat" data-stat-nav="sync" aria-label="مزامنة معلّقة: ${pending.length} — افتح المزامنة"><b>${pending.length}</b><span>مزامنة معلّقة</span></button>
     </div>
     <nav class="nav" aria-label="تنقل سريع">
-      <a href="#add">+ أضف عنوانًا</a><a href="#discover">اكتشف</a><a href="#mood">🍿 ترشيحات الليلة</a><a href="#watched">👁 شاهدته (${watchedCount()})</a><a href="#calendar">تقويمي</a><a href="#updates">المستجدات</a><a href="#library">مكتبتي</a><a href="#profile">ملفي الشخصي</a>
+      <a href="#add">+ أضف عنوانًا</a><a href="#discover">اكتشف</a><a href="#mood">🍿 ترشيحات الليلة</a><a href="#watched">👁 شاهدته (${watchedCount()})</a><a href="#library">مكتبتي</a><button type="button" class="navchip" data-view="updates" aria-haspopup="dialog">المستجدات</button><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">تقويمي 📅</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">يومياتي 📔</button><button type="button" class="navchip" data-view="profile" aria-haspopup="dialog">ملفي الشخصي</button>
     </nav>
 
     ${(()=>{const ready=readySync(),waiting=pendingSync().filter(i=>i.target&&!i.action.startsWith("account"));
@@ -645,14 +645,14 @@ function render(){
       return "";})()}
     ${state.undo?`<div class="notice" role="status" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(state.undo.label)}</span><button class="btn btn-accent" id="undoBtn">تراجع ↩</button></div>`:""}
   </header>
-  ${addSection()}${discoverySection()}${upNextSection()}${moodSection()}${watchedSection()}${calendarSection()}${updatesSection()}${librarySection()}${profileSection()}${tasteSection()}
+  ${addSection()}${discoverySection()}${upNextSection()}${moodSection()}${watchedSection()}${librarySection()}${sideView()}
   <div class="backdrop ${state.drawer?"open":""}" id="drawerBackdrop" ${state.drawer?"":"hidden"}></div>
   <aside class="drawer ${state.drawer?"open":""}" id="drawer" role="dialog" aria-modal="true" aria-label="الإعدادات والحسابات والمزامنة" style="padding-bottom:calc(20px + env(safe-area-inset-bottom) + ${state.kbPad||0}px)" ${state.drawer?"":"hidden"}>
     <div class="drawer-head">
       <b>⚙ الإعدادات والحسابات</b>
       <button class="btn drawer-close" id="drawerClose" aria-label="أغلق">✕</button>
     </div>
-    ${syncSection(pending)}${diarySection()}${settingsSection()}${offlineSection()}${accountsSection()}
+    ${syncSection(pending)}${settingsSection()}${offlineSection()}${accountsSection()}
   </aside>${whereSheet()}${showSheet()}
   ${state.notice?`<div class="toast" role="status">${esc(state.notice)}</div>`:""}`;
   wire(); loadPosters();
@@ -670,7 +670,44 @@ function render(){
   }
 }
 
-let drawerPopping=false, drawerScrollPending=false, acctPopping=false;
+let drawerPopping=false, drawerScrollPending=false, acctPopping=false, viewPopping=false;
+/* v20 side pages: calendar/feed/diary/profile live off the main page,
+   rendered on demand in a full-screen view. Back = one step to main. */
+const SIDE_VIEWS={
+  calendar:{title:"تقويم إصداراتي 📅",body:()=>calendarSection()},
+  updates:{title:"المستجدات",body:()=>updatesSection()},
+  diary:{title:"يومياتي 📔",body:()=>diarySection()},
+  profile:{title:"ملفي الشخصي ⭐",body:()=>profileSection()+tasteSection()},
+};
+function sideView(){
+  const v=state.view&&SIDE_VIEWS[state.view];
+  if(!v) return "";
+  return `<div class="sideview" id="sideView" role="dialog" aria-modal="true" aria-label="${esc(v.title)}">
+    <div class="sideview-head">
+      <button class="btn sideview-back" id="viewBack" aria-label="رجوع إلى الرئيسية">رجوع →</button>
+      <b>${esc(v.title)}</b>
+    </div>
+    <div class="sideview-body" id="sideViewBody">${v.body()}</div>
+  </div>`;
+}
+function openView(name,opener){
+  if(!SIDE_VIEWS[name]) return;
+  const wasOpen=!!state.view;
+  state.view=name; state.viewOpener=opener||name;
+  if(!wasOpen) history.pushState({mmzView:name},"");
+  render();
+  const body=$("#sideViewBody"); if(body) body.scrollTop=0;
+  const back=$("#viewBack"); if(back) back.focus({preventScroll:true});
+}
+function closeView(fromPop){
+  if(!state.view) return;
+  const opener=state.viewOpener;
+  state.view=null; state.viewOpener=null;
+  render();
+  const chip=document.querySelector(`[data-view="${opener}"]`);
+  if(chip) chip.focus({preventScroll:true});
+  if(!fromPop){ viewPopping=true; history.back(); }
+}
 function openDrawer(target,opener){
   const wasOpen=state.drawer;
   state.drawer=true; state.drawerTarget=target||null;
@@ -731,18 +768,21 @@ if(window.visualViewport){
   window.visualViewport.addEventListener("scroll",onVV);
 }
 window.addEventListener("popstate",()=>{
+  if(viewPopping){ viewPopping=false; return; }
   if(acctPopping){ acctPopping=false; return; }
   if(drawerPopping){ drawerPopping=false; return; }
   if(state.show){ closeShow(true); return; }
   if(state.where){ closeWhere(true); return; }
   if(state.editingAccount){ closeAcctCard(true); return; }
-  if(state.drawer) closeDrawer(true);
+  if(state.drawer){ closeDrawer(true); return; }
+  if(state.view) closeView(true);
 });
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&state.show) closeShow(false);
   else if(e.key==="Escape"&&state.where) closeWhere(false);
   else if(e.key==="Escape"&&state.editingAccount) closeAcctCard(false);
   else if(e.key==="Escape"&&state.drawer) closeDrawer(false);
+  else if(e.key==="Escape"&&state.view) closeView(false);
 });
 
 function addSection(){ return `
@@ -781,6 +821,7 @@ function syncSection(pending){
     const badge=i.status==="applied"?`تمت مزامنته على ${esc(targetName(i.target))} ✓${groupDone(i)?" · اكتملت مزامنة الكل ✓":""}`
       :i.status==="opened"?`فُتح على ${esc(targetName(i.target))} ⚡${groupDone(i)?" · فُتح الكل ✓":""}`
       :i.status==="failed"?`تعثّر على ${esc(targetName(i.target))}`
+      :!i.target?`بانتظار ربط حساب`
       :!isOnline()?`محفوظ — بانتظار الاتصال`
       :`جاهز للتطبيق فورًا على ${esc(targetName(i.target))} ⚡`;
     return `<li class="sync-row${i.status==="opened"?" opened":""}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
@@ -805,19 +846,29 @@ function syncSection(pending){
       </div>
       <p class="dim" style="margin:8px 0 0">هذه حسابات التقييم المرتبطة لديك — فعّل أو عطّل أيًّا منها، ويؤثر ذلك في التغييرات الجديدة فقط. يُسجَّل كل تقييم أو إضافة إلى قائمة المشاهدة أو إزالة منها لحظيًا لكل حساب مفعّل على حدة.</p>
     </div>`
-    :`<p class="notice">لم تربط حساب تقييم بعد — اربط واحدًا لكي تتم مزامنة التقييم وقائمة المشاهدة عليه لحظيًا:
-      ${QUICK.map(([k,l])=>`<button class="chip" data-link-service="${k}" style="margin:4px 2px">${brandIcon(k)}اربط ${l}</button>`).join("")}</p>`;
+    :`<div class="notice"><p style="margin:0 0 10px">لم تربط حساب تقييم بعد — اربط واحدًا لكي تتم مزامنة التقييم وقائمة المشاهدة عليه لحظيًا:</p>
+      <div class="link-grid">${QUICK.map(([k,l])=>`<button class="chip" data-link-service="${k}">${brandIcon(k)}اربط ${l}</button>`).join("")}</div></div>`;
+  const readyPending=pending.filter(i=>i.target);
+  const heldPending=pending.filter(i=>!i.target);
+  const status=!pending.length?"لا شيء في الانتظار ✓"
+    :!targets.length?`${heldPending.length||pending.length} بانتظار ربط حساب`
+    :isOnline()?`${readyPending.length} جاهز للتطبيق فورًا`:`${readyPending.length} محفوظ — بانتظار الاتصال`;
   return `<section class="card" id="sync" aria-label="المزامنة الفورية">
-    <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>المزامنة لحظة بلحظة ⚡</h2>
-    <b style="color:var(--accent)">${pending.length?(isOnline()?`${pending.length} جاهز للتطبيق فورًا`:`${pending.length} محفوظ — بانتظار الاتصال`):"لا شيء في الانتظار ✓"}</b></div>
-    <p class="dim">وفق حساباتك المرتبطة${targets.length?` (${esc(targetNames(targets))})`:""}: بمجرد أن تضغط التقييم أو قائمة المشاهدة يُحفظ لديك فورًا. إذا كان الاتصال يعمل، يفتح أول حساب مرتبط العنوان هناك في اللحظة نفسها عند النجوم وقائمة المشاهدة، ويبقى الباقي جاهزًا خلف زر «طبّق الآن ⚡». وإذا لم يوجد اتصال، يُحفظ «بانتظار الاتصال» وبمجرد أن يتصل يُجهَّز تلقائيًا دون أن يسألك. وبصراحة: لا تمنح IMDb وLetterboxd وRotten Tomatoes كتابة صامتة من الخارج لموقع ثابت، لذا يظهر ما فُتح بوصفه «فُتح» لا «تمت مزامنته» — ولا سؤال تأكيد بعده.</p>
-    <div class="sync-row" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-      <b>التطبيق التلقائي فورًا ⚡</b>
-      <button class="chip${state.autoApply?" on":""}" id="autoApplyToggle" aria-pressed="${state.autoApply}">${state.autoApply?"✓ يعمل — يفتح أول حساب مباشرة":"متوقف — زر «طبّق الآن» فقط"}</button>
-    </div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2>المزامنة لحظة بلحظة ⚡</h2>
+    <b style="color:var(--accent);white-space:nowrap">${status}</b></div>
+    <p class="dim" style="margin:8px 0 0">${targets.length
+      ?`يُحفظ التقييم وقائمة المشاهدة لديك فورًا، ويُجهَّز للتطبيق على ${esc(targetNames(targets))} في اللحظة نفسها.`
+      :"يُحفظ التقييم وقائمة المشاهدة لديك فورًا، وتبقى التغييرات بانتظار ربط حساب لكي تُطبَّق عليه."}</p>
+    <details class="how-sync"><summary>كيف تعمل؟</summary>
+      <p class="dim">إذا كان الاتصال يعمل، يفتح أول حساب مرتبط العنوان هناك في اللحظة نفسها عند النجوم وقائمة المشاهدة، ويبقى الباقي جاهزًا خلف زر «طبّق الآن ⚡». وإذا لم يوجد اتصال، يُحفظ «بانتظار الاتصال» وبمجرد أن يتصل يُجهَّز تلقائيًا دون أن يسألك. وبصراحة: لا تمنح IMDb وLetterboxd وRotten Tomatoes كتابة صامتة من الخارج لموقع ثابت، لذا يظهر ما فُتح بوصفه «فُتح» لا «تمت مزامنته» — ولا سؤال تأكيد بعده.</p>
+    </details>
     ${targetToggles}
-    <button class="btn-crimson" id="syncNow" style="width:100%;padding:12px;margin-top:12px" ${pending.length?"":"disabled"}>
-      ${pending.length?(isOnline()?`طبّق الآن ⚡ على ${esc(targetName(pending[0].target))} (${pending.length} جاهز)`:`محفوظ — بانتظار الاتصال (${pending.length})`):"لا شيء في الانتظار ✓"}</button>
+    <div class="sync-row switch-row">
+      <span><b>التطبيق التلقائي فورًا ⚡</b><small class="dim" style="display:block">${state.autoApply?"يفتح أول حساب مباشرة":"زر «طبّق الآن» فقط"}</small></span>
+      <button class="switch${state.autoApply?" on":""}" id="autoApplyToggle" role="switch" aria-checked="${state.autoApply}" aria-label="التطبيق التلقائي فورًا"><i></i></button>
+    </div>
+    ${targets.length&&readyPending.length?`<button class="btn-crimson" id="syncNow" style="width:100%;padding:12px;margin-top:12px" ${isOnline()?"":"disabled"}>
+      ${isOnline()?`طبّق الآن ⚡ على ${esc(targetName(readyPending[0].target))} (${readyPending.length} جاهز)`:`محفوظ — بانتظار الاتصال (${readyPending.length})`}</button>`:""}
     ${state.sync.length?`<ul class="list">${[...failed,...pending,...openedRows,...applied].map(row).join("")}</ul>`
       :`<p class="notice">لا توجد تغييرات بعد. قيّم أو أضف عنوانًا وسيظهر هنا فورًا لكل حساب مرتبط.</p>`}
   </section>`;
@@ -948,6 +999,12 @@ const TITLE_META={
  "Cowboy Bebop":{imdb:8.9,wiki:"Cowboy Bebop"},
  "Code Geass":{imdb:8.7,wiki:"Code Geass"},
  "Mob Psycho 100":{imdb:8.6,wiki:"Mob Psycho 100"},
+ /* v20 missing posters: wiki page + embedded verified poster below */
+ "Artificial":{imdb:null,wiki:"Artificial (2026 film)"},
+ "Behemoth!":{imdb:null,wiki:"Behemoth!"},
+ "Tender Loving Care":{imdb:null,wiki:"Tender Loving Care (2026 film)"},
+ "Love & War":{imdb:null,wiki:"Love & War (film)"},
+ "Wife and Dog":{imdb:null,wiki:"Wife & Dog"},
 };
 const POSTERS={
  "The Grand Budapest Hotel": "https://upload.wikimedia.org/wikipedia/en/1/1c/The_Grand_Budapest_Hotel.png",
@@ -982,7 +1039,13 @@ const POSTERS={
  "Ice Age: Boiling Point": "https://upload.wikimedia.org/wikipedia/en/7/7c/Ice_Age_Boiling_Point_film_poster.png",
  "Vinland Saga": "https://upload.wikimedia.org/wikipedia/en/5/51/Vinland_Saga_volume_01_cover.jpg",
  "Severance": "https://media.themoviedb.org/t/p/w500/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg",
- "Dark": "https://media.themoviedb.org/t/p/w500/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg"
+ "Dark": "https://media.themoviedb.org/t/p/w500/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg",
+ /* v20: verified HEAD 200 on 2026-12-22 (Wikimedia / official-poster press CDN) */
+ "Artificial": "https://upload.wikimedia.org/wikipedia/en/3/39/Artificial_poster.jpg",
+ "Behemoth!": "https://upload.wikimedia.org/wikipedia/en/9/95/Behemoth%21_poster.jpg",
+ "Tender Loving Care": "https://upload.wikimedia.org/wikipedia/en/e/ed/Tender_Loving_Care_poster.jpeg",
+ "Love & War": "https://img-cdn.publive.online/filters:format(webp)/filters:format(webp)/movietalkies/media/media_files/2026/12/22/love-and-war-poster-1-2026-12-22-13-55-46.jpeg",
+ "Wife and Dog": "https://i0.wp.com/streamingmovienight.com/wp-content/uploads/2026/12/920489358_1485313277043923_5448974409119578059_n_optimized.webp?fit=452%2C678&ssl=1"
 };
 const LOGO_POSTERS=new Set([]); // v15: Dark/Severance now real key-art posters (TMDB, HEAD-verified)
 const metaFor=(title,wiki)=>({imdb:TITLE_META[title]?.imdb??null,wiki:wiki||TITLE_META[title]?.wiki||title});
@@ -1780,9 +1843,12 @@ function wire(){
   const sb=$("#showBackdrop"); if(sb) sb.onclick=()=>closeShow(false);
   const wc=$("#whereClose"); if(wc) wc.onclick=()=>closeWhere(false);
   const wb=$("#whereBackdrop"); if(wb) wb.onclick=()=>closeWhere(false);
+  document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>openView(b.dataset.view,b.dataset.view));
+  const vb=$("#viewBack"); if(vb) vb.onclick=()=>closeView(false);
   document.querySelectorAll("[data-stat-nav]").forEach(b=>b.onclick=()=>{
     const go=id=>{const t=document.getElementById(id); if(t) t.scrollIntoView({behavior:"smooth",block:"start"});};
     if(b.dataset.statNav==="sync") openDrawer("sync","sync");
+    else if(b.dataset.statNav==="profile") openView("profile","profile");
     else if(b.dataset.statNav==="want"){ state.filter="want"; render(); go("library"); }
     else go(b.dataset.statNav);
   });
