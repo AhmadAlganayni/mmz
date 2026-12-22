@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v24-2026-12-22";
+const VERSION = "v25-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -75,13 +75,11 @@ const SIGNIN={
  viu:"https://www.viu.com/ott/eg/en/",
 };
 const signinUrl=s=>SIGNIN[s.key]||s.home;
-const IMDB_WATCHLIST="https://www.imdb.com/list/ls4159122943/";
-const IMDB_RATINGS="https://www.imdb.com/user/p.3pvoxvkxcy5wo5b73qawmxc76y/ratings/";
 
 const TYPE_AR={movie:"فيلم",series:"مسلسل",anime:"أنمي"};
 const MOODS=[["laugh","أريد أن أضحك"],["thrill","إثارة وتشويق"],["cry","دراما مؤثرة"],["think","يجعلني أفكر"],["chill","ليلة هادئة"],["horror","رعب"],["romance","رومانسي"],["epic","ملحمي ومغامرة"]];
-// Taste-curated starter catalogue for instant suggestions + mood picks,
-// anchored in Ahmad's own 9s (392 IMDb ratings, avg 7.36, no 10s).
+// Neutral starter catalogue for instant suggestions + mood picks.
+// It is not any user's library, ratings, or personal taste profile.
 const CATALOG=[
  ["Interstellar",2014,"movie"],["Inception",2010,"movie"],["The Dark Knight",2008,"movie"],
  ["The Godfather",1972,"movie"],["The Godfather Part II",1974,"movie"],["GoodFellas",1990,"movie"],
@@ -104,22 +102,21 @@ const CATALOG=[
 // [title, dateAr, kind, whyAr, year, wikipediaPageForPoster]
 // Recent/upcoming titles have no verified IMDb rating yet -> honest badge.
 const UPDATES=[
- ["Dune: Part Three","18 ديسمبر 2026","recent","تتواصل ملحمة فيلنوف، وقد منحت Interstellar وInception تسعًا — الخيال العلمي الثقيل مجالك المفضل.",2026,"Dune: Part Three","cinema"],
- ["Behemoth!","4 ديسمبر 2026","recent","دراما موسيقية من Tony Gilroy، وبيدرو باسكال عازف تشيلو عائد إلى لوس أنجلوس — تضم قائمة مشاهدتك 572 عنوانًا دراميًا.",2026,"Behemoth!","cinema"],
- ["Tender Loving Care","4 ديسمبر 2026","recent","دراما جديدة من Mike Leigh، من عائلة الدراما الإنسانية الهادئة نفسها التي تجمعها.",2026,"Tender Loving Care (2026 film)","cinema"],
- ["Ink","11 ديسمبر 2026","recent","دراما تاريخية وسيرة من Danny Boyle — ولديك 75 عنوانًا من السير الذاتية في القائمة.",2026,"Ink (2026 film)","cinema"],
- ["In Waves","11 ديسمبر 2026 · Netflix","recent","رسوم متحركة رومانسية درامية، وقد منحت Your Name تسعًا، ولديك 114 عنوانًا من الرسوم المتحركة.",2026,"In Waves (film)","streaming"],
- ["King","24 ديسمبر 2026","upcoming","فيلم حركة وإثارة هندي بشاروخان في دور قاتل من العالم السفلي — جريمة وإثارة، وهما أقوى نوعين لديك بعد الدراما.",2026,"King (2026 film)","cinema"],
- ["Artificial","25 ديسمبر 2026 (محدود)","upcoming","دراما كوميدية من Luca Guadagnino، مخرج مؤلف من النوع الذي تتابعه في قائمتك.",2026,"Artificial (2026 film)","cinema"],
- ["Werwulf","25 ديسمبر 2026","upcoming","رعب Robert Eggers — لكن انتبه: الرعب المبالغ فيه يحصل لديك على ست درجات، فهذا فضول لا ترشيح.",2026,"Werwulf","cinema"],
- ["Look Back","30 ديسمبر 2026","upcoming","دراما مقتبسة من عالم المانجا، قريبة من حبك للأنمي الذي منحته تسعًا.",2026,"Look Back (manga)","cinema"],
- ["Children of Blood and Bone","15 يناير 2027","upcoming","فانتازيا ملحمية، ولديك 99 عنوانًا من الفانتازيا، وLawrence of Arabia من عناوينك ذات التسع درجات.",2027,"Children of Blood and Bone","cinema"],
- ["Love & War","21 يناير 2027","upcoming","دراما Sanjay Leela Bhansali برانبير وعاليا وفيكي — دراما ثقيلة تناسب ذوقك.",2027,"Love & War (film)","cinema"],
- ["The Rescue","29 يناير 2027","upcoming","دراما وإثارة، وهما النوعان المسيطران على قائمة مشاهدتك وتقييماتك.",2027,"The Rescue (2027 film)","cinema"],
- ["Ice Age: Boiling Point","5 فبراير 2027","upcoming","رسوم متحركة ومغامرة لليلة خفيفة، والرسوم المتحركة ركن ثابت في ذوقك.",2027,"Ice Age: Boiling Point","cinema"],
- ["Wife and Dog","فبراير 2027","upcoming","إثارة وجريمة درامية بأنطوني هوبكنز وروزاموند بايك — مزيج الجريمة الذي منحته تسعًا.",2027,"Wife & Dog","cinema"],
+ ["Dune: Part Three","18 ديسمبر 2026","recent","تتواصل ملحمة فيلنوف في خيال علمي ملحمي ثقيل.",2026,"Dune: Part Three","cinema"],
+ ["Behemoth!","4 ديسمبر 2026","recent","دراما موسيقية من Tony Gilroy، وبيدرو باسكال عازف تشيلو عائد إلى لوس أنجلوس.",2026,"Behemoth!","cinema"],
+ ["Tender Loving Care","4 ديسمبر 2026","recent","دراما إنسانية هادئة جديدة من Mike Leigh.",2026,"Tender Loving Care (2026 film)","cinema"],
+ ["Ink","11 ديسمبر 2026","recent","دراما تاريخية وسيرة من Danny Boyle.",2026,"Ink (2026 film)","cinema"],
+ ["In Waves","11 ديسمبر 2026 · Netflix","recent","رسوم متحركة رومانسية درامية دافئة.",2026,"In Waves (film)","streaming"],
+ ["King","24 ديسمبر 2026","upcoming","فيلم حركة وإثارة هندي بشاروخان في دور قاتل من العالم السفلي.",2026,"King (2026 film)","cinema"],
+ ["Artificial","25 ديسمبر 2026 (محدود)","upcoming","دراما كوميدية من المخرج المؤلف Luca Guadagnino.",2026,"Artificial (2026 film)","cinema"],
+ ["Werwulf","25 ديسمبر 2026","upcoming","رعب أجواء تاريخي من Robert Eggers.",2026,"Werwulf","cinema"],
+ ["Look Back","30 ديسمبر 2026","upcoming","دراما مقتبسة من عالم المانجا عن الصداقة والفن.",2026,"Look Back (manga)","cinema"],
+ ["Children of Blood and Bone","15 يناير 2027","upcoming","فانتازيا ملحمية واسعة العالم والشخصيات.",2027,"Children of Blood and Bone","cinema"],
+ ["Love & War","21 يناير 2027","upcoming","دراما ثقيلة من Sanjay Leela Bhansali برانبير وعاليا وفيكي.",2027,"Love & War (film)","cinema"],
+ ["The Rescue","29 يناير 2027","upcoming","دراما وإثارة مشوقة.",2027,"The Rescue (2027 film)","cinema"],
+ ["Ice Age: Boiling Point","5 فبراير 2027","upcoming","رسوم متحركة ومغامرة لليلة خفيفة.",2027,"Ice Age: Boiling Point","cinema"],
+ ["Wife and Dog","فبراير 2027","upcoming","إثارة وجريمة درامية بأنطوني هوبكنز وروزاموند بايك.",2027,"Wife & Dog","cinema"],
 ];
-const NINES=["Game of Thrones","Breaking Bad","Attack on Titan","The Sopranos","Shawshank","Interstellar","The Dark Knight","The Godfather","The Godfather Part II","Inception","Dark","The Departed","Fight Club","GoodFellas","Parasite","Chernobyl","Death Note","Memories of Murder","Once Upon a Time in America","Your Name","Lawrence of Arabia","Paris, Texas","Cowboy Bebop","Ran"];
 
 let backupTimer=null;
 let state={
@@ -184,8 +181,8 @@ const watchedBtn=(title,year,type)=>`<button class="btn" data-mark-watched="${es
 /* v21 one-time library migration. Investigation: the current seed code
    never contained Dark, and discovery/recommendation rendering never
    writes to state.movies — only explicit add/watched/import/backup paths
-   do. Ahmad's stored list nevertheless held his approved four titles
-   plus an untouched Dark (2017) he never added. Remove that entry only
+   do. One stored list nevertheless held four approved titles plus an
+   untouched Dark (2017) that its owner never added. Remove that entry only
    when the whole auto-entry signature matches exactly: the approved four
    are present, Dark is the sole extra title, and it carries no user
    rating, note, favourite, collection/tag, progress, watched date,
@@ -374,7 +371,7 @@ function profileUrl(key){
   const svc=SERVICES.find(x=>x.key===key), a=state.accounts[key];
   if(!a) return null;
   if(a.profileUrl) return a.profileUrl;
-  if(key==="imdb") return IMDB_RATINGS;
+  if(key==="imdb"&&a.username&&/^(ur\d+|p\.[\w.-]+)$/i.test(a.username.trim())) return `https://www.imdb.com/user/${enc(a.username.trim())}/ratings/`;
   if(a.username&&svc.profile) return svc.profile(a.username);
   if(key==="rottentomatoes"&&a.username) return `https://www.rottentomatoes.com/search?search=${enc(a.username)}`;
   return svc.home;
@@ -692,7 +689,7 @@ function render(){
   document.body.classList.toggle("drawer-open",!!state.drawer||!!state.view);
   $("#app").innerHTML=`
   <div class="topbar">
-    <span class="topbrand-wrap"><span class="font-display topbrand" dir="ltr">MMZ <small>MY MOVIE ZONE</small></span>${state.profileName?`<span class="topname">👤 ${esc(state.profileName)}</span>`:""}</span>
+    <span class="topbrand-wrap"><img class="top-logo" src="icon-192.png" alt="شعار MMZ" width="36" height="36"><span class="font-display topbrand" dir="ltr">MMZ <small>MY MOVIE ZONE</small></span>${state.profileName?`<span class="topname">👤 ${esc(state.profileName)}</span>`:""}</span>
     <span class="topscroll"><span class="topbtns">
       <button class="btn topbtn" data-open-drawer="offline" aria-haspopup="dialog">⚙ الإعدادات</button>
       <button class="btn topbtn" data-open-drawer="accounts" aria-haspopup="dialog">👤 حساباتي</button>
@@ -701,7 +698,7 @@ function render(){
     ${topShortcuts()}</span>
   </div>
   <header>
-    <h1>${state.profileName?`ما فيلم الليلة يا ${esc(state.profileName)}؟`:"ما فيلم الليلة؟"} 🎬</h1>
+    <div class="greeting-row"><img class="greeting-logo" src="icon-192.png" alt="شعار MMZ" width="72" height="72"><h1>${state.profileName?`ما فيلم الليلة يا ${esc(state.profileName)}؟`:"ما فيلم الليلة؟"} 🎬</h1></div>
     ${!state.profileName&&!state.namePromptDismissed?`<form class="notice name-prompt" id="namePromptForm"><label for="namePromptInput"><b>ما اسمك؟</b> <span class="dim">سيظهر في التحية والشريط العلوي، ويمكنك تغييره لاحقًا من الإعدادات.</span></label><div class="name-row"><input id="namePromptInput" maxlength="40" autocomplete="name" placeholder="اسمك"><button class="btn btn-accent" type="submit">حفظ الاسم</button><button class="btn" type="button" id="namePromptDismiss">لاحقًا</button></div></form>`:""}
     <div class="stats" role="group" aria-label="إحصائيات سريعة">
       <button type="button" class="stat" data-stat-nav="watched" aria-label="شاهدته: ${watchedCount()} — انتقل إلى خانة شاهدته"><b>${watchedCount()}</b><span>شاهدته</span></button>
@@ -1174,24 +1171,25 @@ function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,s
 
 function moodSection(){
   const signal=tasteSignal();
+  const ownRated=state.movies.filter(m=>m.rating).length;
+  const hasOwnTaste=signal>=5&&ownRated>0;
+  const intro=hasOwnTaste
+    ?`ترشيحات وفق ذوق ${state.profileName?esc(state.profileName):"ذوقك"} (${ownRated} تقييمًا) — تُضبط من تقييماتك ومفضلتك وقائمتك، وكلما قيّمت أكثر أصبحت أدق.`
+    :"ترشيحات قوية عالية التقييم، وتتشكل وفق ذوقك كلما قيّمت وأضفت.";
   return `<section class="plain" id="mood" aria-label="ترشيحات حسب المزاج">
     <h2>ما مزاجك الليلة؟</h2>
     <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px">
       ${MOODS.map(([k,l])=>`<button class="btn" data-mood="${k}" aria-pressed="${state.mood===k}" style="padding:12px 4px">${l}</button>`).join("")}
     </div>
-    <button class="btn-crimson" id="recommend" style="width:100%;padding:12px;margin-top:12px">${state.movies.length?"رشّح لي وفق ذوقي":"رشّح لي ترشيحات قوية ⭐"}</button>
-    <p class="dim">${state.movies.length===0
-      ?"قائمتك فارغة، فهذه ترشيحات قوية عالية التقييم ⭐ — وكلما أضفت وقيّمت، ستُبنى الترشيحات وفق ذوقك أنت."
-      :signal>=5
-      ?"ترشيحات وفق ذوقك أنت: تُضبط من تقييماتك ومفضلتك وقائمتك، وكلما قيّمت أكثر أصبحت أدق. أفلام ومسلسلات وأنمي."
-      :"ترشيحات تبدأ وفق ذوق أحمد (392 تقييمًا) حتى تقيّم وتضيف أكثر — وبعدها ستُضبط وفق ذوقك أنت تلقائيًا."}</p>
+    <button class="btn-crimson" id="recommend" style="width:100%;padding:12px;margin-top:12px">${hasOwnTaste?"رشّح لي وفق ذوقي":"رشّح لي ترشيحات قوية ⭐"}</button>
+    <p class="dim">${intro}</p>
     ${state.recs.filter(r=>!isWatchedTitle(r.title,r.year)).length?`<ul class="list list2">${state.recs.map((r,i)=>{
       if(isWatchedTitle(r.title,r.year)) return "";
       const meta=metaFor(r.title,r.wiki);
       return posterCard({title:r.title,year:r.year,type:r.type,imdb:r.imdb??meta.imdb,score:r.strong?null:r.score,strong:r.strong,why:r.why,wiki:meta.wiki,
         actions:`<button class="btn btn-accent" data-rec-add="${i}">+ أضفه لقائمتي</button>${watchedBtn(r.title,r.year,r.type)}${showBtn(r.title,r.year,r.type)}${whereBtn(r.title,r.year,r.type)}<button class="btn" data-rec-dismiss="${i}">ليس الآن</button><button class="btn" data-not-for-me="${esc(r.title)}">ليس لي 🚫</button>`});
     }).join("")}</ul>`
-    :`<p class="notice">لم تطلب ترشيحات بعد. اختر مزاجك واضغط «رشّح لي وفق ذوقي».</p>`}
+    :`<p class="notice">لم تطلب ترشيحات بعد. اختر مزاجك واضغط زر الترشيح.</p>`}
   </section>`;
 }
 
@@ -1206,7 +1204,7 @@ function updatesSection(){
   }).join("")}</ul>`:"";};
   return `<section class="card" id="updates" aria-label="المستجدات"><h2>المستجدات</h2>
     <div class="filters" role="group" aria-label="فلتر المستجدات">${[["all","الكل"],["cinema","🎟️ سينما"],["streaming","📺 بثّ"]].map(([k,l])=>`<button class="chip ${state.updFilter===k?"on":""}" data-upd-filter="${k}" aria-pressed="${state.updFilter===k}">${l}</button>`).join("")}</div>
-    <p class="dim">أحدث الإصدارات والقادم، مختار وفق ذوقك (لقطة 22 ديسمبر 2026، وقد تتغير التواريخ). اضغط «أين أشاهده؟» وابحث عنه في أي خدمة تعجبك. وما هو غير مقيّم بعد مُعلَّم هكذا بصراحة.</p>
+    <p class="dim">أحدث الإصدارات والقادم (لقطة 22 ديسمبر 2026، وقد تتغير التواريخ). اضغط «أين أشاهده؟» وابحث عنه في أي خدمة تعجبك. وما هو غير مقيّم بعد مُعلَّم هكذا بصراحة.</p>
     ${grp("recent","صدرت حديثًا")}${grp("upcoming","قادمة قريبًا")}</section>`;
 }
 
@@ -1374,20 +1372,28 @@ function librarySection(){
 }
 
 function tasteSection(){
-  if(state.movies.length===0)
+  const rated=state.movies.filter(m=>m.rating);
+  const want=state.movies.filter(m=>m.status==="want");
+  if(state.movies.length===0||rated.length===0)
     return `<section class="card" aria-label="ذوقي في السينما"><h2>ذوقي في السينما 🎬</h2>
-    <p class="dim">قائمتك فارغة بعد. أضف عناوين وقيّمها، وسيتشكل ذوقك هنا من تقييماتك ومفضلتك.</p></section>`;
-  const dist=[[9,24],[8,128],[7,209],[6,30],[1,1]];
-  const genres=[["دراما Drama",572],["إثارة Thriller",254],["كوميديا Comedy",188],["جريمة Crime",168],["أكشن Action",125],["رومانسي Romance",115],["غموض Mystery",114],["أنيميشن Animation",114],["فانتازيا Fantasy",99],["خيال علمي Sci-Fi",95]];
+    <p class="dim">${state.movies.length===0?"قائمتك فارغة بعد.":"لم تقيّم أي عنوان بعد."} أضف عناوين وقيّمها، وسيتشكل ذوقك هنا من تقييماتك ومفضلتك أنت فقط.</p></section>`;
+  const avg=(rated.reduce((a,m)=>a+m.rating,0)/rated.length).toFixed(1);
+  const dist={}; rated.forEach(m=>dist[m.rating]=(dist[m.rating]||0)+1);
+  const maxDist=Math.max(...Object.values(dist));
+  const top=[...rated].sort((a,b)=>b.rating-a.rating).filter(m=>m.rating>=9);
+  const shownTop=top.length?top:[...rated].sort((a,b)=>b.rating-a.rating).slice(0,8);
+  const genreCount={}; state.movies.forEach(m=>(m.genres||GENRE_OF[m.title]||[]).forEach(g=>genreCount[g]=(genreCount[g]||0)+1));
+  const genres=Object.entries(genreCount).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const maxGenre=genres.length?genres[0][1]:1;
   return `<section class="card" aria-label="ذوقي في السينما"><h2>ذوقي في السينما 🎬</h2>
-    <p class="dim">قائمة المشاهدة <b>733</b> عنوانًا، وقيّمت <b>392</b> بمتوسط <b dir="ltr">7.36</b> — لا توجد عشرة، فالتسعة حدّك الأعلى.</p>
+    <p class="dim">قائمة مشاهدتك <b>${want.length}</b> عنوانًا، وقيّمت <b>${rated.length}</b> بمتوسط <b dir="ltr">${avg}</b>.</p>
     <h3>توزيع تقييماتك</h3>
-    ${dist.map(([s,c])=>`<div style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px"><span dir="ltr" style="flex:0 1 56px;min-width:0"><b>${s} / 10</b></span><span class="bar"><i style="width:${Math.max(2,c/209*100)}%;background:var(--crimson)"></i></span><span style="flex:0 1 80px;min-width:0"><b>${c}</b> عنوان</span></div>`).join("")}
-    <h3>عناوينك ذات التسع درجات (24)</h3>
-    <div style="display:flex;flex-wrap:wrap;gap:8px">${NINES.map(t=>`<span class="badge" dir="ltr" style="font-size:13px;padding:6px 12px">${esc(t)} <b style="color:var(--accent)">9</b></span>`).join("")}</div>
-    <h3>أنواعك المفضلة في قائمة المشاهدة</h3>
-    ${genres.map(([g,c])=>`<div style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px"><span style="flex:0 1 130px;min-width:0">${g}</span><span class="bar"><i style="width:${Math.max(4,c/572*100)}%"></i></span><b style="flex:0 1 36px;min-width:0;text-align:left">${c}</b></div>`).join("")}
-    <p class="dim" style="margin-top:16px;font-size:12px">لقطة ذوق بتاريخ 22 ديسمبر 2026 (مصدرها تقييماتك على IMDb آنذاك) — ويُبنى ذوقك هنا من تقييماتك في MMZ نفسها كلما قيّمت.</p>
+    ${Object.entries(dist).sort((a,b)=>b[0]-a[0]).map(([score,count])=>`<div style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px"><span dir="ltr" style="flex:0 1 56px;min-width:0"><b>${score} / 10</b></span><span class="bar"><i style="width:${Math.max(2,count/maxDist*100)}%;background:var(--crimson)"></i></span><span style="flex:0 1 80px;min-width:0"><b>${count}</b> عنوان</span></div>`).join("")}
+    <h3>${top.length?`عناوينك ذات التسع درجات فأكثر (${top.length})`:"أعلى عناوينك تقييمًا"}</h3>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">${shownTop.map(m=>`<span class="badge" dir="ltr" style="font-size:13px;padding:6px 12px">${esc(m.title)} <b style="color:var(--accent)">${m.rating}</b></span>`).join("")}</div>
+    ${genres.length?`<h3>أنواعك الأكثر حضورًا في مكتبتك</h3>
+    ${genres.map(([g,c])=>`<div style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px"><span style="flex:0 1 130px;min-width:0">${GENRES.find(([k])=>k===g)?.[1]||esc(g)}</span><span class="bar"><i style="width:${Math.max(4,c/maxGenre*100)}%"></i></span><b style="flex:0 1 36px;min-width:0;text-align:left">${c}</b></div>`).join("")}`:""}
+    <p class="dim" style="margin-top:16px;font-size:12px">كل الأرقام هنا من مكتبتك وتقييماتك في MMZ فقط، وتتحدث كلما أضفت أو قيّمت.</p>
   </section>`;
 }
 
@@ -1474,14 +1480,14 @@ function openDetail(m){
 
 /* Recommendations: taste-anchored, includes series + anime */
 const REC_POOL={
-  laugh:[["The Grand Budapest Hotel",2014,"movie",88,"كوميديا Wes Anderson الأنيقة، قريبة من حبك لمخرجين مؤلفين مثل Coen وJarmusch."],["Coco",2017,"movie",86,"رسوم متحركة دافئة ومضحكة، ولديك 114 عنوانًا منها."],["Spy x Family",2022,"anime",84,"أنمي عائلي خفيف، بعد أن منحت Your Name تسعًا."]],
-  thrill:[["Severance",2022,"series",92,"إثارة مؤسسية باردة على نهج Dark وChernobyl اللذين منحتهما تسعًا."],["Prisoners",2013,"movie",90,"إثارة وجريمة ثقيلة، من عائلة Memories of Murder وParasite."],["Monster",2004,"anime",89,"أنمي إثارة نفسية؛ إن كان Death Note بتسع درجات لديك فهذا مجالك المفضل."]],
-  cry:[["Frieren: Beyond Journey's End",2023,"anime",91,"دراما هادئة عن الزمن والفقد، قريبة من ألم Your Name."],["Manchester by the Sea",2016,"movie",88,"دراما حزن صريحة، وتضم قائمتك 572 عنوانًا دراميًا."],["Kotch",1971,"movie",85,"من أقوى اختياراتك من السبعينيات، دافئ ومؤثر."]],
-  think:[["Dark",2017,"series",94,"لقد منحته تسعًا بالفعل — إن لم تكمله، فأكمله."],["Arrival",2016,"movie",90,"خيال علمي فكري على نهج Interstellar وInception."],["Steins;Gate",2011,"anime",88,"سفر عبر الزمن في أنمي، لعشاق Dark وDeath Note."]],
-  chill:[["Amélie",2001,"movie",87,"أمسية ملوّنة هادئة، قريبة من رومانسية Love Story التي تحبها."],["Soul",2020,"movie",86,"رسوم متحركة مريحة تدعو إلى التأمل، بلا ثقل."],["Laid-Back Camp",2018,"anime",82,"أنمي بالغ الهدوء، مناسب لأمسية مسترخية."]],
-  horror:[["The Witch",2015,"movie",80,"رعب أجواء وقصة أولًا، بعيدًا عن نمط المبالغة الذي لا يناسبك."],["Monster",2004,"anime",86,"رعب نفسي بطيء، لا صدمات رخيصة."],["True Detective",2014,"series",89,"جريمة قاتمة على نهج Sopranos وBreaking Bad."]],
-  romance:[["Your Name",2016,"anime",95,"تسع درجات منك بنفسك — إعادة مشاهدة مستحقة."],["La La Land",2016,"movie",86,"رومانسية موسيقية، ولديك 115 عنوانًا رومانسيًا."],["Love Story",1970,"movie",84,"اختيارك من السبعينيات، بسيط وما يزال مؤلمًا."]],
-  epic:[["Vinland Saga",2019,"anime",90,"ملحمة فايكنج في أنمي، على نهج Attack on Titan."],["Mad Max: Fury Road",2015,"movie",88,"حركة ملحمية نقية، قريبة من طاقة Dark Knight."],["Lawrence of Arabia",1962,"movie",93,"تسع درجاتك الكلاسيكية، وشاشته الكبيرة تليق به."]],
+  laugh:[["The Grand Budapest Hotel",2014,"movie",88,"كوميديا Wes Anderson الأنيقة والمبهجة بصريًا."],["Coco",2017,"movie",86,"رسوم متحركة دافئة ومضحكة عن العائلة والذاكرة."],["Spy x Family",2022,"anime",84,"أنمي عائلي خفيف وممتع."]],
+  thrill:[["Severance",2022,"series",92,"إثارة مؤسسية باردة وغامضة."],["Prisoners",2013,"movie",90,"إثارة وجريمة ثقيلة، من عائلة Memories of Murder وParasite."],["Monster",2004,"anime",89,"أنمي إثارة نفسية؛ أنمي إثارة نفسية ومطاردة عقول مشوقة."]],
+  cry:[["Frieren: Beyond Journey's End",2023,"anime",91,"دراما هادئة عن الزمن والفقد، قريبة من ألم Your Name."],["Manchester by the Sea",2016,"movie",88,"دراما حزن صريحة ومؤثرة."],["Kotch",1971,"movie",85,"دراما دافئة ومؤثرة من السبعينيات."]],
+  think:[["Dark",2017,"series",94,"سفر عبر الزمن وغموض عائلي متشابك بإحكام."],["Arrival",2016,"movie",90,"خيال علمي فكري على نهج Interstellar وInception."],["Steins;Gate",2011,"anime",88,"سفر عبر الزمن في أنمي، لعشاق Dark وDeath Note."]],
+  chill:[["Amélie",2001,"movie",87,"أمسية ملوّنة هادئة ورومانسية."],["Soul",2020,"movie",86,"رسوم متحركة مريحة تدعو إلى التأمل، بلا ثقل."],["Laid-Back Camp",2018,"anime",82,"أنمي بالغ الهدوء، مناسب لأمسية مسترخية."]],
+  horror:[["The Witch",2015,"movie",80,"رعب أجواء وقصة أولًا، بلا مبالغة."],["Monster",2004,"anime",86,"رعب نفسي بطيء، لا صدمات رخيصة."],["True Detective",2014,"series",89,"جريمة قاتمة على نهج Sopranos وBreaking Bad."]],
+  romance:[["Your Name",2016,"anime",95,"رومانسية أنمي مؤثرة عن الزمن واللقاء."],["La La Land",2016,"movie",86,"رومانسية موسيقية حالمة."],["Love Story",1970,"movie",84,"رومانسية كلاسيكية بسيطة وما تزال مؤلمة."]],
+  epic:[["Vinland Saga",2019,"anime",90,"ملحمة فايكنج في أنمي، على نهج Attack on Titan."],["Mad Max: Fury Road",2015,"movie",88,"حركة ملحمية نقية، قريبة من طاقة Dark Knight."],["Lawrence of Arabia",1962,"movie",93,"ملحمة كلاسيكية تليق بالشاشة الكبيرة."]],
   /* Strong fallback: never runs dry. IMDb >= 8.0 classics across
      genres/eras/anime, labelled honestly «ترشيحات قوية». */
   strong:[
@@ -1525,8 +1531,8 @@ const REC_POOL={
 
 /* Recommendations on each user's own taste: score/order/reason adapt
    from their library (ratings, favourites, watchlist, type + era
-   affinity) and sharpen as they rate. Tiny library -> Ahmad-taste pool,
-   labelled honestly in the section text. */
+   affinity) and sharpen as they rate. Empty/small library -> strong
+   highly-rated pool, labelled honestly in the section text. */
 function tasteSignal(){
   return state.movies.filter(m=>m.rating||m.fav).length;
 }
@@ -1666,8 +1672,8 @@ function discPass(x){
 function discoverySection(){
   const pool=discoveryPool().filter(discPass);
   const topRated=[...state.movies].filter(m=>m.rating>=8).sort((a,b)=>b.rating-a.rating)[0];
-  const anchor=topRated?topRated.title:"Interstellar";
-  const anchorRating=topRated?topRated.rating:9;
+  const anchor=topRated?.title;
+  const anchorRating=topRated?.rating;
   const because=personalize(REC_POOL.think.concat(REC_POOL.thrill)).filter(discPass).slice(0,8);
   const want=state.movies.filter(m=>m.status==="want"&&!isWatchedTitle(m.title,m.year)).slice(0,10)
     .map(m=>({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,why:"في قائمة مشاهدتك — أتشاهده الليلة؟"}));
@@ -1682,8 +1688,8 @@ function discoverySection(){
   const strongRow=personalize(REC_POOL.strong||[]).filter(discPass).slice(0,8)
     .map(r=>({...r,why:`ترشيح قوي بتقييم IMDb ${Number(r.imdb).toFixed(1)} — ${r.why}`}));
   return `<section class="plain" id="discover" aria-label="اكتشف">
-    <h2>${emptyLibrary?"اكتشف — ترشيحات قوية ⭐":"اكتشف وفق ذوقك 🎬"}</h2>
-    ${emptyLibrary?`<p class="dim">قائمتك فارغة، فهذه ترشيحات قوية عالية التقييم. أضف وقيّم، وسيتشكل ذوقك هنا تدريجيًا.</p>`:""}
+    <h2>${topRated?"اكتشف وفق ذوقك 🎬":"اكتشف — ترشيحات قوية ⭐"}</h2>
+    ${topRated?"":`<p class="dim">ترشيحات قوية عالية التقييم. أضف وقيّم، وسيتشكل ذوقك هنا تدريجيًا.</p>`}
     <div class="filters" role="group" aria-label="فلاتر الاكتشاف">
       ${[["all","الكل"],["movie","أفلام"],["series","مسلسلات"],["anime","أنمي"]].map(([k,l])=>`<button class="chip${f.type===k?" on":""}" data-disc-type="${k}" aria-pressed="${f.type===k}">${l}</button>`).join("")}
       <button class="chip${f.minRating?" on":""}" data-disc-rating aria-pressed="${!!f.minRating}">★ 8+</button>
@@ -1691,12 +1697,11 @@ function discoverySection(){
       <button class="chip${f.platform?" on":""}" data-disc-platform aria-pressed="${f.platform}">📺 على منصاتي</button>
       <button class="chip${f.notWatched?" on":""}" data-disc-notwatched aria-pressed="${f.notWatched}">لم أشاهده بعد</button>
     </div>
-    ${emptyLibrary?row("⭐ ترشيحات قوية",strongRow):`
-    ${row(`لأنك منحت <span dir="ltr">${esc(anchor)}</span> ${anchorRating} ⭐`,because)}
-    ${row("من قائمة مشاهدتك 🍿",want)}`}
+    ${topRated?row(`لأنك منحت <span dir="ltr">${esc(anchor)}</span> ${anchorRating} ⭐`,because):row("⭐ ترشيحات قوية",strongRow)}
+    ${row("من قائمة مشاهدتك 🍿",want)}
     ${row(linkedStream.length?`جديد على منصاتك (${esc(linkedStream.slice(0,3).join(" و"))}) 📺`:"صدر حديثًا 📺",fresh)}
-    ${emptyLibrary?"":row("مزاج الليلة 🌙",moodRow)}
-    ${!emptyLibrary&&(because.length+moodRow.length)<4?row("⭐ ترشيحات قوية",strongRow):""}
+    ${topRated?row("مزاج الليلة 🌙",moodRow):""}
+    ${topRated&&(because.length+moodRow.length)<4?row("⭐ ترشيحات قوية",strongRow):""}
   </section>`;
 }
 function bumpEpisode(m){
