@@ -28,7 +28,7 @@ window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=nu
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=117">
+<link rel="preload" as="script" href="app.js?v=118">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -1867,6 +1867,43 @@ html,body,#app,section,.lib-grid,.list2{overflow-anchor:none!important}
   border-color:transparent!important}
 @media(max-width:360px){.cal-poster{flex-basis:76px!important;width:76px!important;min-height:114px}
   .cal-actions .btn{font-size:13.5px!important}}
+
+/* ===== v118 (Ahmad 00:58-00:59): rec cards had an empty middle —
+   neighbours stretch to the tallest card, buttons pinned to the
+   bottom, so a shorter reason/title left a dead gap above the
+   buttons (Gladiator beside LOTR). Fix: the reason area itself
+   grows and centres its text in the spare space, so content is
+   distributed evenly, heights/baselines stay equal, and no empty
+   band sits between text and buttons. Same for pcard reasons and
+   library bodies. «حدّث الآن» sat alone on a second filter row:
+   4-chip filter rows are now one row of four equal chips (and
+   8-chip rows 4x2, 2-chip rows two equal) everywhere. Releases
+   explanation shortened; heading-to-reminder-banner spacing
+   increased a little, banner on its own full-width line. ===== */
+.mini-why,.pcard .pwhy{flex:1 1 auto!important;display:block!important;
+  align-content:center;text-align:center!important;
+  min-height:36px!important;margin-top:4px!important}
+.pcard .pbody{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+.lib-body{flex:1 1 auto;justify-content:space-between}
+.mini .genre-chips,.pcard .genre-chips{min-height:22px}
+.filters:has(>:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.filters:has(>:nth-child(4):last-child),
+.filters:has(>:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.filters:has(>:nth-child(6):last-child){grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#coming .filters{grid-template-columns:repeat(4,minmax(0,1fr))!important;margin-top:14px}
+#coming .filters .chip{font-size:12.5px;padding:0 2px}
+@media(max-width:360px){#coming .filters .chip{font-size:11.5px}
+  .filters:has(>:nth-child(4):last-child) .chip,
+  .filters:has(>:nth-child(8):last-child) .chip{font-size:11.5px;padding:0 2px}}
+#coming>h2{margin-bottom:0}
+#coming .rem-banner{display:flex!important;width:100%;justify-content:center;
+  margin-top:14px!important;box-sizing:border-box}
+#coming .releases-note{margin:10px 0 0;line-height:1.55}
+/* spacing audit: one rhythm for section headings and what follows */
+section.plain>h2,section.card>h2{line-height:1.35}
+section.plain>.filters,section.card>.filters{margin-top:12px}
+section.plain>p.dim,section.card>p.dim{margin-top:8px}
+.row-title{margin:18px 0 8px}
 </style>
 </head>
 <body>
@@ -1908,6 +1945,6 @@ html,body,#app,section,.lib-grid,.list2{overflow-anchor:none!important}
   window.addEventListener("error",function(){ if(!window.__mmzBooted) setTimeout(fail,1500); });
 })();
 </script>
-<script src="app.js?v=117" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=118" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

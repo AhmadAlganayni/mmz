@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v117-2026-12-23";
+const VERSION = "v118-2026-12-23";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -4603,10 +4603,10 @@ function comingSoonSection(){
     ?`آخر تحديث: ${new Date(state.releasesCache.fetchedAt).toLocaleString("ar-EG-u-nu-latn",{day:"numeric",month:"long",hour:"numeric",minute:"2-digit"})}`
     :"يُحدَّث تلقائيًا عند الفتح";
   return `<section class="plain" id="coming" aria-label="صدر حديثًا وقادم قريبًا">
-    <h2>صدر حديثًا وقادم قريبًا 🎬${remBanner}${due.length?` <span class="badge match">🎉 ${due.length} صدر الآن</span>`:""}</h2>
+    <h2>صدر حديثًا وقادم قريبًا 🎬${due.length?` <span class="badge match">🎉 ${due.length} صدر الآن</span>`:""}</h2>
+    ${remBanner}
     <div class="filters" role="group" aria-label="فلتر الجديد والقادم">${[["all","الكل"],["cinema","🎟️ سينما"],["streaming","📺 بثّ"]].map(([k,l])=>`<button class="chip ${state.updFilter===k?"on":""}" data-upd-filter="${k}" aria-pressed="${state.updFilter===k}">${l}</button>`).join("")}<button class="chip" data-releases-refresh="1" aria-label="حدّث المستجدات الآن">🔄 حدّث الآن</button></div>
-    <p class="dim">يبحث الموقع بنفسه عن آخر المستجدات والمنتظر ويحدّث هذه القائمة تلقائيًا (${upd}). 🔔 للتذكير: اضغط «ذكّرني» على بطاقة أي عنوان قادم، أو «أضفه» لقائمتك فيُفعَّل التذكير أيضًا.</p>
-    <p class="dim">🆕 «صدر حديثًا» صدر فعلًا. ⏳ «قادم قريبًا» انتهى إنتاجه ولم يحن موعد صدوره. 🎬 «لم يصدر بعد» ما زال في الإنتاج — جارٍ التصوير أو ما بعد الإنتاج أو لم يبدأ تصويره. التواريخ ومراحل الإنتاج من IMDb وAniList وقد تتغير.</p>
+    <p class="dim releases-note">يُحدَّث تلقائيًا من IMDb وAniList (${upd})، وقد تتغير التواريخ. «ذكّرني» أو «أضفه» يفعّل التذكير. 🆕 صدر · ⏳ قادم قريبًا · 🎬 ما زال في الإنتاج.</p>
     ${due.length?`<p class="notice" role="status">🎉 صدر الآن من قائمتك: ${due.map(r=>`<b dir="ltr">${esc(r.title)}</b>`).join(" · ")}</p>`:""}
     ${grp(released,true,"🆕 صدر حديثًا")}
     ${grp(finished,false,"⏳ قادم قريبًا")}

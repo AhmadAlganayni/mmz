@@ -1,6 +1,6 @@
 // MMZ offline + instant update: network-first for the app shell so a new
 // version is picked up on open within seconds; cache is offline fallback.
-const CACHE = "mmz-v117-2026-12-23";
+const CACHE = "mmz-v118-2026-12-23";
 const POSTER_CACHE = "mmz-posters-v2";
 const ASSETS = ["./", "index.html", "app.js", "icon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
 self.addEventListener("install", e => {
