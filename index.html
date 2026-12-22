@@ -1102,6 +1102,24 @@ html{background:#020f29}
 .pcard .pactions{margin-top:auto;padding-top:8px}.pcard .qrow{margin-top:8px}
 /* v73: year/type meta above genre chips on all cards (Ahmad). */
 .pcard .pbadges{margin-top:2px}
+
+/* ===== v78: ALL card actions ONE row (Ahmad 17:49-17:50 «صف واحد» +
+   «مساحه كبيره فاضيه... وتلت زراير تحت بعض»). Equal icon+label
+   buttons, grid-auto-flow column so 2-5 actions never stack;
+   reason natural height (fixed 57/60px caused empty gap), cards
+   natural height (no stretch gap), compact. ===== */
+.pcard .pactions,.mini-actions,.lib-actions{display:grid!important;grid-auto-flow:column!important;grid-auto-columns:minmax(0,1fr)!important;grid-template-columns:none!important;gap:5px!important;width:100%;justify-items:stretch!important;align-items:stretch!important;margin-top:8px!important;padding-top:0!important}
+.pcard .pactions .btn,.mini-actions .btn,.lib-actions .btn{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%!important;min-width:0!important;max-width:none!important;height:52px!important;min-height:52px!important;padding:4px 1px!important;flex:none!important;grid-column:auto!important}
+.card-act-ic{font-size:16px;line-height:1}
+.card-act-lb{font-size:9.5px;line-height:1.15;text-align:center;white-space:nowrap;word-break:keep-all}
+.pwhy,.mini-why{flex:0 0 auto!important;min-height:0!important;height:auto!important;max-height:none!important;-webkit-line-clamp:2!important;line-clamp:2!important;margin-top:6px!important}
+.pcard .pbadges{min-height:0!important}
+.list2,.hrow,.sec-grid,.lib-grid{align-items:start!important}
+.pcard,.mini,.lib-card{height:auto!important}
+.pcard .qrow,.mini .qrow,.lib-card .qrow{margin-top:6px!important}
+.pcard .qchip,.mini .qchip,.lib-card .qchip{height:52px!important;min-height:52px!important}
+.lib-actions-4 .btn.lib-act{height:52px!important;min-height:52px!important}
+@media(max-width:360px){.card-act-ic{font-size:14px}.card-act-lb{font-size:8.5px}.pcard .pactions,.mini-actions,.lib-actions{gap:4px!important}}
 </style>
 </head>
 <body>

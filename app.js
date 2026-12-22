@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v77-2026-12-22";
+const VERSION = "v78-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -302,7 +302,8 @@ function forgetWatched(title,year){
   state.watchedSet=state.watchedSet.filter(x=>!(normTitle(x.title)===normTitle(title)&&(!year||!x.year||x.year===year)));
   return state.watchedSet.length!==before;
 }
-const watchedBtn=(title,year,type)=>`<button class="btn btn-watched-full" data-mark-watched="${esc(title)}" data-watched-year="${year||""}" data-watched-type="${type||"movie"}" aria-label="شاهدته: ${esc(title)}">👁 شاهدته</button>`;
+const actBtn=(attrs,icon,label,cls="",aria="")=>`<button type="button" class="btn card-act ${cls}" ${attrs}${aria?` aria-label="${aria}"`:""}><span class="card-act-ic" aria-hidden="true">${icon}</span><span class="card-act-lb">${label}</span></button>`;
+const watchedBtn=(title,year,type)=>actBtn(`data-mark-watched="${esc(title)}" data-watched-year="${year||""}" data-watched-type="${type||"movie"}"`,"👁","شاهدته","btn-watched-full",`شاهدته: ${esc(title)}`);
 
 /* v21 one-time library migration. Investigation: the current seed code
    never contained Dark, and discovery/recommendation rendering never
@@ -572,8 +573,7 @@ function serviceGroups(title,year,type,streamOnly){
       `<a class="chip svc${isLinked(x)?" linked":""}" target="_blank" rel="noreferrer" href="${x.search(q)}" data-svc="${x.key}" aria-label="ابحث عن ${esc(title)} في ${esc(x.name)}">${brandIcon(x.key)}${isLinked(x)?"✓ ":""}<bdi dir="ltr">${esc(x.name)}</bdi> ↗</a>`).join("")}</div>`:"";};
   return (streamOnly?"":grp("⭐ تقييم ومراجعات",["rating"]))+grp("🍿 منصات مشاهدة (بثّ)",["streaming"])+grp("🌙 منصات عربية (بثّ)",["arabic"]);
 }
-const whereBtn=(title,year,type,label="أين أشاهده؟")=>
-  `<button class="btn" data-where data-where-title="${esc(title)}" data-where-year="${year||""}" data-where-type="${type||"movie"}">${label}</button>`;
+const whereBtn=(title,year,type)=>actBtn(`data-where data-where-title="${esc(title)}" data-where-year="${year||""}" data-where-type="${type||"movie"}"`,"📺","أين<br>أشاهده؟","",`أين أشاهده؟ ${esc(title)}`);
 
 /* مواعيد العرض 🎟️ — cinema in Egypt + streaming. URL patterns verified
    2026-12-22: elCinema search /en/search/?q=<title> (live-fetched),
@@ -657,8 +657,7 @@ function showtimesBody(title,year,type,dateLabel,venue){
   <p class="dim" style="margin:0">حساباتك المرتبطة أولًا ومميزة بـ✓. يختلف التوفر حسب البلد والاشتراك، وتتغير مواعيد إصداره على المنصات.</p>
   ${serviceGroups(title,year,type,true)}`;
 }
-const showBtn=(title,year,type,dateLabel,venue)=>
-  `<button class="btn" data-showtimes data-show-title="${esc(title)}" data-show-year="${year||""}" data-show-type="${type||"movie"}" data-show-date="${esc(dateLabel||"")}" data-show-venue="${venue||""}">مواعيد العرض</button>`;
+const showBtn=(title,year,type,dateLabel,venue)=>actBtn(`data-showtimes data-show-title="${esc(title)}" data-show-year="${year||""}" data-show-type="${type||"movie"}" data-show-date="${esc(dateLabel||"")}" data-show-venue="${venue||""}"`,"🗓","مواعيد","",`مواعيد العرض: ${esc(title)}`);
 function showSheet(){
   const w=state.show; if(!w) return "";
   return `<div class="backdrop open" id="showBackdrop"></div>
@@ -1852,7 +1851,7 @@ function moodSection(){
       if(isWatchedTitle(r.title,r.year)) return "";
       const meta=metaFor(r.title,r.wiki);
       return posterCard({title:r.title,year:r.year,type:r.type,imdb:r.imdb??meta.imdb,score:r.strong?null:r.score,strong:r.strong,why:r.why,wiki:meta.wiki,
-        actions:`<button class="btn btn-accent" data-rec-add="${i}">+ أضفه لقائمتي</button>${watchedBtn(r.title,r.year,r.type)}${showBtn(r.title,r.year,r.type)}${whereBtn(r.title,r.year,r.type)}<button class="btn" data-rec-dismiss="${i}">ليس الآن</button><button class="btn" data-not-for-me="${esc(r.title)}">ليس لي 🚫</button>`});
+        actions:`${actBtn(`data-rec-add="${i}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(r.title)}`)}${watchedBtn(r.title,r.year,r.type)}${showBtn(r.title,r.year,r.type)}${whereBtn(r.title,r.year,r.type)}${actBtn(`data-not-for-me="${esc(r.title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(r.title)}`)}`});
     }).join("")}</ul>`
     :`<p class="notice">لم تطلب ترشيحات بعد. اختر مزاجك واضغط زر الترشيح.</p>`}
   </section>`;
@@ -1991,8 +1990,8 @@ function watchedSection(){
           ${ratingsRow(it.title,it.imdb)}
           <p class="pwhy dim">✓ ${fmtDate(it.watchedAt)}</p>
           <div class="row pactions">
-            ${it.movieId?`<button class="btn btn-accent" data-detail="${it.movieId}">التفاصيل والتقييم</button>`:whereBtn(it.title,it.year,it.type)}
-            <button class="btn" data-unmark-watched="${esc(it.title)}" data-watched-year="${it.year||""}">↩ لم أشاهده</button>
+            ${it.movieId?actBtn(`data-detail="${it.movieId}"`,"⭐","التفاصيل<br>والتقييم","btn-accent"):whereBtn(it.title,it.year,it.type)}
+            ${actBtn(`data-unmark-watched="${esc(it.title)}" data-watched-year="${it.year||""}"`,"↩","لم أشاهده")}
           </div>${quickChips(it.title,it.year,null,it.type)}
         </div></li>`;}).join("")}</ul>${loadMoreHtml("watched",Math.min(state.pageLimits.watched,items.length),items.length)}`
     :`<p class="notice">لم تعلّم أي عنوان بأنك شاهدته بعد. اضغط «👁 شاهدته» على أي ترشيح شاهدته بالفعل، وسيظهر هنا ولن يُرشَّح لك مجددًا.</p>`}
@@ -2602,11 +2601,11 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer}){
     ${ratingsRow(title,imdb)}
     <span class="mini-why" dir="rtl">${whyHtml(why||"")}</span>
     <span class="mini-actions">
-      ${inLib?`<button class="btn" disabled>في مكتبتك ✓</button>`:`<button class="btn btn-accent" data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}">+ أضفه</button>`}
-      ${trailer?`<button class="btn" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}">▶ التريلر والتفاصيل</button>`:""}
-      <button class="btn" data-where data-where-title="${esc(title)}" data-where-year="${year||""}" data-where-type="${type}">أين أشاهده؟</button>
+      ${inLib?actBtn("disabled","✓","في مكتبتك"):actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent")}
+      ${trailer?actBtn(`data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}"`,"▶","التريلر"):""}
+      ${whereBtn(title,year,type)}
       ${hideWatched?"":watchedBtn(title,year,type)}
-      <button class="btn" data-not-for-me="${esc(title)}" aria-label="ليس لي ${esc(title)}">ليس لي 🚫</button>
+      ${actBtn(`data-not-for-me="${esc(title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(title)}`)}
     </span></li>`;
 }
 function discoveryPool(){
@@ -2723,9 +2722,9 @@ function comingSoonSection(){
       ${ratingsRow(u[0],null)}
       <span class="mini-why" dir="rtl">${whyHtml(u[3])}</span>
       <span class="mini-actions">
-        ${inLib?`<button class="btn" disabled>في قائمتك ✓</button>`:`<button class="btn btn-accent" data-${isNew?"upd":"coming"}-add="${i}">+ أضفه لقائمتي</button>`}
-        ${isNew?watchedBtn(u[0],u[4],"movie"):`<button class="btn" data-coming-remind="${i}" aria-pressed="${!!rem}">${rem?"🔔 سننبّهك عند الصدور ✓":"🔔 ذكّرني عند الصدور"}</button>`}
-        <button class="btn" data-open-title="${esc(u[0])}" data-open-year="${u[4]}" data-open-type="movie">▶ التريلر والتفاصيل</button>
+        ${inLib?actBtn("disabled","✓","في قائمتك"):actBtn(`data-${isNew?"upd":"coming"}-add="${i}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(u[0])}`)}
+        ${isNew?watchedBtn(u[0],u[4],"movie"):actBtn(`data-coming-remind="${i}" aria-pressed="${!!rem}"`,"🔔",rem?"سننبّهك ✓":"ذكّرني","",rem?"سننبّهك عند الصدور":"ذكّرني عند الصدور")}
+        ${actBtn(`data-open-title="${esc(u[0])}" data-open-year="${u[4]}" data-open-type="movie"`,"▶","التريلر")}
       </span></li>`;};
   const grp=(items,isNew,title)=>items.length?`<h3 class="row-title">${title} (${items.length})</h3><ul class="hrow">${items.map(x=>card(x,isNew)).join("")}</ul>`:"";
   return `<section class="plain" id="coming" aria-label="صدر حديثًا وقادم قريبًا">
@@ -2915,8 +2914,7 @@ function upNextSection(){
     <b class="mini-title" dir="ltr">${esc(m.title)}</b>
     ${genreChips(m.title,m)}
     <span class="dim" style="font-size:12px">موسم ${m.progress?.season||1} · حلقة ${m.progress?.episode||0} · ${ANI_STATUSES.find(([k])=>k===m.aniStatus)?.[1]||"أتابع"}</span>
-    <span class="mini-actions"><button class="btn btn-accent" data-next-ep="${m.id}">+ حلقة ✓</button>
-    <button class="btn" data-detail="${m.id}">التفاصيل</button></span></li>`).join("")}</ul></section>`;
+    <span class="mini-actions">${actBtn(`data-next-ep="${m.id}"`,"➕","حلقة","btn-accent")}${actBtn(`data-detail="${m.id}"`,"⭐","التفاصيل")}</span></li>`).join("")}</ul></section>`;
 }
 function calendarItems(){
   const fromUpdates=UPDATES.filter(u=>u[2]==="upcoming").map(u=>({title:u[0],iso:RELEASE_ISO[u[0]],dateLabel:u[1],venue:u[6],year:u[4]}));
