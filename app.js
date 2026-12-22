@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v121-2026-12-23";
+const VERSION = "v122-2026-12-23";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -2297,6 +2297,10 @@ const TITLE_META={
  "Amélie":{rt:90,lb:4.2,imdb:8.2,wiki:"Amélie"},
  "Soul":{rt:95,lb:3.9,imdb:8.0,wiki:"Soul (2020 film)"},
  "Laid-Back Camp":{imdb:8.0,wiki:"Laid-Back Camp"},
+ "Cure": "يحقق المحقق الياباني تاكابي في سلسلة جرائم قتل غامضة يرتكبها أشخاص عاديون لا يتذكرون دوافعهم، ويقوده الخيط إلى رجل غامض يزرع الإيحاء في عقول ضحاياه.",
+ "Ex Machina": "يُختار المبرمج الشاب كاليب لاختبار الروبوتة آفا ذات الذكاء الاصطناعي في منزل مخترعها المنعزل، فينجذب إليها ويشك في نوايا صانعها وحدود وعيها.",
+ "Mindhunter": "في أواخر السبعينيات، يقابل عميلا مكتب التحقيقات الفيدرالي هولدن فورد وبيل تنش قتلة متسلسلين مسجونين لفهم عقولهم وبناء علم التنميط الجنائي الحديث.",
+ "The Handmaiden": "تُزرع النشالة سوكي خادمةً لدى وريثة يابانية ثرية لخداعها وسرقة ثروتها، لكن انجذابها إليها يقلب خطة المحتال الذي وظّفها رأسًا على عقب.",
  "The Witch":{rt:91,lb:3.8,imdb:6.9,wiki:"The Witch (2015 film)"},
  "True Detective":{rt:78,imdb:8.8,wiki:"True Detective"},
  "Your Name":{rt:98,lb:4.2,imdb:8.4,wiki:"Your Name"},
@@ -2873,41 +2877,57 @@ function cardSynopsisHtml(title,year,type,cls){
 }
 let cardSynRequested=false;
 const cardSynAttempted=new Map();
+/* v122 (Ahmad 01:21): «جارٍ جلب النبذة…» stuck on Cure / Ex
+   Machina / Mindhunter. Causes: only 8 cards per round with 3
+   workers, a 300px viewport margin, 60s retry lock, and no bound
+   on how long the placeholder could sit. Now: visible cards first
+   (1000px lookahead), 16 per round, 6 parallel workers, titles
+   deduped, 20s retry, and a 7s bound — after that the card shows
+   the honest fallback while the fetch finishes in background and
+   paints the real synopsis in place if it arrives. Embedded and
+   cached synopses are instant and never enter this queue. */
 function loadCardSynopses(){
   if(cardSynRequested||!navigator.onLine) return;
   const vh=window.innerHeight||800, vw=window.innerWidth||400;
-  const now=Date.now();
+  const now=Date.now(), seen=new Set();
   const pending=[...document.querySelectorAll(".card-syn[data-syn-pending]")]
     .map(el=>({el,r:el.getBoundingClientRect()}))
-    .filter(({el,r})=>r.bottom>-300&&r.top<vh+300&&r.right>-300&&r.left<vw+300
-      &&now-(cardSynAttempted.get(el.dataset.synTitle+"|"+el.dataset.synYear)||0)>60000)
+    .filter(({el,r})=>r.bottom>-1000&&r.top<vh+1000&&r.right>-300&&r.left<vw+300
+      &&now-(cardSynAttempted.get(el.dataset.synTitle+"|"+el.dataset.synYear)||0)>20000)
     .sort((a,b)=>Math.abs(a.r.top-vh/2)-Math.abs(b.r.top-vh/2))
-    .slice(0,8);
+    .filter(({el})=>{ const k=el.dataset.synTitle+"|"+el.dataset.synYear;
+      if(seen.has(k)) return false; seen.add(k); return true; })
+    .slice(0,16);
   if(!pending.length) return;
   cardSynRequested=true;
+  const paint=(title,year,syn,keepPending)=>{
+    document.querySelectorAll(".card-syn[data-syn-pending]").forEach(x=>{
+      if(x.dataset.synTitle===title&&String(x.dataset.synYear||"")===String(year||"")){
+        x.textContent=syn;
+        if(!keepPending) x.removeAttribute("data-syn-pending");
+      }});
+  };
   (async()=>{
     let i=0;
     const worker=async()=>{ while(i<pending.length){ const {el}=pending[i++];
       const title=el.dataset.synTitle, year=el.dataset.synYear?Number(el.dataset.synYear):null, type=el.dataset.synType||"movie";
       cardSynAttempted.set(title+"|"+(year||""),Date.now());
-      try{
-        const info=await fetchTitleInfo({title,year,type},{noTrailer:true});
-        const syn=cardSynopsisText(title,year,type)||(info?.synopsis&&info.synopsisLang!=="en"?info.synopsis:"");
-        document.querySelectorAll(".card-syn[data-syn-pending]").forEach(x=>{
-          if(x.dataset.synTitle===title&&String(x.dataset.synYear||"")===String(year||"")){
-            x.textContent=syn||"النبذة غير متاحة بعد لهذا العنوان.";
-            x.removeAttribute("data-syn-pending");
-          }});
-      }catch{ /* stays pending, retried after a minute */ }
+      const job=fetchTitleInfo({title,year,type},{noTrailer:true})
+        .then(info=>cardSynopsisText(title,year,type)||(info?.synopsis&&info.synopsisLang!=="en"?info.synopsis:""))
+        .catch(()=>cardSynopsisText(title,year,type));
+      const syn=await Promise.race([job,new Promise(r=>setTimeout(()=>r(null),7000))]);
+      if(syn!==null){ paint(title,year,syn||"النبذة غير متاحة بعد لهذا العنوان.",false); }
+      else { paint(title,year,"النبذة غير متاحة بعد لهذا العنوان.",true);
+        job.then(late=>{ if(late) paint(title,year,late,false); }); }
     } };
-    await Promise.all([worker(),worker(),worker()]);
+    await Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]);
     cardSynRequested=false;
-    if(document.querySelector(".card-syn[data-syn-pending]")) setTimeout(loadCardSynopses,400);
+    if(document.querySelector(".card-syn[data-syn-pending]")) setTimeout(loadCardSynopses,300);
   })();
 }
 let _cardSynScrollAt=0;
 document.addEventListener("scroll",()=>{ const n=Date.now();
-  if(n-_cardSynScrollAt<300||!document.querySelector(".card-syn[data-syn-pending]")) return;
+  if(n-_cardSynScrollAt<250||!document.querySelector(".card-syn[data-syn-pending]")) return;
   _cardSynScrollAt=n; loadCardSynopses(); },{passive:true,capture:true});
 function ratingText(key,r){
   if(key==="imdb") return r.imdb?"★"+Number(r.imdb).toFixed(1)+"/10":"—";
@@ -3230,6 +3250,7 @@ function loadPosters(){
   ANIMATION_POOL.forEach(([t,y,ty])=>add(t,y,ty));
   ONBOARD_FAVS.forEach(([t,y,ty])=>add(t,y,ty));
   Object.keys(TITLE_META).forEach(t=>add(t,null,null));
+  try{ releasesItems().forEach(x=>add(x.title,x.year,x.type)); }catch{}
   state.movies.forEach(m=>add(m.title,m.year,m.type));
   (state.watchedSet||[]).forEach(x=>add(x.title,x.year,x.type));
   const now=Date.now();
@@ -3433,8 +3454,7 @@ function watchedSection(){
           ${it.rating?myRatingBox(it.title,it.year,{rating:it.rating}):ratePanelBox(it.title,it.year,it.type)}
           <p class="pwhy dim watched-date">${fmtDate(it.watchedAt)}</p>
           <div class="row pactions">
-            ${it.movieId?actBtn(`data-detail="${it.movieId}"`,"🎬","الصفحة","btn-accent",`صفحة العنوان: ${esc(it.title)}`):actBtn(`data-open-title="${esc(it.title)}" data-open-year="${it.year||""}" data-open-type="${it.type||"movie"}"`,"🎬","الصفحة","btn-accent",`صفحة العنوان: ${esc(it.title)}`)}
-            ${whereBtn(it.title,it.year,it.type,true)}
+            ${whereBtn(it.title,it.year,it.type)}
             ${actBtn(`data-unmark-watched="${esc(it.title)}" data-watched-year="${it.year||""}"`,"↩","لم أشاهده")}
           </div>
         </div></li>`;}).join("")}</ul>${loadMoreHtml("watched",Math.min(state.pageLimits.watched,items.length),items.length)}`
@@ -3467,14 +3487,14 @@ function libraryCard(m){
       :`<button type="button" class="btn lib-act" data-mark-watched="${esc(m.title)}" data-watched-year="${m.year||""}" data-watched-type="${m.type||"movie"}" aria-label="شاهدته: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">👁</span><span class="lib-act-lb">شاهدته</span></button>`;
     const third=!released
       ?`<button type="button" class="btn lib-act" data-showtimes data-show-title="${esc(m.title)}" data-show-year="${m.year||""}" data-show-type="${m.type||"movie"}" aria-label="مواعيد العرض: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">🗓</span><span class="lib-act-lb">مواعيد</span></button>`
-      :`<button type="button" class="btn lib-act" data-where data-where-title="${esc(m.title)}" data-where-year="${m.year||""}" data-where-type="${m.type}" aria-label="أين أشاهده؟ ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">📺</span><span class="lib-act-lb">أين أشاهده؟</span></button>`;
+      :`<button type="button" class="btn lib-act" data-where data-where-title="${esc(m.title)}" data-where-year="${m.year||""}" data-where-type="${m.type}" aria-label="أين أشاهده؟ ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">📺</span><span class="lib-act-lb">أين؟</span></button>`;
     const fourth=released&&showtimesEligible(m.title,m.year,m.type,m)
       ?`<button type="button" class="btn lib-act" data-showtimes data-show-title="${esc(m.title)}" data-show-year="${m.year||""}" data-show-type="${m.type||"movie"}" aria-label="مواعيد العرض: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">🗓</span><span class="lib-act-lb">مواعيد</span></button>`:"";
     return `<li class="lib-card" data-card-title="${esc(m.title)}" data-card-year="${m.year||""}" data-card-type="${m.type||"movie"}">
       <button type="button" class="lib-poster" data-detail="${m.id}" aria-label="تفاصيل ${esc(m.title)}" style="background:linear-gradient(160deg,${hue(m.title)},#120e1a 130%)">
         <span class="lib-fall font-display" dir="ltr">${esc(m.title)}</span>
         ${posterImg(m.title,"libimg",m)}
-        <span class="lib-poster-badges"><span class="badge">${TYPE_AR[m.type]||""}</span>${m.fav?`<span class="lib-fav" aria-label="في المفضلة">♥</span>`:""}${m.status==="watched"?`<span class="watched-badge">👁 شاهدته</span>`:""}${!released?`<span class="badge">🎬 لم يصدر بعد</span>`:""}</span>
+        <span class="lib-poster-badges">${m.fav?`<span class="lib-fav" aria-label="في المفضلة">♥</span>`:""}${m.status==="watched"?`<span class="watched-badge">👁 شاهدته</span>`:""}${!released?`<span class="badge">🎬 لم يصدر بعد</span>`:""}</span>
       </button>
       <div class="lib-body">
         <button type="button" class="lib-title font-display" data-detail="${m.id}" dir="ltr">${esc(m.title)}</button>
@@ -3645,7 +3665,7 @@ const trCache=store.get("tr-cache",{});
 async function translateAr(text){
   const t=String(text||"").slice(0,900); if(!t) return null;
   if(trCache[t]) return trCache[t];
-  const r=await fetchT(`https://api.mymemory.translated.net/get?q=${enc(t)}&langpair=en|ar`);
+  const r=await fetchT(`https://api.mymemory.translated.net/get?q=${enc(t)}&langpair=en|ar`,{},3000);
   if(!r.ok) return null; const j=await r.json();
   const out=j.responseData?.translatedText;
   if(out&&/[\u0600-\u06FF]/.test(out)){ trCache[t]=out; store.set("tr-cache",trCache); return out; }
@@ -3729,7 +3749,7 @@ async function fetchTitleInfoInner(m,opts){
   m={...m,title:canonTitle(m.title)};
   const key=infoKey(m);
   const cached=titleInfoCache[key];
-  if(cached&&(SYNOPSIS_AR[m.title]||!cached.synopsis||plotOnly(cached.synopsis)===cached.synopsis)) return cached;
+  if(cached&&(SYNOPSIS_AR[m.title]||(cached.synopsis&&plotOnly(cached.synopsis)===cached.synopsis)||(!cached.synopsis&&Date.now()-(cached.synTriedAt||0)<6*3600*1000))) return cached;
   const info=cached?{...cached}:{trailer:trailerUrl(m),poster:posterFor(m.title,m)};
   delete info.synopsis; delete info.synopsisLang; // v89: purge cached production synopsis, refetch story
   if(SYNOPSIS_AR[m.title]){info.synopsis=SYNOPSIS_AR[m.title];info.synopsisLang="ar";}
@@ -3814,6 +3834,7 @@ async function fetchTitleInfoInner(m,opts){
   delete info.synopsisEn;
   if(info.genres?.length){ const lib=state.movies.find(x=>canonTitle(x.title)===m.title&&(!m.year||!x.year||x.year===m.year));
     if(lib&&!(lib.genres&&lib.genres.length)){ lib.genres=[...new Set(info.genres.map(g=>GENRE_KEYS[genreLabel(g)]||g))]; save(); } }
+  info.synTriedAt=Date.now();
   if(Object.keys(info).length){ titleInfoCache[key]=info; store.set("titleInfo",titleInfoCache); }
   return info;
 }
@@ -4422,13 +4443,13 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer,context}){
       ?`${watchedBtn(title,year,type)}${whereBtn(title,year,type,true)}${removeBtn}`
       :`${remindBtn}${showBtn(title,year,type,"","cinema")}${removeBtn}`;
   }else if(context==="top4"||(inLib&&watched)){
-    actions=`${actBtn(`data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}"`,"🎬","الصفحة","btn-accent",`صفحة العنوان: ${esc(title)}`)}${whereBtn(title,year,type,true)}${actBtn(`data-unmark-watched="${esc(title)}" data-watched-year="${year||""}"`,"↩","لم أشاهده")}`;
+    actions=`${whereBtn(title,year,type)}${actBtn(`data-unmark-watched="${esc(title)}" data-watched-year="${year||""}"`,"↩","لم أشاهده")}`;
   }else if(inLib){ /* in his watchlist, shown elsewhere */
     actions=released
       ?`${actBtn("disabled","✓","في قائمتك")}${watchedBtn(title,year,type)}${whereBtn(title,year,type,true)}`
       :`${actBtn("disabled","✓","في قائمتك")}${remindBtn}${showBtn(title,year,type,"","cinema")}`;
   }else if(!released){ /* unreleased suggestion */
-    actions=`${actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent")}${remindBtn}${showBtn(title,year,type,"","cinema")}${actBtn(`data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}"`,"▶","الإعلان")}`;
+    actions=`${actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent")}${remindBtn}${showBtn(title,year,type,"","cinema")}`;
   }else{ /* recommendation / discovery / section — not his yet */
     actions=`${actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent")}${hideWatched?"":watchedBtn(title,year,type)}${whereBtn(title,year,type)}${actBtn(`data-not-for-me="${esc(title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(title)}`)}`;
   }
@@ -4641,6 +4662,7 @@ function comingSoonSection(){
     return `<li class="mini" data-card-title="${esc(x.title)}" data-card-year="${x.year||""}" data-card-type="${x.type||"movie"}">
       <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" aria-label="صفحة ${esc(x.title)} والإعلان" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
         <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${esc(x.title)}</span>
+        ${x.poster||posterFor(x.title)?"":'<span class="mini-noposter-note">لم يُنشر ملصق رسمي بعد</span>'}
         ${posterImg(x.title,"pimg",x.poster?{poster:x.poster}:null)}
       </button>
       <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${esc(x.title)}</button>
@@ -4655,7 +4677,6 @@ function comingSoonSection(){
       <span class="mini-actions">
         ${inLib?actBtn("disabled","✓","في قائمتك"):actBtn(`data-rel-add="1" ${relData}`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
         ${isNew?watchedBtn(x.title,x.year,x.type||"movie"):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
-        ${actBtn(`data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}"`,"▶","الإعلان")}
         ${isNew?whereBtn(x.title,x.year,x.type||"movie"):showBtn(x.title,x.year,x.type||"movie",x.dateLabel,venueOf(x))}
       </span></li>`;};
   const grp=(items,isNew,title)=>items.length?`<h3 class="row-title">${title} (${items.length})</h3><ul class="hrow">${items.map(x=>card(x,isNew)).join("")}</ul>`:"";
@@ -4875,7 +4896,7 @@ function upNextSection(){
     ${genreChips(m.title,m)}
     ${myRatingBox(m.title,m.year,m)}
     <span class="dim" style="font-size:12px">موسم ${m.progress?.season||1} · حلقة ${m.progress?.episode||0} · ${ANI_STATUSES.find(([k])=>k===m.aniStatus)?.[1]||"أتابع"}</span>
-    <span class="mini-actions">${actBtn(`data-next-ep="${m.id}"`,"➕","حلقة","btn-accent")}${actBtn(`data-detail="${m.id}"`,"⭐","التفاصيل")}</span></li>`).join("")}</ul></section>`;
+    <span class="mini-actions">${actBtn(`data-next-ep="${m.id}"`,"➕","حلقة تالية","btn-accent")}</span></li>`).join("")}</ul></section>`;
 }
 function calendarItems(){
   const fromUpdates=releasesItems().filter(x=>x.iso&&daysUntil(x.iso)>0)
