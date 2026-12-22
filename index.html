@@ -28,7 +28,7 @@ window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=nu
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=106">
+<link rel="preload" as="script" href="app.js?v=107">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -1503,6 +1503,14 @@ body.drawer-open .to-top{display:none!important}
 @media(max-width:340px){.top-rated-grid{grid-template-columns:minmax(0,1fr)}}
 section.plain,section.card{content-visibility:auto;contain-intrinsic-size:auto 600px}
 #drawer section.card,#sideView section.plain,#sideView section.card{content-visibility:visible}
+
+/* v107 stats doors (Ahmad 23:24): every statistic opens its list */
+.sideview.statsview{z-index:75}
+button.stat-bar-row{width:100%;background:none;border:0;color:inherit;font:inherit;text-align:start;cursor:pointer;padding:6px 4px;border-radius:10px;min-height:40px}
+button.stat-bar-row:active{background:var(--surface2)}
+button.stat{cursor:pointer;color:inherit;font:inherit}
+#profile .filters .chip,#settings .filters .chip{cursor:pointer}
+@media(forced-colors:active){button.stat-bar-row{border:1px solid ButtonText}}
 </style>
 </head>
 <body>
@@ -1544,6 +1552,6 @@ section.plain,section.card{content-visibility:auto;contain-intrinsic-size:auto 6
   window.addEventListener("error",function(){ if(!window.__mmzBooted) setTimeout(fail,1500); });
 })();
 </script>
-<script src="app.js?v=106" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=107" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

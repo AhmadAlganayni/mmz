@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v106-2026-12-22";
+const VERSION = "v107-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -259,7 +259,7 @@ let state={
   notice:"", undo:null, view:null, viewOpener:null, openedSync:store.get("opened-sync",null), editingAccount:null, kbPad:0, where:null, drawer:false, drawerTarget:null, drawerTab:"accounts", drawerOpener:null,
   dl: store.get("download", {status:"idle",done:0,total:0,at:null}),
   following: store.get("following", []), customLists: store.get("custom-lists", []), openListId:null, sharedList:null, sharePublic: store.get("share-public", true), shareList: store.get("share-list", "watchlist"), followView:null,
-  pageLimits:{library:30,watched:30,diary:30,calendar:30}, /* v106: lighter first DOM, sentinel grows */
+  pageLimits:{library:30,watched:30,diary:30,calendar:30,stats:30}, statsList:null, /* v106: lighter first DOM, sentinel grows */
 };
 for(const k of ["sync","recs","diary","top4","notForMe","watchedSet","removedTitles","reminders","following","customLists"]) if(!Array.isArray(state[k])) state[k]=[];
 for(const k of ["accounts","watchlistImports"]) if(!state[k]||typeof state[k]!=="object"||Array.isArray(state[k])) state[k]={};
@@ -1176,9 +1176,9 @@ function updateStatsInPlace(){
     if(label) b.setAttribute("aria-label",label); };
   set("watched",watchedCount(),`شاهدته: ${watchedCount()} — انتقل إلى خانة شاهدته`);
   set("want",state.movies.length-watched.length,`في القائمة: ${state.movies.length-watched.length} — انتقل إلى قائمة المشاهدة`);
-  document.querySelectorAll('[data-stat-nav="profile"]').forEach((b,i)=>{
-    const v=b.querySelector("b"); if(!v) return;
-    v.textContent=i===0?avg:rated.length; });
+  const prof=document.querySelector('[data-stat-nav="profile"] b');
+  if(prof) prof.textContent=avg;
+  set("rated",rated.length,`قيّمتها: ${rated.length} — افتح العناوين التي قيّمتها`);
   const pending=state.sync.filter(i=>i.status==="pending").length;
   const gear=document.querySelector(".top-gear");
   if(gear){ let badge=gear.querySelector(".pill-badge");
@@ -1221,7 +1221,7 @@ function removeTitleCardsInPlace(title,exceptCard){
   document.querySelectorAll("[data-card-title]").forEach(c=>{
     if(c===exceptCard) return;
     if(titleKey(c.dataset.cardTitle)!==k) return;
-    if(c.closest("#watched,#library")) return;
+    if(c.closest("#watched,#library,#statsList")) return;
     c.remove();
   });
 }
@@ -1629,7 +1629,7 @@ function render(){
       <button type="button" class="stat" data-stat-nav="watched" aria-label="شاهدته: ${watchedCount()} — انتقل إلى خانة شاهدته"><b>${watchedCount()}</b><span>شاهدته</span></button>
       <button type="button" class="stat" data-stat-nav="want" aria-label="في القائمة: ${state.movies.length-watched.length} — انتقل إلى قائمة المشاهدة"><b>${state.movies.length-watched.length}</b><span>في القائمة</span></button>
       <button type="button" class="stat" data-stat-nav="profile" aria-label="متوسط تقييمي: ${avg} — افتح إعدادات الملف الشخصي"><b>${avg}</b><span>متوسط تقييمي</span></button>
-      <button type="button" class="stat" data-stat-nav="profile" aria-label="قيّمتها: ${rated.length} — افتح إعدادات الملف الشخصي"><b>${rated.length}</b><span>قيّمتها ⭐</span></button>
+      <button type="button" class="stat" data-stat-nav="rated" aria-label="قيّمتها: ${rated.length} — افتح العناوين التي قيّمتها"><b>${rated.length}</b><span>قيّمتها ⭐</span></button>
     </div>
     <nav class="nav" aria-label="تنقل سريع">
       <a href="#mood">🍿 ترشيحات الليلة</a><a href="#discover">اكتشف</a><a href="#coming">صدر حديثًا وقادم 🎬</a><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">تقويمي 📅</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">يومياتي 📔</button><button type="button" class="navchip" data-view="lists" aria-haspopup="dialog">قوائمي 📚</button><button type="button" class="navchip" data-view="follow" aria-haspopup="dialog">المتابعة 👥</button><button type="button" class="navchip" data-view="arabAsian" aria-haspopup="dialog">العربية والآسيوية 🌏</button><button type="button" class="navchip" data-view="animation" aria-haspopup="dialog">الأنيميشن 🎨</button>
@@ -1705,12 +1705,13 @@ const SIDE_VIEWS={
   arabAsian:{title:"السينما العربية والآسيوية 🌏",body:()=>arabAsianSection()},
   animation:{title:"الأنيميشن 🎨",body:()=>animationSection()},
   genre:{title:()=>state.genreBrowse?`عناوين ${state.genreBrowse.label}`:"التصنيف",body:()=>genreSection()},
+  stats:{title:()=>state.statsList?state.statsList.title:"قائمتي",body:()=>statsListSection()},
 };
 function sideView(){
   const v=state.view&&SIDE_VIEWS[state.view];
   if(!v) return "";
   const vTitle=typeof v.title==="function"?v.title():v.title;
-  return `<div class="sideview" id="sideView" role="dialog" aria-modal="true" aria-label="${esc(vTitle)}">
+  return `<div class="sideview${state.view==="stats"?" statsview":""}" id="sideView" role="dialog" aria-modal="true" aria-label="${esc(vTitle)}">
     <div class="sideview-head">
       <button class="btn sideview-back" id="viewBack" aria-label="رجوع إلى الرئيسية">رجوع →</button>
       <span class="sideview-brand"><img class="top-logo" src="icon-192.png?v=92" alt="شعار MMZ" width="40" height="40"></span>
@@ -1740,6 +1741,7 @@ function openView(name,opener){
 }
 function closeView(fromPop){
   if(!state.view) return;
+  if(state.view==="stats") state.statsList=null;
   state.view=null; state.viewOpener=null;
   const node=$("#sideView"); if(node) node.remove();
   if(!state.drawer) document.body.classList.remove("drawer-open");
@@ -1815,7 +1817,7 @@ function backdropTap(el,fn){ if(!el) return; let downOn=false;
   el.onpointerdown=e=>{ downOn=e.target===el; };
   el.onclick=e=>{ const ok=e.detail===0||downOn; downOn=false; if(ok) fn(); }; }
 let overlayPointerDown=false,lastInteractAt=0,pendingBackgroundRender=false,pendingUpdateVersion=null;
-function modalOpen(){ return !!(state.drawer||state.where||state.show
+function modalOpen(){ return !!(state.drawer||state.view||state.where||state.show
   ||detailIsOpen(document.querySelector("#detail"))); }
 function backgroundRender(){
   if(modalOpen()||overlayPointerDown){ pendingBackgroundRender=true; return; }
@@ -1883,6 +1885,7 @@ window.addEventListener("popstate",()=>{
   if(state.show){ closeShow(true); return; }
   if(state.where){ closeWhere(true); return; }
   if(state.editingAccount){ closeAcctCard(true); return; }
+  if(state.view==="stats"){ closeView(true); return; } /* v107: stats list sits above settings */
   if(state.drawer){ closeDrawer(true); return; }
   if(state.view) closeView(true);
 });
@@ -1891,6 +1894,7 @@ document.addEventListener("keydown",e=>{
   else if(e.key==="Escape"&&state.show) closeShow(false);
   else if(e.key==="Escape"&&state.where) closeWhere(false);
   else if(e.key==="Escape"&&state.editingAccount) closeAcctCard(false);
+  else if(e.key==="Escape"&&state.view==="stats") closeView(false);
   else if(e.key==="Escape"&&state.drawer) closeDrawer(false);
   else if(e.key==="Escape"&&state.view) closeView(false);
 });
@@ -3051,23 +3055,25 @@ function watchedSection(){
     :`<p class="notice">لم تعلّم أي عنوان بأنك شاهدته بعد. اضغط «👁 شاهدته» على أي ترشيح شاهدته بالفعل، وسيظهر هنا ولن يُرشَّح لك مجددًا.</p>`}
   </section>`;
 }
-function librarySection(){
-  const counts={all:state.movies.length,want:state.movies.filter(m=>m.status==="want").length,watched:state.movies.filter(m=>m.status==="watched").length,fav:state.movies.filter(m=>m.fav).length,movie:state.movies.filter(m=>m.type==="movie").length,series:state.movies.filter(m=>m.type==="series").length,anime:state.movies.filter(m=>m.type==="anime").length};
-  let list=state.movies.filter(m=>state.filter==="all"||(state.filter==="fav"?m.fav:state.filter==="want"||state.filter==="watched"?m.status===state.filter:m.type===state.filter));
-  const q=state.search.trim().toLowerCase();
-  if(q) list=list.filter(m=>m.title.toLowerCase().includes(q));
-  if(state.sort==="alpha") list=[...list].sort((a,b)=>a.title.localeCompare(b.title,"ar",{sensitivity:"base"})||(b.year||0)-(a.year||0));
-  if(state.sort==="mine") list=[...list].sort((a,b)=>(b.rating||0)-(a.rating||0)||a.title.localeCompare(b.title,"ar",{sensitivity:"base"}));
-  if(state.sort==="year") list=[...list].sort((a,b)=>(b.year||0)-(a.year||0)||a.title.localeCompare(b.title,"ar",{sensitivity:"base"}));
-  const filters=[["all",`الكل (${counts.all})`],["want",`أريد مشاهدته (${counts.want})`],["watched",`شاهدته (${counts.watched})`],["fav",`المفضلة ♥ (${counts.fav})`],["movie",`أفلام (${counts.movie})`],["series",`مسلسلات (${counts.series})`],["anime",`أنمي (${counts.anime})`]];
-  const card=m=>{
+
+/* v107 (Ahmad 23:24): «الحاجات دي المفروض لما ادوس على اي حاجه
+   بتفتح» — every profile/settings statistic is a door: type counts,
+   genre bars, decades, rating buckets, rated/watched/diary tiles all
+   open HIS titles behind that number, count matching the stat, in a
+   light side page (30 cards at a time) above settings; back returns
+   to settings at the same scroll/tab. One shared genre definition
+   for counting AND listing, so the numbers can never disagree. */
+function statsGenresOf(m){
+  return [...new Set((m.genres||GENRE_OF[m.title]||[]).map(genreLabel).filter(Boolean))];
+}
+function libraryCard(m){
     const poster=posterFor(m.title,m);
     const imdb=m.imdb??metaFor(m.title).imdb;
     return `<li class="lib-card" data-card-title="${esc(m.title)}" data-card-year="${m.year||""}" data-card-type="${m.type||"movie"}">
       <button type="button" class="lib-poster" data-detail="${m.id}" aria-label="تفاصيل ${esc(m.title)}" style="background:linear-gradient(160deg,${hue(m.title)},#120e1a 130%)">
         <span class="lib-fall font-display" dir="ltr">${esc(m.title)}</span>
         ${posterImg(m.title,"libimg",m)}
-        <span class="lib-poster-badges"><span class="badge">${TYPE_AR[m.type]||""}</span>${m.fav?`<span class="lib-fav" aria-label="في المفضلة">♥</span>`:""}</span>
+        <span class="lib-poster-badges"><span class="badge">${TYPE_AR[m.type]||""}</span>${m.fav?`<span class="lib-fav" aria-label="في المفضلة">♥</span>`:""}${m.status==="watched"?`<span class="watched-badge">👁 شاهدته</span>`:""}</span>
       </button>
       <div class="lib-body">
         <button type="button" class="lib-title font-display" data-detail="${m.id}" dir="ltr">${esc(m.title)}</button>
@@ -3087,7 +3093,65 @@ function librarySection(){
         </div>
       </div>
     </li>`;
-  };
+}
+function statsListItems(kind,key){
+  const ms=state.movies;
+  let list;
+  if(kind==="type") list=ms.filter(m=>m.type===key);
+  else if(kind==="genre") list=ms.filter(m=>statsGenresOf(m).includes(key));
+  else if(kind==="decade") list=ms.filter(m=>m.rating&&m.year&&Math.floor(m.year/10)*10===Number(key));
+  else if(kind==="rating") list=ms.filter(m=>Number(m.rating)===Number(key));
+  else if(kind==="rated") list=ms.filter(m=>m.rating);
+  else if(kind==="watched") list=ms.filter(m=>m.status==="watched");
+  else if(kind==="want") list=ms.filter(m=>m.status==="want");
+  else if(kind==="fav") list=ms.filter(m=>m.fav);
+  else if(kind==="top") list=ms.filter(m=>m.rating>=9);
+  else list=[];
+  const byTitle=(a,b)=>a.title.localeCompare(b.title,"ar",{sensitivity:"base"});
+  return [...list].sort((a,b)=>
+    (kind==="watched"?String(b.watchedAt||"").localeCompare(String(a.watchedAt||"")):0)
+    ||(b.rating||0)-(a.rating||0)
+    ||((b.imdb??metaFor(b.title).imdb??0)-(a.imdb??metaFor(a.title).imdb??0))
+    ||(b.year||0)-(a.year||0)||byTitle(a,b));
+}
+function statsListTitle(kind,key,label){
+  if(kind==="type") return {movie:"أفلامي",series:"مسلسلاتي",anime:"الأنمي في مكتبتي"}[key]||label;
+  if(kind==="genre") return `عناويني في ${label}`;
+  if(kind==="decade") return `عناويني من عقد ${key}–${Number(key)+9}`;
+  if(kind==="rating") return `عناوين قيّمتها ${key}/10`;
+  return {rated:"العناوين التي قيّمتها",watched:"العناوين التي شاهدتها",want:"قائمة مشاهدتي",fav:"مفضلتي ♥",top:"عناوينك ذات التسع درجات فأكثر"}[kind]||label||"قائمتي";
+}
+function openStatsList(kind,key,label){
+  state.statsList={kind,key:String(key??""),label:label||"",
+    title:statsListTitle(kind,String(key??""),label),query:""};
+  state.pageLimits.stats=PAGE_SIZE;
+  openView("stats","stats");
+}
+function statsListSection(){
+  const sl=state.statsList||{kind:"rated",key:"",title:"العناوين التي قيّمتها",query:""};
+  const all=statsListItems(sl.kind,sl.key);
+  const q=(sl.query||"").trim().toLowerCase();
+  const list=q?all.filter(m=>m.title.toLowerCase().includes(q)):all;
+  const shown=list.slice(0,state.pageLimits.stats);
+  return `<section class="plain" id="statsList" aria-label="${esc(sl.title)}">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
+      <h2>${esc(sl.title)}</h2><b style="color:var(--accent)">${all.length} عنوان</b></div>
+    <p class="dim">من مكتبتك أنت، مرتبة بتقييمك — اضغط أي عنوان لصفحته.</p>
+    ${all.length>PAGE_SIZE||q?`<div class="row" style="margin:10px 0"><input id="statsSearch" aria-label="ابحث في هذه القائمة" placeholder="ابحث باسم العنوان…" value="${esc(sl.query||"")}" style="background:var(--surface)"></div>`:""}
+    ${list.length?`<ul class="grid lib-grid">${shown.map(libraryCard).join("")}</ul>${loadMoreHtml("stats",shown.length,list.length)}`
+    :`<p class="notice">${q?"لا يوجد عنوان مطابق لبحثك في هذه القائمة.":"لا توجد عناوين هنا بعد — أضف وقيّم عناوين وستظهر هنا."}</p>`}
+  </section>`;
+}
+function librarySection(){
+  const counts={all:state.movies.length,want:state.movies.filter(m=>m.status==="want").length,watched:state.movies.filter(m=>m.status==="watched").length,fav:state.movies.filter(m=>m.fav).length,movie:state.movies.filter(m=>m.type==="movie").length,series:state.movies.filter(m=>m.type==="series").length,anime:state.movies.filter(m=>m.type==="anime").length};
+  let list=state.movies.filter(m=>state.filter==="all"||(state.filter==="fav"?m.fav:state.filter==="want"||state.filter==="watched"?m.status===state.filter:m.type===state.filter));
+  const q=state.search.trim().toLowerCase();
+  if(q) list=list.filter(m=>m.title.toLowerCase().includes(q));
+  if(state.sort==="alpha") list=[...list].sort((a,b)=>a.title.localeCompare(b.title,"ar",{sensitivity:"base"})||(b.year||0)-(a.year||0));
+  if(state.sort==="mine") list=[...list].sort((a,b)=>(b.rating||0)-(a.rating||0)||a.title.localeCompare(b.title,"ar",{sensitivity:"base"}));
+  if(state.sort==="year") list=[...list].sort((a,b)=>(b.year||0)-(a.year||0)||a.title.localeCompare(b.title,"ar",{sensitivity:"base"}));
+  const filters=[["all",`الكل (${counts.all})`],["want",`أريد مشاهدته (${counts.want})`],["watched",`شاهدته (${counts.watched})`],["fav",`المفضلة ♥ (${counts.fav})`],["movie",`أفلام (${counts.movie})`],["series",`مسلسلات (${counts.series})`],["anime",`أنمي (${counts.anime})`]];
+  const card=libraryCard;
   return `<section class="plain" id="library" aria-label="مكتبتي">
     <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>مكتبتي</h2><span class="dim">${Math.min(state.pageLimits.library,list.length)} من ${list.length} عنوان</span></div>
     <div class="filters lib-filters">${filters.map(([k,l])=>`<button class="chip ${state.filter===k?"on":""}" data-filter="${k}" aria-pressed="${state.filter===k}">${l}</button>`).join("")}</div>
@@ -3121,18 +3185,22 @@ function tasteSection(){
   const maxDist=Math.max(...Object.values(dist));
   const top=[...rated].sort((a,b)=>b.rating-a.rating).filter(m=>m.rating>=9);
   const shownTop=top.length?top:[...rated].sort((a,b)=>b.rating-a.rating).slice(0,8);
-  const genreCount={}; state.movies.forEach(m=>(m.genres||GENRE_OF[m.title]||[]).forEach(g=>{
-    const ar=genreLabel(g); if(ar) genreCount[ar]=(genreCount[ar]||0)+1; })); /* v106: Arabic names, Drama/drama merged */
+  const genreCount={}; state.movies.forEach(m=>statsGenresOf(m).forEach(ar=>{
+    genreCount[ar]=(genreCount[ar]||0)+1; })); /* v107: one genre definition for count + list */
   const genres=Object.entries(genreCount).sort((a,b)=>b[1]-a[1]).slice(0,10);
   const maxGenre=genres.length?genres[0][1]:1;
   return `<section class="card" aria-label="ذوقي في السينما"><h2>ذوقي في السينما 🎬</h2>
-    <p class="dim">قائمة مشاهدتك <b>${want.length}</b> عنوانًا، وقيّمت <b>${rated.length}</b> بمتوسط <b dir="ltr">${avg}</b>.</p>
+    <div class="filters" role="group" aria-label="قوائمي">
+      <button type="button" class="chip" data-stats-list="want" aria-label="افتح قائمة مشاهدتك: ${want.length} عنوانًا">🍿 قائمة مشاهدتك (${want.length})</button>
+      <button type="button" class="chip" data-stats-list="rated" aria-label="افتح العناوين التي قيّمتها: ${rated.length} عنوانًا">⭐ قيّمتها (${rated.length})</button>
+      <span class="chip" aria-label="متوسط تقييمي ${avg}">متوسطي <b dir="ltr">${avg}</b></span>
+    </div>
     <h3>توزيع تقييماتك</h3>
-    ${Object.entries(dist).sort((a,b)=>b[0]-a[0]).map(([score,count])=>`<div class="stat-bar-row"><span class="stat-bar-label" dir="ltr"><b>${score} / 10</b></span><span class="bar"><i style="width:${Math.max(2,count/maxDist*100)}%;background:var(--crimson)"></i></span><span class="stat-bar-count"><b>${count}</b> عنوان</span></div>`).join("")}
+    ${Object.entries(dist).sort((a,b)=>b[0]-a[0]).map(([score,count])=>`<button type="button" class="stat-bar-row stat-bar-btn" data-stats-list="rating" data-stats-key="${score}" aria-label="افتح العناوين التي قيّمتها ${score} من 10: ${count} عنوانًا"><span class="stat-bar-label" dir="ltr"><b>${score} / 10</b></span><span class="bar"><i style="width:${Math.max(2,count/maxDist*100)}%;background:var(--crimson)"></i></span><span class="stat-bar-count"><b>${count}</b> عنوان</span></button>`).join("")}
     <h3>${top.length?`عناوينك ذات التسع درجات فأكثر (${top.length})`:"أعلى عناوينك تقييمًا"}</h3>
     <div class="top-rated-grid">${shownTop.map(m=>`<button type="button" class="top-rated-chip" data-open-title="${esc(m.title)}" data-open-year="${m.year||""}" data-open-type="${m.type||"movie"}" aria-label="صفحة ${esc(m.title)} — تقييمك ${m.rating} من 10"><span class="top-rated-title" dir="ltr"><bdi>${esc(m.title)}</bdi></span><span class="top-rated-score" dir="ltr">⭐ ${m.rating}/10</span></button>`).join("")}</div>
     ${genres.length?`<h3>أنواعك الأكثر حضورًا في مكتبتك</h3>
-    ${genres.map(([g,c])=>`<div class="stat-bar-row"><span class="stat-bar-label">${esc(g)}</span><span class="bar"><i style="width:${Math.max(4,c/maxGenre*100)}%"></i></span><b class="stat-bar-count">${c}</b></div>`).join("")}`:""}
+    ${genres.map(([g,c])=>`<button type="button" class="stat-bar-row stat-bar-btn" data-stats-list="genre" data-stats-key="${esc(g)}" data-stats-label="${esc(g)}" aria-label="افتح عناوينك في ${esc(g)}: ${c} عنوانًا"><span class="stat-bar-label">${esc(g)}</span><span class="bar"><i style="width:${Math.max(4,c/maxGenre*100)}%"></i></span><b class="stat-bar-count">${c}</b></button>`).join("")}`:""}
     <p class="dim" style="margin-top:16px;font-size:12px">كل الأرقام هنا من مكتبتك وتقييماتك في MMZ فقط، وتتحدث كلما أضفت أو قيّمت.</p>
   </section>`;
 }
@@ -4301,8 +4369,8 @@ function tasteStats(){
   const byType={movie:0,series:0,anime:0}; state.movies.forEach(m=>byType[m.type]=(byType[m.type]||0)+1);
   const decades={}; rated.forEach(m=>{if(m.year){const d=Math.floor(m.year/10)*10;decades[d]=(decades[d]||0)+1;}});
   const dist={}; rated.forEach(m=>dist[m.rating]=(dist[m.rating]||0)+1);
-  const genreCount={}; state.movies.forEach(m=>(m.genres||GENRE_OF[m.title]||[]).forEach(g=>{
-    const ar=genreLabel(g); if(ar) genreCount[ar]=(genreCount[ar]||0)+1; }));
+  const genreCount={}; state.movies.forEach(m=>statsGenresOf(m).forEach(ar=>{
+    genreCount[ar]=(genreCount[ar]||0)+1; }));
   const hours=Math.round(state.movies.filter(m=>m.status==="watched").reduce((a,m)=>
     a+(m.type==="movie"?(m.runtimeMin||120)/60:((m.progress?.episode||0)*0.75||6)),0));
   const days=new Set(state.diary.map(d=>d.date.slice(0,10)));
@@ -4346,16 +4414,20 @@ function profileSection(){
   <button class="btn btn-accent io-btn" id="shareTop4" data-share="${esc(shareText)}" style="width:100%;margin-top:10px"><span>📤 شارك أقوى أربعة</span></button>
   <h3>إحصائيات ذوقي</h3>
   <div class="stats">
-    <div class="stat"><b>${st.rated.length}</b><span>عناوين قيّمتها</span></div>
-    <div class="stat"><b>${st.hours}</b><span>ساعة مشاهدة تقريبًا</span></div>
-    <div class="stat"><b>${st.streak}</b><span>يوم متتالٍ 🔥</span></div>
-    <div class="stat"><b>${state.diary.length}</b><span>يومية</span></div>
+    <button type="button" class="stat" data-stats-list="rated" aria-label="افتح العناوين التي قيّمتها: ${st.rated.length}"><b>${st.rated.length}</b><span>عناوين قيّمتها</span></button>
+    <button type="button" class="stat" data-stats-list="watched" aria-label="افتح العناوين التي شاهدتها"><b>${st.hours}</b><span>ساعة مشاهدة تقريبًا</span></button>
+    <button type="button" class="stat" data-stats-open-view="diary" aria-label="افتح يومياتي"><b>${st.streak}</b><span>يوم متتالٍ 🔥</span></button>
+    <button type="button" class="stat" data-stats-open-view="diary" aria-label="افتح يومياتي: ${state.diary.length} يومية"><b>${state.diary.length}</b><span>يومية</span></button>
   </div>
-  <p class="dim">أفلام ${st.byType.movie||0} · مسلسلات ${st.byType.series||0} · أنمي ${st.byType.anime||0}</p>
+  <div class="filters" role="group" aria-label="أنواع عناويني" style="margin-top:10px">
+    <button type="button" class="chip" data-stats-list="type" data-stats-key="movie" aria-label="افتح أفلامي: ${st.byType.movie||0}">🎬 أفلام (${st.byType.movie||0})</button>
+    <button type="button" class="chip" data-stats-list="type" data-stats-key="series" aria-label="افتح مسلسلاتي: ${st.byType.series||0}">📺 مسلسلات (${st.byType.series||0})</button>
+    <button type="button" class="chip" data-stats-list="type" data-stats-key="anime" aria-label="افتح الأنمي في مكتبتي: ${st.byType.anime||0}">🌸 أنمي (${st.byType.anime||0})</button>
+  </div>
   ${Object.keys(st.genreCount).length?`<h3>أنواعي</h3>${Object.entries(st.genreCount).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([g,c])=>
-    `<div class="stat-bar-row"><span class="stat-bar-label">${esc(g)}</span><span class="bar"><i style="width:${Math.max(6,c/Math.max(...Object.values(st.genreCount))*100)}%"></i></span><b class="stat-bar-count">${c}</b></div>`).join("")}`:""}
-  ${Object.keys(st.decades).length?`<h3>عقودي المفضلة</h3><div class="filters">${Object.entries(st.decades).sort().map(([d,c])=>`<span class="badge" style="font-size:13px;padding:6px 12px"><span dir="ltr">${d}s</span> · ${c}</span>`).join("")}</div>`:""}
-  ${Object.keys(st.dist).length?`<h3>توزيع تقييماتي في MMZ</h3><div class="filters">${Object.entries(st.dist).sort((a,b)=>b[0]-a[0]).map(([r,c])=>`<span class="badge" style="font-size:13px;padding:6px 12px">${r}/10 · ${c}</span>`).join("")}</div>`:""}
+    `<button type="button" class="stat-bar-row stat-bar-btn" data-stats-list="genre" data-stats-key="${esc(g)}" data-stats-label="${esc(g)}" aria-label="افتح عناوينك في ${esc(g)}: ${c} عنوانًا"><span class="stat-bar-label">${esc(g)}</span><span class="bar"><i style="width:${Math.max(6,c/Math.max(...Object.values(st.genreCount))*100)}%"></i></span><b class="stat-bar-count">${c}</b></button>`).join("")}`:""}
+  ${Object.keys(st.decades).length?`<h3>عقودي المفضلة</h3><div class="filters">${Object.entries(st.decades).sort().map(([d,c])=>`<button type="button" class="chip" data-stats-list="decade" data-stats-key="${d}" aria-label="افتح عناوينك من عقد ${d} إلى ${Number(d)+9}: ${c} عنوانًا"><span dir="ltr">${d}s</span> · ${c}</button>`).join("")}</div>`:""}
+  ${Object.keys(st.dist).length?`<h3>توزيع تقييماتي في MMZ</h3><div class="filters">${Object.entries(st.dist).sort((a,b)=>b[0]-a[0]).map(([r,c])=>`<button type="button" class="chip" data-stats-list="rating" data-stats-key="${r}" aria-label="افتح العناوين التي قيّمتها ${r} من 10: ${c} عنوانًا"><span dir="ltr">${r}/10</span> · ${c}</button>`).join("")}</div>`:""}
   </section>`;
 }
 
@@ -4483,7 +4555,7 @@ function followRows(items,tab,limit){
   if(!items?.length) return `<p class="notice">لا عناوين عامة هنا بعد.</p>`;
   return `<ul class="follow-list">${items.slice(0,limit).map((m,i)=>`<li class="follow-row">
     ${m.poster?`<img src="${esc(m.poster)}" alt="" loading="lazy" decoding="async" width="46" height="69">`:`<span class="follow-noposter" aria-hidden="true">🎬</span>`}
-    <span class="follow-meta"><bdi dir="ltr">${esc(m.title)}</bdi>
+    <span class="follow-meta"><button type="button" class="font-display" dir="ltr" data-open-title="${esc(m.title)}" data-open-year="${m.year||""}" data-open-type="${m.type||"movie"}" style="background:none;border:0;color:inherit;font-size:17px;font-weight:700;cursor:pointer;padding:0;text-align:left">${esc(m.title)}</button>
       <small>${m.year||""}${m.year?" · ":""}${m.type==="series"?"مسلسل":m.type==="anime"?"أنمي":"فيلم"}${m.imdb!=null?` · IMDb ★${Number(m.imdb).toFixed(1)}`:""}${tab!=="watchlist"&&m.userRating!=null?` · تقييمه ${m.userRating}/10`:""}${tab!=="watchlist"&&m.ratedDate?` · ${esc(String(m.ratedDate).slice(0,10))}`:""}</small></span>
     <button type="button" class="btn follow-add" data-follow-add="${tab}:${i}" aria-label="أضف ${esc(m.title)} إلى قائمتي">+ أضفه</button>
   </li>`).join("")}</ul>
@@ -5292,12 +5364,44 @@ const wireOnce=(el,ev,fn,opts)=>{ if(!el) return; const k="wired_"+ev;
 function wire(root=document){ /* v106: scoped wiring — refreshing one section never rescans #app */
   /* v63 pagination: sentinel auto-loads the next 60 on scroll;
      the button inside is the no-observer fallback. */
-  const grow=key=>{ state.pageLimits[key]=(state.pageLimits[key]||PAGE_SIZE)+PAGE_SIZE;
+  const grow=key=>{
+    /* v107 light: stats «عرض المزيد» appends only the next 30 cards
+       instead of rebuilding the whole list (60+ heavy cards). */
+    if(key==="stats"&&state.statsList){
+      const prev=state.pageLimits.stats||PAGE_SIZE;
+      state.pageLimits.stats=prev+PAGE_SIZE;
+      const sl=state.statsList, all=statsListItems(sl.kind,sl.key);
+      const q=(sl.query||"").trim().toLowerCase();
+      const list=q?all.filter(m=>m.title.toLowerCase().includes(q)):all;
+      const ul=document.querySelector("#statsList .lib-grid");
+      if(ul){
+        const tmp=document.createElement("ul");
+        tmp.innerHTML=list.slice(prev,state.pageLimits.stats).map(libraryCard).join("");
+        wire(tmp); [...tmp.children].forEach(li=>ul.appendChild(li));
+        const lm=document.querySelector('#statsList [data-load-more="stats"]')?.closest(".load-more");
+        if(lm){ const shown=Math.min(state.pageLimits.stats,list.length);
+          if(shown>=list.length) lm.remove();
+          else { lm.outerHTML=loadMoreHtml("stats",shown,list.length);
+            const nl=document.querySelector('#statsList [data-load-more="stats"]');
+            if(nl){ nl.onclick=()=>grow("stats");
+              const sen=nl.closest("[data-load-sentinel]");
+              if(sen&&window.__mmzPageObserver) window.__mmzPageObserver.observe(sen); } } }
+        idleLater(()=>loadPosters(),400);
+        return;
+      }
+    }
+    state.pageLimits[key]=(state.pageLimits[key]||PAGE_SIZE)+PAGE_SIZE;
+    /* v107: growing a side-page list refreshes ONLY that section and
+       keeps the side scroll exactly where the user stands. */
     const map={library:["library",librarySection],watched:["watched",watchedSection],
-      diary:null,calendar:null};
+      diary:["diary",diarySection],calendar:["calendar",calendarSection],
+      stats:["statsList",statsListSection]};
+    const side=$("#sideViewBody"), sideScroll=side?side.scrollTop:0;
     if(map[key]) refreshSectionById(map[key][0],map[key][1]);
     else if(state.view) openView(state.view,state.viewOpener);
-    else scheduleRender(); };
+    else scheduleRender();
+    const side2=$("#sideViewBody");
+    if(side2&&sideScroll&&Math.abs(side2.scrollTop-sideScroll)>1) side2.scrollTop=sideScroll; };
   root.querySelectorAll("[data-load-more]").forEach(b=>b.onclick=()=>grow(b.dataset.loadMore));
   if(root===document&&window.__mmzPageObserver) window.__mmzPageObserver.disconnect();
   if("IntersectionObserver" in window){
@@ -5420,15 +5524,36 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
   const avr=$("#avatarRemove"); if(avr) avr.onclick=()=>{
     state.profileAvatar=null; saveKeys({"profile-avatar":null});
     populateDrawer(true); refreshGreetingAvatar(); notify("أُزيلت الصورة الشخصية."); };
+  /* v107 light: watched/unwatched inside library/stats flips ONLY
+     that button in place — it used to full-render #app (~1s in
+     simulation with 1100 titles). Home sections refresh deferred
+     when overlays close; counters update now. */
+  const flipWatchedBtn=(b,nowWatched)=>{
+    const card=b.closest("[data-card-title]"); if(!card) return;
+    const title=card.dataset.cardTitle, year=card.dataset.cardYear||"", type=card.dataset.cardType||"movie";
+    const tmp=document.createElement("div");
+    tmp.innerHTML=nowWatched
+      ?`<button type="button" class="btn lib-act" data-unmark-watched="${esc(title)}" data-watched-year="${year}" aria-label="لم أشاهده: ${esc(title)}"><span class="lib-act-ic" aria-hidden="true">↩</span><span class="lib-act-lb">لم أشاهده</span></button>`
+      :`<button type="button" class="btn lib-act" data-mark-watched="${esc(title)}" data-watched-year="${year}" data-watched-type="${type}" aria-label="شاهدته: ${esc(title)}"><span class="lib-act-ic" aria-hidden="true">👁</span><span class="lib-act-lb">شاهدته</span></button>`;
+    const fresh=tmp.firstElementChild; b.replaceWith(fresh); wire(card);
+    const badge=card.querySelector(".watched-badge");
+    if(nowWatched&&!badge){ const sp=document.createElement("span");
+      sp.className="watched-badge"; sp.textContent="👁 شاهدته";
+      card.querySelector(".lib-poster-badges")?.appendChild(sp); }
+    if(!nowWatched&&badge) badge.remove();
+    updateStatsInPlace(); pendingBackgroundRender=true;
+  };
   root.querySelectorAll("[data-mark-watched]").forEach(b=>b.onclick=()=>{
     const run=()=>markWatched(b.dataset.markWatched,b.dataset.watchedYear?Number(b.dataset.watchedYear):null,b.dataset.watchedType);
-    /* In the library the card stays (button flips) — no exit
+    /* In the library/stats the card stays (button flips) — no exit
        animation; everywhere else it leaves the row smoothly. */
-    if(b.closest("#library")) run(); else smoothCardAction(b,run);
+    if(b.closest("#library,#statsList")){ inPlaceDepth++; try{run();}finally{inPlaceDepth--;} flipWatchedBtn(b,true); }
+    else smoothCardAction(b,run);
   });
   root.querySelectorAll("[data-unmark-watched]").forEach(b=>b.onclick=()=>{
     const run=()=>unmarkWatched(b.dataset.unmarkWatched,b.dataset.watchedYear?Number(b.dataset.watchedYear):null);
-    if(b.closest("#library")) run(); else smoothCardAction(b,run);
+    if(b.closest("#library,#statsList")){ inPlaceDepth++; try{run();}finally{inPlaceDepth--;} flipWatchedBtn(b,false); }
+    else smoothCardAction(b,run);
   });
   root.querySelectorAll("[data-watched-sort]").forEach(b=>b.onclick=()=>{ state.watchedSort=b.dataset.watchedSort; state.pageLimits.watched=PAGE_SIZE; refreshSectionById("watched",watchedSection); });
   /* v12 handlers */
@@ -5558,12 +5683,26 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const url=myShareLink(), text=`قائمتي على MMZ 🎬 «${shareListLabel(state.shareList)}» — تابعني وشاهدها:\n${url}`;
     try{ if(navigator.share){ await navigator.share({title:"MMZ — My Movie Zone",text,url}); return; } throw 0; }
     catch{ try{ await navigator.clipboard.writeText(text); notify("نُسخ رابط قائمتك ✓"); }catch{ notify(url); } } };
+  root.querySelectorAll("[data-stats-list]").forEach(b=>b.onclick=()=>
+    openStatsList(b.dataset.statsList,b.dataset.statsKey||"",b.dataset.statsLabel||""));
+  root.querySelectorAll("[data-stats-open-view]").forEach(b=>b.onclick=()=>
+    openView(b.dataset.statsOpenView,b.dataset.statsOpenView));
+  const ss=$("#statsSearch",root===document?document:root);
+  if(ss) wireOnce(ss,"input",()=>{ clearTimeout(ss._t);
+    ss._t=setTimeout(()=>{ if(!state.statsList) return;
+      state.statsList.query=ss.value; state.pageLimits.stats=PAGE_SIZE;
+      const pos=ss.selectionStart, side=$("#sideViewBody"), st=side?side.scrollTop:0;
+      refreshSectionById("statsList",statsListSection);
+      const side2=$("#sideViewBody"); if(side2) side2.scrollTop=st;
+      const n=$("#statsSearch"); if(n){ n.focus({preventScroll:true});
+        try{n.setSelectionRange(pos,pos);}catch{} } },150); });
   root.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>openView(b.dataset.view,b.dataset.view));
   const vb=$("#viewBack"); if(vb) vb.onclick=()=>closeView(false);
   root.querySelectorAll("[data-stat-nav]").forEach(b=>b.onclick=()=>{
     const go=id=>{const t=document.getElementById(id); if(t) t.scrollIntoView({behavior:"smooth",block:"start"});};
     if(b.dataset.statNav==="sync") openDrawer("sync","sync");
     else if(b.dataset.statNav==="profile") openDrawer("settings","settings");
+    else if(b.dataset.statNav==="rated") openStatsList("rated","","");
     else if(b.dataset.statNav==="want"){ state.filter="want"; state.pageLimits.library=PAGE_SIZE;
       refreshSectionById("library",librarySection); go("library"); }
     else go(b.dataset.statNav);
@@ -5601,7 +5740,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
   function showSuggestions(items){
     suggestions=items; active=-1;
     if(!items.length){ list.hidden=true; titleInput.setAttribute("aria-expanded","false"); return; }
-    list.innerHTML=items.map((s,i)=>{const pu=s.poster||posterFor(s.title,state.movies.find(m=>m.title===s.title));
+    list.innerHTML=items.map((s,i)=>{const pu=s.poster||posterFor(s.title,libByTitle(s.title,s.year));
       return `<li role="option" aria-selected="false"><button type="button" data-sug="${i}">
       ${pu?`<img class="sug-poster" src="${esc(pu)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-sug-poster="${esc(s.title)}">`:`<span class="tile-letter" dir="ltr" data-sug-letter="${esc(s.title)}" style="background:linear-gradient(160deg,${hue(s.title)},#120e1a 140%)">${esc(s.title[0]||"?")}</span>`}
       <span class="sug-text"><b dir="ltr" style="display:block;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.title)}${s.year?` <span style="color:var(--dim);font-weight:400">(${s.year})</span>`:""}</b>
@@ -5655,13 +5794,23 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const q=titleInput.value.trim();
     if(q.length<2){ list.hidden=true; return; }
     const ql=q.toLowerCase();
-    const poolTitles=[...CATALOG,...ARAB_ASIAN_POOL.map(([t,y,ty])=>[t,y,ty]),...ANIMATION_POOL.map(([t,y,ty])=>[t,y,ty]),
+    /* v107 light: pool built once, no canonTitle() per library title
+       per keystroke, Set dedupe (was O(n^2) — typing felt heavy). */
+    if(!window.__mmzSearchPool) window.__mmzSearchPool=[...CATALOG,...ARAB_ASIAN_POOL.map(([t,y,ty])=>[t,y,ty]),...ANIMATION_POOL.map(([t,y,ty])=>[t,y,ty]),
       ...Object.values(REC_POOL).flat().map(([t,y,ty])=>[t,y,ty]),...UPDATES.map(u=>[u[0],u[4],"movie"])];
-    const aliasHit=canonTitle(q);
-    const local=[
-      ...state.movies.filter(m=>canonTitle(m.title).toLowerCase().includes(ql)||canonTitle(m.title)===aliasHit).map(m=>({title:canonTitle(m.title),year:m.year,type:m.type,sub:"في مكتبتك",poster:posterFor(canonTitle(m.title),m),genres:m.genres})),
-      ...poolTitles.filter(([t])=>t.toLowerCase().includes(ql)||canonTitle(t)===aliasHit).map(([title,year,type])=>({title:canonTitle(title),year,type,sub:"",poster:posterFor(canonTitle(title))})),
-    ].filter((v,i,a)=>a.findIndex(x=>canonTitle(x.title).toLowerCase()===canonTitle(v.title).toLowerCase()&&(!x.year||!v.year||x.year===v.year))===i).slice(0,8);
+    const poolTitles=window.__mmzSearchPool;
+    const aliasHit=canonTitle(q), aliasQl=aliasHit.toLowerCase();
+    const seenSug=new Set(), local=[];
+    const pushSug=v=>{ const k=v.title.toLowerCase()+"|"+(v.year||"");
+      if(seenSug.has(k)||local.length>=8) return; seenSug.add(k); local.push(v); };
+    for(const m of state.movies){ if(local.length>=8) break;
+      const lt=m.title.toLowerCase();
+      if(lt.includes(ql)||lt===aliasQl)
+        pushSug({title:m.title,year:m.year,type:m.type,sub:"في مكتبتك",poster:posterFor(m.title,m),genres:m.genres}); }
+    for(const [t,y,ty] of poolTitles){ if(local.length>=8) break;
+      const lt=t.toLowerCase();
+      if(lt.includes(ql)||lt===aliasQl)
+        pushSug({title:canonTitle(t),year:y,type:ty,sub:"",poster:posterFor(canonTitle(t))}); }
     showSuggestions(local);
     clearTimeout(debounce);
     const mySeq=++seq;
