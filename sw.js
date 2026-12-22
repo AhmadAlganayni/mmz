@@ -1,5 +1,5 @@
 // MMZ offline: cache the app shell; data lives in localStorage.
-const CACHE = "mmz-v7-2026-12-22";
+const CACHE = "mmz-v9-2026-12-22";
 const POSTER_CACHE = "mmz-posters-v1";
 const ASSETS = ["./", "index.html", "app.js", "icon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
 self.addEventListener("install", e => {
