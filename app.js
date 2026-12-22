@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v120-2026-12-23";
+const VERSION = "v121-2026-12-23";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -2839,9 +2839,12 @@ function mergedRatings(title,year,src){
    coming soon, up next. Brainstorm was his; placement is ours. */
 function myRatingBox(title,year,src){
   const r=src?.rating??libByTitle(title,year)?.rating??null;
-  /* v120: reserve the my-rating row even when unrated, so the
-     ratings/why/button rows of neighbouring cards share baselines. */
-  if(!r) return `<span class="my-rating-slot" aria-hidden="true"></span>`;
+  /* v121 (Ahmad 01:17): the v120 reserved empty row aligned the
+     baselines but left a visible dead gap between platform ratings
+     and synopsis/reason. No slot now: synopsis sits directly under
+     ratings, and a present rating chip overlays the synopsis first
+     line (CSS), so neighbours never shift. */
+  if(!r) return "";
   return `<span class="my-rating-box" role="note" aria-label="تقييمي ${r} من 10">⭐ تقييمي <b dir="ltr">${r}/10</b></span>`;
 }
 /* v108 (Ahmad 23:39): watched but unrated -> small tappable rating
@@ -2853,6 +2856,59 @@ function ratePanelBox(title,year,type){
 function rateStarsHtml(title,year,type){
   return `<span class="my-rating-box rate-stars" role="group" aria-label="اختر تقييمك لـ${esc(title)} من 10">${Array.from({length:10},(_,i)=>`<button type="button" class="rate-star" data-rate-set="${i+1}" data-rate-title="${esc(title)}" data-rate-year="${year||""}" data-rate-type="${type||"movie"}" aria-label="${i+1} من 10">★</button>`).join("")}</span>`;
 }
+/* v121 (Ahmad 01:17): watchlist/library cards showed only the
+   generic «من قائمتك — أتشاهده الليلة؟» — no synopsis. Actual Arabic
+   synopsis on the card: embedded SYNOPSIS_AR / cached titleInfo
+   instantly, otherwise fetched in background (same sources/cache as
+   detail, no trailer) for visible cards first and painted in place. */
+function cardSynopsisText(title,year,type){
+  const t=canonTitle(title);
+  if(SYNOPSIS_AR[t]) return SYNOPSIS_AR[t];
+  const c=typeof titleInfoCache!=="undefined"?titleInfoCache[infoKey({title:t,year,type:type||"movie"})]:null;
+  return c?.synopsis&&c.synopsisLang!=="en"?c.synopsis:"";
+}
+function cardSynopsisHtml(title,year,type,cls){
+  const syn=cardSynopsisText(title,year,type);
+  return `<span class="${cls||"mini-why"} card-syn" dir="rtl" data-syn-title="${esc(title)}" data-syn-year="${year||""}" data-syn-type="${type||"movie"}"${syn?"":' data-syn-pending="1"'}>${syn?esc(syn):"جارٍ جلب النبذة…"}</span>`;
+}
+let cardSynRequested=false;
+const cardSynAttempted=new Map();
+function loadCardSynopses(){
+  if(cardSynRequested||!navigator.onLine) return;
+  const vh=window.innerHeight||800, vw=window.innerWidth||400;
+  const now=Date.now();
+  const pending=[...document.querySelectorAll(".card-syn[data-syn-pending]")]
+    .map(el=>({el,r:el.getBoundingClientRect()}))
+    .filter(({el,r})=>r.bottom>-300&&r.top<vh+300&&r.right>-300&&r.left<vw+300
+      &&now-(cardSynAttempted.get(el.dataset.synTitle+"|"+el.dataset.synYear)||0)>60000)
+    .sort((a,b)=>Math.abs(a.r.top-vh/2)-Math.abs(b.r.top-vh/2))
+    .slice(0,8);
+  if(!pending.length) return;
+  cardSynRequested=true;
+  (async()=>{
+    let i=0;
+    const worker=async()=>{ while(i<pending.length){ const {el}=pending[i++];
+      const title=el.dataset.synTitle, year=el.dataset.synYear?Number(el.dataset.synYear):null, type=el.dataset.synType||"movie";
+      cardSynAttempted.set(title+"|"+(year||""),Date.now());
+      try{
+        const info=await fetchTitleInfo({title,year,type},{noTrailer:true});
+        const syn=cardSynopsisText(title,year,type)||(info?.synopsis&&info.synopsisLang!=="en"?info.synopsis:"");
+        document.querySelectorAll(".card-syn[data-syn-pending]").forEach(x=>{
+          if(x.dataset.synTitle===title&&String(x.dataset.synYear||"")===String(year||"")){
+            x.textContent=syn||"النبذة غير متاحة بعد لهذا العنوان.";
+            x.removeAttribute("data-syn-pending");
+          }});
+      }catch{ /* stays pending, retried after a minute */ }
+    } };
+    await Promise.all([worker(),worker(),worker()]);
+    cardSynRequested=false;
+    if(document.querySelector(".card-syn[data-syn-pending]")) setTimeout(loadCardSynopses,400);
+  })();
+}
+let _cardSynScrollAt=0;
+document.addEventListener("scroll",()=>{ const n=Date.now();
+  if(n-_cardSynScrollAt<300||!document.querySelector(".card-syn[data-syn-pending]")) return;
+  _cardSynScrollAt=n; loadCardSynopses(); },{passive:true,capture:true});
 function ratingText(key,r){
   if(key==="imdb") return r.imdb?"★"+Number(r.imdb).toFixed(1)+"/10":"—";
   if(key==="rottentomatoes") return r.rt!=null?r.rt+"%":"—";
@@ -3143,6 +3199,7 @@ function ensureGenres(){
   });
 }
 function loadPosters(){
+  try{ loadCardSynopses(); }catch{}
   if(postersRequested||!navigator.onLine) return;
   postersRequested=true;
   try{ ensureGenres(); }catch{}
@@ -3428,6 +3485,7 @@ function libraryCard(m){
           ${ratingsRow(m.title,imdb,m.year,m)}
           ${myRatingBox(m.title,m.year,m)}
         </p>
+        ${cardSynopsisHtml(m.title,m.year,m.type,"mini-why lib-syn")}
         <div class="lib-actions">
           ${first}
           <button type="button" class="btn lib-act lib-remove" data-lib-remove="${m.id}" aria-label="إزالة ${esc(m.title)} من القائمة"><span class="lib-act-ic" aria-hidden="true">🗑</span><span class="lib-act-lb">إزالة</span></button>
@@ -3637,9 +3695,9 @@ async function wikiPlotSection(lang,page,m){
 const fetchT=(url,opts={},ms=4000)=>{ const c=new AbortController(); const t=setTimeout(()=>c.abort(),ms);
   return fetch(url,{...opts,signal:c.signal}).finally(()=>clearTimeout(t)); };
 const _infoInflight=new Map(), _trailerInflight=new Map();
-function fetchTitleInfo(m){ const k=infoKey({...m,title:canonTitle(m.title)});
+function fetchTitleInfo(m,opts){ const k=infoKey({...m,title:canonTitle(m.title)});
   if(_infoInflight.has(k)) return _infoInflight.get(k);
-  const pr=fetchTitleInfoInner(m).finally(()=>_infoInflight.delete(k));
+  const pr=fetchTitleInfoInner(m,opts).finally(()=>_infoInflight.delete(k));
   _infoInflight.set(k,pr); return pr; }
 function fetchTrailerId(m,info,key){
   if(info.trailerId) return Promise.resolve(info.trailerId);
@@ -3667,7 +3725,7 @@ function fetchTrailerId(m,info,key){
       if(id) return saveId(id); }catch{} }
     return null; })().finally(()=>_trailerInflight.delete(key));
   _trailerInflight.set(key,pr); return pr; }
-async function fetchTitleInfoInner(m){
+async function fetchTitleInfoInner(m,opts){
   m={...m,title:canonTitle(m.title)};
   const key=infoKey(m);
   const cached=titleInfoCache[key];
@@ -3751,7 +3809,7 @@ async function fetchTitleInfoInner(m){
     if(cand){ info.synopsis=cand; info.synopsisLang="ar"; } }
   if(!info.synopsis&&!info.synopsisEn){ const cand=await enPlotP;
     if(cand) info.synopsisEn=cand; }
-  if(!info.trailerId) fetchTrailerId(m,info,key); // v90: background, never blocks synopsis
+  if(!info.trailerId&&!opts?.noTrailer) fetchTrailerId(m,info,key); // v90: background, never blocks synopsis; v121 card synopses skip it
   if(!info.synopsis&&info.synopsisEn){ try{ const tr=await translateAr(info.synopsisEn); if(tr){info.synopsis=tr;info.synopsisLang="ar";} }catch{} }
   delete info.synopsisEn;
   if(info.genres?.length){ const lib=state.movies.find(x=>canonTitle(x.title)===m.title&&(!m.year||!x.year||x.year===m.year));
@@ -4384,7 +4442,7 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer,context}){
     ${genreChips(title)}
     ${ratingsRow(title,imdb,year)}
     ${myRatingBox(title,year)}
-    <span class="mini-why" dir="rtl">${whyHtml(why||"")}</span>
+    ${(context==="own"||context==="top4")?cardSynopsisHtml(title,year,type):`<span class="mini-why" dir="rtl">${whyHtml(why||"")}</span>`}
     <span class="mini-actions">${actions}</span></li>`;
 }
 function discoveryPool(){
@@ -4644,7 +4702,7 @@ function discoverySection(){
   const genreRow=topGenre?take(diverseOrder(personalize(allPoolTuples()
     .filter(([t])=>((typeof GENRE_OF!=="undefined"&&GENRE_OF[t])||[]).includes(topGenre))),36),18):[];
   const want=take(state.movies.filter(m=>m.status==="want"&&!isWatchedTitle(m.title,m.year)&&isReleasedTitle(m.title,m.year,m))
-    .map(m=>({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,why:"من قائمتك — أتشاهده الليلة؟",_ownWant:true})),24);
+    .map(m=>({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,_ownWant:true})),24);
   const fresh=take(UPDATES.filter(u=>u[2]==="recent"&&isReleasedTitle(u[0],u[4])&&!state.notForMe.includes(u[0].toLowerCase())&&!isWatchedTitle(u[0],u[4])&&!inLibraryTitle(u[0]))
     .map(u=>({title:u[0],year:u[4],type:"movie",imdb:null,why:u[3],venue:u[6]}))
     .filter(x=>!state.discFilter.platform||x.venue==="streaming"),18);

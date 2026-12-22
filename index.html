@@ -28,7 +28,7 @@ window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=nu
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=120">
+<link rel="preload" as="script" href="app.js?v=121">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2065,7 +2065,50 @@ img[data-poster-title="Baywatch"]{transform:scale(1.5);object-position:center!im
 @media(max-width:360px){
   .mini-title,.lib-title,.pcard .ptitle{font-size:14px!important}
   .genre-chip{font-size:10px!important;padding:2px 5px!important}}
+
+/* ===== v121 (Ahmad 01:17): rows aligned in v120, but the reserved
+   empty my-rating row was a visible dead gap between platform
+   ratings and synopsis/reason (Violent Night/Bad Day, Witch/Tender).
+   Compact now: NO reserved row — synopsis/reason directly under
+   ratings. A present «⭐ تقييمي» chip overlays the first line of the
+   fixed 54px synopsis/reason area (negative margin pulls the area
+   up under it, first line indented past the chip), so card height
+   and every neighbour baseline are identical rated or not.
+   Watchlist/library cards carry the actual Arabic synopsis
+   (.card-syn) in that same fixed area. Watched cards keep the
+   rating/rate-panel as its own row (every watched card has one,
+   so no gap and no shift there). ===== */
+.my-rating-slot{display:none!important}
+.mini>.my-rating-box,.pcard:not(.watched-card) .pbody>.my-rating-box,
+.lib-ratings>.my-rating-box{
+  flex:0 0 26px!important;height:26px!important;min-height:26px!important;
+  max-height:26px!important;width:118px!important;max-width:118px!important;
+  margin:5px 0 -31px!important;padding:2px 6px!important;
+  align-self:flex-start!important;justify-content:center!important;
+  font-size:11.5px!important;line-height:1.2!important;z-index:2;position:relative}
+.lib-ratings>.my-rating-box{margin-top:0!important;margin-bottom:-31px!important}
+.mini:has(>.my-rating-box)>.mini-why,
+.pcard:not(.watched-card):has(.my-rating-box) .pwhy,
+.lib-card:has(.my-rating-box) .lib-syn{
+  text-indent:124px;text-align:right!important}
+.mini:has(>.my-rating-box)>.dim{text-indent:124px;text-align:right!important}
+/* synopsis area: same fixed 54px / 3 lines as reason, directly
+   under ratings, buttons baseline unchanged */
+.card-syn{flex:0 0 54px!important;height:54px!important;min-height:54px!important;
+  max-height:54px!important;margin:2px 0 0!important;display:-webkit-box!important;
+  -webkit-line-clamp:3!important;line-clamp:3!important;-webkit-box-orient:vertical!important;
+  overflow:hidden!important;font-size:12px!important;line-height:18px!important;
+  text-align:center;color:var(--dim)}
+.lib-syn{width:100%}
+@media(max-width:360px){
+  .mini>.my-rating-box,.pcard:not(.watched-card) .pbody>.my-rating-box,
+  .lib-ratings>.my-rating-box{width:108px!important;max-width:108px!important;font-size:11px!important}
+  .mini:has(>.my-rating-box)>.mini-why,
+  .pcard:not(.watched-card):has(.my-rating-box) .pwhy,
+  .lib-card:has(.my-rating-box) .lib-syn,
+  .mini:has(>.my-rating-box)>.dim{text-indent:114px}}
 </style>
+
 </head>
 <body>
 <main id="app"><!-- v101 instant shell: visible before app.js downloads/parses, replaced by the first render. Never a blank page. -->
@@ -2106,6 +2149,6 @@ img[data-poster-title="Baywatch"]{transform:scale(1.5);object-position:center!im
   window.addEventListener("error",function(){ if(!window.__mmzBooted) setTimeout(fail,1500); });
 })();
 </script>
-<script src="app.js?v=120" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=121" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
