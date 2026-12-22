@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v111-2026-12-22";
+const VERSION = "v112-2026-12-23";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -3241,7 +3241,7 @@ function libraryCard(m){
       :`<button type="button" class="btn lib-act" data-mark-watched="${esc(m.title)}" data-watched-year="${m.year||""}" data-watched-type="${m.type||"movie"}" aria-label="شاهدته: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">👁</span><span class="lib-act-lb">شاهدته</span></button>`;
     const third=!released
       ?`<button type="button" class="btn lib-act" data-showtimes data-show-title="${esc(m.title)}" data-show-year="${m.year||""}" data-show-type="${m.type||"movie"}" aria-label="مواعيد العرض: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">🗓</span><span class="lib-act-lb">مواعيد</span></button>`
-      :`<button type="button" class="btn lib-act" data-where data-where-title="${esc(m.title)}" data-where-year="${m.year||""}" data-where-type="${m.type}" aria-label="أين أشاهده؟ ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">📺</span><span class="lib-act-lb">أين؟</span></button>`;
+      :`<button type="button" class="btn lib-act" data-where data-where-title="${esc(m.title)}" data-where-year="${m.year||""}" data-where-type="${m.type}" aria-label="أين أشاهده؟ ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">📺</span><span class="lib-act-lb">أين أشاهده؟</span></button>`;
     const fourth=released&&showtimesEligible(m.title,m.year,m.type,m)
       ?`<button type="button" class="btn lib-act" data-showtimes data-show-title="${esc(m.title)}" data-show-year="${m.year||""}" data-show-type="${m.type||"movie"}" aria-label="مواعيد العرض: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">🗓</span><span class="lib-act-lb">مواعيد</span></button>`:"";
     return `<li class="lib-card" data-card-title="${esc(m.title)}" data-card-year="${m.year||""}" data-card-type="${m.type||"movie"}">
@@ -4736,20 +4736,20 @@ function profileSection(){
   <h3>أقوى أربعة</h3>
   ${top4.length?`<ul class="hrow">${top4.map(m=>miniCard({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,why:m.rating?`تقييمي ${m.rating}/10`:"",hideWatched:true,context:"top4"})).join("")}</ul>`
     :`<p class="notice">${candidates.length?"اختر أقوى أربعة من مفضلتك أو تقييماتك العالية أدناه.":"لا مرشحين بعد — أضف عناوين وعلّمها ♥ أو قيّمها 8 فأكثر، وستظهر هنا للاختيار."}</p>`}
-  <div class="row" style="flex-wrap:wrap">${[0,1,2,3].map(i=>`
-    <select data-top4="${i}" aria-label="اختيار العنوان رقم ${i+1}" style="flex:1 1 140px">
-      <option value="">— اختيار ${i+1} —</option>
+  <div class="top4-grid">${[0,1,2,3].map(i=>`
+    <label class="top4-field"><span>${["الأول","الثاني","الثالث","الرابع"][i]}</span><select data-top4="${i}" aria-label="اختيار العنوان رقم ${i+1}">
+      <option value="">اختر عنوانًا…</option>
       ${candidates.map(m=>`<option value="${esc(m.title)}" ${state.top4[i]===m.title?"selected":""}>${esc(m.title)}${m.year?` (${m.year})`:""}</option>`).join("")}
-    </select>`).join("")}</div>
-  <button class="btn btn-accent io-btn" id="shareTop4" data-share="${esc(shareText)}" style="width:100%;margin-top:10px"><span>📤 شارك أقوى أربعة</span></button>
+    </select></label>`).join("")}</div>
+  <button class="btn btn-accent io-btn share-top4" id="shareTop4" data-share="${esc(shareText)}"><span>📤 شارك أقوى أربعة</span></button>
   <h3>إحصائيات ذوقي</h3>
-  <div class="stats">
+  <div class="stats profile-stats">
     <button type="button" class="stat" data-stats-list="rated" aria-label="افتح العناوين التي قيّمتها: ${st.rated.length}"><b>${st.rated.length}</b><span>عناوين قيّمتها</span></button>
     <button type="button" class="stat" data-stats-list="watched" aria-label="افتح العناوين التي شاهدتها"><b>${st.hours}</b><span>ساعة مشاهدة تقريبًا</span></button>
     <button type="button" class="stat" data-stats-open-view="diary" aria-label="افتح يومياتي"><b>${st.streak}</b><span>يوم متتالٍ 🔥</span></button>
     <button type="button" class="stat" data-stats-open-view="diary" aria-label="افتح يومياتي: ${state.diary.length} يومية"><b>${state.diary.length}</b><span>يومية</span></button>
   </div>
-  <div class="filters" role="group" aria-label="أنواع عناويني" style="margin-top:10px">
+  <div class="filters profile-type-chips" role="group" aria-label="أنواع عناويني">
     <button type="button" class="chip" data-stats-list="type" data-stats-key="movie" aria-label="افتح أفلامي: ${st.byType.movie||0}">🎬 أفلام (${st.byType.movie||0})</button>
     <button type="button" class="chip" data-stats-list="type" data-stats-key="series" aria-label="افتح مسلسلاتي: ${st.byType.series||0}">📺 مسلسلات (${st.byType.series||0})</button>
     <button type="button" class="chip" data-stats-list="type" data-stats-key="anime" aria-label="افتح الأنمي في مكتبتي: ${st.byType.anime||0}">🌸 أنمي (${st.byType.anime||0})</button>

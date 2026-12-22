@@ -1591,6 +1591,52 @@ button.rate-panel{cursor:pointer;font:inherit;font-size:12.5px;font-weight:800;c
 .pcard .pactions:has(>button:nth-child(3):last-child),.mini-actions:has(>button:nth-child(3):last-child),.lib-actions:has(>button:nth-child(3):last-child){grid-template-columns:repeat(2,minmax(0,1fr))!important}
 .pcard .pactions:has(>button:nth-child(3):last-child)>button:last-child,.mini-actions:has(>button:nth-child(3):last-child)>button:last-child,.lib-actions:has(>button:nth-child(3):last-child)>button:last-child{grid-column:1/-1!important}
 .card-act-lb,.lib-act-lb{font-size:10px!important}}
+
+/* ===== v112 (Ahmad 2026-12-23 00:04-00:05): stats-list ratings row
+   was BROKEN — .lib-ratings had a fixed 28px height, nowrap and
+   overflow:hidden (v86 baseline rule) yet contained BOTH the
+   platform ratings row AND the my-rating box, so they squeezed
+   into one clipped line («9.3/» «95» «4.6», box cut at bottom).
+   Root fix everywhere: platform row = own full row, three equal
+   cells, full values; my-rating = own full row under it. ===== */
+.lib-ratings{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;gap:6px!important;flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;margin:8px 0 0!important;width:100%}
+.ratings-row{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;width:100%!important;max-width:100%;flex:0 0 auto!important;height:auto!important}
+.rate-cell{display:inline-flex!important;align-items:center;justify-content:center;gap:3px!important;min-width:0!important;height:30px!important;min-height:30px;padding:2px 2px!important;overflow:visible!important;font-size:clamp(10px,2.8vw,11.5px)!important;letter-spacing:0!important;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rate-cell b{flex:0 0 auto!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap}
+.rate-cell .brand-img{width:13px!important;height:13px!important;flex:0 0 13px!important}
+.my-rating-box{display:flex!important;align-items:center;justify-content:center;gap:6px;width:100%!important;box-sizing:border-box;align-self:stretch!important;margin-top:6px!important;min-height:32px;padding:5px 8px!important;text-align:center;white-space:nowrap}
+.lib-ratings .my-rating-box{margin-top:0!important}
+.rate-stars{flex-wrap:nowrap!important;gap:0!important;padding:2px 4px!important}
+.rate-star{flex:1 1 0;min-width:0!important;padding:5px 0!important;font-size:16px}
+/* buttons: 3-button card rows become 2+1 full-width last at ALL
+   phone widths — «لم أشاهده»/«أين أشاهده؟» never spill or truncate;
+   4 = 2x2, 5 = 2+2+1 (v111), labels always full. */
+.pcard .pactions:has(>button:nth-child(3):last-child),.mini-actions:has(>button:nth-child(3):last-child),.lib-actions:has(>button:nth-child(3):last-child){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.pcard .pactions:has(>button:nth-child(3):last-child)>button:last-child,.mini-actions:has(>button:nth-child(3):last-child)>button:last-child,.lib-actions:has(>button:nth-child(3):last-child)>button:last-child{grid-column:1/-1!important}
+.card-act-lb,.lib-act-lb{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
+/* settings profile stats: 4 symmetric tiles, label inside the box
+   («1036 ساعة مشاهدة تقريبًا» was overflowing), wraps cleanly. */
+.profile-stats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px;align-items:stretch}
+.profile-stats .stat{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:78px;height:100%;padding:10px 4px!important;box-sizing:border-box;overflow:hidden}
+.profile-stats .stat b{font-size:clamp(17px,5vw,22px);line-height:1.1;white-space:nowrap}
+.profile-stats .stat span{display:block;width:100%;font-size:clamp(10px,2.9vw,11.5px);line-height:1.35;text-align:center;text-wrap:balance;overflow-wrap:break-word}
+@media(max-width:340px){.profile-stats{gap:6px}.profile-stats .stat{padding-inline:2px!important;min-height:74px}}
+/* type chips: one line each, equal height, count never wraps */
+.profile-type-chips{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px;margin-top:10px}
+.profile-type-chips .chip{width:100%;height:44px;min-height:44px;padding:0 2px!important;white-space:nowrap!important;font-size:clamp(11.5px,3.4vw,13.5px);display:flex;align-items:center;justify-content:center;gap:4px}
+/* share Top4: proportional, not a full-width slab */
+.share-top4{display:flex!important;width:min(100%,320px);min-height:44px;margin:12px auto 0!important;align-items:center;justify-content:center}
+/* Top-4 selects: labelled 2x2 grid, chosen title or clear prompt */
+.top4-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.top4-field{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;color:var(--dim);font-weight:700}
+.top4-field select{width:100%;min-width:0;min-height:44px;box-sizing:border-box}
+/* audit: no silent ellipsis truncation on names/labels elsewhere */
+.top-rated-title,.follow-meta bdi,.svc-grid .chip bdi,.acct-name,.acct-status{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:break-word}
+.quick-row .qname,.link-grid .qname{height:auto!important;min-height:18px;line-height:1.25!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:break-word}
+.top-greet-text{overflow:visible!important;text-overflow:clip!important}
+.mini-title,.lib-title,.pcard .ptitle{overflow-wrap:break-word}
+.mini .genre-chip:nth-child(n+3),.lib-body .genre-chip:nth-child(n+3){display:inline-flex!important}
+.mini .genre-chips,.lib-body .genre-chips,.pcard .genre-chips{height:auto!important;min-height:22px!important;flex-wrap:wrap!important;overflow:visible!important}
 </style>
 </head>
 <body>
@@ -1632,6 +1678,6 @@ button.rate-panel{cursor:pointer;font:inherit;font-size:12.5px;font-weight:800;c
   window.addEventListener("error",function(){ if(!window.__mmzBooted) setTimeout(fail,1500); });
 })();
 </script>
-<script src="app.js?v=110" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=112" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
