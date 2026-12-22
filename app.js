@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v122-2026-12-23";
+const VERSION = "v123-2026-12-23";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -2352,7 +2352,12 @@ const TITLE_META={
  "In Waves":{rt:91,lb:3.8,imdb:7.1,wiki:"In Waves (film)"},
  "Ray Gunn":{rt:90,lb:3.8,imdb:7.5,wiki:"Ray Gunn"},
  "The Debut":{rt:91,lb:4.1,imdb:7.7,wiki:"The Debut (2026 film)"},
- "Bad Day":{rt:33,imdb:5.7,wiki:"Bad Day (2026 film)"},
+ "Bad Day":{rt:33,lb:2.4,imdb:5.7,wiki:"Bad Day (2026 film)"},
+ /* v123 verified live 2026-12-23 via proxy /ratings-lookup + Letterboxd page (Bad Day 2.41/5) */
+ "Frisco King":{rt:50,imdb:7.2,wiki:"Frisco King"},
+ "Give Me Some Sugah":{rt:89,lb:3.2,imdb:6.9,wiki:"Give Me Some Sugah"},
+ "Ted: The Animated Series":{rt:71,rtKind:"audience",imdb:6.5,wiki:"Ted: The Animated Series"},
+ "Unaccustomed Earth":{rt:70,imdb:6.1,wiki:"Unaccustomed Earth"},
  "Violent Night 2":{rt:42,lb:2.7,imdb:6.4,wiki:"Violent Night 2"},
  "La Bola Negra":{rt:87,lb:4.4,imdb:8.0,wiki:"La Bola Negra"},
  "The Man with the Bag":{rt:24,lb:2.3,imdb:5.6,wiki:"The Man with the Bag"},
@@ -2835,7 +2840,7 @@ function mergedRatings(title,year,src){
   const meta=metaFor(title);
   const lib=src||libByTitle(title,year);
   const c=ratingsCache[ratingsKey(title,year)]||ratingsCache[ratingsKey(title,null)]||{};
-  return {imdb:lib?.imdb??c.imdb??meta.imdb??null, rt:lib?.rt??c.rt??meta.rt??null, rtKind:lib?.rtKind??c.rtKind??null, lb:lib?.lb??c.lb??meta.lb??null};
+  return {imdb:lib?.imdb??c.imdb??meta.imdb??null, rt:lib?.rt??c.rt??meta.rt??null, rtKind:lib?.rtKind??c.rtKind??meta.rtKind??null, lb:lib?.lb??c.lb??meta.lb??null};
 }
 /* v101 (Ahmad 21:36-21:37): his own rating in a small box on the
    title PANEL (not on the poster itself), wherever the title shows
@@ -4605,7 +4610,7 @@ async function refreshReleases(manual){
        &&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))
       refreshSectionById("coming",comingSoonSection);
     if(manual) notify("حُدِّثت المستجدات ✓");
-    translateReleaseWhys();
+    translateReleaseWhys(); scheduleRtLb(300); /* v123: new feed titles enter ratings queue at once */
   }catch{ if(manual) notify("تعذّر التحديث الآن — تظهر آخر قائمة محفوظة."); }
   finally{ releasesRefreshing=false; }
 }
@@ -5401,8 +5406,15 @@ function rtLbProgress(done,total){
 }
 function ratingsUniverse(){
  const map=new Map();
- const add=(title,year,type,prio)=>{ if(!title)return; const k=ratingsKey(title,year);
-   const old=map.get(k); if(!old||prio<old.prio) map.set(k,{title:canonTitle(title),year:year||null,type:type||"movie",prio}); };
+ const add=(title,year,type,prio,alt)=>{ if(!title)return; const k=ratingsKey(title,year);
+   const old=map.get(k); if(!old||prio<old.prio) map.set(k,{title:canonTitle(title),year:year||null,type:type||"movie",prio,alt:alt||old?.alt||null}); };
+ /* v123 (Ahmad 01:44): auto-feed releases (Frisco King, Give Me Some
+    Sugah, Ted Animated, Unaccustomed Earth) were NEVER in the ratings
+    queue — only the embedded UPDATES seed was — so their RT/LB stayed
+    «—» although the proxy already returns them. Queue every displayed
+    release first, recent before upcoming. */
+ try{ const today=new Date().toISOString().slice(0,10);
+   releasesItems().forEach(x=>add(x.title,x.year,x.type,x.iso&&x.iso<=today?0:1,x.originalTitle)); }catch{}
  UPDATES.forEach(u=>add(u[0],u[4],"movie",1));
  state.movies.forEach(m=>add(m.title,m.year,m.type,2));
  (state.recs||[]).forEach(r=>add(r.title,r.year,r.type,2));
@@ -5425,13 +5437,22 @@ async function fillRtLb(){
      return !c||!c.checked||now-c.checked>30*864e5; }
    const c=ratingsCache[ratingsKey(x.title,x.year)];
    const lib=libByTitle(x.title,x.year);
-   const checked=Math.max(c?.checked||0,(lib?.rtLbV>=117&&lib?.rtLbChecked)||0);
-   return !checked||c?.v<117||now-checked>864e5; /* v117: stored missing retried at once with AKA/alternate names */ };
+   const checked=Math.max(c?.checked||0,(lib?.rtLbV>=123&&lib?.rtLbChecked)||0);
+   /* v123: stored missing retried at once; very new releases gain
+      scores within hours, so missing there retries every 6h. */
+   return !checked||c?.v<123||now-checked>(x.prio<=1?6*3600e3:864e5); };
  const all=ratingsUniverse().filter(need);
  if(!all.length){rtLbProgress(0,0);scheduleRtLb(60000);return;}
- const visible=new Set([...document.querySelectorAll(".lib-title,.mini-title,.ptitle")].map(e=>normTitle(e.textContent)));
- const todo=[...all].sort((a,b)=>
-   ((visible.has(normTitle(b.title))?1:0)-(visible.has(normTitle(a.title))?1:0))||a.prio-b.prio).slice(0,20);
+ /* v123 visible-first by viewport distance, like posters/synopses */
+ const vh=window.innerHeight||800, dist=new Map();
+ document.querySelectorAll("[data-card-title]").forEach(el=>{ const r=el.getBoundingClientRect();
+   if(r.bottom<-600||r.top>vh+600) return;
+   const k=normTitle(el.dataset.cardTitle), d=Math.abs(r.top-vh/2);
+   if(!dist.has(k)||d<dist.get(k)) dist.set(k,d); });
+ const todo=[...all].sort((a,b)=>{
+   const da=dist.get(normTitle(a.title)), db=dist.get(normTitle(b.title));
+   if(da!=null||db!=null) return (da??1e9)-(db??1e9);
+   return a.prio-b.prio; }).slice(0,24);
  rtLbRunning=true; let changed=false,done=0,failed=false;
  rtLbProgress(0,all.length);
  const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
@@ -5441,18 +5462,18 @@ async function fillRtLb(){
    const x=todo[i++];
    try{
     const lib0=libByTitle(x.title,x.year);
-    const altQ=lib0?.originalTitle&&lib0.originalTitle!==x.title?`&alt=${enc(lib0.originalTitle)}`:"";
+    const altName=x.alt||lib0?.originalTitle; const altQ=altName&&altName!==x.title?`&alt=${enc(altName)}`:"";
     const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(titleAliases(x.title)[1]||x.title)}&year=${x.year||""}&type=${x.type||"movie"}${altQ}`,30000);
     const k=ratingsKey(x.title,x.year);
     const c=ratingsCache[k]||{};
     if(j.imdb!=null)c.imdb=j.imdb; if(j.rt!=null){c.rt=j.rt;c.rtKind=j.rtKind||"critics";} if(j.lb!=null)c.lb=j.lb;
     if(j.ext)c.ext={...(c.ext||{}),...j.ext};
-    c.checked=now; c.v=117; ratingsCache[k]=c;
+    c.checked=now; c.v=123; ratingsCache[k]=c;
     const lib=libByTitle(x.title,x.year);
     if(lib){ if(j.imdb!=null&&lib.imdb==null)lib.imdb=j.imdb;
       if(j.rt!=null){lib.rt=j.rt;lib.rtKind=j.rtKind||"critics";} if(j.lb!=null)lib.lb=j.lb;
       if(j.ext)lib.ext={...(lib.ext||{}),...j.ext};
-      lib.rtLbChecked=now; lib.rtLbV=117; }
+      lib.rtLbChecked=now; lib.rtLbV=123; }
     changed=true;
     paintRatings(x.title,x.year); // v83: in place, per title, as it lands
    }catch{ failed=true; }
@@ -5466,7 +5487,7 @@ async function fillRtLb(){
     focus, keyboard and open dialogs are untouched. */
  if(changed){ store.set("ratings-cache",ratingsCache); save(); }
  setTimeout(()=>{if(!rtLbRunning)rtLbProgress(0,0);},2500);
- scheduleRtLb(all.length>todo.length?4000:60000);
+ scheduleRtLb(all.length>todo.length?2500:60000);
 }
 let rtLbTimer=null;
 function scheduleRtLb(ms){ clearTimeout(rtLbTimer);
