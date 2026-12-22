@@ -313,6 +313,110 @@ button.stat{width:100%;height:100%;min-height:72px;display:flex;flex-direction:c
 .stats{gap:8px}
 
 [dir="ltr"]{unicode-bidi:isolate}
+
+/* ===== v19: no horizontal overflow, symmetric phone layout ===== */
+html,body{overflow-x:hidden;overflow-x:clip;width:100%;max-width:100%}
+*,*::before,*::after{box-sizing:border-box}
+main{width:100%;max-width:1024px;margin-inline:auto;padding-inline:16px}
+header,section,.card,.plain,.notice,.sync-row,.acct,.rec,.pcard,.name-prompt,.signin-card,.where-sheet,.drawer{max-width:100%}
+img,video,canvas,svg{max-width:100%}
+input,select,textarea,button{max-width:100%;min-width:0}
+.row>*{min-width:0}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid>*,.stats>*,.scoregrid>*,.svc-grid>*,.pactions>*,.mini-actions>*,.loc-row>*,.list>*{min-width:0}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.scoregrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.svc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pactions,.mini-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.loc-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+.pcard .qrow,.grid .qrow{grid-template-columns:repeat(3,minmax(0,1fr))}
+.list{grid-template-columns:minmax(0,1fr)}
+.qrow>*,.nav>*,.filters>*{min-width:0;max-width:100%}
+@media(min-width:640px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.list2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1024px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:360px){.svc-grid{grid-template-columns:minmax(0,1fr)}}
+.hrow{margin-inline:-16px;padding-inline:16px;max-width:calc(100% + 32px)}
+.suggest{width:min(86vw,380px);max-width:calc(100vw - 24px)}
+.topbar{width:100%;max-width:100%;min-width:0}
+.topbrand-wrap{flex:0 1 auto;min-width:0}
+.topbrand{flex:0 0 auto}
+.topscroll{flex:1 1 0;min-width:0}
+h1{font-size:clamp(22px,7vw,28px);line-height:1.35;overflow-wrap:break-word;max-width:100%}
+h2{overflow-wrap:break-word;max-width:100%}
+.name-prompt{width:100%}
+.name-row{display:flex;gap:8px;margin-top:8px;align-items:stretch;max-width:100%}
+.name-row input{flex:1 1 0;min-width:0;width:auto}
+.name-row .btn{flex:0 0 auto}
+.profile-name-row{margin-top:0}
+@media(max-width:430px){
+  main{padding-inline:12px}
+  .hrow{margin-inline:-12px;padding-inline:12px;max-width:calc(100% + 24px);scroll-padding-inline-start:12px}
+  section.card{padding-inline:14px}
+  .name-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .name-row input{grid-column:1/-1;width:100%}
+  .name-row .btn{width:100%;min-width:0}
+  .profile-name-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #mood>div{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .loc-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* ===== v19 responsive: every device, symmetric, no overflow ===== */
+h2{font-size:clamp(18px,4.5vw,22px)}
+.brand{font-size:clamp(40px,10vw,56px)}
+.drawer{width:min(420px,100vw)}
+.where-sheet{width:100%;max-width:100vw}
+@media(min-width:640px){.where-sheet{width:min(92vw,560px);max-width:560px}}
+dialog{width:min(94vw,560px);max-width:94vw}
+/* fold closed / very small phones */
+@media(max-width:340px){
+  main{padding-inline:10px}
+  .hrow{margin-inline:-10px;padding-inline:10px;max-width:calc(100% + 20px)}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pactions{grid-template-columns:minmax(0,1fr)}
+  .pactions .btn:last-child:nth-child(odd){grid-column:auto}
+  .mini{flex-basis:118px;width:118px}
+  .topbrand{font-size:18px}
+  .topname{display:none}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  section.card{padding-inline:12px}
+}
+/* phones 341-430 already: padding 12, mini 136/128, grid 2, mood 2 */
+/* fold open / small tablet */
+@media(min-width:600px) and (max-width:767px){
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mini{flex-basis:152px;width:152px}
+  .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+/* tablets 768 / 834 */
+@media(min-width:768px){
+  main{padding-inline:20px}
+  .hrow{margin-inline:-20px;padding-inline:20px;max-width:calc(100% + 40px)}
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .list2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mini{flex-basis:160px;width:160px}
+  section.card{padding:20px}
+  #mood>div{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
+/* tablet landscape / small laptop 1024 */
+@media(min-width:1024px){
+  .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .mini{flex-basis:168px;width:168px}
+}
+/* desktop 1280 / 1920: centered container, symmetric gutters */
+@media(min-width:1280px){
+  main{max-width:1120px;padding-inline:24px}
+  .hrow{margin-inline:-24px;padding-inline:24px;max-width:calc(100% + 48px)}
+}
+/* landscape phones: compact chrome, sheets use height well */
+@media(max-height:500px) and (orientation:landscape){
+  .topbar{padding-block:6px}
+  .topbrand{font-size:20px}
+  h1{font-size:clamp(20px,4vw,26px);margin-top:8px}
+  .where-sheet{max-height:96dvh}
+  dialog{max-height:96dvh}
+  .drawer{padding-top:8px}
+  section.card,section.plain{margin-top:16px}
+}
 </style>
 </head>
 <body>

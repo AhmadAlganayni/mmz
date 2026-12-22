@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v18-2026-12-22";
+const VERSION = "v19-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -628,7 +628,7 @@ function render(){
   </div>
   <header>
     <h1>${state.profileName?`ما فيلم الليلة يا ${esc(state.profileName)}؟`:"ما فيلم الليلة؟"} 🎬</h1>
-    ${!state.profileName&&!state.namePromptDismissed?`<form class="notice name-prompt" id="namePromptForm"><label for="namePromptInput"><b>ما اسمك؟</b> <span class="dim">سيظهر في التحية والشريط العلوي، ويمكنك تغييره لاحقًا من الإعدادات.</span></label><div class="row" style="margin-top:8px"><input id="namePromptInput" maxlength="40" autocomplete="name" placeholder="اسمك"><button class="btn btn-accent" type="submit" style="flex:0 0 auto">حفظ الاسم</button><button class="btn" type="button" id="namePromptDismiss" style="flex:0 0 auto">لاحقًا</button></div></form>`:""}
+    ${!state.profileName&&!state.namePromptDismissed?`<form class="notice name-prompt" id="namePromptForm"><label for="namePromptInput"><b>ما اسمك؟</b> <span class="dim">سيظهر في التحية والشريط العلوي، ويمكنك تغييره لاحقًا من الإعدادات.</span></label><div class="name-row"><input id="namePromptInput" maxlength="40" autocomplete="name" placeholder="اسمك"><button class="btn btn-accent" type="submit">حفظ الاسم</button><button class="btn" type="button" id="namePromptDismiss">لاحقًا</button></div></form>`:""}
     <div class="stats" role="group" aria-label="إحصائيات سريعة">
       <button type="button" class="stat" data-stat-nav="watched" aria-label="شاهدته: ${watchedCount()} — انتقل إلى خانة شاهدته"><b>${watchedCount()}</b><span>شاهدته</span></button>
       <button type="button" class="stat" data-stat-nav="want" aria-label="في القائمة: ${state.movies.length-watched.length} — انتقل إلى قائمة المشاهدة"><b>${state.movies.length-watched.length}</b><span>في القائمة</span></button>
@@ -1039,7 +1039,7 @@ function moodSection(){
   const signal=tasteSignal();
   return `<section class="plain" id="mood" aria-label="ترشيحات حسب المزاج">
     <h2>ما مزاجك الليلة؟</h2>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px">
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px">
       ${MOODS.map(([k,l])=>`<button class="btn" data-mood="${k}" aria-pressed="${state.mood===k}" style="padding:12px 4px">${l}</button>`).join("")}
     </div>
     <button class="btn-crimson" id="recommend" style="width:100%;padding:12px;margin-top:12px">رشّح لي وفق ذوقي</button>
@@ -1212,11 +1212,11 @@ function tasteSection(){
   return `<section class="card" aria-label="ذوقي في السينما"><h2>ذوقي في السينما 🎬</h2>
     <p class="dim">قائمة المشاهدة <b>733</b> عنوانًا، وقيّمت <b>392</b> بمتوسط <b dir="ltr">7.36</b> — لا توجد عشرة، فالتسعة حدّك الأعلى.</p>
     <h3>توزيع تقييماتك</h3>
-    ${dist.map(([s,c])=>`<div style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px"><span dir="ltr" style="width:56px"><b>${s} / 10</b></span><span class="bar"><i style="width:${Math.max(2,c/209*100)}%;background:var(--crimson)"></i></span><span style="width:80px"><b>${c}</b> عنوان</span></div>`).join("")}
+    ${dist.map(([s,c])=>`<div style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px"><span dir="ltr" style="flex:0 1 56px;min-width:0"><b>${s} / 10</b></span><span class="bar"><i style="width:${Math.max(2,c/209*100)}%;background:var(--crimson)"></i></span><span style="flex:0 1 80px;min-width:0"><b>${c}</b> عنوان</span></div>`).join("")}
     <h3>عناوينك ذات التسع درجات (24)</h3>
     <div style="display:flex;flex-wrap:wrap;gap:8px">${NINES.map(t=>`<span class="badge" dir="ltr" style="font-size:13px;padding:6px 12px">${esc(t)} <b style="color:var(--accent)">9</b></span>`).join("")}</div>
     <h3>أنواعك المفضلة في قائمة المشاهدة</h3>
-    ${genres.map(([g,c])=>`<div style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px"><span style="width:130px">${g}</span><span class="bar"><i style="width:${Math.max(4,c/572*100)}%"></i></span><b style="width:36px;text-align:left">${c}</b></div>`).join("")}
+    ${genres.map(([g,c])=>`<div style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px"><span style="flex:0 1 130px;min-width:0">${g}</span><span class="bar"><i style="width:${Math.max(4,c/572*100)}%"></i></span><b style="flex:0 1 36px;min-width:0;text-align:left">${c}</b></div>`).join("")}
     <p class="dim" style="margin-top:16px;font-size:12px">لقطة ذوق بتاريخ 22 ديسمبر 2026 (مصدرها تقييماتك على IMDb آنذاك) — ويُبنى ذوقك هنا من تقييماتك في MMZ نفسها كلما قيّمت.</p>
   </section>`;
 }
@@ -1584,7 +1584,7 @@ function settingsSection(){
     return `<button class="chip${st==="liked"?" on":""}" data-genre-pref="${k}" aria-pressed="${st==="liked"}" ${st==="disliked"?'style="background:var(--crimson);color:#fff"':""}>${st==="liked"?"♥ ":st==="disliked"?"🚫 ":""}${l}</button>`;};
   return `<section class="card" id="settings" aria-label="ذوقي وإعداداتي"><h2>ذوقي وإعداداتي ⚙</h2>
   <h3>اسمك 👤</h3>
-  <form id="profileNameForm"><div class="row"><input id="profileNameInput" maxlength="40" autocomplete="name" placeholder="اسمك" value="${esc(state.profileName||"")}" aria-label="اسمك"><button class="btn btn-accent" type="submit" style="flex:0 0 auto">حفظ الاسم</button></div><p class="dim" style="margin:6px 0 0">يظهر في التحية والشريط العلوي، ويُحفظ على جهازك وفي النسخة الاحتياطية.</p></form>
+  <form id="profileNameForm"><div class="name-row profile-name-row"><input id="profileNameInput" maxlength="40" autocomplete="name" placeholder="اسمك" value="${esc(state.profileName||"")}" aria-label="اسمك"><button class="btn btn-accent" type="submit" style="flex:0 0 auto">حفظ الاسم</button></div><p class="dim" style="margin:6px 0 0">يظهر في التحية والشريط العلوي، ويُحفظ على جهازك وفي النسخة الاحتياطية.</p></form>
   <h3>أنواع أحبها / ليس لي</h3>
   <p class="dim" style="margin:0">اضغط مرة ♥ لأحبها، ومرة ثانية 🚫 لليس لي، وثالثة للإلغاء — وتؤثر في ترتيب الترشيحات فورًا.</p>
   <div class="filters">${GENRES.map(chip).join("")}</div>
@@ -1632,7 +1632,7 @@ function profileSection(){
   </div>
   <p class="dim">أفلام ${st.byType.movie||0} · مسلسلات ${st.byType.series||0} · أنمي ${st.byType.anime||0}</p>
   ${Object.keys(st.genreCount).length?`<h3>أنواعي</h3>${Object.entries(st.genreCount).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([g,c])=>
-    `<div style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px"><span style="width:110px">${GENRES.find(([k])=>k===g)?.[1]||g}</span><span class="bar"><i style="width:${Math.max(6,c/Math.max(...Object.values(st.genreCount))*100)}%"></i></span><b>${c}</b></div>`).join("")}`:""}
+    `<div style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px"><span style="flex:0 1 110px;min-width:0">${GENRES.find(([k])=>k===g)?.[1]||g}</span><span class="bar"><i style="width:${Math.max(6,c/Math.max(...Object.values(st.genreCount))*100)}%"></i></span><b>${c}</b></div>`).join("")}`:""}
   ${Object.keys(st.decades).length?`<h3>عقودي المفضلة</h3><div class="filters">${Object.entries(st.decades).sort().map(([d,c])=>`<span class="badge" style="font-size:13px;padding:6px 12px"><span dir="ltr">${d}s</span> · ${c}</span>`).join("")}</div>`:""}
   ${Object.keys(st.dist).length?`<h3>توزيع تقييماتي في MMZ</h3><div class="filters">${Object.entries(st.dist).sort((a,b)=>b[0]-a[0]).map(([r,c])=>`<span class="badge" style="font-size:13px;padding:6px 12px">${r}/10 · ${c}</span>`).join("")}</div>`:""}
   </section>`;
