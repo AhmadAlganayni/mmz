@@ -28,7 +28,7 @@ window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=nu
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=110">
+<link rel="preload" as="script" href="app.js?v=111">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -1565,6 +1565,32 @@ button.rate-panel{cursor:pointer;font:inherit;font-size:12.5px;font-weight:800;c
 .to-top{width:40px;height:40px;min-height:40px;font-size:18px;inset-inline-end:10px;bottom:calc(12px + env(safe-area-inset-bottom))}
 .to-top.show{opacity:.92}
 .sug-empty{padding:14px 16px;color:var(--dim);font-size:14px;text-align:center}
+
+/* v111 (Ahmad 23:55-23:58): action labels were ELLIPSIS-TRUNCATED
+   («...لي» «...شاه») because 4 buttons were forced into ONE row of a
+   ~170px card with nowrap+ellipsis. Root fix, per place: 3 buttons
+   share one widened row, 4 buttons form a symmetric 2x2, 5 = 2+2+1
+   full-width last; labels NEVER truncate (no ellipsis, visible
+   overflow), short clear label («أين؟») only in 3-button rows. */
+.pcard .pactions,.mini-actions,.lib-actions{display:grid!important;grid-auto-flow:row!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;width:100%;justify-items:stretch!important;align-items:stretch!important}
+.pcard .pactions:has(>button:nth-child(3):last-child),.mini-actions:has(>button:nth-child(3):last-child),.lib-actions:has(>button:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.pcard .pactions:has(>button:only-child),.mini-actions:has(>button:only-child),.lib-actions:has(>button:only-child){grid-template-columns:minmax(0,1fr)!important}
+.pcard .pactions:has(>button:nth-child(5):last-child)>button:last-child,.mini-actions:has(>button:nth-child(5):last-child)>button:last-child,.lib-actions:has(>button:nth-child(5):last-child)>button:last-child{grid-column:1/-1}
+.pcard .pactions .btn,.mini-actions .btn,.lib-actions .btn{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%!important;min-width:0!important;max-width:none!important;height:48px!important;min-height:48px!important;padding:4px 2px!important;grid-column:auto!important}
+.pcard .pactions:has(>button:nth-child(5):last-child)>button:last-child,.mini-actions:has(>button:nth-child(5):last-child)>button:last-child{grid-column:1/-1!important}
+.card-act-lb,.lib-act-lb{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;font-size:11.5px!important;line-height:1.2!important;max-width:none!important}
+.card-act-ic,.lib-act-ic{font-size:15px!important;line-height:1}
+@media(max-width:360px){.card-act-lb,.lib-act-lb{font-size:10.5px!important}.card-act-ic,.lib-act-ic{font-size:14px!important}}
+/* no silent truncation elsewhere on cards: meta/date/genre wrap */
+.mini-meta,.lib-meta{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;flex:0 0 auto!important;min-height:18px!important;max-height:none!important}
+.genre-chip{overflow:visible!important;text-overflow:clip!important}
+#coming .date-badge,#coming .badge.match{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;flex:0 0 auto!important}
+.watched-date{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+.stat-bar-label{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+@media(max-width:359px){
+.pcard .pactions:has(>button:nth-child(3):last-child),.mini-actions:has(>button:nth-child(3):last-child),.lib-actions:has(>button:nth-child(3):last-child){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.pcard .pactions:has(>button:nth-child(3):last-child)>button:last-child,.mini-actions:has(>button:nth-child(3):last-child)>button:last-child,.lib-actions:has(>button:nth-child(3):last-child)>button:last-child{grid-column:1/-1!important}
+.card-act-lb,.lib-act-lb{font-size:10px!important}}
 </style>
 </head>
 <body>
