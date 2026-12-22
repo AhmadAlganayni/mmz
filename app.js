@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v53-2026-12-22";
+const VERSION = "v54-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -109,7 +109,6 @@ function resumePendingLink(){
   render(); scrollDrawerToCard(pl.key);
   const input=document.querySelector(`[data-acct-form="${pl.key}"] input[name="profileUrl"]`)
     ||document.querySelector(`[data-acct-form="${pl.key}"] input[name="username"]`);
-  if(input) setTimeout(()=>input.focus({preventScroll:true}),300);
   notify(`أهلًا بعودتك 👋 أكمل ربط ${svc.name}: الصق اسم المستخدم أو رابط ملفك هنا واحفظ — لم يُربط بعد.`);
 }
 
@@ -634,7 +633,6 @@ function openShow(title,year,type,dateLabel,venue){
   state.show={title,year:year||null,type:type||"movie",dateLabel:dateLabel||"",venue:venue||""};
   history.pushState({mmzShow:true},"");
   render();
-  const c=$("#showClose"); if(c) c.focus();
 }
 function closeShow(fromPop){
   if(!state.show) return;
@@ -713,7 +711,6 @@ function openWhere(title,year,type,syncId){
   state.where={title,year:year||null,type:type||"movie",syncId:syncId||null};
   history.pushState({mmzWhere:true},"");
   render();
-  const c=$("#whereClose"); if(c) c.focus();
 }
 function closeWhere(fromPop){
   if(!state.where) return;
@@ -973,7 +970,6 @@ function openView(name,opener){
   if(!wasOpen) history.pushState({mmzView:name},"");
   render();
   const body=$("#sideViewBody"); if(body) body.scrollTop=0;
-  const back=$("#viewBack"); if(back) back.focus({preventScroll:true});
 }
 function closeView(fromPop){
   if(!state.view) return;
@@ -981,7 +977,6 @@ function closeView(fromPop){
   state.view=null; state.viewOpener=null;
   render();
   const chip=document.querySelector(`[data-view="${opener}"]`);
-  if(chip) chip.focus({preventScroll:true});
   if(!fromPop){ viewPopping=true; history.back(); }
 }
 const DRAWER_TABS=["sync","settings","offline","accounts"];
@@ -992,13 +987,11 @@ function openDrawer(target,opener){
   state.drawerOpener=opener||null;
   if(!wasOpen){ history.pushState({mmzDrawer:true},""); drawerScrollPending=true; }
   render();
-  const c=$("#drawerClose"); if(c) c.focus({preventScroll:true});
 }
 function closeDrawer(fromPop){
   if(!state.drawer) return;
   state.drawer=false; state.drawerTarget=null; state.editingAccount=null;
   render();
-  if(state.drawerOpener){ const o=document.querySelector(`[data-open-drawer="${state.drawerOpener}"]`); if(o) o.focus({preventScroll:true}); }
   if(!fromPop){ drawerPopping=true; history.back(); }
 }
 /* Direct sign-in card, inline under its account card. One open at a
@@ -1019,7 +1012,6 @@ function openAcctCard(key){
   render();
   scrollDrawerToCard(key);
   const input=document.querySelector(`[data-acct-form="${key}"] input[name="username"]`);
-  if(input) setTimeout(()=>input.focus({preventScroll:true}),260);
 }
 function closeAcctCard(fromPop){
   if(!state.editingAccount) return;
@@ -3705,7 +3697,6 @@ function wire(){
       state.drawerTab=b.dataset.drawerGo; state.drawerTarget=b.dataset.drawerGo;
       drawerScrollPending=true; render();
       const nb=document.querySelector(`[data-drawer-go="${b.dataset.drawerGo}"]`);
-      if(nb) nb.focus({preventScroll:true});
     };
     b.onclick=go;
     b.onkeydown=e=>{
