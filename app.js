@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v101-2026-12-22";
+const VERSION = "v102-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -187,6 +187,13 @@ const UPDATES=[
 ];
 
 let backupTimer=null;
+/* v102 ROOT CAUSE of the friend's black screen: a FRESH user has no
+   stored movies, so boot calls save() at the state init below — but
+   saveTimer was declared ~140 lines later (let = TDZ), so save()
+   threw ReferenceError and the whole script died before render().
+   Existing users (Ahmad) have stored movies, never hit that call,
+   and saw a working app. Declared here, before any boot save(). */
+let saveTimer=null;
 const DEFAULT_PROXY_URL="https://mmz-proxy.vercel.app";
 /* v55: the old workers.dev host returned HTTP 202 challenge bodies to
    Ahmad's phone, so the import proxy moved to Vercel. Any stored copy
@@ -328,7 +335,6 @@ function saveNow(){
   }
   return ok;
 }
-let saveTimer=null;
 function save(){ if(saveTimer) return;
   saveTimer=setTimeout(()=>{saveTimer=null;saveNow();},0); }
 function flushSave(){ if(saveTimer){clearTimeout(saveTimer);saveTimer=null;} return saveNow(); }
@@ -1235,9 +1241,17 @@ function fillBootSections(){
   if(bootFillScheduled||!bootSectionsPending) return;
   bootFillScheduled=true;
   const queue=[...BOOT_SECTIONS];
+  let sweeps=0;
   const step=()=>{
     const next=queue.shift();
-    if(!next){ bootSectionsPending=false; bootFillScheduled=false;
+    if(!next){
+      /* v102: a render() during the fill recreates placeholders for
+         sections already filled; the queue has passed them, so they
+         stayed EMPTY forever (fresh-user test: 5 of 6 sections
+         blank). Sweep: refill any placeholder still in the DOM. */
+      const left=BOOT_SECTIONS.filter(([k])=>document.querySelector(`[data-defer-section="${k}"]`));
+      if(left.length&&sweeps++<6){ queue.push(...left); requestAnimationFrame(()=>setTimeout(step,0)); return; }
+      bootSectionsPending=false; bootFillScheduled=false;
       idleLater(()=>loadPosters(),2500); return; }
     const [key,fn]=next, slot=document.querySelector(`[data-defer-section="${key}"]`);
     if(slot){ try{ slot.outerHTML=fn(); wire(); }catch{ slot.remove(); } }
@@ -5477,6 +5491,7 @@ window.addEventListener("storage",e=>{
   scheduleRender();
 });
 render();
+window.__mmzBooted=true; /* v102: index.html watchdog stands down */
 setTimeout(resumePendingLink,500);
 /* v94: he marks watched on IMDb, MMZ must notice by itself —
    refresh ratings from the linked IMDb account on open, at most

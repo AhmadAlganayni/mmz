@@ -1446,15 +1446,43 @@ img.pimg,img.libimg{transform:translateZ(0)}
 </head>
 <body>
 <main id="app"><!-- v101 instant shell: visible before app.js downloads/parses, replaced by the first render. Never a blank page. -->
-<div style="padding:28px 4px;text-align:center" role="status" aria-label="جارٍ تحميل MMZ">
+<div id="mmzShell" style="padding:28px 4px;text-align:center" role="status" aria-label="جارٍ تحميل MMZ">
 <div dir="ltr" style="font-family:Georgia,serif;font-size:44px;font-weight:900;letter-spacing:.06em;color:#e8b34b">MMZ</div>
-<div style="color:#a79fb5;font-size:14px;margin-top:6px">جارٍ التحميل… 🎬</div>
+<div id="mmzShellMsg" style="color:#a79fb5;font-size:14px;margin-top:6px">جارٍ التحميل… 🎬</div>
 <div style="max-width:420px;margin:26px auto 0;display:grid;gap:10px" aria-hidden="true">
 <div style="height:44px;border-radius:999px;background:#211b2e;animation:mmzShellPulse 1.2s ease-in-out infinite"></div>
 <div style="height:64px;border-radius:16px;background:#17141f;animation:mmzShellPulse 1.2s .15s ease-in-out infinite"></div>
 <div style="height:64px;border-radius:16px;background:#17141f;animation:mmzShellPulse 1.2s .3s ease-in-out infinite"></div>
 </div></div></main>
 <dialog id="detail"></dialog>
-<script src="app.js"></script>
+<script>
+/* v102 watchdog (Ahmad 22:07): his friend got a BLACK SCREEN — a
+   fresh-user boot crash killed app.js before render(), and the old
+   cached shell had nothing to show. Never again: if the app has not
+   booted within 10s (crash, stalled download, stale cache), the
+   shell itself offers a one-tap repair that clears ONLY the app
+   cache/service worker (localStorage data is untouched) and reloads. */
+(function(){
+  function fail(){
+    if(window.__mmzBooted) return;
+    var m=document.getElementById("mmzShellMsg"); if(!m) return;
+    m.innerHTML="تعذّر بدء التطبيق. بياناتك محفوظة على جهازك كما هي.<br>"+
+      '<button type="button" id="mmzRepair" style="margin-top:14px;padding:12px 22px;border:0;border-radius:999px;background:#e8b34b;color:#241a05;font-weight:800;font-size:15px">إصلاح وإعادة المحاولة</button>';
+    var b=document.getElementById("mmzRepair");
+    if(b) b.addEventListener("click",function(){
+      b.disabled=true; b.textContent="جارٍ الإصلاح…";
+      var done=function(){ location.reload(); };
+      var jobs=[];
+      try{ if("serviceWorker" in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));})); }catch(e){}
+      try{ if(window.caches) jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));})); }catch(e){}
+      Promise.all(jobs).then(done,done); setTimeout(done,3000);
+    });
+  }
+  window.__mmzBootFail=function(){ setTimeout(fail,800); };
+  setTimeout(fail,10000);
+  window.addEventListener("error",function(){ if(!window.__mmzBooted) setTimeout(fail,1500); });
+})();
+</script>
+<script src="app.js" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
