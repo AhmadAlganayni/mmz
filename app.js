@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v119-2026-12-23";
+const VERSION = "v120-2026-12-23";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -2839,7 +2839,9 @@ function mergedRatings(title,year,src){
    coming soon, up next. Brainstorm was his; placement is ours. */
 function myRatingBox(title,year,src){
   const r=src?.rating??libByTitle(title,year)?.rating??null;
-  if(!r) return "";
+  /* v120: reserve the my-rating row even when unrated, so the
+     ratings/why/button rows of neighbouring cards share baselines. */
+  if(!r) return `<span class="my-rating-slot" aria-hidden="true"></span>`;
   return `<span class="my-rating-box" role="note" aria-label="تقييمي ${r} من 10">⭐ تقييمي <b dir="ltr">${r}/10</b></span>`;
 }
 /* v108 (Ahmad 23:39): watched but unrated -> small tappable rating
@@ -3203,7 +3205,7 @@ function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,s
     </button>
     <div class="pbody">
       <div class="ptitle"><button type="button" class="font-display" dir="ltr" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:left">${esc(title)}</button></div>
-      <p class="pbadges">${type||year?`<span class="pmeta">${type?TYPE_AR[type]||esc(type):""}${type&&year?" · ":""}${year?`<span dir="ltr">${year}</span>`:""}</span>`:""}${score?`<span class="badge match">توافق تقريبي مع ذوقك <span dir="ltr">${score}%</span></span>`:""}${strong?`<span class="badge match">⭐ ترشيحات قوية</span>`:""}</p>
+      <p class="pbadges">${type||year?`<span class="pmeta">${type?TYPE_AR[type]||esc(type):""}${type&&year?" · ":""}${year?`<span dir="ltr">${year}</span>`:""}</span>`:""}${score?`<span class="badge match">توافق <span dir="ltr">${score}%</span></span>`:""}${strong?`<span class="badge match">⭐ ترشيحات قوية</span>`:""}</p>
       ${genreChips(title)}
       ${dateLabel?`<p class="pdate-line">📅 ${esc(dateLabel)}</p>`:""}
       ${ratingsRow(title,imdb,year)}
@@ -3429,7 +3431,7 @@ function libraryCard(m){
         <div class="lib-actions">
           ${first}
           <button type="button" class="btn lib-act lib-remove" data-lib-remove="${m.id}" aria-label="إزالة ${esc(m.title)} من القائمة"><span class="lib-act-ic" aria-hidden="true">🗑</span><span class="lib-act-lb">إزالة</span></button>
-          ${third}${fourth}
+          ${third}
         </div>
       </div>
     </li>`;
