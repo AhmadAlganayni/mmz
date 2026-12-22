@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v92-2026-12-22";
+const VERSION = "v93-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -797,7 +797,7 @@ function availabilityHtml(j,title,year,type){
     if(knownPlat&&upd[6]==="streaming"){
       const key=PROVIDER_KEY[knownPlat.toLowerCase()], svc=SERVICES.find(x=>x.key===key);
       return `<h3>📺 بثّ باشتراك</h3><div class="svc-grid"><a class="chip svc" target="_blank" rel="noreferrer" href="${esc(svc?svc[4](title):"#")}">${key?brandIcon(key):""}<bdi dir="ltr">${esc(knownPlat)}</bdi> ↗</a></div>
-        <p class="dim" style="margin:8px 0 0;font-size:12px">حسب بيانات إصداره (${esc(upd[1])}) — لم تؤكده بيانات التوفر في ${esc(locLabel())} بعد.</p>`;
+        <p class="dim" style="margin:8px 0 0;font-size:12px">صدر على ${esc(knownPlat)} — لم نتأكد بعد أنه متاح في ${esc(locLabel())}.</p>`;
     }
     const cinemaSoon=upd&&(upd[6]==="cinema");
     return `<p class="notice" role="status">لا عروض مؤكدة في ${esc(locLabel())} الآن${j?.matched?"":" — ولم نعثر على العنوان في بيانات التوفر"}.
@@ -812,7 +812,7 @@ function availabilityHtml(j,title,year,type){
       const linked=key&&state.accounts[key];
       const price=o.price?` · <bdi dir="ltr">${esc(o.price)}${o.currency?" "+esc(o.currency):""}</bdi>`:"";
       return `<a class="chip svc${linked?" linked":""}" target="_blank" rel="noreferrer" href="${esc(o.url)}" aria-label="${esc(title)} على ${esc(o.provider)}">${offerIcon(o)}${linked?"✓ ":""}<bdi dir="ltr">${esc(o.provider)}</bdi>${price} ↗</a>`;}).join("")}</div>`).join("")
-    +`<p class="dim" style="margin:8px 0 0;font-size:12px">توفر فعلي في ${esc(locLabel())} (بيانات JustWatch) — قد يتغير، وحساباتك المرتبطة أولًا ومميزة بـ✓.${j.justwatchUrl?` <a target="_blank" rel="noreferrer" href="${esc(j.justwatchUrl)}">صفحة التوفر ↗</a>`:""}</p>`;
+    +`<p class="dim" style="margin:8px 0 0;font-size:12px">متاح الآن في ${esc(locLabel())} — قد يتغير لاحقًا.${j.justwatchUrl?` <a target="_blank" rel="noreferrer" href="${esc(j.justwatchUrl)}">التفاصيل ↗</a>`:""}</p>`;
 }
 const availCache={};
 async function loadAvailability(boxId,title,year,type){
@@ -858,7 +858,7 @@ function whereSheet(){
     </div>
     <div id="whereAvail"><p class="dim" role="status" style="margin:8px 0 0">جارٍ التحقق من التوفر الفعلي في ${esc(locLabel())}…</p></div>
     <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">ابحث بنفسك في كل الخدمات</summary>
-    <p class="dim" style="margin:8px 0 0">بحث في كل خدمة — لا يعني أن العنوان متاح عليها. حساباتك المرتبطة أولًا ومميزة بـ✓.</p>
+    <p class="dim" style="margin:8px 0 0">ابحث عنه في أي خدمة — وجوده هنا لا يعني أنه متاح عليها.</p>
     ${serviceGroups(w.title,w.year,w.type)}</details>
   </div>`;
 }
@@ -2548,13 +2548,12 @@ function openDetail(m){
   const d=$("#detail");
   const stars=m.rating||0; const _mr=mergedRatings(m.title,m.year,m);
   d.innerHTML=`
-  <div class="hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
-    <div class="detail-head">
-      ${posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),500))}" decoding="async" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:`<span class="pimg-detail detail-noposter" aria-hidden="true">🎬</span>`}
-      <span class="detail-titlebox"><span class="font-display detail-title" dir="ltr">${esc(m.title)}</span>${genreChips(m.title,m)}</span>
-      <button class="btn detail-close" id="dClose" aria-label="أغلق التفاصيل">×</button>
-    </div>
-    <p style="font-size:14px;opacity:.9"><span class="badge" style="background:rgba(0,0,0,.35);color:#f3efe6">${TYPE_AR[m.type]}</span>
+  <div class="hero detail-hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
+    <button class="btn detail-close" id="dClose" aria-label="أغلق التفاصيل">×</button>
+    ${posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),500))}" decoding="async" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:`<span class="pimg-detail detail-noposter" aria-hidden="true">🎬</span>`}
+    <span class="font-display detail-title" dir="ltr">${esc(m.title)}</span>
+    ${genreChips(m.title,m)}
+    <p class="detail-meta"><span class="badge" style="background:rgba(0,0,0,.35);color:#f3efe6">${TYPE_AR[m.type]}</span>
     ${m.year?`سنة الإنتاج: <b dir="ltr">${m.year}</b>`:"سنة الإنتاج: —"}${m.seasons?` · ${m.seasons} موسم`:""}${m.episodes?` · ${m.episodes} حلقة`:""}${m.airStatus?m.airStatus==="ongoing"?" · ما يزال يعمل":" · منتهي":""}</p>
   </div>
   <div class="scoregrid" data-detail-ratings-title="${esc(normTitle(canonTitle(m.title)))}" data-detail-ratings-year="${m.year||""}">
@@ -2585,7 +2584,7 @@ function openDetail(m){
   <div id="detailAvail"><p class="dim" role="status" style="margin:0">جارٍ التحقق من التوفر الفعلي في ${esc(locLabel())}…</p></div>
   ${showtimesEligible(m.title,m.year,m.type,m)?`<h3>مواعيد العرض 🎟️</h3>${showtimesBody(m.title,m.year,m.type,"","")}`:""}
   <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">كل الخدمات — بحث وتقييم</summary>
-  <p class="dim" style="margin:8px 0 0">بحث في كل خدمة — لا يعني أن العنوان متاح عليها. حساباتك المرتبطة أولًا ومميزة بـ✓.</p>
+  <p class="dim" style="margin:8px 0 0">ابحث عنه في أي خدمة — وجوده هنا لا يعني أنه متاح عليها.</p>
   ${serviceGroups(m.title,m.year,m.type)}</details>
   <h3>تقييمك <span class="dim" style="font-size:13px">من 10 نجوم</span></h3>
   <div class="stars detail-stars" dir="ltr" role="group" aria-label="قيّمه من 10 نجوم">
@@ -2881,7 +2880,7 @@ function runDownload(){
   store.set("download",state.dl); render();
   const finish=ok=>{ state.dl={status:ok?"done":"error",done:ok?RESOURCES.length:0,total:RESOURCES.length,at:ok?new Date().toISOString():state.dl.at}; store.set("download",state.dl); render(); };
   if(!("caches" in window)){ finish(false); return; }
-  caches.open("mmz-shell-v92").then(c=>c.addAll(RESOURCES)).then(()=>finish(true)).catch(()=>finish(false));
+  caches.open("mmz-shell-v93").then(c=>c.addAll(RESOURCES)).then(()=>finish(true)).catch(()=>finish(false));
 }
 
 /* ===== v12: discovery rows, diary, up next, calendar, CSV, profile ===== */
