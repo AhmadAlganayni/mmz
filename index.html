@@ -22,6 +22,9 @@ window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();win
 window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=null;window.__mmzInstalled=true;});
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://image.tmdb.org" crossorigin>
+<link rel="preconnect" href="https://media.themoviedb.org" crossorigin>
+<link rel="preconnect" href="https://upload.wikimedia.org" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f4efe6;--surface:#fffaf0;--surface2:#ece3d2;--text:#241b2e;--dim:#6f6379;--border:#ddd0ba;--accent:#b97e14;--on-accent:#fff8ea;--crimson:#c22e3a;--radius:14px}
@@ -644,6 +647,10 @@ header .stats{margin-top:16px}
 .greet-name{unicode-bidi:isolate;white-space:nowrap;color:var(--accent)}
 .suggest .sug-poster{width:36px;height:54px;flex:0 0 36px;border-radius:6px;object-fit:cover;object-position:top;background:var(--surface2)}
 .suggest .tile-letter{width:36px;height:54px}
+/* v33 poster skeleton shimmer, same 2/3 aspect, no layout shift */
+@keyframes mmz-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.pfall,.mini-fall{background-size:200% 100%!important;animation:mmz-shimmer 1.4s linear infinite}
+.pimg{opacity:0;transition:opacity .25s ease}.pimg.loaded{opacity:1}
 </style>
 </head>
 <body>

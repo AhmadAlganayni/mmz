@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v32-2026-12-22";
+const VERSION = "v33-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -159,7 +159,7 @@ if(state.onboarded===null){
 }
 function backupData(){ return {app:"MMZ — My Movie Zone",version:VERSION,exportedAt:new Date().toISOString(),
   movies:state.movies,sync:state.sync,accounts:state.accounts,recs:state.recs,syncTargets:state.syncTargets,autoApply:state.autoApply,
-  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,onboarded:state.onboarded}; }
+  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,onboarded:state.onboarded,titleInfo:store.get("titleInfo",{}),posters:store.get("posters",{})}; }
 function save(){ store.set("movies",state.movies); store.set("sync",state.sync); store.set("accounts",state.accounts); store.set("recs",state.recs); store.set("sync-targets",state.syncTargets); store.set("opened-sync",state.openedSync); store.set("auto-apply",state.autoApply);
   store.set("diary",state.diary); store.set("top4",state.top4); store.set("not-for-me",state.notForMe); store.set("genre-prefs",state.genrePrefs); store.set("location",state.location); store.set("profile-name",state.profileName); store.set("name-prompt-dismissed",state.namePromptDismissed); store.set("watched-set",state.watchedSet); store.set("library-migration-v21",state.libraryMigrationV21); store.set("watchlist-imports",state.watchlistImports); store.set("onboarded",state.onboarded);
   clearTimeout(backupTimer);
@@ -916,6 +916,7 @@ window.addEventListener("popstate",()=>{
   if(viewPopping){ viewPopping=false; return; }
   if(acctPopping){ acctPopping=false; return; }
   if(drawerPopping){ drawerPopping=false; return; }
+  const det=$("#detail"); if(det&&det.open){ det.close(); return; }
   if(state.show){ closeShow(true); return; }
   if(state.where){ closeWhere(true); return; }
   if(state.editingAccount){ closeAcctCard(true); return; }
@@ -1161,98 +1162,98 @@ const TITLE_META={
  "Wife and Dog":{imdb:null,wiki:"Wife & Dog"},
 };
 const POSTERS={
- "The Grand Budapest Hotel": "https://upload.wikimedia.org/wikipedia/en/1/1c/The_Grand_Budapest_Hotel.png",
- "Coco": "https://upload.wikimedia.org/wikipedia/en/9/98/Coco_%282017_film%29_poster.jpg",
- "Spy x Family": "https://upload.wikimedia.org/wikipedia/en/5/51/Spy_Family_vol_1.jpg",
- "Prisoners": "https://upload.wikimedia.org/wikipedia/en/6/63/Prisoners2013Poster.jpg",
- "Monster": "https://upload.wikimedia.org/wikipedia/en/0/00/Monster_manga_volume_1_cover.jpg",
- "Frieren: Beyond Journey's End": "https://upload.wikimedia.org/wikipedia/en/6/60/Frieren_Beyond_Journey%27s_End.jpg",
- "Manchester by the Sea": "https://upload.wikimedia.org/wikipedia/en/d/de/Manchester_by_the_Sea.jpg",
- "Kotch": "https://upload.wikimedia.org/wikipedia/en/1/13/Kotchposter.jpg",
- "Looking for Mr. Goodbar": "https://upload.wikimedia.org/wikipedia/en/9/9a/Looking_for_Mr._Goodbar_%281977_film%29_poster.jpg",
- "Arrival": "https://upload.wikimedia.org/wikipedia/en/d/df/Arrival%2C_Movie_Poster.jpg",
- "Steins;Gate": "https://upload.wikimedia.org/wikipedia/en/e/e4/Steins%3BGate_cover_art.jpg",
- "Amélie": "https://upload.wikimedia.org/wikipedia/en/5/53/Amelie_poster.jpg",
- "Soul": "https://upload.wikimedia.org/wikipedia/en/3/39/Soul_%282020_film%29_poster.jpg",
- "Laid-Back Camp": "https://upload.wikimedia.org/wikipedia/en/9/90/Yurucamp%2C_Volume_1.jpg",
- "The Witch": "https://upload.wikimedia.org/wikipedia/en/b/bf/The_Witch_poster.png",
- "True Detective": "https://upload.wikimedia.org/wikipedia/en/5/5a/True_Detective_2014_Intertitle.jpg",
+ "The Grand Budapest Hotel": "https://image.tmdb.org/t/p/w500/eWdyYQreja6JGCzqHWXpWHDrrPo.jpg",
+ "Coco": "https://image.tmdb.org/t/p/w500/6Ryitt95xrO8KXuqRGm1fUuNwqF.jpg",
+ "Spy x Family": "https://image.tmdb.org/t/p/w500/7NAvPYPAu7MeHwP8E9sn81PqsRh.jpg",
+ "Prisoners": "https://image.tmdb.org/t/p/w500/uhviyknTT5cEQXbn6vWIqfM4vGm.jpg",
+ "Monster": "https://image.tmdb.org/t/p/w500/n5XNKXnoXpoXyfiCtXHOf8q8PFM.jpg",
+ "Frieren: Beyond Journey's End": "https://image.tmdb.org/t/p/w500/dqZENchTd7lp5zht7BdlqM7RBhD.jpg",
+ "Manchester by the Sea": "https://image.tmdb.org/t/p/w500/o9VXYOuaJxCEKOxbA86xqtwmqYn.jpg",
+ "Kotch": "https://image.tmdb.org/t/p/w500/yPyMVlAD8F159i9uIyPgxwnmmLm.jpg",
+ "Looking for Mr. Goodbar": "https://image.tmdb.org/t/p/w500/j1qKNKRvDEhnl0PQS26PirNF81v.jpg",
+ "Arrival": "https://image.tmdb.org/t/p/w500/pEzNVQfdzYDzVK0XqxERIw2x2se.jpg",
+ "Steins;Gate": "https://image.tmdb.org/t/p/w500/cBDp3fzX7HhoPxGvKjDrjIwYWJC.jpg",
+ "Amélie": "https://image.tmdb.org/t/p/w500/nSxDa3M9aMvGVLoItzWTepQ5h5d.jpg",
+ "Soul": "https://image.tmdb.org/t/p/w500/hm58Jw4Lw8OIeECIq5qyPYhAeRJ.jpg",
+ "Laid-Back Camp": "https://image.tmdb.org/t/p/w500/fsTqmos9zikrNJfP0uwFsmuZOh.jpg",
+ "The Witch": "https://image.tmdb.org/t/p/w500/zap5hpFCWSvdWSuPGAQyjUv2wAC.jpg",
+ "True Detective": "https://image.tmdb.org/t/p/w500/cuV2O5ZyDLHSOWzg3nLVljp1ubw.jpg",
  "Your Name": "https://upload.wikimedia.org/wikipedia/en/0/0b/Your_Name_poster.png",
- "La La Land": "https://upload.wikimedia.org/wikipedia/en/a/ab/La_La_Land_%28film%29.png",
+ "La La Land": "https://image.tmdb.org/t/p/w500/uDO8zWDhfWwoFdKS4fzkUJt0Rf0.jpg",
  "Love Story": "https://upload.wikimedia.org/wikipedia/en/b/b7/Love_Story_%281970_film%29.jpg",
- "Mad Max: Fury Road": "https://upload.wikimedia.org/wikipedia/en/6/6e/Mad_Max_Fury_Road.jpg",
- "Lawrence of Arabia": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Te_lawrence.jpg/500px-Te_lawrence.jpg",
- "Dune: Part Three": "https://upload.wikimedia.org/wikipedia/en/7/7b/Dune_Part_Three_poster.jpg",
- "Ink": "https://upload.wikimedia.org/wikipedia/en/0/05/Ink_poster.jpg",
- "In Waves": "https://upload.wikimedia.org/wikipedia/en/3/3a/In_Waves_2026_film_poster.jpg",
- "King": "https://upload.wikimedia.org/wikipedia/en/f/fd/King_%28Hindi_film%29.jpg",
- "Werwulf": "https://upload.wikimedia.org/wikipedia/en/7/73/Werwulf_poster.jpg",
- "Look Back": "https://upload.wikimedia.org/wikipedia/en/7/77/Look_Back_volume_cover.jpg",
- "Children of Blood and Bone": "https://upload.wikimedia.org/wikipedia/en/2/2b/Children_of_Blood_and_Bone.jpg",
- "The Rescue": "https://upload.wikimedia.org/wikipedia/en/d/d6/The_Rescue_poster_%282027%29.jpg",
- "Ice Age: Boiling Point": "https://upload.wikimedia.org/wikipedia/en/7/7c/Ice_Age_Boiling_Point_film_poster.png",
- "Vinland Saga": "https://upload.wikimedia.org/wikipedia/en/5/51/Vinland_Saga_volume_01_cover.jpg",
- "Severance": "https://media.themoviedb.org/t/p/w500/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg",
- "Dark": "https://media.themoviedb.org/t/p/w500/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg",
+ "Mad Max: Fury Road": "https://image.tmdb.org/t/p/w500/hA2ple9q4qnwxp3hKVNhroipsir.jpg",
+ "Lawrence of Arabia": "https://image.tmdb.org/t/p/w500/AiAm0EtDvyGqNpVoieRw4u65vD1.jpg",
+ "Dune: Part Three": "https://image.tmdb.org/t/p/w500/d43fvHQsIMa4kpyhKXw0haEJIvI.jpg",
+ "Ink": "https://image.tmdb.org/t/p/w500/aZECpoGsveEXtxogaz0GMiyVB6n.jpg",
+ "In Waves": "https://image.tmdb.org/t/p/w500/ry9Kj3maM9WllIe9T6C7EnS5kxI.jpg",
+ "King": "https://image.tmdb.org/t/p/w500/mCeqj456ZX9ylpdgOfUAdffF8xM.jpg",
+ "Werwulf": "https://image.tmdb.org/t/p/w500/jRG1yzGvN0OC0Umon2mzLrFRVll.jpg",
+ "Look Back": "https://image.tmdb.org/t/p/w500/sxiJhMNTBRvQgMnB9H4VIVdQfW9.jpg",
+ "Children of Blood and Bone": "https://image.tmdb.org/t/p/w500/2Sh2uCJNwlaMxYqBO0Yu8Yd5DeE.jpg",
+ "The Rescue": "https://image.tmdb.org/t/p/w500/nb7NUk2fOqeA8FLlRqG2LqKezPW.jpg",
+ "Ice Age: Boiling Point": "https://image.tmdb.org/t/p/w500/h90ZGL00jrbCIwRoQJ86xN8Wdov.jpg",
+ "Vinland Saga": "https://image.tmdb.org/t/p/w500/vUHlpA5c1NXkds59reY3HMb4Abs.jpg",
+ "Severance": "https://image.tmdb.org/t/p/w500/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg",
+ "Dark": "https://image.tmdb.org/t/p/w500/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg",
  /* v20: verified HEAD 200 on 2026-12-22 (Wikimedia / official-poster press CDN) */
- "Artificial": "https://upload.wikimedia.org/wikipedia/en/3/39/Artificial_poster.jpg",
- "Behemoth!": "https://upload.wikimedia.org/wikipedia/en/9/95/Behemoth%21_poster.jpg",
- "Tender Loving Care": "https://upload.wikimedia.org/wikipedia/en/e/ed/Tender_Loving_Care_poster.jpeg",
- "Love & War": "https://img-cdn.publive.online/filters:format(webp)/filters:format(webp)/movietalkies/media/media_files/2026/12/22/love-and-war-poster-1-2026-12-22-13-55-46.jpeg",
- "Wife and Dog": "https://i0.wp.com/streamingmovienight.com/wp-content/uploads/2026/12/920489358_1485313277043923_5448974409119578059_n_optimized.webp?fit=452%2C678&ssl=1",
+ "Artificial": "https://image.tmdb.org/t/p/w500/2bz0HPE8OFOqnyvl8sCdVDIg1KX.jpg",
+ "Behemoth!": "https://image.tmdb.org/t/p/w500/bcyGYWfcXr0GnXewaE5gkvYy1iQ.jpg",
+ "Tender Loving Care": "https://image.tmdb.org/t/p/w500/ritUkpIiQU1IofeQdG4RFMrSu9J.jpg",
+ "Love & War": "https://image.tmdb.org/t/p/w500/eNNsYveQyZduWb37KG8WMOlaVgJ.jpg",
+ "Wife and Dog": "https://image.tmdb.org/t/p/w500/aRgu6xEsq3T7LcX0t0NzV6O5eYZ.jpg",
  /* v32 embedded posters batch 1 (Wikipedia infobox, verified 2026-12-22) */
- "12 Angry Men": "https://upload.wikimedia.org/wikipedia/commons/b/b5/12_Angry_Men_%281957_film_poster%29.jpg",
- "Alien": "https://upload.wikimedia.org/wikipedia/en/c/c3/Alien_movie_poster.jpg",
- "Amadeus": "https://upload.wikimedia.org/wikipedia/en/2/2f/Amadeusmov.jpg",
- "Attack on Titan": "https://upload.wikimedia.org/wikipedia/en/d/d6/Shingeki_no_Kyojin_manga_volume_1.jpg",
- "Better Call Saul": "https://upload.wikimedia.org/wikipedia/en/1/1c/Better_Call_Saul_season_1.jpg",
- "Breaking Bad": "https://upload.wikimedia.org/wikipedia/en/6/61/BreakingBadS1DVD.jpg",
- "Casablanca": "https://upload.wikimedia.org/wikipedia/commons/b/b3/CasablancaPoster-Gold.jpg",
- "Chernobyl": "https://upload.wikimedia.org/wikipedia/en/a/a7/Chernobyl_2019_Miniseries.jpg",
- "Code Geass": "https://upload.wikimedia.org/wikipedia/en/7/74/Code_Geass_R1_box_set_cover.jpg",
- "Cowboy Bebop": "https://upload.wikimedia.org/wikipedia/en/a/a9/Cowboy_Bebop_key_visual.jpg",
- "Death Note": "https://upload.wikimedia.org/wikipedia/en/6/6f/Death_Note_Vol_1.jpg",
- "Fargo": "https://upload.wikimedia.org/wikipedia/en/2/2d/Fargoseason1promo.jpg",
- "Fight Club": "https://upload.wikimedia.org/wikipedia/en/f/fc/Fight_Club_poster.jpg",
- "Forrest Gump": "https://upload.wikimedia.org/wikipedia/en/6/67/Forrest_Gump_poster.jpg",
- "Fullmetal Alchemist: Brotherhood": "https://upload.wikimedia.org/wikipedia/en/7/7e/Fullmetal_Alchemist_Brotherhood_key_visual.png",
- "Game of Thrones": "https://upload.wikimedia.org/wikipedia/en/e/e8/Game_of_Thrones_Season_1.jpg",
- "Gladiator": "https://upload.wikimedia.org/wikipedia/en/f/fb/Gladiator_%282000_film_poster%29.png",
- "Gone Girl": "https://upload.wikimedia.org/wikipedia/en/0/05/Gone_Girl_Poster.jpg",
+ "12 Angry Men": "https://image.tmdb.org/t/p/w500/zhG3vKWyDRaZYoaww1UVAi29T9h.jpg",
+ "Alien": "https://image.tmdb.org/t/p/w500/vfrQk5IPloGg1v9Rzbh2Eg3VGyM.jpg",
+ "Amadeus": "https://image.tmdb.org/t/p/w500/gQRfiyfGvr1az0quaYyMram3Aqt.jpg",
+ "Attack on Titan": "https://image.tmdb.org/t/p/w500/hTP1DtLGFamjfu8WqjnuQdP1n4i.jpg",
+ "Better Call Saul": "https://image.tmdb.org/t/p/w500/fC2HDm5t0kHl7mTm7jxMR31b7by.jpg",
+ "Breaking Bad": "https://image.tmdb.org/t/p/w500/anFx9aTOOYqgS3v7x3R84Kz67ly.jpg",
+ "Casablanca": "https://image.tmdb.org/t/p/w500/lGCEKlJo2CnWydQj7aamY7s1S7Q.jpg",
+ "Chernobyl": "https://image.tmdb.org/t/p/w500/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg",
+ "Code Geass": "https://image.tmdb.org/t/p/w500/1cFqtyKUbdo1IurdpkK4tDthUJO.jpg",
+ "Cowboy Bebop": "https://image.tmdb.org/t/p/w500/xDiXDfZwC6XYC6fxHI1jl3A3Ill.jpg",
+ "Death Note": "https://image.tmdb.org/t/p/w500/tCZFfYTIwrR7n94J6G14Y4hAFU6.jpg",
+ "Fargo": "https://image.tmdb.org/t/p/w500/a3VW6khsyUVKrG0GBCWFG3NzWPX.jpg",
+ "Fight Club": "https://image.tmdb.org/t/p/w500/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg",
+ "Forrest Gump": "https://image.tmdb.org/t/p/w500/Cw4hIUIAmSYfK9QfaUW5igp9La.jpg",
+ "Fullmetal Alchemist: Brotherhood": "https://image.tmdb.org/t/p/w500/5ZFUEOULaVml7pQuXxhpR2SmVUw.jpg",
+ "Game of Thrones": "https://image.tmdb.org/t/p/w500/1XS1oqL89opfnbLl8WnZY1O1uJx.jpg",
+ "Gladiator": "https://image.tmdb.org/t/p/w500/ty8TGRuvJLPUmAR1H1nRIsgwvim.jpg",
+ "Gone Girl": "https://image.tmdb.org/t/p/w500/ts996lKsxvjkO2yiYG0ht4qAicO.jpg",
  /* v32 embedded posters batches 2-3 (Wikipedia infobox / TMDB, verified 2026-12-22) */
- "GoodFellas": "https://upload.wikimedia.org/wikipedia/en/7/7b/Goodfellas.jpg",
- "Hunter x Hunter": "https://upload.wikimedia.org/wikipedia/en/8/82/Hunter_%C3%97_Hunter_%282011%29.png",
- "Inception": "https://upload.wikimedia.org/wikipedia/en/2/2e/Inception_%282010%29_theatrical_poster.jpg",
- "Interstellar": "https://upload.wikimedia.org/wikipedia/en/b/bc/Interstellar_film_poster.jpg",
- "Last Embrace": "https://upload.wikimedia.org/wikipedia/en/b/b9/Last_embrace.jpg",
- "Memories of Murder": "https://upload.wikimedia.org/wikipedia/en/0/01/Salinui-chueok-south-korean-movie-poster-md.jpg",
- "Mob Psycho 100": "https://upload.wikimedia.org/wikipedia/en/6/62/Mob_Psycho_100_TV.png",
- "Oldboy": "https://upload.wikimedia.org/wikipedia/en/6/67/Oldboykoreanposter.jpg",
- "Once Upon a Time in America": "https://upload.wikimedia.org/wikipedia/en/c/c2/Once_Upon_a_Time_in_America.png",
- "Parasite": "https://upload.wikimedia.org/wikipedia/en/5/53/Parasite_%282019_film%29.png",
- "Paris, Texas": "https://upload.wikimedia.org/wikipedia/en/d/db/Paris%2C_Texas_%281984_film_poster%29.png",
- "Pulp Fiction": "https://upload.wikimedia.org/wikipedia/en/3/3b/Pulp_Fiction_%281994%29_poster.jpg",
- "Ran": "https://upload.wikimedia.org/wikipedia/en/f/f2/Kuroran.jpg",
- "Schindler's List": "https://upload.wikimedia.org/wikipedia/en/3/38/Schindler%27s_List_movie.jpg",
- "Seven Samurai": "https://upload.wikimedia.org/wikipedia/en/c/c8/Seven_Samurai_Poster.png",
- "Spirited Away": "https://upload.wikimedia.org/wikipedia/en/d/db/Spirited_Away_Japanese_poster.png",
- "The Dark Knight": "https://upload.wikimedia.org/wikipedia/en/1/1c/The_Dark_Knight_%282008_film%29.jpg",
- "The Departed": "https://upload.wikimedia.org/wikipedia/en/5/50/Departed234.jpg",
- "The Godfather": "https://upload.wikimedia.org/wikipedia/en/1/1c/Godfather_ver1.jpg",
- "The Godfather Part II": "https://upload.wikimedia.org/wikipedia/en/0/03/Godfather_part_ii.jpg",
+ "GoodFellas": "https://image.tmdb.org/t/p/w500/9OkCLM73MIU2CrKZbqiT8Ln1wY2.jpg",
+ "Hunter x Hunter": "https://image.tmdb.org/t/p/w500/i2EEr2uBvRlAwJ8d8zTG2Y19mIa.jpg",
+ "Inception": "https://image.tmdb.org/t/p/w500/ljsZTbVsrQSqZgWeep2B1QiDKuh.jpg",
+ "Interstellar": "https://image.tmdb.org/t/p/w500/yQvGrMoipbRoddT0ZR8tPoR7NfX.jpg",
+ "Last Embrace": "https://image.tmdb.org/t/p/w500/hKhZnaSnQT591plckYcFrr0k5ib.jpg",
+ "Memories of Murder": "https://image.tmdb.org/t/p/w500/jcgUjx1QcupGzjntTVlnQ15lHqy.jpg",
+ "Mob Psycho 100": "https://image.tmdb.org/t/p/w500/vR7hwaGQ0ySRoq1WobiNRaPs4WO.jpg",
+ "Oldboy": "https://image.tmdb.org/t/p/w500/pWDtjs568ZfOTMbURQBYuT4Qxka.jpg",
+ "Once Upon a Time in America": "https://image.tmdb.org/t/p/w500/i0enkzsL5dPeneWnjl1fCWm6L7k.jpg",
+ "Parasite": "https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
+ "Paris, Texas": "https://image.tmdb.org/t/p/w500/sP27Qm4THyRZyHjHYMfIDtJP6YE.jpg",
+ "Pulp Fiction": "https://image.tmdb.org/t/p/w500/vQWk5YBFWF4bZaofAbv0tShwBvQ.jpg",
+ "Ran": "https://image.tmdb.org/t/p/w500/dGgiXMWDcS5aJTBEFu7bmaQPNox.jpg",
+ "Schindler's List": "https://image.tmdb.org/t/p/w500/sF1U4EUQS8YHUYjNl3pMGNIQyr0.jpg",
+ "Seven Samurai": "https://image.tmdb.org/t/p/w500/lOMGc8bnSwQhS4XyE1S99uH8NXf.jpg",
+ "Spirited Away": "https://image.tmdb.org/t/p/w500/jUo8cNmU400WtZiJss45HNXlQ2e.jpg",
+ "The Dark Knight": "https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg",
+ "The Departed": "https://image.tmdb.org/t/p/w500/aqfeqtqnuCk2zCG7QxVkvm7kf1O.jpg",
+ "The Godfather": "https://image.tmdb.org/t/p/w500/3bhkrj58Vtu7enYsRolD1fZdja1.jpg",
+ "The Godfather Part II": "https://image.tmdb.org/t/p/w500/hek3koDUyRQk7FIhPXsa6mT2Zc3.jpg",
  "The Lord of the Rings: The Fellowship of the Ring": "https://upload.wikimedia.org/wikipedia/en/f/fb/Lord_Rings_Fellowship_Ring.jpg",
- "The Lord of the Rings: The Return of the King": "https://upload.wikimedia.org/wikipedia/en/4/48/Lord_Rings_Return_King.jpg",
- "The Matrix": "https://upload.wikimedia.org/wikipedia/en/d/db/The_Matrix.png",
- "The Prestige": "https://upload.wikimedia.org/wikipedia/en/d/d2/Prestige_poster.jpg",
- "The Shawshank Redemption": "https://upload.wikimedia.org/wikipedia/en/8/81/ShawshankRedemptionMoviePoster.jpg",
- "Shawshank": "https://upload.wikimedia.org/wikipedia/en/8/81/ShawshankRedemptionMoviePoster.jpg",
- "The Silence of the Lambs": "https://upload.wikimedia.org/wikipedia/en/8/86/The_Silence_of_the_Lambs_poster.jpg",
- "The Sopranos": "https://upload.wikimedia.org/wikipedia/en/4/4a/The_Sopranos_S1_DVD.jpg",
- "The Wire": "https://upload.wikimedia.org/wikipedia/en/2/2d/The_Wire_-_Season_1.jpg",
- "Toy Story": "https://upload.wikimedia.org/wikipedia/en/1/13/Toy_Story.jpg",
- "Up": "https://upload.wikimedia.org/wikipedia/en/0/05/Up_%282009_film%29.jpg",
+ "The Lord of the Rings: The Return of the King": "https://image.tmdb.org/t/p/w500/2u7zbn8EudG6kLlBzUYqP8RyFU4.jpg",
+ "The Matrix": "https://image.tmdb.org/t/p/w500/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg",
+ "The Prestige": "https://image.tmdb.org/t/p/w500/Ag2B2KHKQPukjH7WutmgnnSNurZ.jpg",
+ "The Shawshank Redemption": "https://image.tmdb.org/t/p/w500/q6y0Go1tsGEsmtFryDOJo3dEmqu.jpg",
+ "Shawshank": "https://image.tmdb.org/t/p/w500/q6y0Go1tsGEsmtFryDOJo3dEmqu.jpg",
+ "The Silence of the Lambs": "https://image.tmdb.org/t/p/w500/uS9m8OBk1A8eM9I042bx8XXpqAq.jpg",
+ "The Sopranos": "https://image.tmdb.org/t/p/w500/rTc7ZXdroqjkKivFPvCPX0Ru7uw.jpg",
+ "The Wire": "https://image.tmdb.org/t/p/w500/4lbclFySvugI51fwsyxBTOm4DqK.jpg",
+ "Toy Story": "https://image.tmdb.org/t/p/w500/uXDfjJbdP4ijW5hWSBrPrlKpxab.jpg",
+ "Up": "https://image.tmdb.org/t/p/w500/mFvoEwSfLqbcWwFsDjQebn9bzFe.jpg",
  "Whiplash": "https://upload.wikimedia.org/wikipedia/en/0/01/Whiplash_poster.jpg",
- "Zodiac": "https://upload.wikimedia.org/wikipedia/en/3/3a/Zodiac2007Poster.jpg",
+ "Zodiac": "https://image.tmdb.org/t/p/w500/6YmeO4pB7XTh8P8F960O1uA14JO.jpg",
 };
 const LOGO_POSTERS=new Set([]); // v15: Dark/Severance now real key-art posters (TMDB, HEAD-verified)
 const metaFor=(title,wiki)=>({imdb:TITLE_META[title]?.imdb??null,rt:TITLE_META[title]?.rt??null,lb:TITLE_META[title]?.lb??null,wiki:wiki||TITLE_META[title]?.wiki||title});
@@ -1268,13 +1269,21 @@ function ratingsRow(title,imdb){
    upload.wikimedia.org thumbnails), cached on-device for offline.
    Graceful gradient + title fallback when a poster is missing/offline. */
 const posterCache=store.get("posters",{});
-/* v32 posters everywhere, anytime: embedded POSTERS first, then the
+/* v33 best-poster rule: embedded TMDB key art first; new/search titles fetch AniList extraLarge -> TVMaze original -> iTunes 600 -> Wikipedia 500, never logo-only. v32 posters everywhere, anytime: embedded POSTERS first, then the
    on-device cache, then a live chain (Wikipedia pageimages -> iTunes
    artwork -> TVMaze/AniList) that caches the result on the library
    item itself. Fallback art shows only while loading. */
-const posterFor=(title,movie)=>movie?.poster||POSTERS[title]||posterCache[metaFor(title).wiki]||posterCache[title]||null;
-const posterImg=(title,cls,movie)=>{const u=posterFor(title,movie);
-  return u?`<img class="${cls}" src="${esc(u)}" alt="ملصق ${esc(title)}" loading="lazy" referrerpolicy="no-referrer" data-poster-title="${esc(title)}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:"";};
+const posterFor=(title,movie)=>POSTERS[title]||movie?.poster||posterCache[metaFor(title).wiki]||posterCache[title]||null; // v33 embedded best key art wins over stale cache
+/* v33 speed: cards load w342 (never original), detail w500; lazy below
+   fold, first posters eager, async decode, fade-in over shimmer. */
+const posterSized=(u,w)=>{ if(!u) return u;
+  if(/image\.tmdb\.org|media\.themoviedb\.org/.test(u)) return u.replace(/\/t\/p\/(w\d+|original)\//,`/t/p/w${w}/`);
+  if(u.includes("upload.wikimedia.org")&&!u.includes("/thumb/")){ const m=u.match(/^https:\/\/upload\.wikimedia\.org\/wikipedia\/([^/]+)\/(.+)$/); if(m) return `https://thumb.wikimedia.org/wikipedia/${m[1]}/thumb/${m[2]}/${w}px-${m[2].split("/").pop()}`; }
+  return u; };
+let posterEagerBudget=6;
+const posterImg=(title,cls,movie)=>{const u=posterFor(title,movie); if(!u) return "";
+  const eager=posterEagerBudget-->0;
+  return `<img class="${cls}" src="${esc(posterSized(u,342))}" alt="ملصق ${esc(title)}" loading="${eager?"eager":"lazy"}" ${eager?'fetchpriority="high"':""} decoding="async" referrerpolicy="no-referrer" data-poster-title="${esc(title)}" onload="this.classList.add('loaded')" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`;};
 const posterFetching=new Map();
 async function fetchPoster(title,year,type){
   const hit=posterFor(title); if(hit) return hit;
@@ -1282,28 +1291,28 @@ async function fetchPoster(title,year,type){
   const job=(async()=>{
     const q=year?`${title} ${year}`:title;
     const tries=[
-      async()=>{ // Wikipedia search + pageimages (non-free posters too)
-        const r=await fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc(q)}&gsrlimit=3&prop=pageimages&pilicense=any&pithumbsize=500&format=json&origin=*`);
-        const pages=Object.values((await r.json()).query?.pages||{}).sort((a,b)=>(a.index||9)-(b.index||9));
-        return pages.find(pg=>pg.thumbnail?.source&&!/logo/i.test(pg.thumbnail.source))?.thumbnail.source; },
-      async()=>{ // iTunes artwork (movies + TV + anime seasons)
-        const media=type==="movie"?"movie":"tvShow";
-        const r=await fetch(`https://itunes.apple.com/search?term=${enc(title)}&media=${media}&limit=5`);
-        const res=(await r.json()).results||[];
-        const m=res.find(x=>x.artworkUrl100&&(x.trackName||x.collectionName||"").toLowerCase().includes(title.toLowerCase().split(":")[0]))||res[0];
-        return m?.artworkUrl100?.replace("100x100","600x600"); },
-      async()=>{ // TVMaze (series/anime key art)
-        if(type==="movie") return null;
-        const r=await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${enc(title)}`);
-        if(!r.ok) return null; const j=await r.json();
-        return j.image?.original||j.image?.medium; },
       async()=>{ // AniList cover (anime)
         if(type!=="anime") return null;
         const r=await fetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify({query:"query($s:String){Media(search:$s,type:ANIME){coverImage{extraLarge large}}}",variables:{s:title}})});
         const j=await r.json(); const c=j.data?.Media?.coverImage;
         return c?.extraLarge||c?.large; },
-    ];
+
+      async()=>{ // TVMaze (series/anime key art)
+        if(type==="movie") return null;
+        const r=await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${enc(title)}`);
+        if(!r.ok) return null; const j=await r.json();
+        return j.image?.original||j.image?.medium; },
+      async()=>{ // iTunes artwork (movies + TV + anime seasons)
+        const media=type==="movie"?"movie":"tvShow";
+        const r=await fetch(`https://itunes.apple.com/search?term=${enc(title)}&media=${media}&limit=5`);
+        const res=(await r.json()).results||[];
+        const m=res.find(x=>x.artworkUrl100&&(x.trackName||x.collectionName||"").toLowerCase().includes(title.toLowerCase().split(":")[0]))||res[0];
+        return m?.artworkUrl100?.replace("100x100","600x600"); },
+      async()=>{ // Wikipedia search + pageimages (non-free posters too)
+        const r=await fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc(q)}&gsrlimit=3&prop=pageimages&pilicense=any&pithumbsize=500&format=json&origin=*`);
+        const pages=Object.values((await r.json()).query?.pages||{}).sort((a,b)=>(a.index||9)-(b.index||9));
+        return pages.find(pg=>pg.thumbnail?.source&&!/logo/i.test(pg.thumbnail.source))?.thumbnail.source; },    ];
     for(const t of tries){ try{ const u=await t(); if(u){ posterCache[title]=u; store.set("posters",posterCache); return u; } }catch{} }
     return null;
   })();
@@ -1354,12 +1363,12 @@ window.addEventListener("online",()=>{ postersRequested=false; loadPosters();
    poster at inline-start = right). */
 function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,strong}){
   return `<li class="pcard">
-    <div class="pwrap" aria-hidden="true">
+    <button type="button" class="pwrap" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer">
       <span class="pfall" style="background:linear-gradient(165deg,${hue(title)},#120e1a 135%)"><span class="font-display" dir="ltr" style="font-size:${title.length>22?12:title.length>15?14:title.length>10?16:19}px">${esc(title)}</span></span>
       ${posterImg(title,"pimg")}
-    </div>
+    </button>
     <div class="pbody">
-      <div class="ptitle"><span class="font-display" dir="ltr">${esc(title)}</span><span class="dim">${year||""}</span></div>
+      <div class="ptitle"><button type="button" class="font-display" dir="ltr" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:left">${esc(title)}</button><span class="dim">${year||""}</span></div>
       ${dateLabel?`<p class="pdate-line">📅 ${esc(dateLabel)}</p>`:""}
       <p class="pbadges">${type||year?`<span class="pmeta">${type?TYPE_AR[type]||esc(type):""}${type&&year?" · ":""}${year?`<span dir="ltr">${year}</span>`:""}</span>`:""}${score?`<span class="badge match">مطابقة ذوقك <span dir="ltr">${score}%</span></span>`:""}${strong?`<span class="badge match">⭐ ترشيحات قوية</span>`:""}</p>
       ${ratingsRow(title,imdb)}
@@ -1496,7 +1505,7 @@ function watchedSection(){
     ${items.length?`<ul class="list list2">${items.map(it=>{
       const poster=posterFor(it.title,state.movies.find(m=>m.id===it.movieId));
       return `<li class="pcard watched-card">
-        <div class="pwrap" aria-hidden="true">
+        <button type="button" class="pwrap" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer">
           <span class="pfall" style="background:linear-gradient(165deg,${hue(it.title)},#120e1a 135%)"><span class="font-display" dir="ltr" style="font-size:14px">${esc(it.title)}</span></span>
           ${posterImg(it.title,"pimg",state.movies.find(m=>m.id===it.movieId))}
         </div>
@@ -1599,6 +1608,89 @@ function tasteSection(){
   </section>`;
 }
 
+
+/* v33 title detail page: verified info fetched live + cached on-device.
+   Arabic synopsis from Arabic Wikipedia when it exists, else English
+   Wikipedia extract labelled as such; runtime/genres/cast/director from
+   TVMaze (series), AniList (anime) or iTunes (movies) — only fields a
+   source actually returns are shown, unknown fields stay hidden. */
+const titleInfoCache=store.get("titleInfo",{});
+async function fetchTitleInfo(m){
+  const key=m.title.toLowerCase();
+  if(titleInfoCache[key]) return titleInfoCache[key];
+  const info={trailer:trailerUrl(m),poster:posterFor(m.title,m)}; // cached persistently; video streams from YouTube
+  const wiki=metaFor(m.title).wiki;
+  const wikiSummary=async(lang,page)=>{
+    const r=await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${enc(page.replace(/ /g,"_"))}`);
+    if(!r.ok) return null; const j=await r.json();
+    return j.extract&&j.type!=="disambiguation"?j.extract:null; };
+  try{ // Arabic synopsis: search Arabic Wikipedia for the title first
+    const r=await fetch(`https://ar.wikipedia.org/w/api.php?action=query&list=search&srsearch=${enc(m.title)}&srlimit=1&format=json&origin=*`);
+    const hit=(await r.json()).query?.search?.[0];
+    if(hit){ const ex=await wikiSummary("ar",hit.title); if(ex&&/[\u0600-\u06FF]/.test(ex)){ info.synopsis=ex; info.synopsisLang="ar"; } }
+  }catch{}
+  if(!info.synopsis){ try{ const ex=await wikiSummary("en",wiki); if(ex){ info.synopsis=ex; info.synopsisLang="en"; } }catch{} }
+  try{
+    if(m.type==="anime"){
+      const r=await fetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({query:"query($s:String){Media(search:$s,type:ANIME){duration genres description(asHtml:false) characters(perPage:6,sort:ROLE){nodes{name{full}}} staff(perPage:8){edges{role node{name{full}}}}}}",variables:{s:m.title}})});
+      const md=(await r.json()).data?.Media;
+      if(md){ if(md.duration) info.runtimeMin=md.duration;
+        if(md.genres?.length) info.genres=md.genres;
+        const cast=(md.characters?.nodes||[]).map(n=>n.name?.full).filter(Boolean);
+        if(cast.length) info.cast=cast;
+        const dir=(md.staff?.edges||[]).find(e=>/director/i.test(e.role||""))?.node?.name?.full;
+        if(dir) info.director=dir;
+        if(!info.synopsis&&md.description){ info.synopsis=md.description.replace(/<[^>]+>/g,""); info.synopsisLang="en"; } }
+    }else if(m.type==="series"){
+      const r=await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${enc(m.title)}&embed=cast`);
+      if(r.ok){ const j=await r.json();
+        if(j.runtime||j.averageRuntime) info.runtimeMin=j.runtime||j.averageRuntime;
+        if(j.genres?.length) info.genres=j.genres;
+        const cast=(j._embedded?.cast||[]).slice(0,6).map(c=>c.person?.name).filter(Boolean);
+        if(cast.length) info.cast=cast;
+        if(!info.synopsis&&j.summary){ info.synopsis=j.summary.replace(/<[^>]+>/g,""); info.synopsisLang="en"; } }
+    }else{
+      const r=await fetch(`https://itunes.apple.com/search?term=${enc(m.title)}&media=movie&limit=5`);
+      const res=(await r.json()).results||[];
+      const hit=res.find(x=>(x.trackName||"").toLowerCase()===m.title.toLowerCase())||res[0];
+      if(hit){ if(hit.trackTimeMillis) info.runtimeMin=Math.round(hit.trackTimeMillis/60000);
+        if(hit.primaryGenreName) info.genres=[hit.primaryGenreName];
+        if(hit.artistName) info.director=hit.artistName;
+        if(!info.synopsis&&(hit.longDescription||hit.shortDescription)){ info.synopsis=hit.longDescription||hit.shortDescription; info.synopsisLang="en"; } }
+    }
+  }catch{}
+  if(!info.trailerId){ // official trailer ID via public Piped/Invidious search, cached persistently
+    const q=enc(m.title+" "+(m.year||"")+" official trailer");
+    const apis=[`https://pipedapi.kavin.rocks/search?q=${q}&filter=videos`,
+      `https://pipedapi.adminforge.de/search?q=${q}&filter=videos`,
+      `https://inv.nadeko.net/api/v1/search?q=${q}&type=video`];
+    for(const api of apis){ try{ const r=await fetch(api); if(!r.ok) continue; const j=await r.json();
+      const items=Array.isArray(j)?j:(j.items||[]);
+      const hit=items.find(x=>(x.url||x.videoId)&&/trailer/i.test(x.title||""))||items[0];
+      const id=hit?.videoId||(hit?.url||"").match(/[?&]v=([\w-]{6,})/)?.[1];
+      if(id){ info.trailerId=id; info.trailerThumb=`https://i.ytimg.com/vi/${id}/hqdefault.jpg`; break; } }catch{} }
+  }
+  if(Object.keys(info).length){ titleInfoCache[key]=info; store.set("titleInfo",titleInfoCache); }
+  return info;
+}
+function similarTitles(m){
+  const mine=new Set((typeof GENRE_OF!=="undefined"&&GENRE_OF[m.title])||m.genres||[]);
+  const pool=new Map();
+  Object.values(REC_POOL).flat().forEach(([t,y,ty])=>{ if(t!==m.title&&!pool.has(t)) pool.set(t,{title:t,year:y,type:ty}); });
+  return [...pool.values()].map(x=>({x,score:((typeof GENRE_OF!=="undefined"&&GENRE_OF[x.title])||[]).filter(g=>mine.has(g)).length*2+(x.type===m.type?1:0)}))
+    .filter(o=>o.score>0).sort((a,b)=>b.score-a.score).slice(0,6).map(o=>o.x);
+}
+const trailerUrl=m=>`https://www.youtube.com/results?search_query=${enc(m.title+" "+(m.year||"")+" official trailer")}`;
+/* Any title (library or not) opens its page; back closes one step. */
+function openTitleDetail(title,year,type){
+  const inLib=state.movies.find(x=>x.title.toLowerCase()===title.toLowerCase()&&(!year||!x.year||x.year===year));
+  if(inLib){ openDetail(inLib); return; }
+  const meta=metaFor(title);
+  openDetail({id:"temp-"+title,title,year:year||null,type:type||"movie",status:null,rating:null,fav:false,note:"",
+    imdb:meta.imdb,rt:meta.rt,poster:posterFor(title),_temp:true});
+}
+
 /* Detail dialog */
 function openDetail(m){
   const d=$("#detail");
@@ -1606,17 +1698,28 @@ function openDetail(m){
   d.innerHTML=`
   <div class="hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
-      <span style="display:flex;gap:12px;align-items:flex-start;min-width:0">${posterFor(m.title,m)?`<img src="${esc(posterFor(m.title,m))}" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)" style="width:72px;height:108px;flex:0 0 72px;object-fit:cover;object-position:top;border-radius:10px">`:""}<span class="font-display" dir="ltr" style="font-size:38px;line-height:1;text-align:left">${esc(m.title)}</span></span>
+      <span style="display:flex;gap:12px;align-items:flex-start;min-width:0">${posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),500))}" decoding="async" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)" style="width:128px;height:192px;flex:0 0 128px;object-fit:cover;object-position:top;border-radius:12px">`:""}<span class="font-display" dir="ltr" style="font-size:38px;line-height:1;text-align:left">${esc(m.title)}</span></span>
       <button class="btn" id="dClose" aria-label="أغلق التفاصيل" style="background:rgba(0,0,0,.3);color:#fff;min-width:44px">×</button>
     </div>
     <p style="font-size:14px;opacity:.9"><span class="badge" style="background:rgba(0,0,0,.35);color:#f3efe6">${TYPE_AR[m.type]}</span>
     ${m.year?`سنة الإنتاج: <b dir="ltr">${m.year}</b>`:"سنة الإنتاج: —"}${m.seasons?` · ${m.seasons} موسم`:""}${m.episodes?` · ${m.episodes} حلقة`:""}${m.airStatus?m.airStatus==="ongoing"?" · ما يزال يعمل":" · منتهي":""}</p>
   </div>
   <div class="scoregrid">
-    <div><b dir="ltr">${m.imdb||"—"}</b><span class="svc-badge">${brandIcon("imdb")}IMDb</span></div>
-    <div><b dir="ltr">${m.rt?m.rt+"%":"—"}${m.rtAudience?` <small style="color:var(--dim)">/ ${m.rtAudience}%</small>`:""}</b><span class="svc-badge">${brandIcon("rottentomatoes")}RT نقاد / جمهور</span></div>
+    <div><b dir="ltr">${(m.imdb??metaFor(m.title).imdb)?"★ "+Number(m.imdb??metaFor(m.title).imdb).toFixed(1):"—"}</b><span class="svc-badge">${brandIcon("imdb")}IMDb</span></div>
+    <div><b dir="ltr">${(m.rt??metaFor(m.title).rt)!=null?(m.rt??metaFor(m.title).rt)+"%":"—"}</b><span class="svc-badge">${brandIcon("rottentomatoes")}Rotten Tomatoes</span></div>
+    <div><b dir="ltr">${metaFor(m.title).lb!=null?"★ "+Number(metaFor(m.title).lb).toFixed(1):"—"}</b><span class="svc-badge">${brandIcon("letterboxd")}Letterboxd</span></div>
     <div><b dir="ltr">${m.rating?m.rating+"/10":"—"}</b><span>تقييمي</span></div>
   </div>
+  <div id="dInfo"><p class="dim">جارٍ جلب النبذة والتفاصيل…</p></div>
+  <h3>الإعلان الرسمي 🎬</h3>
+  <div id="dTrailer" style="position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000">
+    <button type="button" id="dTrailerPlay" aria-label="تشغيل الإعلان الرسمي داخل الصفحة" style="position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;cursor:pointer;background:linear-gradient(160deg,${hue(m.title)},#000 140%)">
+      ${titleInfoCache[m.title.toLowerCase()]?.trailerThumb?`<img src="${esc(titleInfoCache[m.title.toLowerCase()].trailerThumb)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85">`:(posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),500))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:.55">`:"")}
+      <span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><span style="width:68px;height:68px;border-radius:50%;background:var(--crimson);color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 8px 24px rgba(0,0,0,.5)">▶</span></span>
+    </button>
+  </div>
+  <p class="dim" id="dTrailerNote" style="margin:6px 0 0;font-size:12px">يشتغل هنا داخل الصفحة دون مغادرتها؛ الفيديو نفسه يُبث من YouTube ولا يُخزَّن على جهازك.</p>
+  ${m._temp?`<div class="row" style="margin-top:12px"><button class="btn btn-accent" id="dAddWant">+ أضفه لقائمتي</button></div>`:""}
   ${(m.anilist||m.mal)?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
     ${m.anilist?`<span class="badge" style="font-size:13px;padding:8px 12px">AniList <span dir="ltr">${m.anilist}%</span></span>`:""}
     ${m.mal?`<span class="badge" style="font-size:13px;padding:8px 12px">MyAnimeList <span dir="ltr">${m.mal}/10</span></span>`:""}</div>`:""}
@@ -1646,14 +1749,48 @@ function openDetail(m){
     <button class="btn" id="dNextSeason">موسم جديد</button>
   </div>
   <div class="filters">${ANI_STATUSES.map(([k,l])=>`<button class="chip${m.aniStatus===k?" on":""}" data-ani-status="${k}" aria-pressed="${m.aniStatus===k}">${l}</button>`).join("")}</div>`:""}
-  <label style="display:block;margin-top:16px;font-weight:700;font-size:14px">ملاحظاتك
+  ${similarTitles(m).length?`<h3>عناوين مشابهة</h3><ul class="hrow">${similarTitles(m).map(x=>miniCard({title:x.title,year:x.year,type:x.type,imdb:metaFor(x.title).imdb,why:""})).join("")}</ul>`:""}
+  ${m._temp?"":`  <label style="display:block;margin-top:16px;font-weight:700;font-size:14px">ملاحظاتك
     <textarea id="dNote" rows="3" placeholder="ما الذي أعجبك أو لم يعجبك؟" style="margin-top:6px">${esc(m.note||"")}</textarea></label>
-  <button class="btn" id="dSaveNote" style="width:100%;margin-top:8px">احفظ الملاحظة</button>
-  <div style="border-top:1px solid var(--border);margin-top:20px;padding-top:16px" id="dDeleteZone">
+  <button class="btn" id="dSaveNote" style="width:100%;margin-top:8px">احفظ الملاحظة</button>`}
+  ${m._temp?"":`<div style="border-top:1px solid var(--border);margin-top:20px;padding-top:16px" id="dDeleteZone">
     <button class="btn" id="dDelete" style="color:var(--crimson);background:none">أزل العنوان من مكتبتي</button>
-  </div>`;
-  state.detailMovie=m; enrichPoster(m);
-  if(!d.open) d.showModal();
+  </div>`}`;
+  state.detailMovie=m._temp?null:m; enrichPoster(m);
+  if(!d.open){ d.showModal(); history.pushState({mmzDetail:m.title},""); }
+  const ensureLib=status=>{ if(!m._temp) return m;
+    const created=addMovie(m.title,m.year,m.type,status||"want",null,posterFor(m.title));
+    return created; };
+  const addWant=$("#dAddWant",d); if(addWant) addWant.onclick=()=>{ const c=ensureLib("want"); if(c) openDetail(c); };
+  const playBtn=$("#dTrailerPlay",d);
+  if(playBtn) playBtn.onclick=async()=>{
+    let info=titleInfoCache[m.title.toLowerCase()];
+    if(!info?.trailerId) info=await fetchTitleInfo(m);
+    const box=$("#dTrailer",d); if(!box) return;
+    if(info?.trailerId){
+      box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(info.trailerId)}?autoplay=1&rel=0" title="الإعلان الرسمي — ${esc(m.title)}" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>`;
+    }else{
+      const note=$("#dTrailerNote",d);
+      if(note) note.innerHTML=`تعذّر جلب الإعلان للتشغيل الداخلي الآن. <a href="${trailerUrl(m)}" target="_blank" rel="noopener">ابحث عنه على YouTube ↗</a> — وقد يمنع مالك الفيديو التضمين أحيانًا.`;
+    }
+  };
+  fetchTitleInfo(m).then(info=>{
+    const box=$("#dInfo",d); if(!box||!d.open) return;
+    const genres=(info.genres&&info.genres.length)?info.genres:((typeof GENRE_OF!=="undefined"&&GENRE_OF[m.title])||[]).map(g=>GENRES.find(([k])=>k===g)?.[1]||g);
+    const bits=[];
+    if(info.runtimeMin) bits.push(`المدة: <b dir="ltr">${info.runtimeMin}</b> دقيقة`);
+    if(genres.length) bits.push(`الأنواع: ${genres.map(esc).join(" · ")}`);
+    if(info.director) bits.push(`المخرج: <b dir="ltr">${esc(info.director)}</b>`);
+    if(info.trailerThumb){ const pb=$("#dTrailerPlay",d); if(pb&&!pb.querySelector("img[data-trailer-thumb]")) pb.insertAdjacentHTML("afterbegin",`<img data-trailer-thumb src="${esc(info.trailerThumb)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85">`); }
+    box.innerHTML=`${bits.length?`<p class="dim" style="margin:12px 0 0">${bits.join(" — ")}</p>`:""}
+      ${info.synopsis?`<h3>النبذة${info.synopsisLang==="en"?" (بالإنجليزية)":""}</h3><p ${info.synopsisLang==="en"?'dir="ltr" style="text-align:left"':""}>${esc(info.synopsis)}</p>`:""}
+      ${info.cast?.length?`<h3>طاقم العمل</h3><p dir="ltr" style="text-align:left">${info.cast.map(esc).join(" · ")}</p>`:""}`;
+  }).catch(()=>{ const box=$("#dInfo",d); if(box) box.innerHTML=""; });
+  d.querySelectorAll("[data-open-title]").forEach(b=>b.onclick=()=>openTitleDetail(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie"));
+  d.querySelectorAll("[data-mini-add]").forEach(b=>b.onclick=()=>{ addMovie(b.dataset.miniAdd,b.dataset.miniYear?Number(b.dataset.miniYear):null,b.dataset.miniType,"want"); openDetail(m); });
+  d.querySelectorAll("[data-where]").forEach(b=>b.onclick=()=>openWhere(b.dataset.whereTitle,b.dataset.whereYear?Number(b.dataset.whereYear):null,b.dataset.whereType));
+  d.querySelectorAll("[data-not-for-me]").forEach(b=>b.onclick=()=>{ const t=b.dataset.notForMe.toLowerCase(); if(!state.notForMe.includes(t)) state.notForMe.push(t); save(); openDetail(m); });
+  d.querySelectorAll("[data-mark-watched]").forEach(b=>b.onclick=()=>{ markWatched(b.dataset.markWatched,b.dataset.watchedYear?Number(b.dataset.watchedYear):null,b.dataset.watchedType); openDetail(m); });
   d.querySelectorAll("[data-use-location]").forEach(b=>b.onclick=useMyLocation);
   d.querySelectorAll(".loc-picker").forEach(pk=>{
     const sel=pk.querySelector("[data-loc-country]"), cityIn=pk.querySelector("[data-loc-city]"), saveBtn=pk.querySelector("[data-loc-save]");
@@ -1663,22 +1800,22 @@ function openDetail(m){
     if(cityIn) cityIn.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); apply(); } };
   });
   $("#dClose",d).onclick=()=>d.close();
-  d.querySelectorAll("[data-edit-type]").forEach(b=>b.onclick=()=>{ if(m.type!==b.dataset.editType){ updateMovie(m,{type:b.dataset.editType}); openDetail(m); } });
+  d.querySelectorAll("[data-edit-type]").forEach(b=>b.onclick=()=>{ if(m.type!==b.dataset.editType){ if(m._temp){ m.type=b.dataset.editType; openDetail(m); } else { updateMovie(m,{type:b.dataset.editType}); openDetail(m); } } });
   d.querySelectorAll("[data-star]").forEach(b=>b.onclick=()=>{
     const n=+b.dataset.star, next=stars===n?null:n*2;
-    updateMovie(m,{rating:next}); openDetail(m);
+    const target=ensureLib("watched"); updateMovie(target,{rating:next}); openDetail(target);
   });
   $("#dStatus",d).onclick=()=>{
     if(m.status==="watched"){ unmarkWatched(m.title,m.year); }
     else markWatched(m.title,m.year,m.type);
-    const cur=state.movies.find(x=>x.id===m.id); if(cur) openDetail(cur);
+    const cur=state.movies.find(x=>x.title.toLowerCase()===m.title.toLowerCase()); if(cur) openDetail(cur);
   };
-  $("#dFav",d).onclick=()=>{ updateMovie(m,{fav:!m.fav}); openDetail(m); };
+  $("#dFav",d).onclick=()=>{ const target=ensureLib("want"); updateMovie(target,{fav:!target.fav}); openDetail(target); };
   const ne=$("#dNextEp",d); if(ne) ne.onclick=()=>{ bumpEpisode(m); openDetail(m); };
   const ns=$("#dNextSeason",d); if(ns) ns.onclick=()=>{ m.progress={season:(m.progress?.season||1)+1,episode:0}; m.aniStatus="watching"; save(); render(); openDetail(m); };
   d.querySelectorAll("[data-ani-status]").forEach(b=>b.onclick=()=>{ m.aniStatus=b.dataset.aniStatus; if(b.dataset.aniStatus==="completed"){ m.status="watched"; m.watchedAt=new Date().toISOString(); rememberWatched(m.title,m.year,m.type); } save(); render(); openDetail(m); });
-  $("#dSaveNote",d).onclick=()=>{ m.note=$("#dNote",d).value; save(); notify("حُفظت ملاحظتك ✓"); };
-  $("#dDelete",d).onclick=()=>{
+  const saveNote=$("#dSaveNote",d); if(saveNote) saveNote.onclick=()=>{ m.note=$("#dNote",d).value; save(); notify("حُفظت ملاحظتك ✓"); };
+  const delBtn=$("#dDelete",d); if(delBtn) delBtn.onclick=()=>{
     $("#dDeleteZone",d).innerHTML=`<div class="row"><button class="btn-crimson" id="dDeleteYes">نعم، أزله نهائيًا</button><button class="btn" id="dDeleteNo">لا، اتركه</button></div>`;
     $("#dDeleteNo",d).onclick=()=>openDetail(m);
     $("#dDeleteYes",d).onclick=()=>{ d.close(); removeFromLibrary(m.id); };
@@ -1871,11 +2008,11 @@ const RELEASE_ISO={"Dune: Part Three":"2026-12-18","Behemoth!":"2026-12-04","Ten
 function miniCard({title,year,type,imdb,why,venue,hideWatched}){
   const inLib=state.movies.some(m=>m.title.toLowerCase()===title.toLowerCase());
   return `<li class="mini">
-    <div class="mini-poster" style="background:linear-gradient(165deg,${hue(title)},#120e1a 135%)">
+    <button type="button" class="mini-poster" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${esc(title)}</span>
       ${posterImg(title,"pimg",state.movies.find(m=>m.title===title))}
-    </div>
-    <b class="mini-title" dir="ltr">${esc(title)}</b>
+    </button>
+    <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${esc(title)}</button>
     <span class="mini-meta">${TYPE_AR[type]||""}${year?` · <span dir="ltr">${year}</span>`:""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
     ${ratingsRow(title,imdb)}
     <span class="mini-why">${esc(why||"")}</span>
@@ -1974,7 +2111,7 @@ function calendarSection(){
   ${items.length?"":`<p class="notice">لا إصدارات قادمة في تقويمك بعد — أضف عنوانًا قادمًا من المستجدات إلى قائمتك وسيظهر هنا.</p>`}
   ${Object.entries(groups).map(([k,list])=>`<h3>${monthLabel(k)}</h3>
     <ul class="list">${list.map(x=>`<li class="sync-row" style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">
-      <span><b class="font-display" dir="ltr" style="font-size:18px">${esc(x.title)}</b> <span class="dim">${x.year||""}</span></span>
+      <span><button type="button" class="font-display" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="movie" style="background:none;border:0;color:inherit;font-size:18px;cursor:pointer;padding:0">${esc(x.title)}</button> <span class="dim">${x.year||""}</span></span>
       <span class="badge">${x.venue==="streaming"?"📺 بثّ":"🎟️ سينما"}</span><b style="color:var(--accent)">${esc(x.dateLabel)}</b>
       <button class="btn" data-showtimes data-show-title="${esc(x.title)}" data-show-year="${x.year||""}" data-show-type="movie" data-show-date="${esc(x.dateLabel)}" data-show-venue="${x.venue||""}">مواعيد العرض</button>
     </li>`).join("")}</ul>`).join("")}
@@ -2752,6 +2889,7 @@ function wire(){
   document.querySelectorAll("[data-detail]").forEach(b=>b.onclick=()=>{
     const m=state.movies.find(x=>String(x.id)===b.dataset.detail); if(m) openDetail(m);
   });
+  document.querySelectorAll("[data-open-title]").forEach(b=>b.onclick=()=>openTitleDetail(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie"));
   document.querySelectorAll("[data-lib-remove]").forEach(b=>b.onclick=()=>removeFromLibrary(b.dataset.libRemove));
 }
 
