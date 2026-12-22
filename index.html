@@ -1285,6 +1285,34 @@ h2,h3,.dim,p{overflow-wrap:break-word}
 /* 4) Ratings progress: tiny corner chip, never over card content */
 .rtlb-progress{top:auto!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;inset-inline-start:12px;inset-inline-end:auto;margin:0!important;max-width:44vw;font-size:10px;padding:3px 10px;opacity:.88;z-index:55}
 body:has(dialog[open]) .rtlb-progress,body:has(.where-sheet) .rtlb-progress{display:none!important}
+
+/* ===== v87: Ahmad 19:05-19:38 — duplicate logo removed (topbar logo
+   kept: it is the functional home/top button, always visible).
+   Its greeting space is now «🎲 اختر لي», same footprint. ===== */
+.random-pick{flex:0 0 64px;width:64px;height:64px;border-radius:18px;border:1px solid rgba(245,197,66,.45);background:linear-gradient(150deg,rgba(245,197,66,.22),rgba(229,9,20,.14));color:var(--accent,#f5c542);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;padding:4px 2px}
+.random-pick .rp-dice{font-size:26px;line-height:1}
+.random-pick .rp-label{font-size:11px;font-weight:900;line-height:1.1;white-space:nowrap}
+.random-pick:active{transform:scale(.96)}
+.random-pick.rolling .rp-dice{animation:rpRoll .42s ease-in-out}
+@keyframes rpRoll{0%{transform:rotate(0) scale(1)}40%{transform:rotate(160deg) scale(1.25)}100%{transform:rotate(360deg) scale(1)}}
+@media(max-width:430px){.random-pick{flex-basis:60px;width:60px;height:60px;border-radius:16px}}
+@media(max-width:340px){.random-pick{flex-basis:54px;width:54px;height:54px}.random-pick .rp-dice{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.random-pick.rolling .rp-dice{animation:none}}
+/* اربط symmetry: linked/unlinked quick chips share ONE 3-row grid
+   (icon / name / اربط-or-مرتبط) — identical baselines in the row. */
+.quick-row .qchip{display:grid!important;grid-template-rows:24px 18px 14px;align-items:center;justify-items:center;row-gap:1px;height:72px!important;min-height:72px!important;padding:6px 4px!important}
+.quick-row .qchip .brand-ic{margin:0!important}
+.quick-row .qname{display:block;max-width:100%;height:18px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(10.5px,3.2vw,13px)}
+.quick-row .qsub{display:block;height:14px;line-height:14px;font-size:11px;white-space:nowrap}
+.link-grid .link-chip{display:grid!important;grid-template-rows:24px 18px 14px;align-items:center;justify-items:center;row-gap:1px}
+.link-grid .qname{height:18px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.link-grid .qsub{height:14px;line-height:14px;white-space:nowrap}
+/* Ratings progress: never covers greeting/cards — tiny corner chip
+   opposite back-to-top, page reserves bottom space to scroll clear,
+   hidden whenever any layer is open. */
+#app{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+.rtlb-progress{position:fixed!important;top:auto!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;inset-inline-start:12px!important;inset-inline-end:auto!important;margin:0!important;max-width:40vw;font-size:10px;padding:3px 10px;opacity:.82;z-index:55;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body:has(dialog[open]) .rtlb-progress,body:has(.where-sheet) .rtlb-progress,body.drawer-open .rtlb-progress{display:none!important}
 </style>
 </head>
 <body>

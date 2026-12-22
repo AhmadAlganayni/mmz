@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v86-2026-12-22";
+const VERSION = "v87-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -739,7 +739,7 @@ async function enrichExt(m){
 const topShortcuts=()=>`<span class="qrow topshort" role="group" aria-label="اختصارات سريعة">${QUICK.map(([key,label])=>{
   const svc=SERVICES.find(x=>x.key===key), url=profileUrl(key);
   return url
-    ?`<a class="qchip linked" target="_blank" rel="noreferrer" href="${esc(url)}" aria-label="صفحتك على ${esc(svc.name)}" title="صفحتك على ${esc(svc.name)}">${brandIcon(key)}<span class="qname"><bdi dir="ltr">${label}</bdi> ↗</span></a>`
+    ?`<a class="qchip linked" target="_blank" rel="noreferrer" href="${esc(url)}" aria-label="صفحتك على ${esc(svc.name)}" title="صفحتك على ${esc(svc.name)}">${brandIcon(key)}<span class="qname"><bdi dir="ltr">${label}</bdi> ↗</span><span class="qsub">مرتبط ✓</span></a>`
     :`<button type="button" class="qchip" data-link-service="${key}" aria-label="اربط حسابك على ${esc(svc.name)}" title="اربط ${esc(svc.name)}">${brandIcon(key)}<span class="qname"><bdi dir="ltr">${label}</bdi></span><span class="qsub">اربط</span></button>`;
 }).join("")}</span>`;
 
@@ -1015,7 +1015,7 @@ function render(){
     <button class="btn topbtn topbtn-sync" data-open-drawer="sync" aria-haspopup="dialog" aria-label="المزامنة">🔄 المزامنة</button>
   </div>
   <header>
-    <div class="greeting-row"><img class="greeting-logo" src="icon-192.png" alt="شعار MMZ" width="64" height="64"><h1 dir="rtl">${state.profileName?`ما فيلم الليلة يا <bdi class="greet-name">${esc(state.profileName)}</bdi>؟ 🎬`:`ما فيلم الليلة؟ 🎬`}</h1></div>
+    <div class="greeting-row"><button type="button" class="random-pick" id="randomPickBtn" aria-label="اختر لي عنوانًا على ذوقي" title="اختر لي عنوانًا على ذوقي"><span class="rp-dice" aria-hidden="true">🎲</span><span class="rp-label">اختر لي</span></button><h1 dir="rtl">${state.profileName?`ما فيلم الليلة يا <bdi class="greet-name">${esc(state.profileName)}</bdi>؟ 🎬`:`ما فيلم الليلة؟ 🎬`}</h1></div>
     <div class="quick-row">${topShortcuts()}</div>
     ${!state.profileName&&!state.namePromptDismissed?`<form class="notice name-prompt" id="namePromptForm"><label for="namePromptInput"><b>ما اسمك؟</b> <span class="dim">سيظهر في التحية والشريط العلوي، ويمكنك تغييره لاحقًا من الإعدادات.</span></label><div class="name-row"><input id="namePromptInput" maxlength="40" autocomplete="name" placeholder="اسمك"><button class="btn btn-accent" type="submit">حفظ الاسم</button><button class="btn" type="button" id="namePromptDismiss">لاحقًا</button></div></form>`:""}
     <div class="stats" role="group" aria-label="إحصائيات سريعة">
@@ -2727,7 +2727,7 @@ function runDownload(){
   store.set("download",state.dl); render();
   const finish=ok=>{ state.dl={status:ok?"done":"error",done:ok?RESOURCES.length:0,total:RESOURCES.length,at:ok?new Date().toISOString():state.dl.at}; store.set("download",state.dl); render(); };
   if(!("caches" in window)){ finish(false); return; }
-  caches.open("mmz-shell-v85").then(c=>c.addAll(RESOURCES)).then(()=>finish(true)).catch(()=>finish(false));
+  caches.open("mmz-shell-v87").then(c=>c.addAll(RESOURCES)).then(()=>finish(true)).catch(()=>finish(false));
 }
 
 /* ===== v12: discovery rows, diary, up next, calendar, CSV, profile ===== */
@@ -4162,6 +4162,22 @@ function wire(){
     const t=document.getElementById(id); if(!t) return;
     e.preventDefault(); t.scrollIntoView({behavior:"smooth",block:"start"});
   });
+  const rp=$("#randomPickBtn");
+  if(rp) rp.onclick=()=>{
+    /* v87: the duplicate greeting logo became «اختر لي» — one tap
+       picks from the user's own want-list + taste recommendations
+       (never watched / not-for-me, never the same pick twice). */
+    const want=state.movies.filter(m=>m.status==="want"&&!isWatchedTitle(m.title,m.year))
+      .map(m=>({title:m.title,year:m.year,type:m.type}));
+    const recs=recommendForMood().slice(0,18).map(r=>({title:r.title,year:r.year,type:r.type}));
+    let pool=[...want,...recs].filter(x=>x.title&&x.title!==window.__mmzLastPick);
+    if(!pool.length) pool=recs;
+    if(!pool.length){ notify("أضف عنوانًا أولًا وسأختار لك منه 🎲"); return; }
+    const pick=pool[Math.floor(Math.random()*pool.length)];
+    window.__mmzLastPick=pick.title;
+    rp.classList.add("rolling");
+    setTimeout(()=>{ rp.classList.remove("rolling"); openTitleDetail(pick.title,pick.year,pick.type); },420);
+  };
   const topHome=$("#topHomeBtn"); if(topHome) topHome.onclick=()=>window.scrollTo({top:0,behavior:"smooth"});
   const toTop=$("#toTopBtn");
   if(toTop){
