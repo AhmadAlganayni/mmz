@@ -730,6 +730,15 @@ section.card .pcard .pactions .btn{background:var(--surface2)}
 @media(min-width:640px){.sec-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:1024px){.sec-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:340px){.sec-filters{grid-template-columns:repeat(3,minmax(0,1fr))}.sec-grid{gap:8px}}
+/* ===== v39: Arabic genre chips under every title ===== */
+.genre-chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px;align-items:center}
+.genre-chip{display:inline-flex;align-items:center;min-height:20px;padding:1px 8px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);color:var(--accent);font-size:11px;font-weight:700;line-height:1.5;white-space:nowrap}
+.mini .genre-chips,.lib-body .genre-chips{justify-content:flex-start}
+.suggest .genre-chips{margin:2px 0 0}
+.suggest .genre-chip{min-height:18px;font-size:10px;padding:0 7px}
+.hero .genre-chips{margin-top:8px}
+.hero .genre-chip{background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.25);color:#f3efe6}
+.onb-fav .genre-chips{justify-content:center}
 </style>
 </head>
 <body>

@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v38-2026-12-22";
+const VERSION = "v39-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -171,6 +171,11 @@ function offerUndo(label,run){ state.undo={label,run}; render(); clearTimeout(of
    marked watched from a card without entering the library, and titles
    later removed from the library, stay excluded from recommendations). */
 const normTitle=t=>String(t||"").trim().toLowerCase();
+/* v39 canonical titles: spelling variants are ONE title everywhere
+   (search, add, library, watched, detail) — «الكتكات»/«الكيتكات»/
+   "The Kit Kat" all resolve to «الكيت كات», never a duplicate card. */
+const TITLE_ALIASES={"الكتكات":"الكيت كات","الكيتكات":"الكيت كات","كيت كات":"الكيت كات","the kit kat":"الكيت كات","kit kat":"الكيت كات","shawshank":"The Shawshank Redemption"};
+const canonTitle=t=>TITLE_ALIASES[normTitle(t)]||String(t||"").trim();
 const watchedKey=(title,year)=>normTitle(title)+"|"+(year||"");
 function isWatchedTitle(title,year){
   const k=watchedKey(title,year);
@@ -231,6 +236,37 @@ function migrateLibraryV21(){
   return removed;
 }
 migrateLibraryV21();
+/* v39: merge spelling-variant duplicates already on device
+   («الكتكات» + «الكيت كات» -> one «الكيت كات», richer record kept),
+   canonicalise diary/top4/watched names, and purge any stale
+   wrong poster cached for «الأرض» (embedded correct art wins). */
+(function migrateV39(){
+  let changed=false;
+  const byKey=new Map();
+  for(const m of state.movies){
+    const canon=canonTitle(m.title);
+    if(canon!==m.title){ m.title=canon; changed=true; }
+    const k=normTitle(canon)+"|"+(m.year||"");
+    const prev=byKey.get(k);
+    if(!prev){ byKey.set(k,m); continue; }
+    const score=x=>(x.rating?4:0)+(x.fav?2:0)+(x.note?1:0)+(x.genres?.length?1:0)+(x.poster?1:0);
+    const keep=score(m)>score(prev)?m:prev, drop=keep===m?prev:m;
+    keep.rating=keep.rating||drop.rating; keep.fav=keep.fav||drop.fav;
+    keep.note=keep.note||drop.note; keep.genres=(keep.genres?.length?keep.genres:drop.genres)||[]; // chips fall back to embedded GENRE_OF
+    keep.poster=keep.poster||drop.poster; // embedded POSTERS win at render
+    if(drop.status==="watched"&&keep.status!=="watched"){ keep.status="watched"; keep.watchedAt=drop.watchedAt; }
+    byKey.set(k,keep); changed=true;
+  }
+  const merged=[...byKey.values()];
+  if(merged.length!==state.movies.length){ state.movies=merged; changed=true; }
+  state.top4=[...new Set((state.top4||[]).map(canonTitle))];
+  (state.diary||[]).forEach(d=>{ const c=canonTitle(d.title); if(c!==d.title){ d.title=c; changed=true; } });
+  (state.watchedSet||[]).forEach(x=>{ const c=canonTitle(x.title); if(c!==x.title){ x.title=c; x.key=watchedKey(c,x.year); changed=true; } });
+  const ardPoster="https://image.tmdb.org/t/p/w500/mup6eEbnJTCJLtU9hNjcKXJpKpD.jpg";
+  state.movies.forEach(m=>{ if(m.title==="الأرض"&&m.poster!==ardPoster){ m.poster=ardPoster; changed=true; } });
+  try{ const pc=store.get("posters",{}); if(pc["الأرض"]!==ardPoster){ pc["الأرض"]=ardPoster; store.set("posters",pc); } }catch{}
+  if(changed) save();
+})();
 
 /* Instant per-account sync: targets = the user's linked rating accounts
    they enabled. No service offers a public write API to a static site, so
@@ -593,15 +629,16 @@ function closeWhere(fromPop){
 }
 
 function addMovie(title,year,type,status,ext=null,poster=null){
-  const dup=state.movies.find(m=>m.title.toLowerCase()===title.toLowerCase()&&(!year||!m.year||m.year===year));
+  title=canonTitle(title);
+  const dup=state.movies.find(m=>canonTitle(m.title).toLowerCase()===title.toLowerCase()&&(!year||!m.year||m.year===year));
   if(dup){ notify(`«${dup.title}» موجود في مكتبتك بالفعل.`); return dup; }
-  const m={id:Date.now(),title,year:year||null,type,status,rating:null,fav:false,note:"",ext:ext||null,poster:poster||posterFor(title)||null};
+  const m={id:Date.now(),title,year:year||null,type,status,rating:null,fav:false,note:"",ext:ext||null,poster:poster||posterFor(title)||null,genres:GENRE_OF[title]||[]};
   if(status==="watched"){ m.watchedAt=new Date().toISOString(); rememberWatched(title,year,type); }
   state.movies.unshift(m);
   if(status==="watched") logDiary(m,null);
   const q=queueSync(m,status==="watched"?"watched":"watchlist_add");
   save();
-  enrichExt(m); enrichPoster(m);
+  enrichExt(m); enrichPoster(m); if(typeof fetchTitleInfo==="function") fetchTitleInfo(m).catch(()=>{}); // v39: fetch+cache genres for new titles
   afterQueue(q,`أُضيف «${title}» إلى قائمتك فورًا ✓`);
   return m;
 }
@@ -628,6 +665,7 @@ function updateMovie(m,patch){
    queue entry + explicit exclusion set; card vanishes (recs filtered,
    discovery/updates exclude watched) and undo restores everything. */
 function markWatched(title,year,type){
+  title=canonTitle(title);
   year=year?Number(year):null; type=type||"movie";
   const recsBefore=[...state.recs];
   let m=state.movies.find(x=>normTitle(x.title)===normTitle(title)&&(!year||!x.year||x.year===year));
@@ -727,7 +765,7 @@ function onboardingHtml(){
   else if(step===3) body=`<h2>اختر عناوين تحبها ⭐</h2>
     <p class="dim">اضغط ما شاهدته وأحببته؛ ستدخل مفضلتك (دون تقييم مخترع منا) وتُبنى الترشيحات على ذوقك، ولن تُرشَّح لك مجددًا.</p>
     <div class="onb-favs">${ONBOARD_FAVS.map(([t,y,ty])=>{const on=state.onboardFavs.includes(t);
-      return `<button type="button" class="onb-fav${on?" on":""}" data-onb-fav="${esc(t)}" data-onb-year="${y}" data-onb-type="${ty}" aria-pressed="${on}"><b dir="ltr">${esc(t)}</b><span>${TYPE_AR[ty]} · <span dir="ltr">${y}</span>${on?" · ♥":""}</span></button>`;}).join("")}</div>
+      return `<button type="button" class="onb-fav${on?" on":""}" data-onb-fav="${esc(t)}" data-onb-year="${y}" data-onb-type="${ty}" aria-pressed="${on}"><b dir="ltr">${esc(t)}</b>${genreChips(t)}<span>${TYPE_AR[ty]} · <span dir="ltr">${y}</span>${on?" · ♥":""}</span></button>`;}).join("")}</div>
     ${nav()}`;
   else body=`<img class="onb-logo" src="icon-512.png" alt="شعار MMZ" width="96" height="96">
     <h2>جاهز لليلة فيلم 🎬</h2>
@@ -1328,6 +1366,7 @@ const POSTERS={
  /* v38 best posters Arabic/Asian + animation */
  "المومياء": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/The_Night_of_Counting_the_Years_%281969%29.jpg/250px-The_Night_of_Counting_the_Years_%281969%29.jpg",
  "الكيت كات": "https://thumb.wikimedia.org/wikipedia/en/thumb/7/7a/Kit_Kat_film_poster.jpg/250px-Kit_Kat_film_poster.jpg",
+ "الأرض": "https://image.tmdb.org/t/p/w500/mup6eEbnJTCJLtU9hNjcKXJpKpD.jpg", /* v39 correct Chahine poster (was runtime-fetched wrong art) */
  "الفيل الأزرق": "https://upload.wikimedia.org/wikipedia/en/e/e2/The_Blue_Elephant.jpg",
  "كفرناحوم": "https://upload.wikimedia.org/wikipedia/en/1/13/Capernaum_%28film%29.jpg",
  "ذيب": "https://thumb.wikimedia.org/wikipedia/en/thumb/7/70/Theeb_Film_Poster.jpg/250px-Theeb_Film_Poster.jpg",
@@ -1577,25 +1616,29 @@ async function fetchPoster(title,year,type){
       async()=>{ // AniList cover (anime)
         if(type!=="anime") return null;
         const r=await fetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({query:"query($s:String){Media(search:$s,type:ANIME){coverImage{extraLarge large}}}",variables:{s:title}})});
-        const j=await r.json(); const c=j.data?.Media?.coverImage;
-        return c?.extraLarge||c?.large; },
+          body:JSON.stringify({query:"query($s:String){Media(search:$s,type:ANIME){title{english romaji} coverImage{extraLarge large}}}",variables:{s:title}})});
+        const j=await r.json(); const md=j.data?.Media;
+        if(!md||!(exactTitle(md.title?.english||"",title)||exactTitle(md.title?.romaji||"",title))) return null;
+        const c=md.coverImage; return c?.extraLarge||c?.large; },
 
       async()=>{ // TVMaze (series/anime key art)
         if(type==="movie") return null;
         const r=await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${enc(title)}`);
         if(!r.ok) return null; const j=await r.json();
+        if(!exactTitle(j.name||"",title)) return null; // v39 never wrong art
         return j.image?.original||j.image?.medium; },
       async()=>{ // iTunes artwork (movies + TV + anime seasons)
         const media=type==="movie"?"movie":"tvShow";
         const r=await fetch(`https://itunes.apple.com/search?term=${enc(title)}&media=${media}&limit=5`);
         const res=(await r.json()).results||[];
-        const m=res.find(x=>x.artworkUrl100&&(x.trackName||x.collectionName||"").toLowerCase().includes(title.toLowerCase().split(":")[0]))||res[0];
+        const m=res.find(x=>x.artworkUrl100&&(exactTitle(x.trackName||"",title)||exactTitle(x.collectionName||"",title)||exactTitle(x.trackName||"",alias)||exactTitle(x.collectionName||"",alias))); // v39 no res[0] fallback: wrong poster worse than fallback art
         return m?.artworkUrl100?.replace("100x100","600x600"); },
       async()=>{ // Wikipedia search + pageimages (non-free posters too)
         const r=await fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc(q)}&gsrlimit=3&prop=pageimages&pilicense=any&pithumbsize=500&format=json&origin=*`);
         const pages=Object.values((await r.json()).query?.pages||{}).sort((a,b)=>(a.index||9)-(b.index||9));
-        return pages.find(pg=>pg.thumbnail?.source&&!/logo/i.test(pg.thumbnail.source))?.thumbnail.source; },    ];
+        const ok=pg=>{const base=String(pg.title||"").replace(/\s*\([^)]*\)\s*$/,"");
+          return pg.thumbnail?.source&&!/logo/i.test(pg.thumbnail.source)&&(exactTitle(base,title)||exactTitle(base,alias.replace(/\s*\([^)]*\)\s*$/,"")));};
+        return pages.find(ok)?.thumbnail.source; },    ];
     for(const t of tries){ try{ const u=await t(); if(u){ posterCache[title]=u; store.set("posters",posterCache); return u; } }catch{} }
     return null;
   })();
@@ -1655,6 +1698,7 @@ function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,s
     </button>
     <div class="pbody">
       <div class="ptitle"><button type="button" class="font-display" dir="ltr" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:left">${esc(title)}</button></div>
+      ${genreChips(title)}
       ${dateLabel?`<p class="pdate-line">📅 ${esc(dateLabel)}</p>`:""}
       <p class="pbadges">${type||year?`<span class="pmeta">${type?TYPE_AR[type]||esc(type):""}${type&&year?" · ":""}${year?`<span dir="ltr">${year}</span>`:""}</span>`:""}${score?`<span class="badge match">مطابقة ذوقك <span dir="ltr">${score}%</span></span>`:""}${strong?`<span class="badge match">⭐ ترشيحات قوية</span>`:""}</p>
       ${ratingsRow(title,imdb)}
@@ -1791,12 +1835,13 @@ function watchedSection(){
     ${items.length?`<ul class="list list2">${items.map(it=>{
       const poster=posterFor(it.title,state.movies.find(m=>m.id===it.movieId));
       return `<li class="pcard watched-card">
-        <button type="button" class="pwrap" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer">
+        <button type="button" class="pwrap" data-open-title="${esc(it.title)}" data-open-year="${it.year||""}" data-open-type="${it.type||"movie"}" aria-label="صفحة ${esc(it.title)}" style="border:0;padding:0;cursor:pointer">
           <span class="pfall" style="background:linear-gradient(165deg,${hue(it.title)},#120e1a 135%)"><span class="font-display" dir="ltr" style="font-size:14px">${esc(it.title)}</span></span>
           ${posterImg(it.title,"pimg",state.movies.find(m=>m.id===it.movieId))}
-        </div>
+        </button>
         <div class="pbody">
           <div class="ptitle"><span class="font-display" dir="ltr">${esc(it.title)}</span><span class="dim">${it.year||""}</span></div>
+          ${genreChips(it.title,state.movies.find(m=>m.id===it.movieId))}
           <p class="pbadges"><span class="pmeta">${TYPE_AR[it.type]||""}${it.year?" · "+it.year:""}</span>
           ${it.rating?`<span class="badge match">تقييمي <span dir="ltr">${it.rating}/10</span></span>`:""}
 </p>
@@ -1829,6 +1874,7 @@ function librarySection(){
       </button>
       <div class="lib-body">
         <button type="button" class="lib-title font-display" data-detail="${m.id}" dir="ltr">${esc(m.title)}</button>
+        ${genreChips(m.title,m)}
         <p class="lib-meta">${m.year?`<span dir="ltr">${m.year}</span> · `:""}${TYPE_AR[m.type]||""}${m.seasons?` · ${m.seasons} موسم`:""}${m.episodes?` · ${m.episodes} حلقة`:""}${m.source?` · من ${esc(m.source)}`:""}</p>
         <p class="lib-ratings">
           ${ratingsRow(m.title,imdb)}
@@ -1932,6 +1978,7 @@ async function translateAr(text){
   return null;
 }
 async function fetchTitleInfo(m){
+  m={...m,title:canonTitle(m.title)};
   const key=infoKey(m);
   if(titleInfoCache[key]) return titleInfoCache[key];
   const info={trailer:trailerUrl(m),poster:posterFor(m.title,m)}; if(SYNOPSIS_AR[m.title]){info.synopsis=SYNOPSIS_AR[m.title];info.synopsisLang="ar";} // cached persistently; video streams from YouTube
@@ -1997,6 +2044,8 @@ async function fetchTitleInfo(m){
   }
   if(!info.synopsis&&info.synopsisEn){ try{ const tr=await translateAr(info.synopsisEn); if(tr){info.synopsis=tr;info.synopsisLang="ar";} }catch{} }
   delete info.synopsisEn;
+  if(info.genres?.length){ const lib=state.movies.find(x=>canonTitle(x.title)===m.title&&(!m.year||!x.year||x.year===m.year));
+    if(lib&&!(lib.genres&&lib.genres.length)){ lib.genres=[...new Set(info.genres.map(g=>GENRE_KEYS[genreLabel(g)]||g))]; save(); } }
   if(Object.keys(info).length){ titleInfoCache[key]=info; store.set("titleInfo",titleInfoCache); }
   return info;
 }
@@ -2010,7 +2059,8 @@ function similarTitles(m){
 const trailerUrl=m=>`https://www.youtube.com/results?search_query=${enc(m.title+" "+(m.year||"")+" official trailer")}`;
 /* Any title (library or not) opens its page; back closes one step. */
 function openTitleDetail(title,year,type){
-  const inLib=state.movies.find(x=>x.title.toLowerCase()===title.toLowerCase()&&(!year||!x.year||x.year===year));
+  title=canonTitle(title);
+  const inLib=state.movies.find(x=>canonTitle(x.title).toLowerCase()===title.toLowerCase()&&(!year||!x.year||x.year===year));
   if(inLib){ openDetail(inLib); return; }
   const meta=metaFor(title);
   openDetail({id:"temp-"+title,title,year:year||null,type:type||"movie",status:null,rating:null,fav:false,note:"",
@@ -2024,7 +2074,7 @@ function openDetail(m){
   d.innerHTML=`
   <div class="hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
-      <span style="display:flex;gap:12px;align-items:flex-start;min-width:0">${posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),500))}" decoding="async" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)" style="width:128px;height:192px;flex:0 0 128px;object-fit:cover;object-position:top;border-radius:12px">`:""}<span class="font-display" dir="ltr" style="font-size:38px;line-height:1;text-align:left">${esc(m.title)}</span></span>
+      <span style="display:flex;gap:12px;align-items:flex-start;min-width:0">${posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),500))}" decoding="async" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)" style="width:128px;height:192px;flex:0 0 128px;object-fit:cover;object-position:top;border-radius:12px">`:""}<span style="min-width:0"><span class="font-display" dir="ltr" style="display:block;font-size:38px;line-height:1;text-align:left">${esc(m.title)}</span>${genreChips(m.title,m)}</span></span>
       <button class="btn" id="dClose" aria-label="أغلق التفاصيل" style="background:rgba(0,0,0,.3);color:#fff;min-width:44px">×</button>
     </div>
     <p style="font-size:14px;opacity:.9"><span class="badge" style="background:rgba(0,0,0,.35);color:#f3efe6">${TYPE_AR[m.type]}</span>
@@ -2102,10 +2152,11 @@ function openDetail(m){
   };
   fetchTitleInfo(m).then(info=>{
     const box=$("#dInfo",d); if(!box||!d.open) return;
-    const genres=(info.genres&&info.genres.length)?info.genres:((typeof GENRE_OF!=="undefined"&&GENRE_OF[m.title])||[]).map(g=>GENRES.find(([k])=>k===g)?.[1]||g);
+    const genres=[...new Set(((info.genres&&info.genres.length)?info.genres:((typeof GENRE_OF!=="undefined"&&GENRE_OF[canonTitle(m.title)])||m.genres||[])).map(genreLabel).filter(Boolean))];
     const bits=[];
     if(info.runtimeMin) bits.push(`المدة: <b dir="ltr">${info.runtimeMin}</b> دقيقة`);
     if(genres.length) bits.push(`الأنواع: ${genres.map(esc).join(" · ")}`);
+    if(genres.length&&!m._temp&&!(m.genres&&m.genres.length)){ m.genres=genres.map(g=>GENRE_KEYS[g]||g); save(); }
     if(info.director) bits.push(`المخرج: <b dir="ltr">${esc(info.director)}</b>`);
     if(info.trailerThumb){ const pb=$("#dTrailerPlay",d); if(pb&&!pb.querySelector("img[data-trailer-thumb]")) pb.insertAdjacentHTML("afterbegin",`<img data-trailer-thumb src="${esc(info.trailerThumb)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85">`); }
     box.innerHTML=`${bits.length?`<p class="dim" style="margin:12px 0 0">${bits.join(" — ")}</p>`:""}
@@ -2308,28 +2359,94 @@ function runDownload(){
 
 /* ===== v12: discovery rows, diary, up next, calendar, CSV, profile ===== */
 const ANI_STATUSES=[["watching","أتابع"],["planning","مخطط"],["completed","أنهيت"],["paused","متوقف مؤقتًا"],["dropped","تركته"],["rewatching","إعادة"]];
-const GENRES=[["drama","دراما"],["thriller","إثارة"],["comedy","كوميديا"],["crime","جريمة"],["action","أكشن"],["romance","رومانسي"],["mystery","غموض"],["animation","أنيميشن"],["fantasy","فانتازيا"],["scifi","خيال علمي"],["horror","رعب"],["adventure","مغامرة"]];
+const GENRES=[["drama","دراما"],["thriller","إثارة"],["comedy","كوميديا"],["crime","جريمة"],["action","أكشن"],["romance","رومانسي"],["mystery","غموض"],["animation","أنيميشن"],["fantasy","فانتازيا"],["scifi","خيال علمي"],["horror","رعب"],["adventure","مغامرة"],["history","تاريخي"],["war","حربي"],["musical","موسيقي"],["biography","سيرة"],["family","عائلي"],["sport","رياضي"],["western","غربي"]];
+/* v39 verified genres embedded for EVERY pool title (152/152):
+   catalogue, recommendations, discovery, updates/coming soon,
+   Arab/Asian, animation, onboarding. Arabic chips under the title
+   on every card/search/detail; new titles get genres fetched +
+   translated + cached (genreLabel below). */
 const GENRE_OF={
- "The Grand Budapest Hotel":["comedy","drama"],"Coco":["animation","comedy"],"Spy x Family":["animation","comedy","action"],
- "Severance":["thriller","scifi","mystery"],"Prisoners":["crime","thriller","mystery"],"Monster":["animation","crime","thriller"],
- "Frieren: Beyond Journey's End":["animation","fantasy","drama"],"Manchester by the Sea":["drama"],"Kotch":["drama","comedy"],
- "Dark":["scifi","mystery","thriller"],"Arrival":["scifi","drama"],"Steins;Gate":["animation","scifi","thriller"],
- "Amélie":["romance","comedy"],"Soul":["animation","comedy","fantasy"],"Laid-Back Camp":["animation","comedy"],
- "The Witch":["horror","drama"],"True Detective":["crime","mystery","drama"],"Your Name":["animation","romance","fantasy"],
- "La La Land":["romance","drama"],"Love Story":["romance","drama"],"Vinland Saga":["animation","action","drama"],
- "Mad Max: Fury Road":["action","adventure","scifi"],"Lawrence of Arabia":["adventure","drama"],
- "The Shawshank Redemption":["drama","crime"],"The Godfather":["crime","drama"],"Breaking Bad":["crime","drama","thriller"],
- "Fullmetal Alchemist: Brotherhood":["animation","action","adventure","fantasy"],"The Dark Knight":["action","crime","drama"],
- "12 Angry Men":["drama","mystery"],"Chernobyl":["drama","thriller"],"Attack on Titan":["animation","action","drama"],
- "Schindler's List":["drama"],"Pulp Fiction":["crime","drama"],"The Wire":["crime","drama"],"Hunter x Hunter":["animation","action","adventure"],
- "Inception":["scifi","action","thriller"],"Fight Club":["drama","thriller"],"The Sopranos":["crime","drama"],
- "Death Note":["animation","mystery","thriller"],"Forrest Gump":["drama","romance"],"The Matrix":["scifi","action"],
- "Better Call Saul":["crime","drama"],"Cowboy Bebop":["animation","scifi","action"],"GoodFellas":["crime","drama"],
- "Seven Samurai":["action","drama","adventure"],"Spirited Away":["animation","fantasy","adventure"],"Fargo":["crime","thriller","comedy"],
- "Parasite":["thriller","drama","comedy"],"Whiplash":["drama"],"The Prestige":["mystery","drama","thriller"],
- "Casablanca":["romance","drama"],"Alien":["horror","scifi"],"Code Geass":["animation","action","scifi"],
- "Oldboy":["thriller","mystery","drama"],"Amadeus":["drama"],"Mob Psycho 100":["animation","comedy","action"],
- "Toy Story":["animation","comedy","adventure"]};
+ "12 Angry Men":["drama","mystery","crime"],"3 Idiots":["comedy","drama"],"Akira":["animation","scifi","action"],
+ "Alien":["horror","scifi","thriller"],"Amadeus":["drama","biography","history"],"Amélie":["romance","comedy"],
+ "Andhadhun":["thriller","crime","mystery"],"Arrival":["scifi","drama","mystery"],"Artificial":["drama","comedy","biography"],
+ "Attack on Titan":["animation","action","drama"],"Behemoth!":["drama","musical"],"Better Call Saul":["crime","drama"],
+ "Breaking Bad":["crime","drama","thriller"],"Burning":["mystery","drama","thriller"],"Casablanca":["romance","drama","war"],
+ "Chernobyl":["drama","history","thriller"],"Children of Blood and Bone":["fantasy","adventure","action"],
+ "Chungking Express":["romance","drama","comedy"],"Coco":["animation","family","fantasy"],"Code Geass":["animation","action","scifi"],
+ "Cowboy Bebop":["animation","scifi","action"],"Crouching Tiger, Hidden Dragon":["action","adventure","romance"],
+ "Dangal":["biography","drama","sport"],"Dark":["scifi","mystery","thriller"],"Death Note":["animation","mystery","thriller"],
+ "Decision to Leave":["romance","mystery","crime"],"Drive My Car":["drama","romance"],"Dune: Part Three":["scifi","adventure","action"],
+ "Ethos":["drama"],"Farewell My Concubine":["drama","romance","history"],"Fargo":["crime","thriller","comedy"],
+ "Fight Club":["drama","thriller"],"Finding Nemo":["animation","adventure","family"],"Forrest Gump":["drama","romance","comedy"],
+ "Frieren: Beyond Journey's End":["animation","fantasy","drama"],"Fullmetal Alchemist: Brotherhood":["animation","action","adventure"],
+ "Game of Thrones":["drama","fantasy","action"],"Gladiator":["action","drama","history"],"Godzilla Minus One":["scifi","action","drama"],
+ "Gone Girl":["thriller","mystery","crime"],"GoodFellas":["crime","drama","biography"],"Grave of the Fireflies":["animation","drama","war"],
+ "Head-On":["romance","drama"],"Hero":["action","adventure","history"],"How to Train Your Dragon":["animation","adventure","family"],
+ "Hunter x Hunter":["animation","action","adventure"],"I Saw the Devil":["thriller","crime","horror"],
+ "Ice Age: Boiling Point":["animation","adventure","comedy"],"Ikiru":["drama"],"In Waves":["animation","romance","drama"],
+ "In the Mood for Love":["romance","drama"],"Inception":["scifi","action","thriller"],"Ink":["drama","biography","history"],
+ "Inside Out":["animation","family","comedy"],"Interstellar":["scifi","adventure","drama"],"King":["action","thriller","crime"],
+ "Kotch":["drama","comedy","family"],"La La Land":["romance","drama","musical"],"Lagaan":["drama","sport","history"],
+ "Laid-Back Camp":["animation","comedy","adventure"],"Last Embrace":["thriller","mystery","romance"],
+ "Lawrence of Arabia":["adventure","drama","history"],"Look Back":["animation","drama"],
+ "Looking for Mr. Goodbar":["drama","thriller","crime"],"Love & War":["romance","drama","history"],"Love Story":["romance","drama"],
+ "Mad Max: Fury Road":["action","adventure","scifi"],"Magnificent Century":["drama","history","romance"],
+ "Manchester by the Sea":["drama"],"Memories of Murder":["crime","mystery","thriller"],"Mob Psycho 100":["animation","comedy","action"],
+ "Monster":["animation","crime","thriller"],"Mustang":["drama","family"],"Oldboy":["thriller","mystery","drama"],
+ "Once Upon a Time in America":["crime","drama","history"],"Once Upon a Time in Anatolia":["crime","drama","mystery"],
+ "Parasite":["thriller","drama","comedy"],"Paris, Texas":["drama","romance"],"Pather Panchali":["drama","family"],
+ "Perfect Blue":["animation","thriller","horror"],"Persona":["crime","mystery","drama"],
+ "Princess Mononoke":["animation","fantasy","adventure"],"Prisoners":["crime","thriller","mystery"],
+ "Pulp Fiction":["crime","drama"],"RRR":["action","drama","history"],"Raise the Red Lantern":["drama","history","romance"],
+ "Ran":["drama","war","history"],"Rashomon":["drama","mystery","crime"],"Ratatouille":["animation","comedy","family"],
+ "Resurrection Ertugrul":["history","drama","action"],"Schindler's List":["drama","history","war"],
+ "Seven Samurai":["action","drama","adventure"],"Severance":["thriller","scifi","mystery"],
+ "Shawshank":["drama","crime"],"Sholay":["action","adventure","crime"],"Shoplifters":["drama","family","crime"],
+ "Shrek":["animation","comedy","adventure"],"Soul":["animation","comedy","fantasy"],
+ "Spider-Man: Into the Spider-Verse":["animation","action","adventure"],"Spirited Away":["animation","fantasy","adventure"],
+ "Spy x Family":["animation","comedy","action"],"Steins;Gate":["animation","scifi","thriller"],
+ "Tender Loving Care":["drama"],"The Dark Knight":["action","crime","drama"],"The Departed":["crime","thriller","drama"],
+ "The Godfather":["crime","drama"],"The Godfather Part II":["crime","drama"],"The Grand Budapest Hotel":["comedy","drama"],
+ "The Handmaiden":["thriller","romance","mystery"],"The Lion King":["animation","adventure","drama"],
+ "The Lord of the Rings: The Fellowship of the Ring":["fantasy","adventure","action"],
+ "The Lord of the Rings: The Return of the King":["fantasy","adventure","action"],"The Matrix":["scifi","action"],
+ "The Prestige":["mystery","drama","thriller"],"The Rescue":["drama","thriller"],
+ "The Shawshank Redemption":["drama","crime"],"The Silence of the Lambs":["thriller","crime","horror"],
+ "The Sopranos":["crime","drama"],"The Wild Pear Tree":["drama","family"],"The Wire":["crime","drama"],
+ "The Witch":["horror","drama","mystery"],"Tokyo Story":["drama","family"],"Toy Story":["animation","comedy","adventure"],
+ "Train to Busan":["horror","action","thriller"],"True Detective":["crime","mystery","drama"],
+ "Tumbbad":["horror","fantasy","drama"],"Up":["animation","adventure","family"],"Uzak":["drama"],
+ "Vinland Saga":["animation","action","drama"],"WALL-E":["animation","scifi","adventure"],
+ "Werwulf":["horror","mystery","history"],"Whiplash":["drama","musical"],"Wife and Dog":["thriller","crime","drama"],
+ "Winter Sleep":["drama"],"Your Name":["animation","romance","fantasy"],"Zodiac":["crime","mystery","thriller"],
+ "أسماء":["drama"],"الأرض":["drama","history"],"الجنة الآن":["drama","thriller"],
+ "الفيل الأزرق":["thriller","mystery","horror"],"الكيت كات":["comedy","drama"],"المومياء":["drama","history","mystery"],
+ "باب الحديد":["drama","romance","thriller"],"بحب السيما":["drama","comedy","romance"],
+ "تراب الماس":["crime","thriller","mystery"],"ذيب":["adventure","drama","war"],"سهر الليالي":["romance","drama","comedy"],
+ "على كف عفريت":["drama","thriller","crime"],"عمارة يعقوبيان":["drama","romance"],"عمر":["thriller","drama","romance"],
+ "كفرناحوم":["drama","family"],"يد إلهية":["drama","comedy","war"]};
+/* English genre names (AniList/TVMaze/iTunes/CSV) -> Arabic label. */
+const GENRE_AR_EN={"action":"أكشن","adventure":"مغامرة","animation":"أنيميشن","anime":"أنمي","biography":"سيرة","comedy":"كوميديا","crime":"جريمة","documentary":"وثائقي","drama":"دراما","family":"عائلي","fantasy":"فانتازيا","history":"تاريخي","historical":"تاريخي","horror":"رعب","kids":"عائلي","mecha":"ميكا","music":"موسيقي","musical":"موسيقي","mystery":"غموض","psychological":"نفسي","romance":"رومانسي","sci-fi":"خيال علمي","science fiction":"خيال علمي","scifi":"خيال علمي","slice of life":"حياة يومية","sport":"رياضي","sports":"رياضي","supernatural":"خارق للطبيعة","thriller":"إثارة","war":"حربي","western":"غربي"};
+const GENRE_KEYS=Object.fromEntries([...GENRES.map(([k,l])=>[l,k]),...Object.entries(GENRE_AR_EN).map(([en,ar])=>[ar,en.replace(/[^a-z]/g,"")])]);
+function genreLabel(g){
+  const raw=String(g||"").trim(); if(!raw) return null;
+  const byKey=GENRES.find(([k])=>k===raw.toLowerCase()); if(byKey) return byKey[1];
+  if(/[\u0600-\u06FF]/.test(raw)) return raw;
+  return GENRE_AR_EN[raw.toLowerCase()]||null; // unknown English never shown raw
+}
+function genresFor(title,src){
+  const canon=canonTitle(title);
+  let list=GENRE_OF[canon]||src?.genres||null;
+  if(!list||!list.length){
+    const hit=Object.entries(typeof titleInfoCache!=="undefined"?titleInfoCache:{}).find(([k,v])=>k.startsWith(normTitle(canon)+"|")&&v.genres?.length);
+    list=hit?.[1]?.genres||[];
+  }
+  return [...new Set((list||[]).map(genreLabel).filter(Boolean))].slice(0,3);
+}
+function genreChips(title,src){
+  const gs=genresFor(title,src); if(!gs.length) return "";
+  return `<span class="genre-chips" role="group" aria-label="أنواع ${esc(canonTitle(title))}: ${esc(gs.join("، "))}">${gs.map(g=>`<span class="genre-chip">${esc(g)}</span>`).join("")}</span>`;
+}
 const RELEASE_ISO={"Dune: Part Three":"2026-12-18","Behemoth!":"2026-12-04","Tender Loving Care":"2026-12-04","Ink":"2026-12-11","In Waves":"2026-12-11","King":"2026-12-24","Artificial":"2026-12-25","Werwulf":"2026-12-25","Look Back":"2026-12-30","Children of Blood and Bone":"2027-01-15","Love & War":"2027-01-21","The Rescue":"2027-01-29","Ice Age: Boiling Point":"2027-02-05","Wife and Dog":"2027-02-01"};
 function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer}){
   const tdir=/[\u0600-\u06FF]/.test(title)?"rtl":"ltr";
@@ -2340,6 +2457,7 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer}){
       ${posterImg(title,"pimg",state.movies.find(m=>m.title===title))}
     </button>
     <button type="button" class="mini-title" dir="${tdir}" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${esc(title)}</button>
+    ${genreChips(title)}
     <span class="mini-meta">${TYPE_AR[type]||""}${year?` · <span dir="ltr">${year}</span>`:""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
     ${ratingsRow(title,imdb)}
     <span class="mini-why">${esc(why||"")}</span>
@@ -2440,6 +2558,7 @@ function comingSoonSection(){
         ${posterImg(u[0],"pimg")}
       </button>
       <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(u[0])}" data-open-year="${u[4]}" data-open-type="movie" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${esc(u[0])}</button>
+      ${genreChips(u[0])}
       <span class="mini-meta">🎟️ سينما · <span dir="ltr">${u[4]}</span></span>
       <span class="badge match" style="align-self:flex-start">📅 ${esc(u[1])} · ${countdownAr(iso)}</span>
       ${ratingsRow(u[0],null)}
@@ -2626,6 +2745,7 @@ function upNextSection(){
       ${posterImg(m.title,"pimg",m)}
     </div>
     <b class="mini-title" dir="ltr">${esc(m.title)}</b>
+    ${genreChips(m.title,m)}
     <span class="dim" style="font-size:12px">موسم ${m.progress?.season||1} · حلقة ${m.progress?.episode||0} · ${ANI_STATUSES.find(([k])=>k===m.aniStatus)?.[1]||"أتابع"}</span>
     <span class="mini-actions"><button class="btn btn-accent" data-next-ep="${m.id}">+ حلقة ✓</button>
     <button class="btn" data-detail="${m.id}">التفاصيل</button></span></li>`).join("")}</ul></section>`;
@@ -2649,7 +2769,7 @@ function calendarSection(){
   ${items.length?"":`<p class="notice">لا إصدارات قادمة في تقويمك بعد — أضف عنوانًا قادمًا من المستجدات إلى قائمتك وسيظهر هنا.</p>`}
   ${Object.entries(groups).map(([k,list])=>`<h3>${monthLabel(k)}</h3>
     <ul class="list">${list.map(x=>`<li class="sync-row" style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">
-      <span><button type="button" class="font-display" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="movie" style="background:none;border:0;color:inherit;font-size:18px;cursor:pointer;padding:0">${esc(x.title)}</button> <span class="dim">${x.year||""}</span></span>
+      <span><button type="button" class="font-display" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="movie" style="background:none;border:0;color:inherit;font-size:18px;cursor:pointer;padding:0">${esc(x.title)}</button> <span class="dim">${x.year||""}</span>${genreChips(x.title)}</span>
       <span class="badge">${x.venue==="streaming"?"📺 بثّ":"🎟️ سينما"}</span><b style="color:var(--accent)">${esc(x.dateLabel)}</b>
       <button class="btn" data-showtimes data-show-title="${esc(x.title)}" data-show-year="${x.year||""}" data-show-type="movie" data-show-date="${esc(x.dateLabel)}" data-show-venue="${x.venue||""}">مواعيد العرض</button>
     </li>`).join("")}</ul>`).join("")}
@@ -2660,7 +2780,7 @@ function diarySection(){
   return `<section class="card" id="diary" aria-label="يومياتي"><h2>يومياتي 📔</h2>
   <p class="dim">يُسجَّل هنا تلقائيًا كل تقييم أو مشاهدة أو حلقة، بالتاريخ.</p>
   ${items.length?`<ul class="list">${items.map(d=>`<li class="sync-row">
-    <b class="font-display" dir="ltr" style="font-size:17px">${esc(d.title)}</b>
+    <b class="font-display" dir="ltr" style="font-size:17px">${esc(d.title)}</b>${genreChips(d.title)}
     <span class="dim" style="font-size:12px">${new Date(d.date).toLocaleDateString("ar-EG",{day:"numeric",month:"short",year:"numeric"})}${d.rating?` · تقييمي ${d.rating}/10`:""}${d.rewatch?" · إعادة مشاهدة 🔁":""}</span>
     ${d.note?`<p class="dim" style="margin:4px 0 0">${esc(d.note)}</p>`:""}
   </li>`).join("")}</ul>`:`<p class="notice">لا توجد يوميات بعد — قيّم أو علّم أي عنوان بأنك شاهدته وسيظهر هنا تلقائيًا.</p>`}
@@ -2750,7 +2870,7 @@ function csvRowsToTitles(rows){
     else if(r.Rating) rating=Math.round(Number(r.Rating)*2)||null; // Letterboxd 5-scale -> 10
     const type=/tv|series/i.test(r["Title Type"]||"")?"series":"movie";
     const genres=(r.Genres||"").split(",").map(g=>g.trim().toLowerCase()).filter(Boolean)
-      .map(g=>({drama:"drama",thriller:"thriller",comedy:"comedy",crime:"crime",action:"action",romance:"romance",mystery:"mystery",animation:"animation",fantasy:"fantasy","sci-fi":"scifi",horror:"horror",adventure:"adventure"}[g])).filter(Boolean);
+      .map(g=>({drama:"drama",thriller:"thriller",comedy:"comedy",crime:"crime",action:"action",romance:"romance",mystery:"mystery",animation:"animation",fantasy:"fantasy","sci-fi":"scifi",horror:"horror",adventure:"adventure",history:"history",war:"war",musical:"musical",music:"musical",biography:"biography",family:"family",sport:"sport",western:"western"}[g])).filter(Boolean);
     const watchedDate=r["Watched Date"]||r["Date Rated"]||r.Date||"";
     return {title,year,rating,type,genres,watchedDate,rewatch:/yes|true/i.test(r.Rewatch||""),
       imdbId:/^tt\d+$/.test(r.Const||"")?r.Const:null,note:r.Review||""};
@@ -2758,8 +2878,8 @@ function csvRowsToTitles(rows){
 }
 function mergeCsvTitles(list){
   let added=0,merged=0;
-  list.forEach(x=>{
-    let m=state.movies.find(m=>m.title.toLowerCase()===x.title.toLowerCase()&&(!x.year||!m.year||m.year===x.year));
+  list.forEach(x=>{ x.title=canonTitle(x.title);
+    let m=state.movies.find(m=>canonTitle(m.title).toLowerCase()===x.title.toLowerCase()&&(!x.year||!m.year||m.year===x.year));
     if(!m){ m={id:Date.now()+Math.random(),title:x.title,year:x.year,type:x.type,status:x.rating?"watched":"want",
       rating:x.rating,fav:false,note:x.note||"",genres:x.genres,ext:x.imdbId?{imdb:x.imdbId}:null};
       if(x.rating) rememberWatched(x.title,x.year,x.type);
@@ -3240,7 +3360,7 @@ function wire(){
       return `<li role="option" aria-selected="false"><button type="button" data-sug="${i}">
       ${pu?`<img class="sug-poster" src="${esc(pu)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-sug-poster="${esc(s.title)}">`:`<span class="tile-letter" dir="ltr" data-sug-letter="${esc(s.title)}" style="background:linear-gradient(160deg,${hue(s.title)},#120e1a 140%)">${esc(s.title[0]||"?")}</span>`}
       <span style="flex:1;min-width:0"><b dir="ltr" style="display:block;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.title)}${s.year?` <span style="color:var(--dim);font-weight:400">(${s.year})</span>`:""}</b>
-      <span class="dim" style="font-size:12px">${esc(s.sub||"")}</span></span>
+      ${genreChips(s.title,s)}<span class="dim" style="font-size:12px">${esc(s.sub||"")}</span></span>
       <span class="badge">${TYPE_AR[s.type]||"فيلم"}</span></button></li>`;}).join("");
     /* Poster thumb for every suggestion: fetch missing art and swap
        the letter tile for the real poster as soon as it arrives. */
@@ -3264,10 +3384,13 @@ function wire(){
     const q=titleInput.value.trim();
     if(q.length<2){ list.hidden=true; return; }
     const ql=q.toLowerCase();
+    const poolTitles=[...CATALOG,...ARAB_ASIAN_POOL.map(([t,y,ty])=>[t,y,ty]),...ANIMATION_POOL.map(([t,y,ty])=>[t,y,ty]),
+      ...Object.values(REC_POOL).flat().map(([t,y,ty])=>[t,y,ty]),...UPDATES.map(u=>[u[0],u[4],"movie"])];
+    const aliasHit=canonTitle(q);
     const local=[
-      ...state.movies.filter(m=>m.title.toLowerCase().includes(ql)).map(m=>({title:m.title,year:m.year,type:m.type,sub:"في مكتبتك",poster:posterFor(m.title,m)})),
-      ...CATALOG.filter(([t])=>t.toLowerCase().includes(ql)).map(([title,year,type])=>({title,year,type,sub:"",poster:posterFor(title)})),
-    ].filter((v,i,a)=>a.findIndex(x=>x.title===v.title)===i).slice(0,8);
+      ...state.movies.filter(m=>canonTitle(m.title).toLowerCase().includes(ql)||canonTitle(m.title)===aliasHit).map(m=>({title:canonTitle(m.title),year:m.year,type:m.type,sub:"في مكتبتك",poster:posterFor(canonTitle(m.title),m),genres:m.genres})),
+      ...poolTitles.filter(([t])=>t.toLowerCase().includes(ql)||canonTitle(t)===aliasHit).map(([title,year,type])=>({title:canonTitle(title),year,type,sub:"",poster:posterFor(canonTitle(title))})),
+    ].filter((v,i,a)=>a.findIndex(x=>canonTitle(x.title).toLowerCase()===canonTitle(v.title).toLowerCase()&&(!x.year||!v.year||x.year===v.year))===i).slice(0,8);
     showSuggestions(local);
     clearTimeout(debounce);
     const mySeq=++seq;
@@ -3283,7 +3406,8 @@ function wire(){
             year:ym?Number(ym[0]):null,
             type:/anime|manga/i.test(t+" "+desc)?"anime":/TV series|television/i.test(t+" "+desc)?"series":"movie",
             sub:"Wikipedia",poster:pg.thumbnail?.source&&!/logo/i.test(pg.thumbnail.source)?pg.thumbnail.source:null};});
-        const merged=[...local,...remote].filter((v,i,a)=>a.findIndex(x=>x.title.toLowerCase()===v.title.toLowerCase())===i).slice(0,8);
+        const merged=[...local,...remote.map(r=>({...r,title:canonTitle(r.title),poster:posterFor(canonTitle(r.title))||r.poster}))]
+          .filter((v,i,a)=>a.findIndex(x=>canonTitle(x.title).toLowerCase()===canonTitle(v.title).toLowerCase())===i).slice(0,8);
         showSuggestions(merged);
       }catch{ /* local suggestions already showing */ }
     },220);
