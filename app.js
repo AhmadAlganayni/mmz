@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v52-2026-12-22";
+const VERSION = "v53-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -2872,8 +2872,9 @@ function upNextSection(){
 function calendarItems(){
   const fromUpdates=UPDATES.filter(u=>u[2]==="upcoming").map(u=>({title:u[0],iso:RELEASE_ISO[u[0]],dateLabel:u[1],venue:u[6],year:u[4]}));
   const fromReminders=(state.reminders||[]).map(r=>({title:r.title,iso:r.iso,dateLabel:r.dateLabel,venue:"cinema",year:r.year,reminder:true}));
-  const fromWant=state.movies.filter(m=>m.status==="want"&&m.releaseDate)
-    .map(m=>({title:m.title,iso:m.releaseDate,dateLabel:m.releaseDate,venue:"",year:m.year}));
+  const today=new Date().toISOString().slice(0,10);
+  const fromWant=state.movies.filter(m=>m.status==="want"&&m.releaseDate&&m.releaseDate>=today)
+    .map(m=>({title:m.title,iso:m.releaseDate,dateLabel:m.releaseDate,venue:"",year:m.year,fromLibrary:true}));
   const seen=new Set();
   return [...fromReminders,...fromUpdates,...fromWant].filter(x=>x.iso&&!seen.has(x.title.toLowerCase())&&seen.add(x.title.toLowerCase()))
     .sort((a,b)=>a.iso.localeCompare(b.iso));
@@ -2884,8 +2885,8 @@ function calendarSection(){
   items.forEach(x=>{ const k=x.iso.slice(0,7); (groups[k]=groups[k]||[]).push(x); });
   const monthLabel=k=>{try{return new Date(k+"-15T12:00:00").toLocaleDateString("ar-EG",{month:"long",year:"numeric"});}catch{return k;}};
   return `<section class="card" id="calendar" aria-label="تقويم إصداراتي"><h2>تقويم إصداراتي 📅</h2>
-  <p class="dim">القادم من المستجدات وقائمة مشاهدتك، مرتّبًا بالشهر. قد تتغير التواريخ.</p>
-  ${items.length?"":`<p class="notice">لا إصدارات قادمة في تقويمك بعد — أضف عنوانًا قادمًا من المستجدات إلى قائمتك وسيظهر هنا.</p>`}
+  <p class="dim">القادم من قائمة مشاهدتك في حساباتك المرتبطة (IMDb وغيره) والمستجدات وتذكيراتك، مرتّبًا بالشهر. قد تتغير التواريخ.</p>
+  ${items.length?"":`<p class="notice">لا إصدارات قادمة في تقويمك بعد — اربط IMDb واستورد قائمتك، أو أضف عنوانًا قادمًا، وسيظهر هنا بتاريخ صدوره.</p>`}
   ${Object.entries(groups).map(([k,list])=>`<h3>${monthLabel(k)}</h3>
     <ul class="list">${list.map(x=>`<li class="sync-row" style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">
       <span><button type="button" class="font-display" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="movie" style="background:none;border:0;color:inherit;font-size:18px;cursor:pointer;padding:0">${esc(x.title)}</button> <span class="dim">${x.year||""}</span>${genreChips(x.title)}</span>
@@ -2895,14 +2896,14 @@ function calendarSection(){
   </section>`;
 }
 function diarySection(){
-  const items=state.diary.slice(0,30);
+  const items=state.diary.slice(0,100);
   return `<section class="card" id="diary" aria-label="يومياتي"><h2>يومياتي 📔</h2>
-  <p class="dim">يُسجَّل هنا تلقائيًا كل تقييم أو مشاهدة أو حلقة، بالتاريخ.</p>
+  <p class="dim">تقييماتك من IMDb المرتبط بتاريخ تقييمك، وكل تقييم أو مشاهدة أو حلقة هنا، بالتاريخ.</p>
   ${items.length?`<ul class="list">${items.map(d=>`<li class="sync-row">
     <b class="font-display" dir="ltr" style="font-size:17px">${esc(d.title)}</b>${genreChips(d.title)}
     <span class="dim" style="font-size:12px">${new Date(d.date).toLocaleDateString("ar-EG",{day:"numeric",month:"short",year:"numeric"})}${d.rating?` · تقييمي ${d.rating}/10`:""}${d.rewatch?" · إعادة مشاهدة 🔁":""}</span>
     ${d.note?`<p class="dim" style="margin:4px 0 0">${esc(d.note)}</p>`:""}
-  </li>`).join("")}</ul>`:`<p class="notice">لا توجد يوميات بعد — قيّم أو علّم أي عنوان بأنك شاهدته وسيظهر هنا تلقائيًا.</p>`}
+  </li>`).join("")}</ul>`:`<p class="notice">لا توجد يوميات بعد — اربط IMDb واستورد قائمتك فتأتي تقييماتك هنا، أو قيّم أي عنوان.</p>`}
   </section>`;
 }
 function settingsSection(){
@@ -3100,7 +3101,7 @@ async function fetchProxyImport(key,account){
     const items=(j.items||[]).map(it=>({
       title:it.title,year:it.year||null,
       type:/tv|series|episode/i.test(it.type||"")?"series":it.type==="anime"?"anime":"movie",
-      poster:it.poster||null,genres:it.genres||[],imdb:it.imdbRating??null,
+      poster:it.poster||null,genres:it.genres||[],imdb:it.imdbRating??null,releaseDate:it.releaseDate||null,userRating:it.userRating??null,ratedDate:it.ratedDate||null,
       ext:it.ext||(it.imdbId?{imdb:it.imdbId}:null)}))
       .filter(x=>x.title);
     if(!items.length) throw new Error("لم يُعثر على عناوين في القائمة العامة");
@@ -3350,6 +3351,7 @@ function mergeImportedWatchlist(key,titles){
       if(item.poster&&!existing.poster) existing.poster=item.poster;
       if(item.genres?.length&&!(existing.genres||[]).length) existing.genres=item.genres;
       if(item.imdb!=null&&existing.imdb==null) existing.imdb=item.imdb;
+      if(item.releaseDate) existing.releaseDate=item.releaseDate;
       if(item.ext) existing.ext={...(existing.ext||{}),...item.ext};
       existing.sources=[...new Set([...(existing.sources||[]),key])];
       if(!existing.source) existing.source=svc?.name||key;
@@ -3357,12 +3359,54 @@ function mergeImportedWatchlist(key,titles){
     }
     state.movies.push({id:Date.now()+Math.random(),title,year,type:item.type||"movie",
       status:"want",rating:null,fav:false,note:"",ext:item.ext||null,
-      poster:item.poster||null,genres:item.genres||[],imdb:item.imdb??null,
+      poster:item.poster||null,genres:item.genres||[],imdb:item.imdb??null,releaseDate:item.releaseDate||null,
       source:svc?.name||key,sources:[key],importedAt:new Date().toISOString()});
     added++;
   }
   save();
   return {added,duplicates};
+}
+/* v53: linked IMDb feeds diary + calendar (Ahmad 16:34).
+   Ratings -> watched + rating + diary entry on rated date.
+   Watchlist future releaseDate -> calendarItems via releaseDate. */
+function mergeImportedRatings(items){
+  let added=0,merged=0,diaryAdded=0;
+  for(const item of items){
+    const title=String(item.title||"").trim(); if(!title) continue;
+    const year=item.year?Number(item.year):null;
+    let m=state.movies.find(x=>similarTitleKey(x.title)===similarTitleKey(title)&&(!year||!x.year||x.year===year));
+    if(!m){ m={id:Date.now()+Math.random(),title,year,type:item.type||"movie",status:"watched",
+      rating:item.userRating??null,fav:false,note:"",ext:item.ext||null,poster:item.poster||null,
+      genres:item.genres||[],imdb:item.imdb??null,releaseDate:item.releaseDate||null,
+      source:"IMDb",sources:["imdb"],importedAt:new Date().toISOString()}; state.movies.push(m); added++; }
+    else{ merged++; m.status="watched"; if(item.userRating!=null) m.rating=item.userRating;
+      if(item.poster&&!m.poster) m.poster=item.poster;
+      if(item.genres?.length&&!(m.genres||[]).length) m.genres=item.genres;
+      if(item.imdb!=null&&m.imdb==null) m.imdb=item.imdb;
+      if(item.releaseDate) m.releaseDate=item.releaseDate;
+      if(item.ext) m.ext={...(m.ext||{}),...item.ext};
+      m.sources=[...new Set([...(m.sources||[]),"imdb"])]; }
+    rememberWatched(title,year,m.type);
+    const date=item.ratedDate?new Date(item.ratedDate):null;
+    if(date&&!isNaN(date)&&!state.diary.some(d=>similarTitleKey(d.title)===similarTitleKey(title)&&d.date.slice(0,10)===date.toISOString().slice(0,10))){
+      state.diary.push({id:Date.now()+Math.random(),movieId:m.id,title,year,type:m.type,
+        date:date.toISOString(),rating:item.userRating??null,rewatch:false,note:"",source:"IMDb"});
+      diaryAdded++;
+    }
+  }
+  state.diary.sort((a,b)=>b.date.localeCompare(a.date));
+  save(); return {added,merged,diaryAdded};
+}
+async function fetchImdbRatings(account){
+  const watchUrl=proxyImportUrl("imdb",account);
+  if(!watchUrl||watchUrl.includes("/list?")) return null;
+  const url=watchUrl.replace("/watchlist?","/ratings?");
+  const j=await fetchProxyJson(url,60000);
+  return (j.items||[]).map(it=>({title:it.title,year:it.year||null,
+    type:/tv|series|episode/i.test(it.type||"")?"series":"movie",
+    poster:it.poster||null,genres:it.genres||[],imdb:it.imdbRating??null,
+    releaseDate:it.releaseDate||null,userRating:it.userRating??null,ratedDate:it.ratedDate||null,
+    ext:it.imdbId?{imdb:it.imdbId}:null})).filter(x=>x.title);
 }
 const watchlistImporting=new Set();
 async function importWatchlist(key){
@@ -3415,10 +3459,21 @@ async function importWatchlist(key){
       const got=await fetchProxyImport(key,account);
       if(got){
         const m=mergeImportedWatchlist(key,got.items);
-        const msg=`أُضيف ${m.added} عنوانًا من ${svc.name} عبر خادم MMZ (من ${got.items.length} وُجد)، وحُذف ${m.duplicates} مكررًا.`;
-        setStatus("done",msg,{added:m.added,duplicates:m.duplicates,found:got.items.length,via:"proxy"});
+        let extra="";
+        const future=got.items.filter(x=>x.releaseDate&&x.releaseDate>=new Date().toISOString().slice(0,10)).length;
+        if(future) extra+=` و${future} إصدار قادم في «تقويمي».`;
+        let ratings=null;
+        if(key==="imdb"){
+          setStatus("loading","استُوردت قائمة المشاهدة ✓ جارٍ جلب تقييماتك من IMDb ليومياتك…",{via:"proxy"});
+          try{ const rItems=await fetchImdbRatings(account);
+            if(rItems?.length){ ratings=mergeImportedRatings(rItems);
+              extra+=` وتقييماتك: ${rItems.length} عنوانًا شاهدته (${ratings.diaryAdded} يومية جديدة بتاريخ تقييمك).`; }
+          }catch(e){ extra+=` تعذّر جلب التقييمات آليًا (${e?.message||"خطأ"}) — اجعلها عامة أو استخدم CSV لليوميات.`; }
+        }
+        const msg=`أُضيف ${m.added} عنوانًا من ${svc.name} عبر خادم MMZ (من ${got.items.length} وُجد)، وحُذف ${m.duplicates} مكررًا.${extra}`;
+        setStatus("done",msg,{added:m.added,duplicates:m.duplicates,found:got.items.length,via:"proxy",ratings,future});
         notify(msg); watchlistImporting.delete(key);
-        return {added:m.added,duplicates:m.duplicates,found:got.items.length,via:"proxy"};
+        return {added:m.added,duplicates:m.duplicates,found:got.items.length,via:"proxy",ratings,future};
       }
     }catch(e){
       /* IMDb direct fetch is WAF-blocked (202) and hangs through
