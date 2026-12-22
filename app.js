@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v30-2026-12-22";
+const VERSION = "v31-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -126,7 +126,7 @@ let state={
   syncTargets: store.get("sync-targets", null),
   autoApply: store.get("auto-apply", true),
   recs: store.get("recs", []),
-  mood:"chill", filter:"all", updFilter:"all", show:null, search:"", sort:"added",
+  mood:"chill", moodChosen:false, filter:"all", updFilter:"all", show:null, search:"", sort:"added",
   diary: store.get("diary", []), top4: store.get("top4", []),
   notForMe: store.get("not-for-me", []), genrePrefs: store.get("genre-prefs", {liked:[],disliked:[]}),
   location: store.get("location", {country:"EG",city:"",label:"مصر"}),
@@ -1333,6 +1333,8 @@ function accountsSection(){
             <div class="row"><button class="btn btn-accent" type="submit">حفظ الربط</button>
             ${a?`<button class="btn" type="button" data-acct-unlink="${s.key}" style="color:var(--crimson)">فك الربط</button>`:`<button class="btn" type="button" data-acct-close="${s.key}">إلغاء</button>`}</div>
           </form>
+          ${s.key==="imdb"?`<p class="dim signin-note">لاستيراد قائمة المشاهدة الصق رابط ملفك أو قائمتك (فيه ur أو ls) — اسم المستخدم وحده لا يكفي عند IMDb.</p>`:""}
+          ${s.key==="rottentomatoes"?`<p class="dim signin-note">لاستيراد قائمة المشاهدة الصق رابط ملفك أو قائمتك العامة — اسم المستخدم وحده لا يكفي عند Rotten Tomatoes.</p>`:""}
           <p class="dim signin-note">🔒 لا نطلب كلمة مرور أبدًا — تسجيل الدخول يتم في موقع الخدمة الرسمي فقط، ويُحفظ الربط على جهازك.</p>
         </div>`:""}
       </li>`;}).join("")}</ul>`).join("")}
@@ -1638,6 +1640,16 @@ function personalize(pool){
   rated.filter(m=>m.rating>=8&&m.year).forEach(m=>{
     const d=Math.floor(m.year/10)*10; decades[d]=(decades[d]||0)+1;
   });
+  /* Learned genre affinity (works unlinked): genres of titles rated
+     8+ or favourited pull recommendations up; rated 5 or below push
+     them down. Manual genre prefs count from the very first visit,
+     even with an empty library. */
+  const genreLearn={};
+  state.movies.forEach(m=>{
+    const gs=m.genres||GENRE_OF[m.title]||[];
+    const wgt=m.fav?1.5:(m.rating>=8?1.5:(m.rating&&m.rating<=5?-1.5:0));
+    if(wgt) gs.forEach(g=>genreLearn[g]=(genreLearn[g]||0)+wgt);
+  });
   return pool
     .filter(([t])=>!state.notForMe.includes(t.toLowerCase()))
     .filter(([t,y])=>!isWatchedTitle(t,y))
@@ -1645,11 +1657,14 @@ function personalize(pool){
     .map(([title,year,type,base,why])=>{
       const meta=metaFor(title);
       const gs=GENRE_OF[title]||[];
+      const genreDelta=gs.filter(g=>state.genrePrefs.liked.includes(g)).length*4
+        -gs.filter(g=>state.genrePrefs.disliked.includes(g)).length*6
+        +Math.max(-6,Math.min(8,gs.reduce((a,g)=>a+(genreLearn[g]||0),0)));
       let delta=(typeScore[type]||0)+Math.min(4,(decades[Math.floor((year||0)/10)*10]||0)*1.5)
-        +(meta.imdb?(meta.imdb-7.5)*2:0)
-        +gs.filter(g=>state.genrePrefs.liked.includes(g)).length*4
-        -gs.filter(g=>state.genrePrefs.disliked.includes(g)).length*6;
-      const score=Math.max(55,Math.min(99,Math.round(base*(1-w*0.45)+(base+delta)*(w*0.45)+delta*w*0.55)));
+        +(meta.imdb?(meta.imdb-7.5)*2:0)+genreDelta;
+      /* Genre taste applies immediately (onboarding picks count even
+         before any rating); the rest scales with the user's data. */
+      const score=Math.max(55,Math.min(99,Math.round(base+genreDelta*(w?1:0.8)+(delta-genreDelta)*w)));
       let reason=why;
       if(signal>=3&&typeHigh[type]>=2)
         reason+=` وذوقك يؤكدها: لديك ${typeHigh[type]} من الـ${TYPE_AR[type]==="فيلم"?"أفلام":TYPE_AR[type]==="مسلسل"?"مسلسلات":"أنمي"} قيّمتها عاليًا أو هي في مفضلتك.`;
@@ -1662,14 +1677,14 @@ function personalize(pool){
 
 /* Taste first; when it runs dry, strong titles continue seamlessly. */
 function recommendForMood(){
-  if(state.movies.length===0){
+  if(state.movies.length===0&&!state.moodChosen){
     return personalize(REC_POOL.strong||[])
       .filter(r=>(r.imdb||0)>=8)
       .slice(0,6)
       .map(r=>({...r,strong:true,why:`ترشيح قوي بتقييم IMDb ${Number(r.imdb).toFixed(1)} — ${r.why}`}));
   }
   const taste=personalize(REC_POOL[state.mood]||[]);
-  if(taste.length>=3) return taste;
+  if(taste.length>=6) return taste.slice(0,6);
   const chosen=new Set(taste.map(r=>normTitle(r.title)));
   const strong=personalize(REC_POOL.strong||[])
     .filter(r=>!chosen.has(normTitle(r.title))&&(r.imdb||0)>=8)
@@ -1719,7 +1734,19 @@ const GENRE_OF={
  "Amélie":["romance","comedy"],"Soul":["animation","comedy","fantasy"],"Laid-Back Camp":["animation","comedy"],
  "The Witch":["horror","drama"],"True Detective":["crime","mystery","drama"],"Your Name":["animation","romance","fantasy"],
  "La La Land":["romance","drama"],"Love Story":["romance","drama"],"Vinland Saga":["animation","action","drama"],
- "Mad Max: Fury Road":["action","adventure","scifi"],"Lawrence of Arabia":["adventure","drama"]};
+ "Mad Max: Fury Road":["action","adventure","scifi"],"Lawrence of Arabia":["adventure","drama"],
+ "The Shawshank Redemption":["drama","crime"],"The Godfather":["crime","drama"],"Breaking Bad":["crime","drama","thriller"],
+ "Fullmetal Alchemist: Brotherhood":["animation","action","adventure","fantasy"],"The Dark Knight":["action","crime","drama"],
+ "12 Angry Men":["drama","mystery"],"Chernobyl":["drama","thriller"],"Attack on Titan":["animation","action","drama"],
+ "Schindler's List":["drama"],"Pulp Fiction":["crime","drama"],"The Wire":["crime","drama"],"Hunter x Hunter":["animation","action","adventure"],
+ "Inception":["scifi","action","thriller"],"Fight Club":["drama","thriller"],"The Sopranos":["crime","drama"],
+ "Death Note":["animation","mystery","thriller"],"Forrest Gump":["drama","romance"],"The Matrix":["scifi","action"],
+ "Better Call Saul":["crime","drama"],"Cowboy Bebop":["animation","scifi","action"],"GoodFellas":["crime","drama"],
+ "Seven Samurai":["action","drama","adventure"],"Spirited Away":["animation","fantasy","adventure"],"Fargo":["crime","thriller","comedy"],
+ "Parasite":["thriller","drama","comedy"],"Whiplash":["drama"],"The Prestige":["mystery","drama","thriller"],
+ "Casablanca":["romance","drama"],"Alien":["horror","scifi"],"Code Geass":["animation","action","scifi"],
+ "Oldboy":["thriller","mystery","drama"],"Amadeus":["drama"],"Mob Psycho 100":["animation","comedy","action"],
+ "Toy Story":["animation","comedy","adventure"]};
 const RELEASE_ISO={"Dune: Part Three":"2026-12-18","Behemoth!":"2026-12-04","Tender Loving Care":"2026-12-04","Ink":"2026-12-11","In Waves":"2026-12-11","King":"2026-12-24","Artificial":"2026-12-25","Werwulf":"2026-12-25","Look Back":"2026-12-30","Children of Blood and Bone":"2027-01-15","Love & War":"2027-01-21","The Rescue":"2027-01-29","Ice Age: Boiling Point":"2027-02-05","Wife and Dog":"2027-02-01"};
 function miniCard({title,year,type,imdb,why,venue,hideWatched}){
   const poster=POSTERS[title]||posterCache[metaFor(title).wiki]||posterCache[title];
@@ -2539,7 +2566,7 @@ function wire(){
     }catch{ notify("هذا الملف ليس نسخة MMZ احتياطية صالحة، وبياناتك كما هي."); }
   };
   /* Mood */
-  document.querySelectorAll("[data-mood]").forEach(b=>b.onclick=()=>{ state.mood=b.dataset.mood; render(); });
+  document.querySelectorAll("[data-mood]").forEach(b=>b.onclick=()=>{ state.mood=b.dataset.mood; state.moodChosen=true; render(); });
   $("#recommend").onclick=()=>{
     state.recs=recommendForMood();
     save(); render();
