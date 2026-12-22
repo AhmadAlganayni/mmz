@@ -1327,6 +1327,19 @@ body:has(dialog[open]) .rtlb-progress,body:has(.where-sheet) .rtlb-progress,body
 .rate-cell b{flex:0 0 auto!important}
 .hrow>.mini{padding-inline:8px!important}
 @media(max-width:380px){.rate-cell .brand-img{width:10px!important;height:10px!important;flex-basis:10px!important}}
+/* ===== v90 (Ahmad 19:51): «المربع الملون اللي فيه البوستر صغّره
+   شوية عشان مساحة على الفاضي» — detail hero was 112x168 poster +
+   16px padding + big title, mostly empty colour beside the title.
+   Compact: 84x126 poster, 12px padding, smaller title, tight year
+   line. Same grid, no overlap, chips still wrap fully. */
+#detail .hero{padding:12px}
+.detail-head{grid-template-columns:84px minmax(0,1fr) 40px;gap:10px}
+.pimg-detail{width:84px;height:126px;border-radius:10px}
+.detail-title{font-size:clamp(20px,5.6vw,28px)}
+.detail-titlebox{gap:6px}
+.detail-close{width:40px;height:40px;min-width:40px}
+#detail .hero>p{margin:8px 0 0}
+@media(max-width:380px){.detail-head{grid-template-columns:76px minmax(0,1fr) 38px;gap:9px}.pimg-detail{width:76px;height:114px}.detail-close{width:38px;height:38px;min-width:38px}}
 </style>
 </head>
 <body>

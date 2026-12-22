@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v89-2026-12-22";
+const VERSION = "v90-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -2059,8 +2059,8 @@ function moodSection(){
     </div>
     <button class="btn-crimson" id="recommend" style="width:100%;padding:12px;margin-top:12px">${hasOwnTaste?"رشّح لي وفق ذوقي":"رشّح لي ترشيحات قوية ⭐"}</button>
     <p class="dim">${intro}</p>
-    ${state.recs.filter(r=>!isWatchedTitle(r.title,r.year)).length?`<ul class="list list2">${state.recs.map((r,i)=>{
-      if(isWatchedTitle(r.title,r.year)) return "";
+    ${state.recs.filter(r=>!isWatchedTitle(r.title,r.year)&&isReleasedTitle(r.title,r.year)).length?`<ul class="list list2">${state.recs.map((r,i)=>{
+      if(isWatchedTitle(r.title,r.year)||!isReleasedTitle(r.title,r.year)) return "";
       const meta=metaFor(r.title,r.wiki);
       return posterCard({title:r.title,year:r.year,type:r.type,imdb:r.imdb??meta.imdb,score:r.strong?null:r.score,strong:r.strong,why:r.why,wiki:meta.wiki,
         actions:`${actBtn(`data-rec-add="${i}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(r.title)}`)}${watchedBtn(r.title,r.year,r.type)}${whereBtn(r.title,r.year,r.type)}${actBtn(`data-not-for-me="${esc(r.title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(r.title)}`)}`});
@@ -2325,7 +2325,7 @@ const trCache=store.get("tr-cache",{});
 async function translateAr(text){
   const t=String(text||"").slice(0,900); if(!t) return null;
   if(trCache[t]) return trCache[t];
-  const r=await fetch(`https://api.mymemory.translated.net/get?q=${enc(t)}&langpair=en|ar`);
+  const r=await fetchT(`https://api.mymemory.translated.net/get?q=${enc(t)}&langpair=en|ar`);
   if(!r.ok) return null; const j=await r.json();
   const out=j.responseData?.translatedText;
   if(out&&/[\u0600-\u06FF]/.test(out)){ trCache[t]=out; store.set("tr-cache",trCache); return out; }
@@ -2351,7 +2351,7 @@ function plotOnly(text){
 }
 async function wikiPlotSection(lang,page,m){
   try{
-    const r=await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&titles=${enc(page.replace(/ /g,"_"))}&format=json&origin=*`);
+    const r=await fetchT(`https://${lang}.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&titles=${enc(page.replace(/ /g,"_"))}&format=json&origin=*`);
     if(!r.ok) return null;
     const pages=Object.values((await r.json()).query?.pages||{});
     const ex=pages[0]?.extract||""; if(!ex) return null;
@@ -2364,7 +2364,37 @@ async function wikiPlotSection(lang,page,m){
   }catch{}
   return null;
 }
-async function fetchTitleInfo(m){
+/* v90 (Ahmad 19:51): «سرّع النبذة، بتغيب على ما تظهر» — cause:
+   sources ran one after another (primary -> Arabic wiki search/
+   summary/plot -> English plot -> 3 trailer APIs -> translation),
+   and the synopsis painted only after ALL of it, trailer included.
+   Now: every request has a 4s timeout, plot candidates run in
+   PARALLEL (priority order kept), trailer search runs in the
+   background and never blocks the synopsis, and duplicate in-flight
+   fetches (prefetch + tap) share one promise. */
+const fetchT=(url,opts={},ms=4000)=>{ const c=new AbortController(); const t=setTimeout(()=>c.abort(),ms);
+  return fetch(url,{...opts,signal:c.signal}).finally(()=>clearTimeout(t)); };
+const _infoInflight=new Map(), _trailerInflight=new Map();
+function fetchTitleInfo(m){ const k=infoKey({...m,title:canonTitle(m.title)});
+  if(_infoInflight.has(k)) return _infoInflight.get(k);
+  const pr=fetchTitleInfoInner(m).finally(()=>_infoInflight.delete(k));
+  _infoInflight.set(k,pr); return pr; }
+function fetchTrailerId(m,info,key){
+  if(info.trailerId) return Promise.resolve(info.trailerId);
+  if(_trailerInflight.has(key)) return _trailerInflight.get(key);
+  const pr=(async()=>{ const q=enc(m.title+" "+(m.year||"")+" official trailer");
+    const apis=[`https://pipedapi.kavin.rocks/search?q=${q}&filter=videos`,
+      `https://pipedapi.adminforge.de/search?q=${q}&filter=videos`,
+      `https://inv.nadeko.net/api/v1/search?q=${q}&type=video`];
+    for(const api of apis){ try{ const r=await fetchT(api,{},3500); if(!r.ok) continue; const j=await r.json();
+      const items=Array.isArray(j)?j:(j.items||[]);
+      const hit=items.find(x=>(x.url||x.videoId)&&/trailer/i.test(x.title||"")&&normTitle(x.title).includes(normTitle(m.title)))||items.find(x=>(x.url||x.videoId)&&normTitle(x.title).includes(normTitle(m.title)));
+      const id=hit?.videoId||(hit?.url||"").match(/[?&]v=([\w-]{6,})/)?.[1];
+      if(id){ info.trailerId=id; info.trailerThumb=`https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+        titleInfoCache[key]=info; store.set("titleInfo",titleInfoCache); return id; } }catch{} }
+    return null; })().finally(()=>_trailerInflight.delete(key));
+  _trailerInflight.set(key,pr); return pr; }
+async function fetchTitleInfoInner(m){
   m={...m,title:canonTitle(m.title)};
   const key=infoKey(m);
   const cached=titleInfoCache[key];
@@ -2374,13 +2404,29 @@ async function fetchTitleInfo(m){
   if(SYNOPSIS_AR[m.title]){info.synopsis=SYNOPSIS_AR[m.title];info.synopsisLang="ar";}
   const wiki=metaFor(m.title).wiki;
   const wikiSummary=async(lang,page)=>{
-    const r=await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${enc(page.replace(/ /g,"_"))}`);
+    const r=await fetchT(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${enc(page.replace(/ /g,"_"))}`);
     if(!r.ok) return null; const j=await r.json();
     if(!j.extract||j.type==="disambiguation") return null;
     return wikiCandidateOk(m,j.title||page,j.extract,j.description)?j.extract:null; };
+  /* v90: Arabic-wiki + English-plot candidates start NOW, in
+     parallel with the primary source; priority order unchanged. */
+  const arWikiP=(async()=>{ try{
+      const q=enc(m.title+" "+(m.year||"")+" "+(m.type==="series"?"مسلسل":m.type==="anime"?"أنمي":"فيلم"));
+      const r=await fetchT(`https://ar.wikipedia.org/w/api.php?action=query&list=search&srsearch=${q}&srlimit=5&format=json&origin=*`);
+      for(const hit of ((await r.json()).query?.search||[])){
+        const ex=await wikiSummary("ar",hit.title);
+        if(!ex||!/[\u0600-\u06FF]/.test(ex)) continue;
+        const plot=await wikiPlotSection("ar",hit.title,m);
+        const cand=plot||plotOnly(ex);
+        if(cand) return cand;
+      } }catch{} return null; })();
+  const enPlotP=(async()=>{ try{ const plot=await wikiPlotSection("en",wiki,m);
+      if(plot) return plot;
+      const ex=await wikiSummary("en",wiki); return ex?plotOnly(ex):null;
+    }catch{ return null; } })();
   try{
     if(m.type==="anime"){
-      const r=await fetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},
+      const r=await fetchT("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({query:"query($s:String){Media(search:$s,type:ANIME){title{english romaji} seasonYear duration genres description(asHtml:false) characters(perPage:6,sort:ROLE){nodes{name{full}}} staff(perPage:8){edges{role node{name{full}}}}}}",variables:{s:m.title}})});
       const md=(await r.json()).data?.Media;
       const titleOk=md&&(exactTitle(md.title?.english||"",m.title)||exactTitle(md.title?.romaji||"",m.title));
@@ -2393,7 +2439,7 @@ async function fetchTitleInfo(m){
         if(dir) info.director=dir;
         if(!info.synopsis&&md.description){ info.synopsisEn=plotOnly(md.description.replace(/<[^>]+>/g,""))||undefined; } }
     }else if(m.type==="series"){
-      const r=await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${enc(m.title)}&embed=cast`);
+      const r=await fetchT(`https://api.tvmaze.com/singlesearch/shows?q=${enc(m.title)}&embed=cast`);
       if(r.ok){ const j=await r.json();
         const y=yearOfText(j.premiered);
         if(exactTitle(j.name||"",m.title)&&(!m.year||!y||Math.abs(y-m.year)<=1)){
@@ -2403,7 +2449,7 @@ async function fetchTitleInfo(m){
         if(cast.length) info.cast=cast;
         if(!info.synopsis&&j.summary){ info.synopsisEn=plotOnly(j.summary.replace(/<[^>]+>/g,""))||undefined; } } }
     }else{
-      const r=await fetch(`https://itunes.apple.com/search?term=${enc(m.title+" "+(m.year||""))}&media=movie&limit=10`);
+      const r=await fetchT(`https://itunes.apple.com/search?term=${enc(m.title+" "+(m.year||""))}&media=movie&limit=10`);
       const res=(await r.json()).results||[];
       const hit=res.find(x=>exactTitle(x.trackName||"",m.title)&&(!m.year||!yearOfText(x.releaseDate)||Math.abs(yearOfText(x.releaseDate)-m.year)<=1));
       if(hit){ if(hit.trackTimeMillis) info.runtimeMin=Math.round(hit.trackTimeMillis/60000);
@@ -2412,36 +2458,11 @@ async function fetchTitleInfo(m){
         if(!info.synopsis&&(hit.longDescription||hit.shortDescription)){ info.synopsisEn=plotOnly(hit.longDescription||hit.shortDescription)||undefined; } }
     }
   }catch{}
-  if(!info.synopsis&&!info.synopsisEn){ // v89: Wikipedia Plot/الحبكة section, then filtered summary only
-    try{
-      const q=enc(m.title+" "+(m.year||"")+" "+(m.type==="series"?"مسلسل":m.type==="anime"?"أنمي":"فيلم"));
-      const r=await fetch(`https://ar.wikipedia.org/w/api.php?action=query&list=search&srsearch=${q}&srlimit=5&format=json&origin=*`);
-      for(const hit of ((await r.json()).query?.search||[])){
-        const ex=await wikiSummary("ar",hit.title);
-        if(!ex||!/[\u0600-\u06FF]/.test(ex)) continue;
-        const plot=await wikiPlotSection("ar",hit.title,m);
-        const cand=plot||plotOnly(ex);
-        if(cand){ info.synopsis=cand; info.synopsisLang="ar"; break; }
-      }
-    }catch{}
-  }
-  if(!info.synopsis&&!info.synopsisEn){
-    try{ const plot=await wikiPlotSection("en",wiki,m);
-      if(plot) info.synopsisEn=plot;
-      else { const ex=await wikiSummary("en",wiki); const cand=ex&&plotOnly(ex); if(cand) info.synopsisEn=cand; }
-    }catch{}
-  }
-  if(!info.trailerId){ // official trailer ID via public Piped/Invidious search, cached persistently
-    const q=enc(m.title+" "+(m.year||"")+" official trailer");
-    const apis=[`https://pipedapi.kavin.rocks/search?q=${q}&filter=videos`,
-      `https://pipedapi.adminforge.de/search?q=${q}&filter=videos`,
-      `https://inv.nadeko.net/api/v1/search?q=${q}&type=video`];
-    for(const api of apis){ try{ const r=await fetch(api); if(!r.ok) continue; const j=await r.json();
-      const items=Array.isArray(j)?j:(j.items||[]);
-      const hit=items.find(x=>(x.url||x.videoId)&&/trailer/i.test(x.title||"")&&normTitle(x.title).includes(normTitle(m.title)))||items.find(x=>(x.url||x.videoId)&&normTitle(x.title).includes(normTitle(m.title)));
-      const id=hit?.videoId||(hit?.url||"").match(/[?&]v=([\w-]{6,})/)?.[1];
-      if(id){ info.trailerId=id; info.trailerThumb=`https://i.ytimg.com/vi/${id}/hqdefault.jpg`; break; } }catch{} }
-  }
+  if(!info.synopsis&&!info.synopsisEn){ const cand=await arWikiP;
+    if(cand){ info.synopsis=cand; info.synopsisLang="ar"; } }
+  if(!info.synopsis&&!info.synopsisEn){ const cand=await enPlotP;
+    if(cand) info.synopsisEn=cand; }
+  if(!info.trailerId) fetchTrailerId(m,info,key); // v90: background, never blocks synopsis
   if(!info.synopsis&&info.synopsisEn){ try{ const tr=await translateAr(info.synopsisEn); if(tr){info.synopsis=tr;info.synopsisLang="ar";} }catch{} }
   delete info.synopsisEn;
   if(info.genres?.length){ const lib=state.movies.find(x=>canonTitle(x.title)===m.title&&(!m.year||!x.year||x.year===m.year));
@@ -2470,7 +2491,7 @@ function similarTitles(m){
   CATALOG.forEach(([t,y,ty])=>add(t,y,ty));
   const animKin=(a,b)=>(a==="animation"||a==="anime")&&(b==="animation"||b==="anime");
   return [...pool.values()]
-    .filter(x=>!isWatchedTitle(x.title,x.year)&&!state.notForMe.includes(x.title.toLowerCase()))
+    .filter(x=>!isWatchedTitle(x.title,x.year)&&!state.notForMe.includes(x.title.toLowerCase())&&isReleasedTitle(x.title,x.year))
     .map(x=>{
       const theirs=new Set(keysOf(x.title));
       const shared=[...mine].filter(g=>theirs.has(g));
@@ -2580,8 +2601,8 @@ function openDetail(m){
     state.customLists.unshift(l); save(); openDetail(m); notify(`أُنشئت قائمة «${name}» وأُضيف «${m.title}» إليها 📚`); };
   const playBtn=$("#dTrailerPlay",d);
   if(playBtn) playBtn.onclick=async()=>{
-    let info=titleInfoCache[infoKey(m)];
-    if(!info?.trailerId) info=await fetchTitleInfo(m);
+    let info=titleInfoCache[infoKey(m)]||await fetchTitleInfo(m);
+    if(!info?.trailerId) await fetchTrailerId(m,info,infoKey(m));
     const box=$("#dTrailer",d); if(!box) return;
     if(info?.trailerId){
       box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(info.trailerId)}?autoplay=1&rel=0" title="الإعلان — ${esc(m.title)}" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>`;
@@ -2595,7 +2616,7 @@ function openDetail(m){
     const genres=[...new Set(((info.genres&&info.genres.length)?info.genres:((typeof GENRE_OF!=="undefined"&&GENRE_OF[canonTitle(m.title)])||m.genres||[])).map(genreLabel).filter(Boolean))];
     const bits=[];
     if(info.runtimeMin) bits.push(`المدة: <b dir="ltr">${info.runtimeMin}</b> دقيقة`);
-    if(genres.length) bits.push(`الأنواع: ${genres.map(esc).join(" · ")}`);
+    if(genres.length&&!genresFor(m.title,m).length) bits.push(`الأنواع: ${genres.map(esc).join(" · ")}`); // v90: no duplicate genres (chips already in head)
     if(genres.length&&!m._temp&&!(m.genres&&m.genres.length)){ m.genres=genres.map(g=>GENRE_KEYS[g]||g); save(); }
     if(info.director) bits.push(`المخرج: <b dir="ltr">${esc(info.director)}</b>`);
     if(info.trailerThumb){ const pb=$("#dTrailerPlay",d); if(pb&&!pb.querySelector("img[data-trailer-thumb]")) pb.insertAdjacentHTML("afterbegin",`<img data-trailer-thumb src="${esc(info.trailerThumb)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85">`); }
@@ -2698,6 +2719,24 @@ const REC_POOL={
 function tasteSignal(){
   return state.movies.filter(m=>m.rating||m.fav).length;
 }
+
+/* v90 (Ahmad 19:47): «إزاي تقترح عليّا فيلم لسا ما صدرش؟» — an
+   unreleased title (The Take, 2027, from his want-list) was being
+   recommended. Rule: recommendations/discovery/mood/pick-for-me/
+   similar only ever offer titles already released today. Upcoming
+   titles live ONLY in «صدر حديثًا وقادم» + calendar/reminders.
+   Known future date (RELEASE_ISO / library releaseDate) or a future
+   production year = unreleased; unknown date this year with no
+   upcoming marker is allowed (already-out catalogue titles). */
+function isReleasedTitle(title,year,src){
+  const today=new Date().toISOString().slice(0,10);
+  const iso=(typeof RELEASE_ISO!=="undefined"&&RELEASE_ISO[canonTitle(title)])||src?.releaseDate||null;
+  if(iso&&iso>today) return false;
+  if(year&&Number(year)>new Date().getFullYear()) return false;
+  const upd=UPDATES.find(u=>normTitle(u[0])===normTitle(title));
+  if(upd&&upd[2]==="upcoming"&&!(iso&&iso<=today)) return false;
+  return true;
+}
 function personalize(pool){
   const rated=state.movies.filter(m=>m.rating);
   const favs=state.movies.filter(m=>m.fav);
@@ -2729,6 +2768,7 @@ function personalize(pool){
     .filter(([t])=>!state.notForMe.includes(t.toLowerCase()))
     .filter(([t,y])=>!isWatchedTitle(t,y))
     .filter(([t])=>!inLibraryTitle(t))
+    .filter(([t,y])=>isReleasedTitle(t,y))
     .map(([title,year,type,base,why])=>{
       const meta=metaFor(title);
       const gs=GENRE_OF[title]||[];
@@ -2814,7 +2854,7 @@ function runDownload(){
   store.set("download",state.dl); render();
   const finish=ok=>{ state.dl={status:ok?"done":"error",done:ok?RESOURCES.length:0,total:RESOURCES.length,at:ok?new Date().toISOString():state.dl.at}; store.set("download",state.dl); render(); };
   if(!("caches" in window)){ finish(false); return; }
-  caches.open("mmz-shell-v89").then(c=>c.addAll(RESOURCES)).then(()=>finish(true)).catch(()=>finish(false));
+  caches.open("mmz-shell-v90").then(c=>c.addAll(RESOURCES)).then(()=>finish(true)).catch(()=>finish(false));
 }
 
 /* ===== v12: discovery rows, diary, up next, calendar, CSV, profile ===== */
@@ -2934,7 +2974,7 @@ function discoveryPool(){
   const all=Object.values(REC_POOL).flat();
   const seen=new Map();
   all.forEach(([title,year,type,score,why])=>{ if(!seen.has(title)) seen.set(title,{title,year,type,score,why,imdb:metaFor(title).imdb}); });
-  return [...seen.values()].filter(x=>!state.notForMe.includes(x.title.toLowerCase())&&!isWatchedTitle(x.title,x.year));
+  return [...seen.values()].filter(x=>!state.notForMe.includes(x.title.toLowerCase())&&!isWatchedTitle(x.title,x.year)&&isReleasedTitle(x.title,x.year));
 }
 function discPass(x){
   const f=state.discFilter;
@@ -2942,6 +2982,7 @@ function discPass(x){
   if(f.minYear&&(!x.year||x.year<f.minYear)) return false;
   if(f.minRating&&(!x.imdb||x.imdb<f.minRating)) return false;
   if(isWatchedTitle(x.title,x.year)) return false; // watched never recommended, filter or not
+  if(!isReleasedTitle(x.title,x.year,x)) return false; // v90: unreleased never recommended
   return true;
 }
 
@@ -3088,9 +3129,9 @@ function discoverySection(){
   const genreLabelAr=(GENRES.find(([k])=>k===topGenre)||[])[1];
   const genreRow=topGenre?take(diverseOrder(personalize(allPoolTuples()
     .filter(([t])=>((typeof GENRE_OF!=="undefined"&&GENRE_OF[t])||[]).includes(topGenre))),36),18):[];
-  const want=take(state.movies.filter(m=>m.status==="want"&&!isWatchedTitle(m.title,m.year))
+  const want=take(state.movies.filter(m=>m.status==="want"&&!isWatchedTitle(m.title,m.year)&&isReleasedTitle(m.title,m.year,m))
     .map(m=>({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,why:"في قائمة مشاهدتك — أتشاهده الليلة؟"})),24);
-  const fresh=take(UPDATES.filter(u=>u[2]==="recent"&&!state.notForMe.includes(u[0].toLowerCase())&&!isWatchedTitle(u[0],u[4]))
+  const fresh=take(UPDATES.filter(u=>u[2]==="recent"&&isReleasedTitle(u[0],u[4])&&!state.notForMe.includes(u[0].toLowerCase())&&!isWatchedTitle(u[0],u[4]))
     .map(u=>({title:u[0],year:u[4],type:"movie",imdb:null,why:u[3],venue:u[6]}))
     .filter(x=>!state.discFilter.platform||x.venue==="streaming"),18);
   const moodTuples=[...(REC_POOL[state.mood]||[]),...(MOOD_RELATED[state.mood]||[]).flatMap(k=>REC_POOL[k]||[])];
@@ -4254,7 +4295,7 @@ function wire(){
     /* v87: the duplicate greeting logo became «اختر لي» — one tap
        picks from the user's own want-list + taste recommendations
        (never watched / not-for-me, never the same pick twice). */
-    const want=state.movies.filter(m=>m.status==="want"&&!isWatchedTitle(m.title,m.year))
+    const want=state.movies.filter(m=>m.status==="want"&&!isWatchedTitle(m.title,m.year)&&isReleasedTitle(m.title,m.year,m))
       .map(m=>({title:m.title,year:m.year,type:m.type}));
     const recs=recommendForMood().slice(0,18).map(r=>({title:r.title,year:r.year,type:r.type}));
     let pool=[...want,...recs].filter(x=>x.title&&x.title!==window.__mmzLastPick);
@@ -4885,4 +4926,6 @@ if(!sessionStorage.getItem("mmz-cal-notice")){
 }
 
 /* v37 prefetch detail info when a card is hovered/focused/touched */
-document.addEventListener("pointerover",e=>{const b=e.target.closest?.("[data-open-title]");if(b)fetchTitleInfo({title:b.dataset.openTitle,year:b.dataset.openYear?Number(b.dataset.openYear):null,type:b.dataset.openType||"movie"}).catch(()=>{});},{passive:true});
+const _prefetchInfo=e=>{const b=e.target.closest?.("[data-open-title]");if(b)fetchTitleInfo({title:b.dataset.openTitle,year:b.dataset.openYear?Number(b.dataset.openYear):null,type:b.dataset.openType||"movie"}).catch(()=>{});};
+document.addEventListener("pointerover",_prefetchInfo,{passive:true});
+document.addEventListener("pointerdown",_prefetchInfo,{passive:true});
