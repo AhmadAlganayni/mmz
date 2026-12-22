@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v25-2026-12-22";
+const VERSION = "v26-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -134,6 +134,7 @@ let state={
   watchedSet: store.get("watched-set", []), watchedSort:"recent",
   libraryMigrationV21: store.get("library-migration-v21", false),
   watchlistImports: store.get("watchlist-imports", {}),
+  onboarded: store.get("onboarded", null), onboardStep:0, onboardFavs:[], installBannerDismissed: store.get("install-banner-dismissed", false),
   discFilter:{type:"all",minYear:0,minRating:0,platform:false,notWatched:true}, csvPreview:null,
   notice:"", undo:null, view:null, viewOpener:null, openedSync:store.get("opened-sync",null), editingAccount:null, kbPad:0, where:null, drawer:false, drawerTarget:null, drawerOpener:null,
   dl: store.get("download", {status:"idle",done:0,total:0,at:null}),
@@ -145,11 +146,22 @@ if(!Array.isArray(state.movies)){
   state.movies=[];
   save();
 }
+/* v26 onboarding: shown ONLY to a truly fresh user. Anyone with existing
+   data (library/accounts/name/diary/watched/top4/prefs) is marked done
+   silently — their data is untouched and they never see it. */
+if(state.onboarded===null){
+  const hasData=state.movies.length>0||Object.keys(state.accounts||{}).length>0||!!state.profileName
+    ||(state.diary||[]).length>0||(state.watchedSet||[]).length>0||(state.top4||[]).length>0
+    ||(state.notForMe||[]).length>0||(state.genrePrefs?.liked||[]).length>0||(state.genrePrefs?.disliked||[]).length>0
+    ||(state.sync||[]).length>0;
+  state.onboarded=hasData;
+  store.set("onboarded",state.onboarded);
+}
 function backupData(){ return {app:"MMZ — My Movie Zone",version:VERSION,exportedAt:new Date().toISOString(),
   movies:state.movies,sync:state.sync,accounts:state.accounts,recs:state.recs,syncTargets:state.syncTargets,autoApply:state.autoApply,
-  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports}; }
+  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,onboarded:state.onboarded}; }
 function save(){ store.set("movies",state.movies); store.set("sync",state.sync); store.set("accounts",state.accounts); store.set("recs",state.recs); store.set("sync-targets",state.syncTargets); store.set("opened-sync",state.openedSync); store.set("auto-apply",state.autoApply);
-  store.set("diary",state.diary); store.set("top4",state.top4); store.set("not-for-me",state.notForMe); store.set("genre-prefs",state.genrePrefs); store.set("location",state.location); store.set("profile-name",state.profileName); store.set("name-prompt-dismissed",state.namePromptDismissed); store.set("watched-set",state.watchedSet); store.set("library-migration-v21",state.libraryMigrationV21); store.set("watchlist-imports",state.watchlistImports);
+  store.set("diary",state.diary); store.set("top4",state.top4); store.set("not-for-me",state.notForMe); store.set("genre-prefs",state.genrePrefs); store.set("location",state.location); store.set("profile-name",state.profileName); store.set("name-prompt-dismissed",state.namePromptDismissed); store.set("watched-set",state.watchedSet); store.set("library-migration-v21",state.libraryMigrationV21); store.set("watchlist-imports",state.watchlistImports); store.set("onboarded",state.onboarded);
   clearTimeout(backupTimer);
   backupTimer=setTimeout(()=>store.set("backup",{at:new Date().toISOString(),data:backupData()}),400);
 }
@@ -680,7 +692,56 @@ function removeFromLibrary(id){
 const HUES=["#3b2d5c","#5c1f2e","#173f4d","#4a3b28","#26303f","#6e2440"];
 const hue=t=>HUES[[...t].reduce((a,c)=>a+c.charCodeAt(0),0)%HUES.length];
 
+/* ===== v26 first-run onboarding (fresh users only, skippable) ===== */
+const ONBOARD_FAVS=[["The Shawshank Redemption",1994,"movie"],["The Godfather",1972,"movie"],["The Dark Knight",2008,"movie"],["Pulp Fiction",1994,"movie"],["Parasite",2019,"movie"],["Spirited Away",2001,"anime"],["Breaking Bad",2008,"series"],["Dark",2017,"series"],["Attack on Titan",2013,"anime"],["Your Name",2016,"anime"],["Coco",2017,"movie"],["La La Land",2016,"movie"]];
+function finishOnboarding(msg){
+  state.onboarded=true; state.onboardStep=0; save(); render();
+  notify(msg||"أهلًا بك في MMZ 🎬 قائمتك وترشيحاتك جاهزة.");
+}
+function onboardingHtml(){
+  if(state.onboarded) return "";
+  const step=state.onboardStep||0;
+  const dots=`<div class="onb-dots" aria-hidden="true">${[0,1,2,3,4].map(i=>`<i class="${i===step?"on":""}"></i>`).join("")}</div>`;
+  const nav=(nextLabel="التالي")=>`<div class="row onb-nav">${step>0?`<button type="button" class="btn" data-onb-back>رجوع</button>`:""}
+    <button type="button" class="btn" data-onb-skip-step>تخطَّ هذه الخطوة</button>
+    <button type="button" class="btn-crimson" data-onb-next>${nextLabel}</button></div>
+    <button type="button" class="onb-skipall" data-onb-skip-all>تخطَّ الإعداد كله وابدأ الآن</button>`;
+  let body="";
+  if(step===0) body=`<img class="onb-logo" src="icon-512.png" alt="شعار MMZ" width="112" height="112">
+    <h2>أهلًا بك في MMZ 🎬</h2>
+    <p class="dim">منطقتك للأفلام والمسلسلات والأنمي: قائمة مشاهدة، تقييمات، ترشيحات على ذوقك، وأين تشاهد كل عنوان. إعداد سريع في دقيقة، ويمكنك تخطيه كله.</p>
+    <label class="onb-label">ما اسمك؟<input id="onbName" maxlength="40" autocomplete="name" placeholder="اسمك (اختياري)" value="${esc(state.profileName||"")}"></label>
+    ${nav("ابدأ")}`;
+  else if(step===1) body=`<h2>اربط حساباتك 🔗</h2>
+    <p class="dim">اربط IMDb أو Letterboxd أو Rotten Tomatoes باسم المستخدم أو رابط الملف فقط — <b>دون كلمة مرور أبدًا</b> — وسنستورد قائمة مشاهدتك العامة ونزيل المكرر. بقية المنصات (Netflix وشاهد وغيرها) في «حساباتي» لاحقًا.</p>
+    ${QUICK.map(([k,l])=>{const svc=SERVICES.find(x=>x.key===k);const a=state.accounts[k];
+      return `<div class="onb-acct"><span class="onb-acct-head">${brandIcon(k)}<b dir="ltr">${esc(svc.name)}</b>${a?`<span class="badge">مرتبط ✓</span>`:""}</span>
+      <div class="row"><input data-onb-acct="${k}" dir="ltr" style="text-align:left" placeholder="username أو رابط الملف" value="${esc(a?.username||a?.profileUrl||"")}" aria-label="حساب ${esc(svc.name)}">
+      <button type="button" class="btn btn-accent" data-onb-link="${k}">اربط واستورد 📥</button></div></div>`;}).join("")}
+    <p class="dim" style="font-size:12px">إن كانت قائمتك خاصة أو تعذّر جلبها، سنخبرك بصراحة ويمكنك استيراد CSV من الإعدادات.</p>
+    ${nav()}`;
+  else if(step===2) body=`<h2>ما الأنواع التي تحبها؟ ♥</h2>
+    <p class="dim">اختر ما يعجبك، وستتشكل ترشيحاتك عليه من أول ليلة. يمكنك تغييره لاحقًا من الإعدادات.</p>
+    <div class="filters onb-genres">${GENRES.map(([k,l])=>`<button type="button" class="chip${state.genrePrefs.liked.includes(k)?" on":""}" data-onb-genre="${k}" aria-pressed="${state.genrePrefs.liked.includes(k)}">${state.genrePrefs.liked.includes(k)?"♥ ":""}${l}</button>`).join("")}</div>
+    ${nav()}`;
+  else if(step===3) body=`<h2>اختر عناوين تحبها ⭐</h2>
+    <p class="dim">اضغط ما شاهدته وأحببته؛ ستدخل مفضلتك (دون تقييم مخترع منا) وتُبنى الترشيحات على ذوقك، ولن تُرشَّح لك مجددًا.</p>
+    <div class="onb-favs">${ONBOARD_FAVS.map(([t,y,ty])=>{const on=state.onboardFavs.includes(t);
+      return `<button type="button" class="onb-fav${on?" on":""}" data-onb-fav="${esc(t)}" data-onb-year="${y}" data-onb-type="${ty}" aria-pressed="${on}"><b dir="ltr">${esc(t)}</b><span>${TYPE_AR[ty]} · <span dir="ltr">${y}</span>${on?" · ♥":""}</span></button>`;}).join("")}</div>
+    ${nav()}`;
+  else body=`<img class="onb-logo" src="icon-512.png" alt="شعار MMZ" width="96" height="96">
+    <h2>جاهز لليلة فيلم 🎬</h2>
+    <p class="dim">${state.profileName?`أهلًا يا ${esc(state.profileName)}. `:""}${state.movies.length?`في قائمتك الآن ${state.movies.length} عنوانًا. `:"قائمتك تبدأ فارغة، أضف أول عنوان أو خذ ترشيحًا قويًا. "}ثبّت MMZ تطبيقًا على شاشتك ليعمل دون اتصال ويحدّث نفسه.</p>
+    <p class="dim">${installGuide()}</p>
+    ${isInstalled()?"":`<button type="button" class="btn btn-accent" id="onbInstall" style="width:100%">📲 تثبيت التطبيق</button>`}
+    <div class="row onb-nav">${step>0?`<button type="button" class="btn" data-onb-back>رجوع</button>`:""}
+    <button type="button" class="btn-crimson" data-onb-done>ابدأ المشاهدة 🍿</button></div>`;
+  return `<div class="onb" role="dialog" aria-modal="true" aria-label="إعداد MMZ لأول مرة">
+    <div class="onb-card">${dots}${body}</div></div>`;
+}
+
 function render(){
+  const prevScrollY=window.scrollY||0;
   const prevDrawer=$("#drawer"), prevDrawerScroll=prevDrawer?prevDrawer.scrollTop:0;
   const watched=state.movies.filter(m=>m.status==="watched");
   const rated=state.movies.filter(m=>m.rating);
@@ -709,6 +770,12 @@ function render(){
     <nav class="nav" aria-label="تنقل سريع">
       <a href="#add">+ أضف عنوانًا</a><a href="#discover">اكتشف</a><a href="#mood">🍿 ترشيحات الليلة</a><a href="#watched">👁 شاهدته (${watchedCount()})</a><a href="#library">مكتبتي</a><button type="button" class="navchip" data-view="updates" aria-haspopup="dialog">المستجدات</button><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">تقويمي 📅</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">يومياتي 📔</button><button type="button" class="navchip" data-view="profile" aria-haspopup="dialog">ملفي الشخصي</button>
     </nav>
+    ${!isInstalled()&&!state.installBannerDismissed&&state.onboarded?`<div class="notice install-banner" role="status">
+      <img class="top-logo" src="icon-192.png" alt="شعار MMZ" width="36" height="36">
+      <span class="install-banner-text"><b>ثبّت MMZ تطبيقًا 📲</b><small>${installGuide()}</small></span>
+      <button type="button" class="btn btn-accent" id="installBannerBtn">تثبيت</button>
+      <button type="button" class="btn drawer-close" id="installBannerDismiss" aria-label="أخفِ شريط التثبيت">✕</button>
+    </div>`:""}
 
     ${(()=>{const ready=readySync(),waiting=pendingSync().filter(i=>i.target&&!i.action.startsWith("account"));
       if(ready.length&&!state.drawer) return `<div class="notice sync-banner" role="status"><span>⚡ ${ready.length} تغيير جاهز للتطبيق فورًا على ${esc(targetNames([...new Set(ready.map(i=>i.target))]))}</span><button class="btn btn-crimson" id="syncBannerBtn">طبّق الآن ⚡</button></div>`;
@@ -725,8 +792,10 @@ function render(){
     </div>
     ${syncSection(pending)}${settingsSection()}${offlineSection()}${accountsSection()}
   </aside>${whereSheet()}${showSheet()}
-  ${state.notice?`<div class="toast" role="status">${esc(state.notice)}</div>`:""}`;
+  ${state.notice?`<div class="toast" role="status">${esc(state.notice)}</div>`:""}<button type="button" id="toTopBtn" class="to-top" aria-label="العودة إلى الأعلى">↑</button>${onboardingHtml()}`;
   wire(); loadPosters();
+  /* Option/chip taps re-render in place: never jump to page bottom. */
+  if(!state.view&&Math.abs((window.scrollY||0)-prevScrollY)>2) window.scrollTo(0,prevScrollY);
   const d=$("#drawer");
   if(d&&state.drawer){
     /* Preserve drawer scroll across re-renders (root cause of the
@@ -756,6 +825,7 @@ function sideView(){
   return `<div class="sideview" id="sideView" role="dialog" aria-modal="true" aria-label="${esc(v.title)}">
     <div class="sideview-head">
       <button class="btn sideview-back" id="viewBack" aria-label="رجوع إلى الرئيسية">رجوع →</button>
+      <span class="sideview-brand"><img class="top-logo" src="icon-192.png" alt="شعار MMZ" width="36" height="36"><span class="font-display sideview-mmz" dir="ltr">MMZ</span></span>
       <b>${esc(v.title)}</b>
     </div>
     <div class="sideview-body" id="sideViewBody">${v.body()}</div>
@@ -1009,71 +1079,72 @@ function offlineSection(){
    against IMDb-listing aggregators) + Wikipedia page for the poster.
    Titles absent here show «غير مقيّم بعد» — never an invented number. */
 const TITLE_META={
- "The Grand Budapest Hotel":{imdb:8.1,wiki:"The Grand Budapest Hotel"},
- "Coco":{imdb:8.4,wiki:"Coco (2017 film)"},
- "Spy x Family":{imdb:8.2,wiki:"Spy × Family"},
- "Severance":{imdb:8.6,wiki:"Severance (TV series)"},
- "Prisoners":{imdb:8.2,wiki:"Prisoners (2013 film)"},
- "Monster":{imdb:8.8,wiki:"Monster (manga)"},
- "Frieren: Beyond Journey's End":{imdb:8.9,wiki:"Frieren"},
- "Manchester by the Sea":{imdb:7.8,wiki:"Manchester by the Sea (film)"},
- "Kotch":{imdb:6.6,wiki:"Kotch"},
- "Looking for Mr. Goodbar":{imdb:6.7,wiki:"Looking for Mr. Goodbar (film)"},
- "Last Embrace":{imdb:6.0,wiki:"Last Embrace"},
- "Dark":{imdb:8.7,wiki:"Dark (TV series)"},
- "Arrival":{imdb:7.9,wiki:"Arrival (film)"},
- "Steins;Gate":{imdb:8.8,wiki:"Steins;Gate"},
- "Amélie":{imdb:8.2,wiki:"Amélie"},
- "Soul":{imdb:8.0,wiki:"Soul (2020 film)"},
+ "The Grand Budapest Hotel":{rt:92,lb:4.2,imdb:8.1,wiki:"The Grand Budapest Hotel"},
+ "Coco":{rt:97,lb:4.1,imdb:8.4,wiki:"Coco (2017 film)"},
+ "Spy x Family":{rt:100,imdb:8.2,wiki:"Spy × Family"},
+ "Severance":{rt:95,imdb:8.6,wiki:"Severance (TV series)"},
+ "Prisoners":{rt:82,lb:4.3,imdb:8.2,wiki:"Prisoners (2013 film)"},
+ "Monster":{lb:4.7,imdb:8.8,wiki:"Monster (manga)"},
+ "Frieren: Beyond Journey's End":{rt:100,lb:4.6,imdb:8.9,wiki:"Frieren"},
+ "Manchester by the Sea":{rt:96,lb:4.1,imdb:7.8,wiki:"Manchester by the Sea (film)"},
+ "Kotch":{rt:75,lb:3.2,imdb:6.6,wiki:"Kotch"},
+ "Looking for Mr. Goodbar":{rt:67,lb:3.6,imdb:6.7,wiki:"Looking for Mr. Goodbar (film)"},
+ "Last Embrace":{rt:58,lb:3.2,imdb:6.0,wiki:"Last Embrace"},
+ "Dark":{rt:95,imdb:8.7,wiki:"Dark (TV series)"},
+ "Arrival":{rt:94,lb:4.1,imdb:7.9,wiki:"Arrival (film)"},
+ "Steins;Gate":{rt:100,lb:4.4,imdb:8.8,wiki:"Steins;Gate"},
+ "Amélie":{rt:90,lb:4.2,imdb:8.2,wiki:"Amélie"},
+ "Soul":{rt:95,lb:3.9,imdb:8.0,wiki:"Soul (2020 film)"},
  "Laid-Back Camp":{imdb:8.0,wiki:"Laid-Back Camp"},
- "The Witch":{imdb:6.9,wiki:"The Witch (2015 film)"},
- "True Detective":{imdb:8.8,wiki:"True Detective"},
- "Your Name":{imdb:8.4,wiki:"Your Name"},
- "La La Land":{imdb:8.0,wiki:"La La Land"},
- "Love Story":{imdb:6.9,wiki:"Love Story (1970 film)"},
- "Vinland Saga":{imdb:8.9,wiki:"Vinland Saga"},
- "Mad Max: Fury Road":{imdb:8.1,wiki:"Mad Max: Fury Road"},
- "Lawrence of Arabia":{imdb:8.2,wiki:"Lawrence of Arabia"},
+ "The Witch":{rt:91,lb:3.8,imdb:6.9,wiki:"The Witch (2015 film)"},
+ "True Detective":{rt:78,imdb:8.8,wiki:"True Detective"},
+ "Your Name":{rt:98,lb:4.2,imdb:8.4,wiki:"Your Name"},
+ "La La Land":{rt:91,lb:4.1,imdb:8.0,wiki:"La La Land"},
+ "Love Story":{rt:67,imdb:6.9,wiki:"Love Story (1970 film)"},
+ "Vinland Saga":{lb:4.7,imdb:8.9,wiki:"Vinland Saga"},
+ "Mad Max: Fury Road":{rt:97,lb:4.2,imdb:8.1,wiki:"Mad Max: Fury Road"},
+ "Lawrence of Arabia":{rt:93,lb:4.4,imdb:8.2,wiki:"Lawrence of Arabia"},
  /* v16 strong pool: verified IMDb >= 8.0 (Top-250 class, checked 2026-12-22) */
- "The Shawshank Redemption":{imdb:9.3,wiki:"The Shawshank Redemption"},
- "The Godfather":{imdb:9.2,wiki:"The Godfather"},
- "The Dark Knight":{imdb:9.0,wiki:"The Dark Knight"},
- "12 Angry Men":{imdb:9.0,wiki:"12 Angry Men (1957 film)"},
- "Schindler's List":{imdb:8.9,wiki:"Schindler's List"},
- "The Lord of the Rings: The Return of the King":{imdb:8.9,wiki:"The Lord of the Rings: The Return of the King"},
- "Pulp Fiction":{imdb:8.9,wiki:"Pulp Fiction"},
- "Inception":{imdb:8.8,wiki:"Inception"},
- "Fight Club":{imdb:8.8,wiki:"Fight Club"},
- "Forrest Gump":{imdb:8.8,wiki:"Forrest Gump"},
- "The Matrix":{imdb:8.7,wiki:"The Matrix"},
- "GoodFellas":{imdb:8.7,wiki:"Goodfellas"},
- "Seven Samurai":{imdb:8.6,wiki:"Seven Samurai"},
- "Spirited Away":{imdb:8.6,wiki:"Spirited Away"},
- "Parasite":{imdb:8.5,wiki:"Parasite (2019 film)"},
- "Whiplash":{imdb:8.5,wiki:"Whiplash (2014 film)"},
- "The Prestige":{imdb:8.5,wiki:"The Prestige (film)"},
- "Casablanca":{imdb:8.5,wiki:"Casablanca (film)"},
- "Alien":{imdb:8.5,wiki:"Alien (film)"},
- "Oldboy":{imdb:8.4,wiki:"Oldboy (2003 film)"},
- "Amadeus":{imdb:8.4,wiki:"Amadeus (film)"},
- "Toy Story":{imdb:8.3,wiki:"Toy Story"},
- "Breaking Bad":{imdb:9.5,wiki:"Breaking Bad"},
- "Chernobyl":{imdb:9.3,wiki:"Chernobyl (miniseries)"},
- "The Wire":{imdb:9.3,wiki:"The Wire"},
- "The Sopranos":{imdb:9.2,wiki:"The Sopranos"},
- "Better Call Saul":{imdb:9.0,wiki:"Better Call Saul"},
- "Fargo":{imdb:8.9,wiki:"Fargo (TV series)"},
- "Fullmetal Alchemist: Brotherhood":{imdb:9.1,wiki:"Fullmetal Alchemist: Brotherhood"},
- "Attack on Titan":{imdb:9.1,wiki:"Attack on Titan"},
+ "The Shawshank Redemption":{rt:89,lb:4.6,imdb:9.3,wiki:"The Shawshank Redemption"},
+ "The Godfather":{rt:97,lb:4.5,imdb:9.2,wiki:"The Godfather"},
+ "The Dark Knight":{rt:94,lb:4.5,imdb:9.0,wiki:"The Dark Knight"},
+ "12 Angry Men":{rt:100,lb:4.6,imdb:9.0,wiki:"12 Angry Men (1957 film)"},
+ "Schindler's List":{rt:98,lb:4.6,imdb:8.9,wiki:"Schindler's List"},
+ "The Lord of the Rings: The Return of the King":{rt:94,lb:4.6,imdb:8.9,wiki:"The Lord of the Rings: The Return of the King"},
+ "Pulp Fiction":{rt:92,lb:4.2,imdb:8.9,wiki:"Pulp Fiction"},
+ "Inception":{rt:86,lb:4.2,imdb:8.8,wiki:"Inception"},
+ "Fight Club":{rt:81,lb:4.3,imdb:8.8,wiki:"Fight Club"},
+ "Forrest Gump":{rt:75,lb:4.2,imdb:8.8,wiki:"Forrest Gump"},
+ "The Matrix":{rt:83,lb:4.2,imdb:8.7,wiki:"The Matrix"},
+ "GoodFellas":{rt:93,lb:4.5,imdb:8.7,wiki:"Goodfellas"},
+ "Seven Samurai":{rt:100,lb:4.6,imdb:8.6,wiki:"Seven Samurai"},
+ "Spirited Away":{rt:96,lb:4.4,imdb:8.6,wiki:"Spirited Away"},
+ "Parasite":{rt:99,lb:4.5,imdb:8.5,wiki:"Parasite (2019 film)"},
+ "Whiplash":{rt:94,lb:4.4,imdb:8.5,wiki:"Whiplash (2014 film)"},
+ "The Prestige":{rt:77,lb:4.3,imdb:8.5,wiki:"The Prestige (film)"},
+ "Casablanca":{rt:99,lb:4.3,imdb:8.5,wiki:"Casablanca (film)"},
+ "Alien":{rt:93,lb:4.2,imdb:8.5,wiki:"Alien (film)"},
+ "Oldboy":{rt:82,lb:4.4,imdb:8.4,wiki:"Oldboy (2003 film)"},
+ "Amadeus":{rt:90,lb:4.4,imdb:8.4,wiki:"Amadeus (film)"},
+ "Toy Story":{rt:100,lb:4.1,imdb:8.3,wiki:"Toy Story"},
+ "Breaking Bad":{rt:96,imdb:9.5,wiki:"Breaking Bad"},
+ "Chernobyl":{rt:95,lb:4.6,imdb:9.3,wiki:"Chernobyl (miniseries)"},
+ "The Wire":{rt:94,imdb:9.3,wiki:"The Wire"},
+ "The Sopranos":{rt:92,imdb:9.2,wiki:"The Sopranos"},
+ "Better Call Saul":{rt:98,imdb:9.0,wiki:"Better Call Saul"},
+ "Fargo":{rt:93,imdb:8.9,wiki:"Fargo (TV series)"},
+ "Fullmetal Alchemist: Brotherhood":{rt:100,lb:4.7,imdb:9.1,wiki:"Fullmetal Alchemist: Brotherhood"},
+ "Attack on Titan":{rt:96,imdb:9.1,wiki:"Attack on Titan"},
  "Hunter x Hunter":{imdb:9.0,wiki:"Hunter × Hunter (2011 TV series)"},
- "Death Note":{imdb:8.9,wiki:"Death Note"},
- "Cowboy Bebop":{imdb:8.9,wiki:"Cowboy Bebop"},
+ "Death Note":{rt:100,lb:4.4,imdb:8.9,wiki:"Death Note"},
+ "Cowboy Bebop":{rt:100,lb:4.6,imdb:8.9,wiki:"Cowboy Bebop"},
  "Code Geass":{imdb:8.7,wiki:"Code Geass"},
- "Mob Psycho 100":{imdb:8.6,wiki:"Mob Psycho 100"},
+ "Mob Psycho 100":{rt:92,imdb:8.6,wiki:"Mob Psycho 100"},
  /* v20 missing posters: wiki page + embedded verified poster below */
- "Artificial":{imdb:null,wiki:"Artificial (2026 film)"},
- "Behemoth!":{imdb:null,wiki:"Behemoth!"},
- "Tender Loving Care":{imdb:null,wiki:"Tender Loving Care (2026 film)"},
+ "Dune: Part Three":{rt:78,lb:4.1,imdb:null,wiki:"Dune: Part Three"},
+ "Artificial":{rt:94,lb:3.7,imdb:null,wiki:"Artificial (2026 film)"},
+ "Behemoth!":{rt:79,lb:3.5,imdb:null,wiki:"Behemoth!"},
+ "Tender Loving Care":{rt:100,lb:3.9,imdb:null,wiki:"Tender Loving Care (2026 film)"},
  "Love & War":{imdb:null,wiki:"Love & War (film)"},
  "Wife and Dog":{imdb:null,wiki:"Wife & Dog"},
 };
@@ -1119,7 +1190,14 @@ const POSTERS={
  "Wife and Dog": "https://i0.wp.com/streamingmovienight.com/wp-content/uploads/2026/12/920489358_1485313277043923_5448974409119578059_n_optimized.webp?fit=452%2C678&ssl=1"
 };
 const LOGO_POSTERS=new Set([]); // v15: Dark/Severance now real key-art posters (TMDB, HEAD-verified)
-const metaFor=(title,wiki)=>({imdb:TITLE_META[title]?.imdb??null,wiki:wiki||TITLE_META[title]?.wiki||title});
+const metaFor=(title,wiki)=>({imdb:TITLE_META[title]?.imdb??null,rt:TITLE_META[title]?.rt??null,lb:TITLE_META[title]?.lb??null,wiki:wiki||TITLE_META[title]?.wiki||title});
+/* v26 symmetric 3-service rating row: IMDb /10, RT %, Letterboxd /5.
+   Verified values only (checked 2026-12-22); unknown = «—», never invented. */
+function ratingsRow(title,imdb){
+  const m=metaFor(title);
+  const cell=(key,val,label)=>`<span class="rate-cell" dir="ltr" title="${label}">${brandIcon(key)}<b>${val}</b></span>`;
+  return `<span class="ratings-row" role="group" aria-label="تقييمات ${esc(title)} على IMDb وRotten Tomatoes وLetterboxd">${cell("imdb",(imdb??m.imdb)?"★ "+Number(imdb??m.imdb).toFixed(1):"—","IMDb")}${cell("rottentomatoes",m.rt!=null?m.rt+"%":"—","Rotten Tomatoes")}${cell("letterboxd",m.lb!=null?"★ "+Number(m.lb).toFixed(1):"—","Letterboxd")}</span>`;
+}
 
 /* Posters: real poster art from Wikipedia pageimages (stable
    upload.wikimedia.org thumbnails), cached on-device for offline.
@@ -1158,11 +1236,12 @@ function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,s
     <div class="pwrap" aria-hidden="true">
       <span class="pfall" style="background:linear-gradient(165deg,${hue(title)},#120e1a 135%)"><span class="font-display" dir="ltr" style="font-size:${title.length>22?12:title.length>15?14:title.length>10?16:19}px">${esc(title)}</span></span>
       ${poster?`<img class="pimg${LOGO_POSTERS.has(title)?" contain":""}" src="${esc(poster)}" alt="ملصق ${esc(title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
-      ${imdb?`<span class="prate" dir="ltr" title="تقييم IMDb">★ ${Number(imdb).toFixed(1)}</span>`:`<span class="prate none">غير مقيّم بعد</span>`}
     </div>
     <div class="pbody">
-      <div class="ptitle"><span class="font-display" dir="ltr">${esc(title)}</span>${dateLabel?`<b class="pdate">${esc(dateLabel)}</b>`:`<span class="dim">${year||""}</span>`}</div>
-      <p class="pbadges">${type||year?`<span class="pmeta">${type?TYPE_AR[type]||esc(type):""}${type&&year?" · ":""}${year?`<span dir="ltr">${year}</span>`:""}</span>`:""}${imdb?`<span class="badge rate svc-badge" dir="ltr">${brandIcon("imdb")}★ ${Number(imdb).toFixed(1)}</span>`:""}${score?`<span class="badge match">مطابقة ذوقك <span dir="ltr">${score}%</span></span>`:""}${strong?`<span class="badge match">⭐ ترشيحات قوية</span>`:""}</p>
+      <div class="ptitle"><span class="font-display" dir="ltr">${esc(title)}</span><span class="dim">${year||""}</span></div>
+      ${dateLabel?`<p class="pdate-line">📅 ${esc(dateLabel)}</p>`:""}
+      <p class="pbadges">${type||year?`<span class="pmeta">${type?TYPE_AR[type]||esc(type):""}${type&&year?" · ":""}${year?`<span dir="ltr">${year}</span>`:""}</span>`:""}${score?`<span class="badge match">مطابقة ذوقك <span dir="ltr">${score}%</span></span>`:""}${strong?`<span class="badge match">⭐ ترشيحات قوية</span>`:""}</p>
+      ${ratingsRow(title,imdb)}
       <p class="pwhy"><b>${strong?"لماذا هو قوي؟ ":"لماذا يناسبك؟ "}</b>${esc(why)}</p>
       <div class="row pactions">${actions}</div>${quickChips(title,year,ext||state.movies.find(m=>m.title.toLowerCase()===title.toLowerCase())?.ext,type)}
     </div>
@@ -1297,13 +1376,13 @@ function watchedSection(){
         <div class="pwrap" aria-hidden="true">
           <span class="pfall" style="background:linear-gradient(165deg,${hue(it.title)},#120e1a 135%)"><span class="font-display" dir="ltr" style="font-size:14px">${esc(it.title)}</span></span>
           ${poster?`<img class="pimg" src="${esc(poster)}" alt="ملصق ${esc(it.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
-          ${it.imdb?`<span class="prate" dir="ltr">★ ${Number(it.imdb).toFixed(1)}</span>`:`<span class="prate none">غير مقيّم بعد</span>`}
         </div>
         <div class="pbody">
           <div class="ptitle"><span class="font-display" dir="ltr">${esc(it.title)}</span><span class="dim">${it.year||""}</span></div>
           <p class="pbadges"><span class="pmeta">${TYPE_AR[it.type]||""}${it.year?" · "+it.year:""}</span>
           ${it.rating?`<span class="badge match">تقييمي <span dir="ltr">${it.rating}/10</span></span>`:""}
-          ${it.imdb?`<span class="badge rate svc-badge" dir="ltr">${brandIcon("imdb")}★ ${Number(it.imdb).toFixed(1)}</span>`:""}</p>
+</p>
+          ${ratingsRow(it.title,it.imdb)}
           <p class="pwhy dim">✓ ${fmtDate(it.watchedAt)}</p>
           <div class="row pactions">
             ${it.movieId?`<button class="btn btn-accent" data-detail="${it.movieId}">التفاصيل والتقييم</button>`:whereBtn(it.title,it.year,it.type)}
@@ -1334,7 +1413,7 @@ function librarySection(){
         <button type="button" class="lib-title font-display" data-detail="${m.id}" dir="ltr">${esc(m.title)}</button>
         <p class="lib-meta">${m.year?`<span dir="ltr">${m.year}</span> · `:""}${TYPE_AR[m.type]||""}${m.seasons?` · ${m.seasons} موسم`:""}${m.episodes?` · ${m.episodes} حلقة`:""}${m.source?` · من ${esc(m.source)}`:""}</p>
         <p class="lib-ratings">
-          ${imdb?`<span class="badge rate svc-badge" dir="ltr">${brandIcon("imdb")}★ ${Number(imdb).toFixed(1)}</span>`:`<span class="badge">IMDb: غير مقيّم بعد</span>`}
+          ${ratingsRow(m.title,imdb)}
           <span class="badge${m.rating?" match":""}">${m.rating?`تقييمي <span dir="ltr">${m.rating}/10</span>`:"لم أقيّمه بعد"}</span>
           <span class="badge">${m.status==="watched"?"✓ شاهدته":"أريد مشاهدته"}</span>
         </p>
@@ -1643,10 +1722,10 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched}){
     <div class="mini-poster" style="background:linear-gradient(165deg,${hue(title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${esc(title)}</span>
       ${poster?`<img class="pimg${LOGO_POSTERS.has(title)?" contain":""}" src="${esc(poster)}" alt="ملصق ${esc(title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
-      ${imdb?`<span class="prate" dir="ltr">★ ${Number(imdb).toFixed(1)}</span>`:`<span class="prate none">غير مقيّم بعد</span>`}
     </div>
     <b class="mini-title" dir="ltr">${esc(title)}</b>
     <span class="mini-meta">${TYPE_AR[type]||""}${year?` · <span dir="ltr">${year}</span>`:""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
+    ${ratingsRow(title,imdb)}
     <span class="mini-why">${esc(why||"")}</span>
     <span class="mini-actions">
       ${inLib?`<button class="btn" disabled>في مكتبتك ✓</button>`:`<button class="btn btn-accent" data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}">+ أضفه</button>`}
@@ -1702,6 +1781,7 @@ function discoverySection(){
     ${row(linkedStream.length?`جديد على منصاتك (${esc(linkedStream.slice(0,3).join(" و"))}) 📺`:"صدر حديثًا 📺",fresh)}
     ${topRated?row("مزاج الليلة 🌙",moodRow):""}
     ${topRated&&(because.length+moodRow.length)<4?row("⭐ ترشيحات قوية",strongRow):""}
+    ${!pool.length&&!fresh.length&&!want.length?`<p class="notice">لا عناوين تطابق هذه الفلاتر الآن. <button type="button" class="btn" data-disc-reset>أعد ضبط الفلاتر</button></p>`:""}
   </section>`;
 }
 function bumpEpisode(m){
@@ -1739,6 +1819,7 @@ function calendarSection(){
   const monthLabel=k=>{try{return new Date(k+"-15T12:00:00").toLocaleDateString("ar-EG",{month:"long",year:"numeric"});}catch{return k;}};
   return `<section class="card" id="calendar" aria-label="تقويم إصداراتي"><h2>تقويم إصداراتي 📅</h2>
   <p class="dim">القادم من المستجدات وقائمة مشاهدتك، مرتّبًا بالشهر. قد تتغير التواريخ.</p>
+  ${items.length?"":`<p class="notice">لا إصدارات قادمة في تقويمك بعد — أضف عنوانًا قادمًا من المستجدات إلى قائمتك وسيظهر هنا.</p>`}
   ${Object.entries(groups).map(([k,list])=>`<h3>${monthLabel(k)}</h3>
     <ul class="list">${list.map(x=>`<li class="sync-row" style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">
       <span><b class="font-display" dir="ltr" style="font-size:18px">${esc(x.title)}</b> <span class="dim">${x.year||""}</span></span>
@@ -1755,7 +1836,7 @@ function diarySection(){
     <b class="font-display" dir="ltr" style="font-size:17px">${esc(d.title)}</b>
     <span class="dim" style="font-size:12px">${new Date(d.date).toLocaleDateString("ar-EG",{day:"numeric",month:"short",year:"numeric"})}${d.rating?` · تقييمي ${d.rating}/10`:""}${d.rewatch?" · إعادة مشاهدة 🔁":""}</span>
     ${d.note?`<p class="dim" style="margin:4px 0 0">${esc(d.note)}</p>`:""}
-  </li>`).join("")}</ul>`:`<p class="notice">لا توجد يوميات بعد — قيّم أي عنوان وسيظهر هنا.</p>`}
+  </li>`).join("")}</ul>`:`<p class="notice">لا توجد يوميات بعد — قيّم أو علّم أي عنوان بأنك شاهدته وسيظهر هنا تلقائيًا.</p>`}
   </section>`;
 }
 function settingsSection(){
@@ -1796,7 +1877,7 @@ function profileSection(){
   return `<section class="card" id="profile" aria-label="ملفي الشخصي"><h2>ملفي الشخصي ⭐</h2>
   <h3>أقوى أربعة — Top 4</h3>
   ${top4.length?`<ul class="hrow">${top4.map(m=>miniCard({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,why:m.rating?`تقييمي ${m.rating}/10`:"",hideWatched:true})).join("")}</ul>`
-    :`<p class="notice">اختر أقوى أربعة من مفضلتك أو تقييماتك العالية أدناه.</p>`}
+    :`<p class="notice">${candidates.length?"اختر أقوى أربعة من مفضلتك أو تقييماتك العالية أدناه.":"لا مرشحين بعد — أضف عناوين وعلّمها ♥ أو قيّمها 8 فأكثر، وستظهر هنا للاختيار."}</p>`}
   <div class="row" style="flex-wrap:wrap">${[0,1,2,3].map(i=>`
     <select data-top4="${i}" aria-label="اختيار Top 4 رقم ${i+1}" style="flex:1 1 140px">
       <option value="">— اختيار ${i+1} —</option>
@@ -2158,6 +2239,67 @@ function csvImportHtml(){
 }
 
 function wire(){
+  /* Anchors: smooth to section under sticky bar, no jump/reload. */
+  document.querySelectorAll('a[href^="#"]').forEach(a=>a.onclick=e=>{
+    const id=a.getAttribute("href").slice(1); if(!id) return;
+    const t=document.getElementById(id); if(!t) return;
+    e.preventDefault(); t.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  const toTop=$("#toTopBtn");
+  if(toTop){
+    const paint=()=>{ const y=state.view?($("#sideViewBody")?.scrollTop||0):(window.scrollY||0);
+      toTop.classList.toggle("show",y>600); };
+    toTop.onclick=()=>{ const body=$("#sideViewBody");
+      if(state.view&&body) body.scrollTo({top:0,behavior:"smooth"});
+      else window.scrollTo({top:0,behavior:"smooth"}); };
+    paint();
+    const body=$("#sideViewBody"); if(body) body.onscroll=paint;
+  }
+  /* v26 onboarding */
+  const onbNext=()=>{ const n=$("#onbName"); if(n&&n.value.trim()){ state.profileName=n.value.trim().slice(0,40); }
+    if(state.onboardStep>=4){ finishOnboarding(); return; } state.onboardStep++; save(); render(); };
+  document.querySelectorAll("[data-onb-next]").forEach(b=>b.onclick=onbNext);
+  document.querySelectorAll("[data-onb-skip-step]").forEach(b=>b.onclick=()=>{ state.onboardStep=Math.min(4,(state.onboardStep||0)+1); render(); });
+  document.querySelectorAll("[data-onb-back]").forEach(b=>b.onclick=()=>{ state.onboardStep=Math.max(0,(state.onboardStep||0)-1); render(); });
+  document.querySelectorAll("[data-onb-skip-all]").forEach(b=>b.onclick=()=>finishOnboarding("تمام، تخطينا الإعداد — يمكنك ربط حساباتك واختيار ذوقك في أي وقت من الإعدادات."));
+  document.querySelectorAll("[data-onb-done]").forEach(b=>b.onclick=()=>finishOnboarding());
+  document.querySelectorAll("[data-onb-genre]").forEach(b=>b.onclick=()=>{
+    const k=b.dataset.onbGenre, gp=state.genrePrefs;
+    gp.liked=gp.liked.includes(k)?gp.liked.filter(x=>x!==k):[...gp.liked,k];
+    gp.disliked=gp.disliked.filter(x=>x!==k); save(); render(); });
+  document.querySelectorAll("[data-onb-fav]").forEach(b=>b.onclick=()=>{
+    const t=b.dataset.onbFav;
+    if(state.onboardFavs.includes(t)){
+      state.onboardFavs=state.onboardFavs.filter(x=>x!==t);
+      state.movies=state.movies.filter(m=>!(m.title===t&&m.fav&&!m.rating&&m.source==="onboarding"));
+      forgetWatched(t,Number(b.dataset.onbYear)||null);
+    }else{
+      state.onboardFavs.push(t);
+      if(!state.movies.some(m=>m.title.toLowerCase()===t.toLowerCase())){
+        const m={id:Date.now()+Math.random(),title:t,year:Number(b.dataset.onbYear)||null,type:b.dataset.onbType,status:"watched",rating:null,fav:true,note:"",ext:null,source:"onboarding",watchedAt:new Date().toISOString()};
+        state.movies.unshift(m); rememberWatched(t,m.year,m.type); queueSync(m,"watched");
+      }
+    }
+    save(); render(); });
+  document.querySelectorAll("[data-onb-link]").forEach(b=>b.onclick=()=>{
+    const key=b.dataset.onbLink, input=document.querySelector(`[data-onb-acct="${key}"]`);
+    const v=(input?.value||"").trim();
+    if(!v){ notify("اكتب اسم المستخدم أو رابط الملف أولًا، أو تخطَّ هذه الخطوة."); return; }
+    const isUrl=/^https:\/\//.test(v);
+    state.accounts[key]={username:isUrl?"":v,profileUrl:isUrl?v:"",at:new Date().toISOString()};
+    queueSync({id:"acct-"+key,title:SERVICES.find(x=>x.key===key)?.name||key,year:null},"account_link",null,key);
+    expandPlaceholders(); save(); render();
+    notify(`رُبط حساب ${SERVICES.find(x=>x.key===key)?.name||key} ✓ جارٍ استيراد قائمة مشاهدتك…`);
+    importWatchlist(key);
+  });
+  const ibb=$("#installBannerBtn"); if(ibb) ibb.onclick=async()=>{
+    if(deferredInstall){ deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall=null; render(); }
+    else notify(installGuide()); };
+  const ibd=$("#installBannerDismiss"); if(ibd) ibd.onclick=()=>{ state.installBannerDismissed=true; store.set("install-banner-dismissed",true); render(); };
+  const onbInstall=$("#onbInstall"); if(onbInstall) onbInstall.onclick=async()=>{
+    if(deferredInstall){ deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall=null; }
+    else notify(installGuide()); };
+
   const setProfileName=v=>{ state.profileName=(v||"").trim().slice(0,40); if(state.profileName) state.namePromptDismissed=false; save(); render(); notify(state.profileName?`أهلًا يا ${state.profileName} 🎬`:"حُذف الاسم."); };
   const npf=$("#namePromptForm"); if(npf) npf.onsubmit=e=>{ e.preventDefault(); setProfileName($("#namePromptInput").value); };
   const npd=$("#namePromptDismiss"); if(npd) npd.onclick=()=>{ state.namePromptDismissed=true; save(); render(); };
@@ -2384,7 +2526,7 @@ function wire(){
       if(!Array.isArray(data.movies)) throw new Error("bad backup");
       const before=backupData();
       state.movies=data.movies; state.sync=data.sync||[]; state.accounts=data.accounts||{}; state.recs=data.recs||[]; state.syncTargets=data.syncTargets??null; state.autoApply=data.autoApply??true;
-      state.diary=data.diary||[]; state.top4=data.top4||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.namePromptDismissed=!!data.namePromptDismissed; state.watchedSet=data.watchedSet||[]; state.libraryMigrationV21=true; state.watchlistImports=data.watchlistImports||{}; migrateSync();
+      state.diary=data.diary||[]; state.top4=data.top4||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.namePromptDismissed=!!data.namePromptDismissed; state.watchedSet=data.watchedSet||[]; state.libraryMigrationV21=true; state.watchlistImports=data.watchlistImports||{}; state.onboarded=data.onboarded??true; migrateSync();
       save(); render();
       offerUndo("استرجعت النسخة الاحتياطية. ليست هذه التي تقصدها؟",()=>{
         state.movies=before.movies; state.sync=before.sync; state.accounts=before.accounts; state.recs=before.recs; state.syncTargets=before.syncTargets??null; state.autoApply=before.autoApply??true;
@@ -2506,6 +2648,7 @@ setInterval(()=>{
   if(r.changed&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))) render();
 },30000);
 window.addEventListener("focus",()=>checkUpdate(false));
+window.addEventListener("scroll",()=>{ const b=$("#toTopBtn"); if(b&&!state.view) b.classList.toggle("show",(window.scrollY||0)>600); },{passive:true});
 setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(false); },60000);
 
 render();
