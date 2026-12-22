@@ -203,6 +203,26 @@ section.card .mini{background:var(--surface2)}
   .pactions{grid-template-columns:1fr}
   .pactions .btn:last-child:nth-child(odd){grid-column:auto}
 }
+
+/* v15 phone fixes: fixed brand, scrollable chips, compact discovery */
+.topbar{flex-wrap:nowrap;overflow:visible}
+.topbrand-wrap{flex:0 0 auto;min-width:0}
+.topbrand{flex:0 0 auto;white-space:nowrap}
+.topname{max-width:22vw;font-size:12px;padding:5px 9px}
+.topscroll{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-inline-end:18px;mask-image:linear-gradient(to left,transparent 0,#000 18px);-webkit-mask-image:linear-gradient(to left,transparent 0,#000 18px)}
+.topscroll::-webkit-scrollbar{display:none}
+.topbtns,.topshort{flex-wrap:nowrap;flex:0 0 auto}
+.pmeta{font-size:13px;color:var(--dim);font-weight:600}
+.mini{flex-basis:132px;padding:8px}
+.mini-poster{aspect-ratio:2/3}
+.mini .pimg{object-fit:cover}
+.mini-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-why{-webkit-line-clamp:2;line-clamp:2}
+.mini-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mini-actions .btn:first-child{grid-column:1/-1}
+.mini-actions .btn{min-height:40px;padding:6px 4px;font-size:12px;white-space:normal;line-height:1.3}
+@media(max-width:430px){.mini{flex-basis:124px}.topbrand{font-size:21px}.topname{max-width:20vw}}
+@media(max-width:360px){.mini{flex-basis:116px}.topname{display:none}}
 [dir="ltr"]{unicode-bidi:isolate}
 </style>
 </head>

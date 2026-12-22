@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «اتفتح» — never claimed «اتزامن» there.
    Passwords are never asked for or stored. */
-const VERSION = "v14-2026-12-22";
+const VERSION = "v15-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -367,10 +367,7 @@ function locationPicker(){
   </div>`;
 }
 function showtimesBody(title,year,type,dateLabel,venue){
-  return `<p class="dim" style="margin:8px 0 0">
-    ${year?`<span class="badge" style="font-size:13px;padding:6px 12px">سنة الإنتاج: <span dir="ltr">${year}</span></span> `:""}
-    ${type?`<span class="badge" style="font-size:13px;padding:6px 12px">${TYPE_AR[type]||esc(type)}</span> `:""}
-    ${venue?`<span class="badge" style="font-size:13px;padding:6px 12px">${venue==="streaming"?"📺 بثّ":"🎟️ سينما"}</span>`:""}
+  return `<p class="dim" style="margin:8px 0 0">${[type?TYPE_AR[type]||esc(type):"",year?`سنة الإنتاج: <span dir="ltr">${year}</span>`:"",venue?(venue==="streaming"?"📺 بثّ":"🎟️ سينما"):""].filter(Boolean).join(" · ")}
     ${dateLabel?`<br>تاريخ الإصدار: <b>${esc(dateLabel)}</b>`:""}</p>
   <h3>🎟️ سينما في ${esc(locLabel())} — مواعيد اليوم (${todayAr()})</h3>
   <p class="dim" style="margin:0">تتغير المواعيد حسب المدينة والسينما، فتأكد من صفحة السينما قبل الذهاب. هذه روابط بحث وصفحات رسمية وفق موقعك، وليست مواعيد محفوظة لدينا.</p>
@@ -449,13 +446,13 @@ async function enrichExt(m){
 }
 const quickChips=(title,year,ext,type)=>`<span class="qrow" role="group" aria-label="اختصارات ${esc(title)}">${QUICK.map(([key,label])=>{
   const svc=SERVICES.find(x=>x.key===key);
-  return `<a class="qchip" target="_blank" rel="noreferrer" href="${directUrl(key,title,year,ext,type)}" aria-label="${esc(title)} على ${esc(svc.name)}" title="${esc(svc.name)}">${brandIcon(key)}${label} ↗</a>`;
+  return `<a class="qchip" target="_blank" rel="noreferrer" href="${directUrl(key,title,year,ext,type)}" aria-label="${esc(title)} على ${esc(svc.name)}" title="${esc(svc.name)}">${brandIcon(key)}${key==="imdb"?"":label} ↗</a>`;
 }).join("")}</span>`;
 const topShortcuts=()=>`<span class="qrow topshort" role="group" aria-label="اختصارات سريعة">${QUICK.map(([key,label])=>{
   const svc=SERVICES.find(x=>x.key===key), url=profileUrl(key);
   return url
-    ?`<a class="qchip linked" target="_blank" rel="noreferrer" href="${esc(url)}" aria-label="صفحتك على ${esc(svc.name)}" title="صفحتك على ${esc(svc.name)}">${brandIcon(key)}${label} ↗</a>`
-    :`<button type="button" class="qchip" data-link-service="${key}" aria-label="اربط حسابك على ${esc(svc.name)}" title="اربط ${esc(svc.name)}">${brandIcon(key)}${label} · اربط</button>`;
+    ?`<a class="qchip linked" target="_blank" rel="noreferrer" href="${esc(url)}" aria-label="صفحتك على ${esc(svc.name)}" title="صفحتك على ${esc(svc.name)}">${brandIcon(key)}${key==="imdb"?"":label} ↗</a>`
+    :`<button type="button" class="qchip" data-link-service="${key}" aria-label="اربط حسابك على ${esc(svc.name)}" title="اربط ${esc(svc.name)}">${brandIcon(key)}${key==="imdb"?"اربط":label+" · اربط"}</button>`;
 }).join("")}</span>`;
 function whereSheet(){
   const w=state.where; if(!w) return "";
@@ -524,12 +521,12 @@ function render(){
   $("#app").innerHTML=`
   <div class="topbar">
     <span class="topbrand-wrap"><span class="font-display topbrand" dir="ltr">MMZ <small>MY MOVIE ZONE</small></span>${state.profileName?`<span class="topname">👤 ${esc(state.profileName)}</span>`:""}</span>
-    <span class="topbtns">
+    <span class="topscroll"><span class="topbtns">
       <button class="btn topbtn" data-open-drawer="offline" aria-haspopup="dialog">⚙ الإعدادات</button>
       <button class="btn topbtn" data-open-drawer="accounts" aria-haspopup="dialog">👤 حساباتي</button>
       <button class="btn topbtn" data-open-drawer="sync" aria-haspopup="dialog">🔄 المزامنة${pending.length?`<span class="pill-badge">${pending.length}</span>`:""}</button>
     </span>
-    ${topShortcuts()}
+    ${topShortcuts()}</span>
   </div>
   <header>
     <h1>${state.profileName?`ما فيلم الليلة يا ${esc(state.profileName)}؟`:"ما فيلم الليلة؟"} 🎬</h1>
@@ -603,7 +600,6 @@ function addSection(){ return `
         <input id="titleInput" aria-label="اسم العنوان" role="combobox" aria-expanded="false" aria-controls="suggestList" autocomplete="off" dir="ltr" style="text-align:left" placeholder="اكتب الاسم… Inter…">
         <ul class="suggest" id="suggestList" role="listbox" aria-label="اقتراحات" hidden></ul>
       </div>
-      <input id="yearInput" aria-label="سنة الإصدار (اختياري)" placeholder="السنة" inputmode="numeric" style="flex:0 0 80px;text-align:center">
     </div>
     <div class="row" role="group" aria-label="النوع" style="margin-top:8px">
       ${[["movie","🎬 فيلم"],["series","📺 مسلسل"],["anime","🌸 أنمي"]].map(([v,l])=>`<button type="button" class="btn btn-type" data-type="${v}" aria-pressed="${v==="movie"}">${l}</button>`).join("")}
@@ -791,10 +787,10 @@ const POSTERS={
  "The Rescue": "https://upload.wikimedia.org/wikipedia/en/d/d6/The_Rescue_poster_%282027%29.jpg",
  "Ice Age: Boiling Point": "https://upload.wikimedia.org/wikipedia/en/7/7c/Ice_Age_Boiling_Point_film_poster.png",
  "Vinland Saga": "https://upload.wikimedia.org/wikipedia/en/5/51/Vinland_Saga_volume_01_cover.jpg",
- "Severance": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Severance_logo.svg/500px-Severance_logo.svg.png",
- "Dark": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Dark_TV_Series_Logo.svg/500px-Dark_TV_Series_Logo.svg.png"
+ "Severance": "https://media.themoviedb.org/t/p/w500/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg",
+ "Dark": "https://media.themoviedb.org/t/p/w500/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg"
 };
-const LOGO_POSTERS=new Set(["Severance","Dark"]);
+const LOGO_POSTERS=new Set([]); // v15: Dark/Severance now real key-art posters (TMDB, HEAD-verified)
 const metaFor=(title,wiki)=>({imdb:TITLE_META[title]?.imdb??null,wiki:wiki||TITLE_META[title]?.wiki||title});
 
 /* Posters: real poster art from Wikipedia pageimages (stable
@@ -838,7 +834,7 @@ function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext})
     </div>
     <div class="pbody">
       <div class="ptitle"><span class="font-display" dir="ltr">${esc(title)}</span>${dateLabel?`<b class="pdate">${esc(dateLabel)}</b>`:`<span class="dim">${year||""}</span>`}</div>
-      <p class="pbadges">${year?`<span class="badge" style="background:var(--accent);color:var(--on-accent)">سنة الإنتاج <span dir="ltr">${year}</span></span>`:""}${type?`<span class="badge">${TYPE_AR[type]||esc(type)}</span>`:""}${imdb?`<span class="badge rate svc-badge" dir="ltr">${brandIcon("imdb")}★ ${Number(imdb).toFixed(1)}</span>`:""}${score?`<span class="badge match">مطابقة ذوقك <span dir="ltr">${score}%</span></span>`:""}</p>
+      <p class="pbadges">${type||year?`<span class="pmeta">${type?TYPE_AR[type]||esc(type):""}${type&&year?" · ":""}${year?`<span dir="ltr">${year}</span>`:""}</span>`:""}${imdb?`<span class="badge rate svc-badge" dir="ltr">${brandIcon("imdb")}★ ${Number(imdb).toFixed(1)}</span>`:""}${score?`<span class="badge match">مطابقة ذوقك <span dir="ltr">${score}%</span></span>`:""}</p>
       <p class="pwhy"><b>لماذا يناسبك؟ </b>${esc(why)}</p>
       <div class="row pactions">${actions}</div>${quickChips(title,year,ext||state.movies.find(m=>m.title.toLowerCase()===title.toLowerCase())?.ext,type)}
     </div>
@@ -1058,7 +1054,7 @@ const REC_POOL={
   thrill:[["Severance",2022,"series",92,"إثارة مؤسسية باردة على نهج Dark وChernobyl اللذين منحتهما تسعًا."],["Prisoners",2013,"movie",90,"إثارة وجريمة ثقيلة، من عائلة Memories of Murder وParasite."],["Monster",2004,"anime",89,"أنمي إثارة نفسية؛ إن كان Death Note بتسع درجات لديك فهذا مجالك المفضل."]],
   cry:[["Frieren: Beyond Journey's End",2023,"anime",91,"دراما هادئة عن الزمن والفقد، قريبة من ألم Your Name."],["Manchester by the Sea",2016,"movie",88,"دراما حزن صريحة، وتضم قائمتك 572 عنوانًا دراميًا."],["Kotch",1971,"movie",85,"من أقوى اختياراتك من السبعينيات، دافئ ومؤثر."]],
   think:[["Dark",2017,"series",94,"لقد منحته تسعًا بالفعل — إن لم تكمله، فأكمله."],["Arrival",2016,"movie",90,"خيال علمي فكري على نهج Interstellar وInception."],["Steins;Gate",2011,"anime",88,"سفر عبر الزمن في أنمي، لعشاق Dark وDeath Note."]],
-  chill:[["Amélie",2001,"movie",87,"ليلة هادئة ملونة، قريبة من رومانسية Love Story لديك."],["Soul",2020,"movie",86,"رسوم متحركة مريحة تدعو إلى التفكير، دون أن تثقل."],["Laid-Back Camp",2018,"anime",82,"أنمي هو أهدأ ما يمكن لليلة هادئة."]],
+  chill:[["Amélie",2001,"movie",87,"أمسية ملوّنة هادئة، قريبة من رومانسية Love Story التي تحبها."],["Soul",2020,"movie",86,"رسوم متحركة مريحة تدعو إلى التأمل، بلا ثقل."],["Laid-Back Camp",2018,"anime",82,"أنمي بالغ الهدوء، مناسب لأمسية مسترخية."]],
   horror:[["The Witch",2015,"movie",80,"رعب أجواء وقصة أولًا، بعيدًا عن نمط المبالغة الذي لا يناسبك."],["Monster",2004,"anime",86,"رعب نفسي بطيء، لا صدمات رخيصة."],["True Detective",2014,"series",89,"جريمة قاتمة على نهج Sopranos وBreaking Bad."]],
   romance:[["Your Name",2016,"anime",95,"تسع درجات منك بنفسك — إعادة مشاهدة مستحقة."],["La La Land",2016,"movie",86,"رومانسية موسيقية، ولديك 115 عنوانًا رومانسيًا."],["Love Story",1970,"movie",84,"اختيارك من السبعينيات، بسيط وما يزال مؤلمًا."]],
   epic:[["Vinland Saga",2019,"anime",90,"ملحمة فايكنج في أنمي، على نهج Attack on Titan."],["Mad Max: Fury Road",2015,"movie",88,"حركة ملحمية نقية، قريبة من طاقة Dark Knight."],["Lawrence of Arabia",1962,"movie",93,"تسع درجاتك الكلاسيكية، وشاشته الكبيرة تليق به."]],
@@ -1472,7 +1468,7 @@ function wire(){
   const undoBtn=$("#undoBtn"); if(undoBtn) undoBtn.onclick=()=>{ const r=state.undo.run; state.undo=null; r(); };
   /* Add form + autocomplete */
   let picked=null, selType="movie", selStatus="want", active=-1, suggestions=[];
-  const titleInput=$("#titleInput"), yearInput=$("#yearInput"), list=$("#suggestList");
+  const titleInput=$("#titleInput"), list=$("#suggestList");
   document.querySelectorAll("[data-type]").forEach(b=>b.onclick=()=>{
     selType=b.dataset.type;
     document.querySelectorAll("[data-type]").forEach(x=>x.setAttribute("aria-pressed",x===b));
@@ -1495,7 +1491,7 @@ function wire(){
     });
   }
   function choose(s){
-    picked=s; titleInput.value=s.title; if(s.year) yearInput.value=s.year;
+    picked=s; titleInput.value=s.title;
     selType=s.type||"movie";
     document.querySelectorAll("[data-type]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.type===selType));
     list.hidden=true; titleInput.setAttribute("aria-expanded","false"); titleInput.focus();
@@ -1538,11 +1534,10 @@ function wire(){
     e.preventDefault();
     const title=titleInput.value.trim(), err=$("#addError");
     if(!title){ err.hidden=false; err.textContent="اكتب اسم العنوان أولًا."; return; }
-    const year=yearInput.value.trim()?Number(yearInput.value):null;
-    if(yearInput.value.trim()&&!/^\d{4}$/.test(yearInput.value.trim())){ err.hidden=false; err.textContent="يجب أن تكون السنة أربعة أرقام، أو اتركها فارغة."; return; }
+    const year=(picked&&picked.title.toLowerCase()===title.toLowerCase()&&picked.year)?Number(picked.year):null;
     err.hidden=true;
-    addMovie(title,year,selType,selStatus);
-    titleInput.value=""; yearInput.value=""; picked=null;
+    addMovie(title,year,picked?.type||selType,selStatus);
+    titleInput.value=""; picked=null;
   });
   /* Sync */
   const openFirstReady=()=>{
