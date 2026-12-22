@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v33-2026-12-22";
+const VERSION = "v34-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -131,7 +131,7 @@ let state={
   notForMe: store.get("not-for-me", []), genrePrefs: store.get("genre-prefs", {liked:[],disliked:[]}),
   location: store.get("location", {country:"EG",city:"",label:"مصر"}),
   profileName: store.get("profile-name", ""), namePromptDismissed: store.get("name-prompt-dismissed", false),
-  watchedSet: store.get("watched-set", []), watchedSort:"recent",
+  watchedSet: store.get("watched-set", []), watchedSort:"recent", reminders: store.get("reminders", []),
   libraryMigrationV21: store.get("library-migration-v21", false),
   watchlistImports: store.get("watchlist-imports", {}),
   onboarded: store.get("onboarded", null), onboardStep:0, onboardFavs:[], installBannerDismissed: store.get("install-banner-dismissed", false),
@@ -155,11 +155,11 @@ if(state.onboarded===null){
     ||(state.notForMe||[]).length>0||(state.genrePrefs?.liked||[]).length>0||(state.genrePrefs?.disliked||[]).length>0
     ||(state.sync||[]).length>0;
   state.onboarded=hasData;
-  store.set("onboarded",state.onboarded);
+  store.set("onboarded",state.onboarded); store.set("reminders",state.reminders);
 }
 function backupData(){ return {app:"MMZ — My Movie Zone",version:VERSION,exportedAt:new Date().toISOString(),
   movies:state.movies,sync:state.sync,accounts:state.accounts,recs:state.recs,syncTargets:state.syncTargets,autoApply:state.autoApply,
-  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,onboarded:state.onboarded,titleInfo:store.get("titleInfo",{}),posters:store.get("posters",{})}; }
+  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,onboarded:state.onboarded,reminders:state.reminders,titleInfo:store.get("titleInfo",{}),posters:store.get("posters",{})}; }
 function save(){ store.set("movies",state.movies); store.set("sync",state.sync); store.set("accounts",state.accounts); store.set("recs",state.recs); store.set("sync-targets",state.syncTargets); store.set("opened-sync",state.openedSync); store.set("auto-apply",state.autoApply);
   store.set("diary",state.diary); store.set("top4",state.top4); store.set("not-for-me",state.notForMe); store.set("genre-prefs",state.genrePrefs); store.set("location",state.location); store.set("profile-name",state.profileName); store.set("name-prompt-dismissed",state.namePromptDismissed); store.set("watched-set",state.watchedSet); store.set("library-migration-v21",state.libraryMigrationV21); store.set("watchlist-imports",state.watchlistImports); store.set("onboarded",state.onboarded);
   clearTimeout(backupTimer);
@@ -188,7 +188,7 @@ function forgetWatched(title,year){
   state.watchedSet=state.watchedSet.filter(x=>!(normTitle(x.title)===normTitle(title)&&(!year||!x.year||x.year===year)));
   return state.watchedSet.length!==before;
 }
-const watchedBtn=(title,year,type)=>`<button class="btn" data-mark-watched="${esc(title)}" data-watched-year="${year||""}" data-watched-type="${type||"movie"}" aria-label="شاهدته: ${esc(title)}">👁 شاهدته</button>`;
+const watchedBtn=(title,year,type)=>`<button class="btn btn-watched-full" data-mark-watched="${esc(title)}" data-watched-year="${year||""}" data-watched-type="${type||"movie"}" aria-label="شاهدته: ${esc(title)}">👁 شاهدته</button>`;
 
 /* v21 one-time library migration. Investigation: the current seed code
    never contained Dark, and discovery/recommendation rendering never
@@ -781,7 +781,7 @@ function render(){
       return "";})()}
     ${state.undo?`<div class="notice" role="status" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(state.undo.label)}</span><button class="btn btn-accent" id="undoBtn">تراجع ↩</button></div>`:""}
   </header>
-  ${addSection()}${discoverySection()}${upNextSection()}${moodSection()}${watchedSection()}${librarySection()}${sideView()}
+  ${addSection()}${discoverySection()}${comingSoonSection()}${upNextSection()}${moodSection()}${watchedSection()}${librarySection()}${sideView()}
   <div class="backdrop ${state.drawer?"open":""}" id="drawerBackdrop" ${state.drawer?"":"hidden"}></div>
   <aside class="drawer ${state.drawer?"open":""}" id="drawer" role="dialog" aria-modal="true" aria-label="الإعدادات والحسابات والمزامنة" style="padding-bottom:calc(20px + env(safe-area-inset-bottom) + ${state.kbPad||0}px)" ${state.drawer?"":"hidden"}>
     <div class="drawer-head">
@@ -797,7 +797,7 @@ function render(){
     ${syncSection(pending)}${settingsSection()}${offlineSection()}${accountsSection()}
   </aside>${whereSheet()}${showSheet()}
   ${state.notice?`<div class="toast" role="status">${esc(state.notice)}</div>`:""}<button type="button" id="toTopBtn" class="to-top" aria-label="العودة إلى الأعلى">↑</button>${onboardingHtml()}`;
-  wire(); loadPosters();
+  wire(); loadPosters(); if(!window.__mmzRemindersChecked){ window.__mmzRemindersChecked=true; setTimeout(checkReleaseReminders,600); }
   /* Option/chip taps re-render in place: never jump to page bottom. */
   if(!state.view&&Math.abs((window.scrollY||0)-prevScrollY)>2) window.scrollTo(0,prevScrollY);
   const d=$("#drawer");
@@ -1356,6 +1356,7 @@ function loadPosters(){
     if(changed) render();
   })();
 }
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) checkReleaseReminders(); });
 window.addEventListener("online",()=>{ postersRequested=false; loadPosters();
   state.movies.filter(m=>!m.poster).forEach(enrichPoster); });
 
@@ -1615,27 +1616,53 @@ function tasteSection(){
    TVMaze (series), AniList (anime) or iTunes (movies) — only fields a
    source actually returns are shown, unknown fields stay hidden. */
 const titleInfoCache=store.get("titleInfo",{});
+/* v34 exact-match info: cache key and every source lookup are pinned to
+   title+year+type, and a candidate is accepted only when its title AND
+   year (and type, where the source states it) match. This kills the
+   Dark (2017 series) -> The Dark Knight synopsis mismatch: a search hit
+   that merely contains the title is never accepted. Stale title-only
+   cache entries from earlier versions are ignored (key changed). */
+const infoKey=m=>normTitle(m.title)+"|"+(m.year||"")+"|"+(m.type||"movie");
+const exactTitle=(a,b)=>normTitle(a).replace(/[^a-z0-9\u0600-\u06FF]+/g," ")===normTitle(b).replace(/[^a-z0-9\u0600-\u06FF]+/g," ");
+const yearOfText=t=>{const mm=String(t||"").match(/\b(19|20)\d{2}\b/);return mm?Number(mm[0]):null;};
+function wikiCandidateOk(m,pageTitle,extract,description){
+  const base=String(pageTitle||"").replace(/\s*\([^)]*\)\s*$/,"");
+  if(!exactTitle(base,m.title)) return false;
+  const hint=(String(pageTitle)+" "+String(description||"")).toLowerCase();
+  if(m.type==="series"&&!/tv series|television|مسلسل/.test(hint)&&!/\(tv series\)/i.test(pageTitle)) return false;
+  if(m.type==="anime"&&!/anime|أنمي|انمي/.test(hint)) return false;
+  if(m.type==="movie"&&/tv series|television series/.test(hint)) return false;
+  const y=yearOfText(pageTitle+" "+(description||"")+" "+String(extract||"").slice(0,220));
+  if(m.year&&y&&Math.abs(y-m.year)>1) return false;
+  return true;
+}
 async function fetchTitleInfo(m){
-  const key=m.title.toLowerCase();
+  const key=infoKey(m);
   if(titleInfoCache[key]) return titleInfoCache[key];
   const info={trailer:trailerUrl(m),poster:posterFor(m.title,m)}; // cached persistently; video streams from YouTube
   const wiki=metaFor(m.title).wiki;
   const wikiSummary=async(lang,page)=>{
     const r=await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${enc(page.replace(/ /g,"_"))}`);
     if(!r.ok) return null; const j=await r.json();
-    return j.extract&&j.type!=="disambiguation"?j.extract:null; };
-  try{ // Arabic synopsis: search Arabic Wikipedia for the title first
-    const r=await fetch(`https://ar.wikipedia.org/w/api.php?action=query&list=search&srsearch=${enc(m.title)}&srlimit=1&format=json&origin=*`);
-    const hit=(await r.json()).query?.search?.[0];
-    if(hit){ const ex=await wikiSummary("ar",hit.title); if(ex&&/[\u0600-\u06FF]/.test(ex)){ info.synopsis=ex; info.synopsisLang="ar"; } }
+    if(!j.extract||j.type==="disambiguation") return null;
+    return wikiCandidateOk(m,j.title||page,j.extract,j.description)?j.extract:null; };
+  try{ // Arabic synopsis: exact title+year+type match only
+    const q=enc(m.title+" "+(m.year||"")+" "+(m.type==="series"?"مسلسل":m.type==="anime"?"أنمي":"فيلم"));
+    const r=await fetch(`https://ar.wikipedia.org/w/api.php?action=query&list=search&srsearch=${q}&srlimit=5&format=json&origin=*`);
+    for(const hit of ((await r.json()).query?.search||[])){
+      const ex=await wikiSummary("ar",hit.title);
+      if(ex&&/[\u0600-\u06FF]/.test(ex)){ info.synopsis=ex; info.synopsisLang="ar"; break; }
+    }
   }catch{}
   if(!info.synopsis){ try{ const ex=await wikiSummary("en",wiki); if(ex){ info.synopsis=ex; info.synopsisLang="en"; } }catch{} }
   try{
     if(m.type==="anime"){
       const r=await fetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({query:"query($s:String){Media(search:$s,type:ANIME){duration genres description(asHtml:false) characters(perPage:6,sort:ROLE){nodes{name{full}}} staff(perPage:8){edges{role node{name{full}}}}}}",variables:{s:m.title}})});
+        body:JSON.stringify({query:"query($s:String){Media(search:$s,type:ANIME){title{english romaji} seasonYear duration genres description(asHtml:false) characters(perPage:6,sort:ROLE){nodes{name{full}}} staff(perPage:8){edges{role node{name{full}}}}}}",variables:{s:m.title}})});
       const md=(await r.json()).data?.Media;
-      if(md){ if(md.duration) info.runtimeMin=md.duration;
+      const titleOk=md&&(exactTitle(md.title?.english||"",m.title)||exactTitle(md.title?.romaji||"",m.title));
+      const yearOk=!m.year||!md?.seasonYear||Math.abs(md.seasonYear-m.year)<=1;
+      if(md&&titleOk&&yearOk){ if(md.duration) info.runtimeMin=md.duration;
         if(md.genres?.length) info.genres=md.genres;
         const cast=(md.characters?.nodes||[]).map(n=>n.name?.full).filter(Boolean);
         if(cast.length) info.cast=cast;
@@ -1645,15 +1672,17 @@ async function fetchTitleInfo(m){
     }else if(m.type==="series"){
       const r=await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${enc(m.title)}&embed=cast`);
       if(r.ok){ const j=await r.json();
+        const y=yearOfText(j.premiered);
+        if(exactTitle(j.name||"",m.title)&&(!m.year||!y||Math.abs(y-m.year)<=1)){
         if(j.runtime||j.averageRuntime) info.runtimeMin=j.runtime||j.averageRuntime;
         if(j.genres?.length) info.genres=j.genres;
         const cast=(j._embedded?.cast||[]).slice(0,6).map(c=>c.person?.name).filter(Boolean);
         if(cast.length) info.cast=cast;
-        if(!info.synopsis&&j.summary){ info.synopsis=j.summary.replace(/<[^>]+>/g,""); info.synopsisLang="en"; } }
+        if(!info.synopsis&&j.summary){ info.synopsis=j.summary.replace(/<[^>]+>/g,""); info.synopsisLang="en"; } } }
     }else{
-      const r=await fetch(`https://itunes.apple.com/search?term=${enc(m.title)}&media=movie&limit=5`);
+      const r=await fetch(`https://itunes.apple.com/search?term=${enc(m.title+" "+(m.year||""))}&media=movie&limit=10`);
       const res=(await r.json()).results||[];
-      const hit=res.find(x=>(x.trackName||"").toLowerCase()===m.title.toLowerCase())||res[0];
+      const hit=res.find(x=>exactTitle(x.trackName||"",m.title)&&(!m.year||!yearOfText(x.releaseDate)||Math.abs(yearOfText(x.releaseDate)-m.year)<=1));
       if(hit){ if(hit.trackTimeMillis) info.runtimeMin=Math.round(hit.trackTimeMillis/60000);
         if(hit.primaryGenreName) info.genres=[hit.primaryGenreName];
         if(hit.artistName) info.director=hit.artistName;
@@ -1667,7 +1696,7 @@ async function fetchTitleInfo(m){
       `https://inv.nadeko.net/api/v1/search?q=${q}&type=video`];
     for(const api of apis){ try{ const r=await fetch(api); if(!r.ok) continue; const j=await r.json();
       const items=Array.isArray(j)?j:(j.items||[]);
-      const hit=items.find(x=>(x.url||x.videoId)&&/trailer/i.test(x.title||""))||items[0];
+      const hit=items.find(x=>(x.url||x.videoId)&&/trailer/i.test(x.title||"")&&normTitle(x.title).includes(normTitle(m.title)))||items.find(x=>(x.url||x.videoId)&&normTitle(x.title).includes(normTitle(m.title)));
       const id=hit?.videoId||(hit?.url||"").match(/[?&]v=([\w-]{6,})/)?.[1];
       if(id){ info.trailerId=id; info.trailerThumb=`https://i.ytimg.com/vi/${id}/hqdefault.jpg`; break; } }catch{} }
   }
@@ -1714,7 +1743,7 @@ function openDetail(m){
   <h3>الإعلان الرسمي 🎬</h3>
   <div id="dTrailer" style="position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000">
     <button type="button" id="dTrailerPlay" aria-label="تشغيل الإعلان الرسمي داخل الصفحة" style="position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;cursor:pointer;background:linear-gradient(160deg,${hue(m.title)},#000 140%)">
-      ${titleInfoCache[m.title.toLowerCase()]?.trailerThumb?`<img src="${esc(titleInfoCache[m.title.toLowerCase()].trailerThumb)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85">`:(posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),500))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:.55">`:"")}
+      ${titleInfoCache[infoKey(m)]?.trailerThumb?`<img src="${esc(titleInfoCache[infoKey(m)].trailerThumb)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85">`:(posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),500))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:.55">`:"")}
       <span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><span style="width:68px;height:68px;border-radius:50%;background:var(--crimson);color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 8px 24px rgba(0,0,0,.5)">▶</span></span>
     </button>
   </div>
@@ -1764,7 +1793,7 @@ function openDetail(m){
   const addWant=$("#dAddWant",d); if(addWant) addWant.onclick=()=>{ const c=ensureLib("want"); if(c) openDetail(c); };
   const playBtn=$("#dTrailerPlay",d);
   if(playBtn) playBtn.onclick=async()=>{
-    let info=titleInfoCache[m.title.toLowerCase()];
+    let info=titleInfoCache[infoKey(m)];
     if(!info?.trailerId) info=await fetchTitleInfo(m);
     const box=$("#dTrailer",d); if(!box) return;
     if(info?.trailerId){
@@ -2037,6 +2066,92 @@ function discPass(x){
   if(isWatchedTitle(x.title,x.year)) return false; // watched never recommended, filter or not
   return true;
 }
+
+/* v34 Coming Soon «قادم قريبًا» + release reminders.
+   Dates/posters are the verified UPDATES snapshot (best-poster rule,
+   w342 fast cards). Adding a title (or tapping 🔔) persists a reminder:
+   on/after release the app shows an in-app banner + badge on open and,
+   only if the user granted Notification permission, a local
+   Notification. Honest limit: true web push while the app is closed
+   needs a push backend, which a static site does not have — so the
+   check runs on open/visibility return, never claimed otherwise. */
+const daysUntil=iso=>{ if(!iso) return null;
+  const today=new Date(); today.setHours(0,0,0,0);
+  const d=new Date(iso+"T00:00:00"); if(isNaN(d)) return null;
+  return Math.round((d-today)/86400000); };
+const countdownAr=iso=>{ const n=daysUntil(iso);
+  if(n===null) return "";
+  if(n<0) return "صدر بالفعل 🎉";
+  if(n===0) return "يصدر اليوم 🎉";
+  if(n===1) return "غدًا 🎬";
+  if(n===2) return "بعد يومين";
+  return `بعد ${n} يومًا`; };
+const reminderFor=title=>(state.reminders||[]).find(r=>normTitle(r.title)===normTitle(title));
+function dueReminders(){
+  return (state.reminders||[]).filter(r=>!r.notifiedAt&&daysUntil(r.iso)!==null&&daysUntil(r.iso)<=0);
+}
+async function requestNotifyPermission(){
+  try{ if(typeof Notification!=="undefined"&&Notification.permission==="default") await Notification.requestPermission(); }catch{}
+}
+function checkReleaseReminders(){
+  const due=dueReminders(); if(!due.length) return;
+  due.forEach(r=>{
+    r.notifiedAt=new Date().toISOString();
+    if(typeof Notification!=="undefined"&&Notification.permission==="granted"){
+      try{ new Notification("صدر الآن 🎬 — MMZ",{body:`«${r.title}» صدر (${r.dateLabel}). افتح MMZ لمعرفة أين تشاهده.`,icon:"icon-192.png",tag:"mmz-release-"+normTitle(r.title)}); }catch{}
+    }
+  });
+  save();
+  notify(`🎉 صدر الآن: ${due.map(r=>"«"+r.title+"»").join(" و")} — في قائمتك، اضغط «أين أشاهده؟» لمعرفة مكان عرضه.`);
+}
+function setReminder(title,year,type,iso,dateLabel){
+  if(!iso) return null;
+  let r=reminderFor(title);
+  if(!r){ r={title,year:year||null,type:type||"movie",iso,dateLabel:dateLabel||iso,createdAt:new Date().toISOString(),notifiedAt:null};
+    state.reminders.unshift(r); }
+  else { r.iso=iso; r.dateLabel=dateLabel||iso; }
+  save(); return r;
+}
+async function addComingSoon(u){
+  const [title,dateLabel,,why,year]=u;
+  const iso=RELEASE_ISO[title];
+  const m=addMovie(title,year,"movie","want");
+  if(m&&iso&&!m.releaseDate){ m.releaseDate=iso; }
+  setReminder(title,year,"movie",iso,dateLabel);
+  await requestNotifyPermission();
+  save(); render();
+  notify(`🔔 أُضيف «${title}» لقائمتك، وسننبّهك عند صدوره (${dateLabel}) — تنبيه داخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وإشعار على جهازك":""}.`);
+}
+function comingSoonSection(){
+  const items=UPDATES.map((u,i)=>({u,i,iso:RELEASE_ISO[u[0]]}))
+    .filter(x=>x.u[2]==="upcoming"&&!isWatchedTitle(x.u[0],x.u[4]))
+    .sort((a,b)=>String(a.iso||"9999").localeCompare(String(b.iso||"9999")));
+  if(!items.length) return "";
+  const due=dueReminders();
+  return `<section class="plain" id="coming" aria-label="قادم قريبًا">
+    <h2>قادم قريبًا 🎬 <span dir="ltr" style="font-size:14px;color:var(--dim)">Coming Soon</span>${(state.reminders||[]).length?` <span class="badge match">🔔 ${(state.reminders||[]).length} تذكير</span>`:""}${due.length?` <span class="badge match">🎉 ${due.length} صدر الآن</span>`:""}</h2>
+    <p class="dim">إصدارات قادمة بتواريخها وعدّادها. اضغط البوستر لصفحة العنوان والتريلر، وأضفه لقائمتك وسننبّهك عند صدوره.</p>
+    ${due.length?`<p class="notice" role="status">🎉 صدر الآن من قائمتك: ${due.map(r=>`<b dir="ltr">${esc(r.title)}</b>`).join(" · ")}</p>`:""}
+    <ul class="hrow">${items.map(({u,i,iso})=>{
+      const inLib=state.movies.some(m=>normTitle(m.title)===normTitle(u[0]));
+      const rem=reminderFor(u[0]);
+      return `<li class="mini">
+      <button type="button" class="mini-poster" data-open-title="${esc(u[0])}" data-open-year="${u[4]}" data-open-type="movie" aria-label="صفحة ${esc(u[0])} والتريلر" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(u[0])},#120e1a 135%)">
+        <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${esc(u[0])}</span>
+        ${posterImg(u[0],"pimg")}
+      </button>
+      <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(u[0])}" data-open-year="${u[4]}" data-open-type="movie" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${esc(u[0])}</button>
+      <span class="mini-meta">🎟️ سينما · <span dir="ltr">${u[4]}</span></span>
+      <span class="badge match" style="align-self:flex-start">📅 ${esc(u[1])} · ${countdownAr(iso)}</span>
+      ${ratingsRow(u[0],null)}
+      <span class="mini-why">${esc(u[3])}</span>
+      <span class="mini-actions">
+        ${inLib?`<button class="btn" disabled>في قائمتك ✓</button>`:`<button class="btn btn-accent" data-coming-add="${i}">+ أضفه لقائمتي</button>`}
+        <button class="btn" data-coming-remind="${i}" aria-pressed="${!!rem}">${rem?"🔔 سننبّهك عند الصدور ✓":"🔔 ذكّرني عند الصدور"}</button>
+        <button class="btn" data-open-title="${esc(u[0])}" data-open-year="${u[4]}" data-open-type="movie">▶ التريلر والتفاصيل</button>
+      </span></li>`;}).join("")}</ul>
+  </section>`;
+}
 function discoverySection(){
   const pool=discoveryPool().filter(discPass);
   const topRated=[...state.movies].filter(m=>m.rating>=8).sort((a,b)=>b.rating-a.rating)[0];
@@ -2095,10 +2210,11 @@ function upNextSection(){
 }
 function calendarItems(){
   const fromUpdates=UPDATES.filter(u=>u[2]==="upcoming").map(u=>({title:u[0],iso:RELEASE_ISO[u[0]],dateLabel:u[1],venue:u[6],year:u[4]}));
+  const fromReminders=(state.reminders||[]).map(r=>({title:r.title,iso:r.iso,dateLabel:r.dateLabel,venue:"cinema",year:r.year,reminder:true}));
   const fromWant=state.movies.filter(m=>m.status==="want"&&m.releaseDate)
     .map(m=>({title:m.title,iso:m.releaseDate,dateLabel:m.releaseDate,venue:"",year:m.year}));
   const seen=new Set();
-  return [...fromUpdates,...fromWant].filter(x=>x.iso&&!seen.has(x.title.toLowerCase())&&seen.add(x.title.toLowerCase()))
+  return [...fromReminders,...fromUpdates,...fromWant].filter(x=>x.iso&&!seen.has(x.title.toLowerCase())&&seen.add(x.title.toLowerCase()))
     .sort((a,b)=>a.iso.localeCompare(b.iso));
 }
 function calendarSection(){
@@ -2660,6 +2776,13 @@ function wire(){
   });
   document.querySelectorAll("[data-showtimes]").forEach(b=>b.onclick=()=>
     openShow(b.dataset.showTitle,b.dataset.showYear?Number(b.dataset.showYear):null,b.dataset.showType,b.dataset.showDate,b.dataset.showVenue));
+  document.querySelectorAll("[data-coming-add]").forEach(b=>b.onclick=()=>addComingSoon(UPDATES[+b.dataset.comingAdd]));
+  document.querySelectorAll("[data-coming-remind]").forEach(b=>b.onclick=async()=>{
+    const u=UPDATES[+b.dataset.comingRemind];
+    if(reminderFor(u[0])){ state.reminders=state.reminders.filter(r=>normTitle(r.title)!==normTitle(u[0])); save(); render(); notify(`أُلغي تذكير «${u[0]}».`); return; }
+    setReminder(u[0],u[4],"movie",RELEASE_ISO[u[0]],u[1]);
+    await requestNotifyPermission(); render();
+    notify(`🔔 سننبّهك عند صدور «${u[0]}» (${u[1]}) — داخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وبإشعار على جهازك":""}.`); });
   document.querySelectorAll("[data-upd-filter]").forEach(b=>b.onclick=()=>{ state.updFilter=b.dataset.updFilter; render(); });
   const sc=$("#showClose"); if(sc) sc.onclick=()=>closeShow(false);
   const sb=$("#showBackdrop"); if(sb) sb.onclick=()=>closeShow(false);

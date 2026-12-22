@@ -651,6 +651,29 @@ header .stats{margin-top:16px}
 @keyframes mmz-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 .pfall,.mini-fall{background-size:200% 100%!important;animation:mmz-shimmer 1.4s linear infinite}
 .pimg{opacity:0;transition:opacity .25s ease}.pimg.loaded{opacity:1}
+
+/* ===== v34: rating cells never overlap, top bar fits, full buttons, Coming Soon ===== */
+.ratings-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:100%;max-width:100%}
+.rate-cell{min-width:0;overflow:hidden;padding:2px 2px;gap:3px;font-size:11px;height:28px}
+.rate-cell b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rate-cell .brand-ic{flex:0 0 auto;margin:0}
+.rate-cell .ic-imdb{font-size:8px;padding:1px 3px}
+.rate-cell .ic-lb i{width:7px;height:7px}
+.rate-cell .ic-rt{width:14px;height:14px;font-size:8px}
+.mini .ratings-row{gap:3px}.mini .rate-cell{font-size:10.5px;padding:2px 1px;gap:2px}
+.topbar{width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding:8px 0;gap:6px;grid-template-columns:42px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+.top-home,.top-home .top-logo{width:42px;height:42px;flex-basis:42px}
+.topbar .topbtn,.topbar .topname{min-width:0;overflow:hidden}
+.topbar .topbtn{font-size:12.5px;padding:0 2px;gap:4px}
+.topbar .pill-badge{top:-4px;inset-inline-end:2px}
+@media(max-width:340px){.topbar{grid-template-columns:38px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:5px}.top-home,.top-home .top-logo{width:38px;height:38px;flex-basis:38px}.topbar .topbtn{font-size:11px}}
+.mini-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.mini-actions .btn{width:100%;grid-column:1/-1;min-height:42px}
+.btn-watched-full{width:100%}
+.pactions .btn-watched-full{grid-column:1/-1}
+#coming .mini{flex-basis:168px;width:168px}
+#coming .mini-why{-webkit-line-clamp:2;line-clamp:2}
+@media(max-width:430px){#coming .mini{flex-basis:156px;width:156px}}
 </style>
 </head>
 <body>
