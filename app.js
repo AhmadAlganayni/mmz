@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v113-2026-12-23";
+const VERSION = "v114-2026-12-23";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -4012,7 +4012,7 @@ function personalize(pool){
       const score=Math.max(55,Math.min(99,Math.round(base+genreDelta*(w?1:0.8)+(delta-genreDelta)*w)));
       let reason=why;
       if(signal>=3&&typeHigh[type]>=2)
-        reason+=` وذوقك يؤكدها: لديك ${typeHigh[type]} من الـ${TYPE_AR[type]==="فيلم"?"أفلام":TYPE_AR[type]==="مسلسل"?"مسلسلات":"أنمي"} قيّمتها عاليًا أو هي في مفضلتك.`;
+        reason+=` وذوقك يؤكدها: ${typeHigh[type]} ${TYPE_AR[type]==="فيلم"?"فيلمًا":TYPE_AR[type]==="مسلسل"?"مسلسلًا":"أنمي"} قيّمته عاليًا.`;
       else if(signal>=3&&meta.imdb>=8.5)
         reason+=` وتقييمه العالي يتوافق مع متوسط تقييماتك.`;
       return {title,year,type,score,why:reason,imdb:meta.imdb,wiki:meta.wiki};

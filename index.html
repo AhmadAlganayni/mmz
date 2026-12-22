@@ -28,7 +28,7 @@ window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=nu
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=113">
+<link rel="preload" as="script" href="app.js?v=114">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -1703,6 +1703,85 @@ button.rate-panel{cursor:pointer;font:inherit;font-size:12.5px;font-weight:800;c
 .sync-entry-actions .btn,.sync-entry-actions .chip{width:100%;min-width:0;justify-content:center}
 .sync-entry-actions:has(>:only-child){grid-template-columns:minmax(0,1fr)}
 @media(max-width:340px){.sync-entry-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.sync-entry-actions>:first-child{grid-column:1/-1}}
+
+/* ===== v114 (Ahmad 2026-12-23 00:15): «التلت زراير جنب بعض في
+   القايمه دي وقلل المساحه الفاضيه» — «من قائمة مشاهدتك» cards
+   (Kotch / Love Story) had شاهدته/أين؟ on one row and إزالة alone
+   full-width under them (v112 2+1), plus a tall empty gap between
+   the reason line and the buttons. Fix: EVERY 3-button card row is
+   ONE row of three equal buttons filling the card width — own list,
+   library, watched, in-list-elsewhere, top-4 — labels full and
+   clear, wrapping to two lines inside the button where a label is
+   long («لم أشاهده» / «أين أشاهده؟») instead of truncating or
+   spilling. 4 buttons stay symmetric 2x2, 5 stay 2+2+1: per-place
+   logic, never forced where a label would clip. ===== */
+.pcard .pactions:has(>button:nth-child(3):last-child),
+.mini-actions:has(>button:nth-child(3):last-child),
+.lib-actions:has(>button:nth-child(3):last-child){
+  grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.pcard .pactions:has(>button:nth-child(3):last-child)>button:last-child,
+.mini-actions:has(>button:nth-child(3):last-child)>button:last-child,
+.lib-actions:has(>button:nth-child(3):last-child)>button:last-child{
+  grid-column:auto!important}
+/* compact card body: stacked flex-gap + margins were inflating the
+   empty space between poster/title/meta/genres/ratings/reason and
+   the action row. Tighten every step; actions stay pinned to the
+   bottom (margin-top:auto) so neighbours keep one baseline, but
+   with only a small breathing padding above them. */
+.mini{gap:3px!important;padding:9px!important}
+.mini-title{margin-top:2px!important;line-height:1.25!important}
+.mini-meta{line-height:1.3!important}
+.mini .genre-chips,.pcard .genre-chips,.lib-body .genre-chips{margin-top:2px!important}
+.mini .ratings-row,.pcard .ratings-row{margin-top:5px!important}
+.mini-why,.pcard .pwhy{margin-top:4px!important;line-height:1.45!important}
+.mini .my-rating-box,.pcard .my-rating-box{margin-top:5px!important}
+.pcard .pbody{gap:3px}
+.pcard .pbadges{margin:1px 0 0!important}
+.lib-body{gap:3px!important}
+.lib-ratings{margin-top:5px!important}
+.pcard .pactions,.mini-actions,.lib-actions{
+  margin-top:auto!important;padding-top:6px!important;gap:5px!important}
+.pcard .pactions .btn,.mini-actions .btn,.lib-actions .btn{
+  height:46px!important;min-height:46px!important;padding:3px 1px!important;gap:1px!important}
+.card-act-ic,.lib-act-ic{font-size:14px!important;line-height:1!important}
+.card-act-lb,.lib-act-lb{
+  white-space:normal!important;overflow:visible!important;
+  text-overflow:clip!important;word-break:keep-all;
+  font-size:10.5px!important;line-height:1.15!important;
+  max-width:100%;text-align:center}
+@media(max-width:360px){
+  .mini{padding:8px!important}
+  .card-act-lb,.lib-act-lb{font-size:10px!important}
+  .card-act-ic,.lib-act-ic{font-size:13px!important}
+  .pcard .pactions,.mini-actions,.lib-actions{gap:4px!important}}
+/* audit: hrow cards keep equal height/baseline with the compact
+   body; no fixed-height reason/title boxes leave dead space. */
+.mini-title,.lib-title,.pcard .ptitle{min-height:0!important}
+.mini-why,.pcard .pwhy{min-height:0!important}
+
+/* v114b (Ahmad 00:16): «مزاج الليلة» reason text was clipped/
+   covered BEHIND the action buttons (Paddington 2 / Walter Mitty).
+   Root cause: the v86 baseline layer pinned .mini-why/.pwhy to
+   flex:0 0 40px + max-height:40px + overflow:hidden; v113 removed
+   the clamp/max-height but NOT the 40px flex-basis, so the box
+   stayed 40px tall and the full reason spilled out under the
+   buttons. Fix at the root for every rec/discovery/mood/section
+   card: reason/title/meta/genre/ratings boxes size to their
+   content (flex-basis auto), text wraps fully visible, buttons
+   sit below the text in normal flow pinned to the card bottom —
+   never overlapping. Equal heights/baselines via row stretch. */
+.mini-why,.pcard .pwhy{flex:0 0 auto!important;height:auto!important;
+  max-height:none!important;overflow:visible!important;
+  display:block!important;-webkit-line-clamp:unset!important;
+  line-clamp:unset!important;font-size:12px!important;line-height:1.5!important}
+.mini-title,.lib-title,.pcard .ptitle{flex:0 0 auto!important;height:auto!important}
+.mini-meta,.lib-meta{flex:0 0 auto!important;height:auto!important}
+.mini .genre-chips,.pcard .genre-chips,.lib-body .genre-chips{
+  flex:0 0 auto!important;height:auto!important;min-height:22px!important}
+.mini .ratings-row,.pcard .ratings-row{flex:0 0 auto!important;height:auto!important}
+.pcard .pbadges{flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important}
+.pcard .pactions,.mini-actions,.lib-actions{position:relative;z-index:1;flex:0 0 auto!important}
+.watched-card .pwhy{flex:0 0 auto!important;height:auto!important;max-height:none!important}
 </style>
 </head>
 <body>
@@ -1744,6 +1823,6 @@ button.rate-panel{cursor:pointer;font:inherit;font-size:12.5px;font-weight:800;c
   window.addEventListener("error",function(){ if(!window.__mmzBooted) setTimeout(fail,1500); });
 })();
 </script>
-<script src="app.js?v=113" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=114" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
