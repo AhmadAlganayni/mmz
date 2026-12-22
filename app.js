@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «اتفتح» — never claimed «اتزامن» there.
    Passwords are never asked for or stored. */
-const VERSION = "v13-2026-12-22";
+const VERSION = "v14-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -48,7 +48,7 @@ const IMDB_WATCHLIST="https://www.imdb.com/list/ls4159122943/";
 const IMDB_RATINGS="https://www.imdb.com/user/p.3pvoxvkxcy5wo5b73qawmxc76y/ratings/";
 
 const TYPE_AR={movie:"فيلم",series:"مسلسل",anime:"أنمي"};
-const MOODS=[["laugh","عايز أضحك"],["thrill","إثارة وتشويق"],["cry","دراما تعيّط"],["think","يخليني أفكر"],["chill","ليلة هادية"],["horror","رعب"],["romance","رومانسي"],["epic","ملحمي ومغامرة"]];
+const MOODS=[["laugh","أريد أن أضحك"],["thrill","إثارة وتشويق"],["cry","دراما مؤثرة"],["think","يجعلني أفكر"],["chill","ليلة هادئة"],["horror","رعب"],["romance","رومانسي"],["epic","ملحمي ومغامرة"]];
 // Taste-curated starter catalogue for instant suggestions + mood picks,
 // anchored in Ahmad's own 9s (392 IMDb ratings, avg 7.36, no 10s).
 const CATALOG=[
@@ -73,20 +73,20 @@ const CATALOG=[
 // [title, dateAr, kind, whyAr, year, wikipediaPageForPoster]
 // Recent/upcoming titles have no verified IMDb rating yet -> honest badge.
 const UPDATES=[
- ["Dune: Part Three","18 ديسمبر 2026","recent","ملحمة فيلنوف تكمل، وأنت اديت Interstellar وInception تسعة — الخيال العلمي التقيل ده ملعبك.",2026,"Dune: Part Three","cinema"],
- ["Behemoth!","4 ديسمبر 2026","recent","دراما موسيقية من Tony Gilroy وبيدرو باسكال عازف تشيلو راجع لوس أنجلوس — الدراما هي 572 عنوان في وتش ليستك.",2026,"Behemoth! (film)","cinema"],
- ["Tender Loving Care","4 ديسمبر 2026","recent","دراما جديدة من Mike Leigh، من نفس عيلة الدراما الإنسانية الهادية اللي بتجمعها.",2026,"Tender Loving Care (film)","cinema"],
- ["Ink","11 ديسمبر 2026","recent","دراما تاريخية وسيرة من Danny Boyle — والسيرة الذاتية عندك 75 عنوان في القائمة.",2026,"Ink (2026 film)","cinema"],
- ["In Waves","11 ديسمبر 2026 · Netflix","recent","أنيميشن رومانسي درامي، وأنت اديت Your Name تسعة والأنيميشن عندك 114 عنوان.",2026,"In Waves (film)","streaming"],
- ["King","24 ديسمبر 2026","upcoming","أكشن ثريلر هندي بشاروخان في دور قاتل من العالم السفلي — جريمة وإثارة، أقوى نوعين عندك بعد الدراما.",2026,"King (2026 film)","cinema"],
- ["Artificial","25 ديسمبر 2026 (محدود)","upcoming","دراما كوميدية من Luca Guadagnino، مخرج مؤلف من النوع اللي بتتابعه في قائمتك.",2026,"Artificial (film)","cinema"],
- ["Werwulf","25 ديسمبر 2026","upcoming","رعب Robert Eggers — بس خد بالك: الرعب المهوّل عندك بياخد ستة، فده فضول مش ترشيح.",2026,"Werwulf","cinema"],
- ["Look Back","30 ديسمبر 2026","upcoming","دراما مقتبسة من عالم المانجا، قريبة من حبك للأنيمي اللي اديته تسعات.",2026,"Look Back (manga)","cinema"],
- ["Children of Blood and Bone","15 يناير 2027","upcoming","فانتازيا ملحمية، والفانتازيا عندك 99 عنوان وLawrence of Arabia من تسعاتك.",2027,"Children of Blood and Bone","cinema"],
- ["Love & War","21 يناير 2027","upcoming","دراما Sanjay Leela Bhansali برانبير وعاليا وفيكي — دراما تقيلة على ذوقك.",2027,"Love & War (film)","cinema"],
- ["The Rescue","29 يناير 2027","upcoming","دراما ثريلر، النوعين اللي مسيطرين على وتش ليستك وتقييماتك.",2027,"The Rescue (2027 film)","cinema"],
- ["Ice Age: Boiling Point","5 فبراير 2027","upcoming","أنيميشن مغامرة لليلة خفيفة، والأنيميشن ركن ثابت في ذوقك.",2027,"Ice Age: Boiling Point","cinema"],
- ["Wife and Dog","فبراير 2027","upcoming","ثريلر جريمة درامي بأنطوني هوبكنز وروزاموند بايك — خلطة الجريمة اللي اديتها تسعات.",2027,"Wife and Dog","cinema"],
+ ["Dune: Part Three","18 ديسمبر 2026","recent","تتواصل ملحمة فيلنوف، وقد منحت Interstellar وInception تسعًا — الخيال العلمي الثقيل مجالك المفضل.",2026,"Dune: Part Three","cinema"],
+ ["Behemoth!","4 ديسمبر 2026","recent","دراما موسيقية من Tony Gilroy، وبيدرو باسكال عازف تشيلو عائد إلى لوس أنجلوس — تضم قائمة مشاهدتك 572 عنوانًا دراميًا.",2026,"Behemoth! (film)","cinema"],
+ ["Tender Loving Care","4 ديسمبر 2026","recent","دراما جديدة من Mike Leigh، من عائلة الدراما الإنسانية الهادئة نفسها التي تجمعها.",2026,"Tender Loving Care (film)","cinema"],
+ ["Ink","11 ديسمبر 2026","recent","دراما تاريخية وسيرة من Danny Boyle — ولديك 75 عنوانًا من السير الذاتية في القائمة.",2026,"Ink (2026 film)","cinema"],
+ ["In Waves","11 ديسمبر 2026 · Netflix","recent","رسوم متحركة رومانسية درامية، وقد منحت Your Name تسعًا، ولديك 114 عنوانًا من الرسوم المتحركة.",2026,"In Waves (film)","streaming"],
+ ["King","24 ديسمبر 2026","upcoming","فيلم حركة وإثارة هندي بشاروخان في دور قاتل من العالم السفلي — جريمة وإثارة، وهما أقوى نوعين لديك بعد الدراما.",2026,"King (2026 film)","cinema"],
+ ["Artificial","25 ديسمبر 2026 (محدود)","upcoming","دراما كوميدية من Luca Guadagnino، مخرج مؤلف من النوع الذي تتابعه في قائمتك.",2026,"Artificial (film)","cinema"],
+ ["Werwulf","25 ديسمبر 2026","upcoming","رعب Robert Eggers — لكن انتبه: الرعب المبالغ فيه يحصل لديك على ست درجات، فهذا فضول لا ترشيح.",2026,"Werwulf","cinema"],
+ ["Look Back","30 ديسمبر 2026","upcoming","دراما مقتبسة من عالم المانجا، قريبة من حبك للأنمي الذي منحته تسعًا.",2026,"Look Back (manga)","cinema"],
+ ["Children of Blood and Bone","15 يناير 2027","upcoming","فانتازيا ملحمية، ولديك 99 عنوانًا من الفانتازيا، وLawrence of Arabia من عناوينك ذات التسع درجات.",2027,"Children of Blood and Bone","cinema"],
+ ["Love & War","21 يناير 2027","upcoming","دراما Sanjay Leela Bhansali برانبير وعاليا وفيكي — دراما ثقيلة تناسب ذوقك.",2027,"Love & War (film)","cinema"],
+ ["The Rescue","29 يناير 2027","upcoming","دراما وإثارة، وهما النوعان المسيطران على قائمة مشاهدتك وتقييماتك.",2027,"The Rescue (2027 film)","cinema"],
+ ["Ice Age: Boiling Point","5 فبراير 2027","upcoming","رسوم متحركة ومغامرة لليلة خفيفة، والرسوم المتحركة ركن ثابت في ذوقك.",2027,"Ice Age: Boiling Point","cinema"],
+ ["Wife and Dog","فبراير 2027","upcoming","إثارة وجريمة درامية بأنطوني هوبكنز وروزاموند بايك — مزيج الجريمة الذي منحته تسعًا.",2027,"Wife and Dog","cinema"],
 ];
 const NINES=["Game of Thrones","Breaking Bad","Attack on Titan","The Sopranos","Shawshank","Interstellar","The Dark Knight","The Godfather","The Godfather Part II","Inception","Dark","The Departed","Fight Club","GoodFellas","Parasite","Chernobyl","Death Note","Memories of Murder","Once Upon a Time in America","Your Name","Lawrence of Arabia","Paris, Texas","Cowboy Bebop","Ran"];
 
@@ -102,6 +102,7 @@ let state={
   diary: store.get("diary", []), top4: store.get("top4", []),
   notForMe: store.get("not-for-me", []), genrePrefs: store.get("genre-prefs", {liked:[],disliked:[]}),
   location: store.get("location", {country:"EG",city:"",label:"مصر"}),
+  profileName: store.get("profile-name", ""), namePromptDismissed: store.get("name-prompt-dismissed", false),
   discFilter:{type:"all",minYear:0,minRating:0,platform:false,notWatched:true}, csvPreview:null,
   notice:"", undo:null, openedSync:store.get("opened-sync",null), editingAccount:null, where:null, drawer:false, drawerTarget:null, drawerOpener:null,
   dl: store.get("download", {status:"idle",done:0,total:0,at:null}),
@@ -113,9 +114,9 @@ if(!state.movies){
 }
 function backupData(){ return {app:"MMZ — My Movie Zone",version:VERSION,exportedAt:new Date().toISOString(),
   movies:state.movies,sync:state.sync,accounts:state.accounts,recs:state.recs,syncTargets:state.syncTargets,autoApply:state.autoApply,
-  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location}; }
+  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,namePromptDismissed:state.namePromptDismissed}; }
 function save(){ store.set("movies",state.movies); store.set("sync",state.sync); store.set("accounts",state.accounts); store.set("recs",state.recs); store.set("sync-targets",state.syncTargets); store.set("opened-sync",state.openedSync); store.set("auto-apply",state.autoApply);
-  store.set("diary",state.diary); store.set("top4",state.top4); store.set("not-for-me",state.notForMe); store.set("genre-prefs",state.genrePrefs); store.set("location",state.location);
+  store.set("diary",state.diary); store.set("top4",state.top4); store.set("not-for-me",state.notForMe); store.set("genre-prefs",state.genrePrefs); store.set("location",state.location); store.set("profile-name",state.profileName); store.set("name-prompt-dismissed",state.namePromptDismissed);
   clearTimeout(backupTimer);
   backupTimer=setTimeout(()=>store.set("backup",{at:new Date().toISOString(),data:backupData()}),400);
 }
@@ -139,10 +140,10 @@ const isOnline=()=>typeof navigator==="undefined"||navigator.onLine!==false;
    Until authorized, these targets use the same instant open-at-title
    path as IMDb/LB/RT. */
 const API_WRITE={
-  tmdb:{authorized:false,note:"يحتاج تفويض رسمي مرة واحدة"},
-  trakt:{authorized:false,note:"يحتاج تفويض رسمي مرة واحدة"},
-  anilist:{authorized:false,note:"يحتاج تفويض رسمي مرة واحدة"},
-  mal:{authorized:false,note:"يحتاج تفويض رسمي مرة واحدة"},
+  tmdb:{authorized:false,note:"يحتاج إلى تفويض رسمي مرة واحدة"},
+  trakt:{authorized:false,note:"يحتاج إلى تفويض رسمي مرة واحدة"},
+  anilist:{authorized:false,note:"يحتاج إلى تفويض رسمي مرة واحدة"},
+  mal:{authorized:false,note:"يحتاج إلى تفويض رسمي مرة واحدة"},
 };
 async function tryApiWrite(entry){
   const a=API_WRITE[entry.target];
@@ -158,7 +159,7 @@ function markOpened(i){
 }
 /* One press -> execution: open the direct title page (stars/watchlist)
    on the target service. Returns false if the browser blocked the popup
-   (no gesture), so the caller shows the instant «طبّق دلوقتي ⚡» banner. */
+   (no gesture), so the caller shows the instant «طبّق الآن ⚡» banner. */
 function openEntry(i){
   const svc=i.target?svcByKey(i.target):null;
   if(!svc) return false;
@@ -168,7 +169,7 @@ function openEntry(i){
   if(win){ markOpened(i); return true; }
   i.phase="ready"; save(); return false;
 }
-/* Auto-process the queue: offline = «محفوظ — مستني النت»; the moment
+/* Auto-process the queue: offline = «محفوظ — بانتظار الاتصال»; the moment
    connection returns (online event / visibility / 30s retry) entries
    become «جاهز للتطبيق فورًا» with an instant banner — no questions.
    Auto-open only inside a user gesture (rating/watchlist press). */
@@ -195,20 +196,20 @@ function afterQueue(queued,baseMsg){
   if(!items.length){ notify(baseMsg); return; }
   if(!isOnline()){
     items.forEach(i=>i.phase="waiting-net"); save();
-    notify(`اتحفظ فورًا ✓ — مستني النت، وأول ما يتصل هيتجهز للتطبيق على ${targetNames(items.map(i=>i.target))} لوحده.`);
+    notify(`حُفظ فورًا ✓ — بانتظار الاتصال، وبمجرد أن يتصل سيُجهَّز تلقائيًا للتطبيق على ${targetNames(items.map(i=>i.target))}.`);
     return;
   }
   if(state.autoApply){
     const first=items[0];
     if(openEntry(first)){
       const left=readySync().length;
-      notify(`اتفتح «${first.title}» على ${targetName(first.target)} فورًا ⚡ قيّمه/ضيفه هناك.${left?` ولسه ${left} جاهز — دوس «طبّق دلوقتي ⚡».`:""}`);
+      notify(`فُتح «${first.title}» على ${targetName(first.target)} فورًا ⚡ قيّمه أو أضفه هناك.${left?` وما يزال ${left} جاهزًا — اضغط «طبّق الآن ⚡».`:""}`);
       render(); return;
     }
-    notify(`جاهز للتطبيق فورًا على ${targetNames(items.map(i=>i.target))} ⚡ دوس «طبّق دلوقتي ⚡».`);
+    notify(`جاهز للتطبيق فورًا على ${targetNames(items.map(i=>i.target))} ⚡ اضغط «طبّق الآن ⚡».`);
     render(); return;
   }
-  notify(`اتحفظ واتسجل لحظيًا على ${targetNames(items.map(i=>i.target))} — جاهز للتطبيق فورًا، دوس «طبّق دلوقتي ⚡».`);
+  notify(`حُفظ وسُجِّل لحظيًا على ${targetNames(items.map(i=>i.target))} — جاهز للتطبيق فورًا، اضغط «طبّق الآن ⚡».`);
   render();
 }
 function queueSync(movie, action, rating=null, onlyTarget=null){
@@ -253,7 +254,7 @@ function expandPlaceholders(){
   if(changed){ state.sync=out; save(); }
 }
 migrateSync();
-const syncLabel=i=>i.action==="rate"?`تقييمك <span dir="ltr">${i.rating}/10</span>`:i.action==="rating_remove"?"شيل تقييمك":i.action==="watchlist_add"?"ضيفه للوتش ليست":i.action==="watchlist_remove"?"شيله من الوتش ليست":i.action==="account_link"?"ربط حساب":"فك ربط حساب";
+const syncLabel=i=>i.action==="rate"?`تقييمك <span dir="ltr">${i.rating}/10</span>`:i.action==="rating_remove"?"إزالة تقييمك":i.action==="watchlist_add"?"إضافته إلى قائمة المشاهدة":i.action==="watchlist_remove"?"إزالته من قائمة المشاهدة":i.action==="account_link"?"ربط حساب":"فكّ ربط حساب";
 const isLinked=s=>!!state.accounts[s.key];
 /* Original mini brand badges (evocative shapes/colours, not copied logo
    artwork): IMDb gold label, LB three dots, RT red tomato-star. */
@@ -282,17 +283,17 @@ function openLinkForm(key){
   const d=$("#detail"); if(d&&d.open) d.close();
   openDrawer("accounts","accounts");
 }
-/* «شوفه فين؟» — every service, linked accounts first/highlighted.
+/* «أين أشاهده؟» — every service, linked accounts first/highlighted.
    No single default: IMDb is one option among all. */
 function serviceGroups(title,year,type,streamOnly){
   const q=year?`${title} ${year}`:title;
   const order=list=>[...list].sort((a,b)=>Number(isLinked(b))-Number(isLinked(a)));
   const grp=(label,kinds)=>{const items=order(SERVICES.filter(x=>kinds.includes(x.kind)));
     return items.length?`<h3>${label}</h3><div class="svc-grid">${items.map(x=>
-      `<a class="chip svc${isLinked(x)?" linked":""}" target="_blank" rel="noreferrer" href="${x.search(q)}" data-svc="${x.key}" aria-label="دوّر على ${esc(title)} في ${esc(x.name)}">${brandIcon(x.key)}${isLinked(x)?"✓ ":""}${esc(x.name)} ↗</a>`).join("")}</div>`:"";};
-  return (streamOnly?"":grp("⭐ تقييم ومراجعات",["rating"]))+grp("🍿 منصات مشاهدة (ستريمنج)",["streaming"])+grp("🌙 منصات عربية (ستريمنج)",["arabic"]);
+      `<a class="chip svc${isLinked(x)?" linked":""}" target="_blank" rel="noreferrer" href="${x.search(q)}" data-svc="${x.key}" aria-label="ابحث عن ${esc(title)} في ${esc(x.name)}">${brandIcon(x.key)}${isLinked(x)?"✓ ":""}${esc(x.name)} ↗</a>`).join("")}</div>`:"";};
+  return (streamOnly?"":grp("⭐ تقييم ومراجعات",["rating"]))+grp("🍿 منصات مشاهدة (بثّ)",["streaming"])+grp("🌙 منصات عربية (بثّ)",["arabic"]);
 }
-const whereBtn=(title,year,type,label="شوفه فين؟ 🎬")=>
+const whereBtn=(title,year,type,label="أين أشاهده؟ 🎬")=>
   `<button class="btn" data-where data-where-title="${esc(title)}" data-where-year="${year||""}" data-where-type="${type||"movie"}">${label}</button>`;
 
 /* مواعيد العرض 🎟️ — cinema in Egypt + streaming. URL patterns verified
@@ -335,8 +336,8 @@ function setLocation(country,city,label){
   notify(`موقع السينمات: ${locLabel()} ✓`);
 }
 async function useMyLocation(){
-  if(!navigator.geolocation){ notify("المتصفح مش بيدعم تحديد الموقع — اختار بلدك ومدينتك يدويًا تحت."); return; }
-  notify("بيحدد موقعك… الإحداثيات بتفضل على جهازك ومش بتتحفظ.");
+  if(!navigator.geolocation){ notify("لا يدعم المتصفح تحديد الموقع — اختر بلدك ومدينتك يدويًا أدناه."); return; }
+  notify("جارٍ تحديد موقعك… تبقى الإحداثيات على جهازك ولا تُحفظ.");
   navigator.geolocation.getCurrentPosition(async pos=>{
     try{
       const {latitude,longitude}=pos.coords;
@@ -344,8 +345,8 @@ async function useMyLocation(){
       const j=await r.json();
       const code=(j.countryCode||"").toUpperCase();
       setLocation(COUNTRIES[code]?code:(code||"EG"),j.city||j.locality||"",j.countryName||code);
-    }catch{ notify("معرفتش أحدد البلد من الموقع — اختارها يدويًا تحت."); }
-  },()=>{ notify("رفضت إذن الموقع، تمام — اختار بلدك ومدينتك يدويًا تحت."); render(); },
+    }catch{ notify("تعذّر تحديد البلد من الموقع — اخترها يدويًا أدناه."); }
+  },()=>{ notify("رفضت إذن الموقع، حسنًا — اختر بلدك ومدينتك يدويًا أدناه."); render(); },
   {timeout:10000,maximumAge:600000});
 }
 const todayAr=()=>{try{return new Date().toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",year:"numeric"});}catch{return new Date().toISOString().slice(0,10);}};
@@ -362,22 +363,22 @@ function locationPicker(){
       <input data-loc-city aria-label="المدينة" placeholder="المدينة (اختياري)" value="${esc(l.city||"")}">
       <button type="button" class="btn btn-accent" data-loc-save>احفظ</button>
     </div>
-    <p class="dim" style="margin:6px 0 0;font-size:12px">اختيار البلد بيتحفظ فورًا وبيغيّر السينمات على طول. الإحداثيات مش بتتحفظ ولا بتتبعت غير لخدمة تحديد البلد لما تدوس «استخدم موقعي»، واللي بيتحفظ البلد والمدينة بس.</p>
+    <p class="dim" style="margin:6px 0 0;font-size:12px">يُحفظ اختيار البلد فورًا ويغيّر السينمات مباشرة. لا تُحفظ الإحداثيات ولا تُرسل إلا إلى خدمة تحديد البلد عندما تضغط «استخدم موقعي»، وما يُحفظ هو البلد والمدينة فقط.</p>
   </div>`;
 }
 function showtimesBody(title,year,type,dateLabel,venue){
   return `<p class="dim" style="margin:8px 0 0">
     ${year?`<span class="badge" style="font-size:13px;padding:6px 12px">سنة الإنتاج: <span dir="ltr">${year}</span></span> `:""}
     ${type?`<span class="badge" style="font-size:13px;padding:6px 12px">${TYPE_AR[type]||esc(type)}</span> `:""}
-    ${venue?`<span class="badge" style="font-size:13px;padding:6px 12px">${venue==="streaming"?"📺 ستريمنج":"🎟️ سينما"}</span>`:""}
+    ${venue?`<span class="badge" style="font-size:13px;padding:6px 12px">${venue==="streaming"?"📺 بثّ":"🎟️ سينما"}</span>`:""}
     ${dateLabel?`<br>تاريخ الإصدار: <b>${esc(dateLabel)}</b>`:""}</p>
-  <h3>🎟️ سينما في ${esc(locLabel())} — مواعيد النهاردة (${todayAr()})</h3>
-  <p class="dim" style="margin:0">المواعيد بتتغير حسب المدينة والسينما، اتأكد من صفحة السينما قبل ما تروح. دي روابط بحث/صفحات رسمية على حسب موقعك، مش مواعيد محفوظة عندنا.</p>
+  <h3>🎟️ سينما في ${esc(locLabel())} — مواعيد اليوم (${todayAr()})</h3>
+  <p class="dim" style="margin:0">تتغير المواعيد حسب المدينة والسينما، فتأكد من صفحة السينما قبل الذهاب. هذه روابط بحث وصفحات رسمية وفق موقعك، وليست مواعيد محفوظة لدينا.</p>
   ${locationPicker()}
   <div class="svc-grid">${cinemaLinks(title).map(([name,url])=>
     `<a class="chip svc" target="_blank" rel="noreferrer" href="${url}" aria-label="مواعيد ${esc(title)} على ${esc(name)}">${esc(name)} ↗</a>`).join("")}</div>
-  <h3>📺 ستريمنج — شوفه أونلاين</h3>
-  <p class="dim" style="margin:0">حساباتك المرتبطة الأول ومتعلمة بـ✓. التوفر بيختلف حسب البلد والاشتراك، ومواعيد نزوله على المنصات بتتغير.</p>
+  <h3>📺 البثّ — شاهده عبر الإنترنت</h3>
+  <p class="dim" style="margin:0">حساباتك المرتبطة أولًا ومميزة بـ✓. يختلف التوفر حسب البلد والاشتراك، وتتغير مواعيد إصداره على المنصات.</p>
   ${serviceGroups(title,year,type,true)}`;
 }
 const showBtn=(title,year,type,dateLabel,venue)=>
@@ -388,7 +389,7 @@ function showSheet(){
   <div class="where-sheet" role="dialog" aria-modal="true" aria-label="مواعيد العرض">
     <div class="drawer-head" style="position:static;padding-top:2px">
       <b>مواعيد العرض 🎟️ <span class="font-display" dir="ltr" style="font-size:20px">${esc(w.title)}</span>${w.year?` <span class="dim">(${w.year})</span>`:""}</b>
-      <button class="btn drawer-close" id="showClose" aria-label="اقفل">✕</button>
+      <button class="btn drawer-close" id="showClose" aria-label="أغلق">✕</button>
     </div>
     ${showtimesBody(w.title,w.year,w.type,w.dateLabel,w.venue)}
   </div>`;
@@ -460,14 +461,14 @@ function whereSheet(){
   const w=state.where; if(!w) return "";
   const syncItem=w.syncId?state.sync.find(x=>String(x.id)===String(w.syncId)):null;
   return `<div class="backdrop open" id="whereBackdrop"></div>
-  <div class="where-sheet" role="dialog" aria-modal="true" aria-label="شوفه فين">
+  <div class="where-sheet" role="dialog" aria-modal="true" aria-label="أين أشاهده">
     <div class="drawer-head" style="position:static;padding-top:2px">
-      <b>شوفه فين؟ <span class="font-display" dir="ltr" style="font-size:20px">${esc(w.title)}</span>${w.year?` <span class="dim">(${w.year})</span>`:""}</b>
-      <button class="btn drawer-close" id="whereClose" aria-label="اقفل">✕</button>
+      <b>أين أشاهده؟ <span class="font-display" dir="ltr" style="font-size:20px">${esc(w.title)}</span>${w.year?` <span class="dim">(${w.year})</span>`:""}</b>
+      <button class="btn drawer-close" id="whereClose" aria-label="أغلق">✕</button>
     </div>
-    <p class="dim" style="margin:8px 0 0">اختار أي خدمة — حساباتك المرتبطة الأول ومتعلمة بـ✓. كل زرار بيفتح بحث العنوان هناك على طول في تاب جديد، والتوفر بيختلف حسب البلد والاشتراك.</p>
-    ${syncItem&&syncItem.status==="pending"?`<p class="notice">${isOnline()?"⚡ جاهز للتطبيق فورًا":"محفوظ — مستني النت"} على ${esc(targetName(syncItem.target))}. ضغطة واحدة تفتح العنوان هناك عند النجوم/الوتش ليست. مش هنقول «اتزامن» على ${esc(targetName(syncItem.target))} من نفسنا — مفيش خدمة بتدي كتابة رسمية من بره لموقع ثابت.</p>
-    ${syncItem.target?`<a class="btn btn-accent" style="display:flex;align-items:center;justify-content:center;width:100%" target="_blank" rel="noreferrer" data-apply-entry="${syncItem.id}" href="${directUrl(syncItem.target,w.title,w.year,entryExt(syncItem),w.type)}">${brandIcon(syncItem.target)}طبّق دلوقتي على ${esc(targetName(syncItem.target))} ⚡</a>`:""}`:""}
+    <p class="dim" style="margin:8px 0 0">اختر أي خدمة — حساباتك المرتبطة أولًا ومميزة بـ✓. يفتح كل زر بحث العنوان هناك مباشرة في علامة تبويب جديدة، ويختلف التوفر حسب البلد والاشتراك.</p>
+    ${syncItem&&syncItem.status==="pending"?`<p class="notice">${isOnline()?"⚡ جاهز للتطبيق فورًا":"محفوظ — بانتظار الاتصال"} على ${esc(targetName(syncItem.target))}. ضغطة واحدة تفتح العنوان هناك عند النجوم وقائمة المشاهدة. لن نقول «تمت مزامنته» على ${esc(targetName(syncItem.target))} من تلقاء أنفسنا — لا تمنح أي خدمة كتابة رسمية من الخارج لموقع ثابت.</p>
+    ${syncItem.target?`<a class="btn btn-accent" style="display:flex;align-items:center;justify-content:center;width:100%" target="_blank" rel="noreferrer" data-apply-entry="${syncItem.id}" href="${directUrl(syncItem.target,w.title,w.year,entryExt(syncItem),w.type)}">${brandIcon(syncItem.target)}طبّق الآن على ${esc(targetName(syncItem.target))} ⚡</a>`:""}`:""}
     ${serviceGroups(w.title,w.year,w.type)}
   </div>`;
 }
@@ -485,13 +486,13 @@ function closeWhere(fromPop){
 
 function addMovie(title,year,type,status,ext=null){
   const dup=state.movies.find(m=>m.title.toLowerCase()===title.toLowerCase()&&(!year||!m.year||m.year===year));
-  if(dup){ notify(`«${dup.title}» موجود في مكتبتك أصلًا.`); return dup; }
+  if(dup){ notify(`«${dup.title}» موجود في مكتبتك بالفعل.`); return dup; }
   const m={id:Date.now(),title,year:year||null,type,status,rating:null,fav:false,note:"",ext:ext||null};
   state.movies.unshift(m);
   const q=status==="want"?queueSync(m,"watchlist_add"):null;
   save();
   enrichExt(m);
-  afterQueue(q,`اتضاف «${title}» فورًا ✓`);
+  afterQueue(q,`أُأضف «${title}» فورًا ✓`);
   return m;
 }
 function logDiary(m,rating){
@@ -508,7 +509,7 @@ function updateMovie(m,patch){
   if(patch.status&&patch.status!==before.status) queued=queueSync(m,patch.status==="want"?"watchlist_add":"watchlist_remove");
   if("rating" in patch&&patch.rating!==before.rating) queued=queueSync(m,patch.rating===null?"rating_remove":"rate",patch.rating);
   save(); render(); enrichExt(m);
-  if(queued) afterQueue(queued,"اتطبق عندك فورًا ✓");
+  if(queued) afterQueue(queued,"طُبّق لديك فورًا ✓");
 }
 
 const HUES=["#3b2d5c","#5c1f2e","#173f4d","#4a3b28","#26303f","#6e2440"];
@@ -522,7 +523,7 @@ function render(){
   document.body.classList.toggle("drawer-open",!!state.drawer);
   $("#app").innerHTML=`
   <div class="topbar">
-    <span class="font-display topbrand" dir="ltr">MMZ <small>MY MOVIE ZONE</small></span>
+    <span class="topbrand-wrap"><span class="font-display topbrand" dir="ltr">MMZ <small>MY MOVIE ZONE</small></span>${state.profileName?`<span class="topname">👤 ${esc(state.profileName)}</span>`:""}</span>
     <span class="topbtns">
       <button class="btn topbtn" data-open-drawer="offline" aria-haspopup="dialog">⚙ الإعدادات</button>
       <button class="btn topbtn" data-open-drawer="accounts" aria-haspopup="dialog">👤 حساباتي</button>
@@ -531,20 +532,21 @@ function render(){
     ${topShortcuts()}
   </div>
   <header>
-    <h1>ليلة فيلم يا أحمد؟ 🎬</h1>
+    <h1>${state.profileName?`ما فيلم الليلة يا ${esc(state.profileName)}؟`:"ما فيلم الليلة؟"} 🎬</h1>
+    ${!state.profileName&&!state.namePromptDismissed?`<form class="notice name-prompt" id="namePromptForm"><label for="namePromptInput"><b>ما اسمك؟</b> <span class="dim">سيظهر في التحية والشريط العلوي، ويمكنك تغييره لاحقًا من الإعدادات.</span></label><div class="row" style="margin-top:8px"><input id="namePromptInput" maxlength="40" autocomplete="name" placeholder="اسمك"><button class="btn btn-accent" type="submit" style="flex:0 0 auto">حفظ الاسم</button><button class="btn" type="button" id="namePromptDismiss" style="flex:0 0 auto">لاحقًا</button></div></form>`:""}
     <div class="stats">
-      <div class="stat"><b>${watched.length}</b><span>شفته</span></div>
+      <div class="stat"><b>${watched.length}</b><span>شاهدته</span></div>
       <div class="stat"><b>${state.movies.length-watched.length}</b><span>في القائمة</span></div>
       <div class="stat"><b>${avg}</b><span>متوسط تقييمي</span></div>
       <div class="stat"><b>${pending.length}</b><span>مزامنة معلّقة</span></div>
     </div>
     <nav class="nav" aria-label="تنقل سريع">
-      <a href="#add">+ ضيف عنوان</a><a href="#discover">اكتشف</a><a href="#mood">🍿 ترشيحات الليلة</a><a href="#calendar">تقويمي</a><a href="#updates">المستجدات</a><a href="#library">مكتبتي</a><a href="#profile">بروفايلي</a>
+      <a href="#add">+ أضف عنوانًا</a><a href="#discover">اكتشف</a><a href="#mood">🍿 ترشيحات الليلة</a><a href="#calendar">تقويمي</a><a href="#updates">المستجدات</a><a href="#library">مكتبتي</a><a href="#profile">ملفي الشخصي</a>
     </nav>
     ${state.notice?`<p class="notice" role="status">${esc(state.notice)}</p>`:""}
     ${(()=>{const ready=readySync(),waiting=pendingSync().filter(i=>i.target&&!i.action.startsWith("account"));
-      if(ready.length&&!state.drawer) return `<div class="notice sync-banner" role="status"><span>⚡ ${ready.length} تغيير جاهز للتطبيق فورًا على ${esc(targetNames([...new Set(ready.map(i=>i.target))]))}</span><button class="btn btn-crimson" id="syncBannerBtn">طبّق دلوقتي ⚡</button></div>`;
-      if(!isOnline()&&waiting.length) return `<p class="notice" role="status">محفوظ — مستني النت (${waiting.length})، وأول ما يتصل هيتجهز لوحده.</p>`;
+      if(ready.length&&!state.drawer) return `<div class="notice sync-banner" role="status"><span>⚡ ${ready.length} تغيير جاهز للتطبيق فورًا على ${esc(targetNames([...new Set(ready.map(i=>i.target))]))}</span><button class="btn btn-crimson" id="syncBannerBtn">طبّق الآن ⚡</button></div>`;
+      if(!isOnline()&&waiting.length) return `<p class="notice" role="status">محفوظ — بانتظار الاتصال (${waiting.length})، وبمجرد أن يتصل سيُجهَّز تلقائيًا.</p>`;
       return "";})()}
     ${state.undo?`<div class="notice" role="status" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(state.undo.label)}</span><button class="btn btn-accent" id="undoBtn">تراجع ↩</button></div>`:""}
   </header>
@@ -553,7 +555,7 @@ function render(){
   <aside class="drawer ${state.drawer?"open":""}" id="drawer" role="dialog" aria-modal="true" aria-label="الإعدادات والحسابات والمزامنة" ${state.drawer?"":"hidden"}>
     <div class="drawer-head">
       <b>⚙ الإعدادات والحسابات</b>
-      <button class="btn drawer-close" id="drawerClose" aria-label="اقفل">✕</button>
+      <button class="btn drawer-close" id="drawerClose" aria-label="أغلق">✕</button>
     </div>
     ${syncSection(pending)}${diarySection()}${settingsSection()}${offlineSection()}${accountsSection()}
   </aside>${whereSheet()}${showSheet()}`;
@@ -592,9 +594,9 @@ document.addEventListener("keydown",e=>{
 });
 
 function addSection(){ return `
-<section class="card" id="add" aria-label="ضيف عنوان">
-  <h2>ضيف فيلم أو مسلسل أو أنمي</h2>
-  <p class="dim">ابدأ اكتب الاسم وهتطلع لك اقتراحات على طول، اختار منها.</p>
+<section class="card" id="add" aria-label="أضف عنوانًا">
+  <h2>أضف فيلمًا أو مسلسلًا أو أنمي</h2>
+  <p class="dim">ابدأ بكتابة الاسم وستظهر لك اقتراحات مباشرة، اختر منها.</p>
   <form id="addForm">
     <div class="row">
       <div class="suggest-wrap">
@@ -607,9 +609,9 @@ function addSection(){ return `
       ${[["movie","🎬 فيلم"],["series","📺 مسلسل"],["anime","🌸 أنمي"]].map(([v,l])=>`<button type="button" class="btn btn-type" data-type="${v}" aria-pressed="${v==="movie"}">${l}</button>`).join("")}
     </div>
     <div class="row" style="margin-top:8px">
-      <button type="button" class="btn" data-status="want" aria-pressed="true">عايز أشوفه</button>
-      <button type="button" class="btn" data-status="watched" aria-pressed="false">شفته خلاص</button>
-      <button type="submit" class="btn-crimson">ضيف فورًا</button>
+      <button type="button" class="btn" data-status="want" aria-pressed="true">أريد مشاهدته</button>
+      <button type="button" class="btn" data-status="watched" aria-pressed="false">شاهدته</button>
+      <button type="submit" class="btn-crimson">أضف الآن</button>
     </div>
     <p class="notice" id="addError" role="alert" hidden></p>
   </form>
@@ -625,48 +627,48 @@ function syncSection(pending){
     const svc=i.target?svcByKey(i.target):null;
     const applyUrl=svc?directUrl(i.target,i.title,i.year,entryExt(i),i.type):null;
     const apiNote=i.target&&API_WRITE[i.target]&&!API_WRITE[i.target].authorized;
-    const badge=i.status==="applied"?`اتزامن على ${esc(targetName(i.target))} ✓${groupDone(i)?" · كله اتزامن ✓":""}`
-      :i.status==="opened"?`اتفتح على ${esc(targetName(i.target))} ⚡${groupDone(i)?" · كله اتفتح ✓":""}`
-      :i.status==="failed"?`وقعت على ${esc(targetName(i.target))}`
-      :!isOnline()?`محفوظ — مستني النت`
+    const badge=i.status==="applied"?`تمت مزامنته على ${esc(targetName(i.target))} ✓${groupDone(i)?" · اكتملت مزامنة الكل ✓":""}`
+      :i.status==="opened"?`فُتح على ${esc(targetName(i.target))} ⚡${groupDone(i)?" · فُتح الكل ✓":""}`
+      :i.status==="failed"?`تعثّر على ${esc(targetName(i.target))}`
+      :!isOnline()?`محفوظ — بانتظار الاتصال`
       :`جاهز للتطبيق فورًا على ${esc(targetName(i.target))} ⚡`;
     return `<li class="sync-row${i.status==="opened"?" opened":""}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
     <span class="badge svc-badge" ${i.status==="applied"||i.status==="opened"?'style="background:var(--accent);color:var(--on-accent)"':i.status==="failed"?'style="background:var(--crimson);color:#fff"':""}>${i.target?brandIcon(i.target):""}${badge}</span>
     <b style="font-size:14px">${syncLabel(i)}</b>
     <span class="font-display" dir="ltr" style="font-size:18px">${esc(i.title)}${i.year?` (${i.year})`:""}</span>
-    ${apiNote&&i.status==="pending"?`<span class="dim" style="flex-basis:100%;font-size:12px">الكتابة المباشرة على ${esc(svc.name)} ${API_WRITE[i.target].note} — لحد ما يتفعل، التطبيق بضغطة على العنوان هناك.</span>`:""}
+    ${apiNote&&i.status==="pending"?`<span class="dim" style="flex-basis:100%;font-size:12px">الكتابة المباشرة على ${esc(svc.name)} ${API_WRITE[i.target].note} — وحتى يُفعَّل، يكون التطبيق بضغطة على العنوان هناك.</span>`:""}
     <span style="margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap">
       ${i.status==="pending"?`
         ${i.action.startsWith("account")
           ?`<a class="chip" target="_blank" rel="noreferrer" data-apply-entry="${i.id}" href="${svc?.home||"#"}" aria-label="افتح ${esc(i.title)}">⚡ افتح ${esc(i.title)} ↗</a>`
-          :svc?`<a class="chip" target="_blank" rel="noreferrer" data-apply-entry="${i.id}" href="${applyUrl}" aria-label="طبّق على ${esc(svc.name)}">${brandIcon(svc.key)}طبّق دلوقتي على ${esc(svc.name)} ⚡</a>`
-          :`<button class="btn btn-accent" data-link-service="imdb">${brandIcon("imdb")}اربط حساب الأول</button>`}
-        ${i.status==="failed"?`<button class="btn" data-requeue="${i.id}">حاول تاني</button>`:""}`
-      :`<button class="btn" data-requeue="${i.id}">تراجع — رجّعه للانتظار</button>`}
+          :svc?`<a class="chip" target="_blank" rel="noreferrer" data-apply-entry="${i.id}" href="${applyUrl}" aria-label="طبّق على ${esc(svc.name)}">${brandIcon(svc.key)}طبّق الآن على ${esc(svc.name)} ⚡</a>`
+          :`<button class="btn btn-accent" data-link-service="imdb">${brandIcon("imdb")}اربط حسابًا أولًا</button>`}
+        ${i.status==="failed"?`<button class="btn" data-requeue="${i.id}">حاول مرة أخرى</button>`:""}`
+      :`<button class="btn" data-requeue="${i.id}">تراجع — أعده إلى الانتظار</button>`}
     </span>
   </li>`;};
   const targetToggles=linked.length?`<div class="sync-row" style="margin-top:12px">
-      <b>بيتزامن لحظيًا على:</b>
+      <b>تتم المزامنة لحظيًا على:</b>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
       ${linked.map(x=>`<button class="chip${isSyncTarget(x.key)?" on":""}" data-sync-target="${x.key}" aria-pressed="${isSyncTarget(x.key)}">${brandIcon(x.key)}${isSyncTarget(x.key)?"✓ ":""}${esc(x.name)}</button>`).join("")}
       </div>
-      <p class="dim" style="margin:8px 0 0">دول حسابات التقييم المرتبطة عندك — فعّل/اقفل أي واحد، وبيأثر على التغييرات الجديدة بس. كل تقييم أو إضافة/شيل من الوتش ليست بيتسجل لحظيًا لكل حساب مفعّل لوحده.</p>
+      <p class="dim" style="margin:8px 0 0">هذه حسابات التقييم المرتبطة لديك — فعّل أو عطّل أيًّا منها، ويؤثر ذلك في التغييرات الجديدة فقط. يُسجَّل كل تقييم أو إضافة إلى قائمة المشاهدة أو إزالة منها لحظيًا لكل حساب مفعّل على حدة.</p>
     </div>`
-    :`<p class="notice">لسه ما ربطتش حساب تقييم — اربط واحد عشان التقييم والوتش ليست يتزامنوا عليه لحظيًا:
+    :`<p class="notice">لم تربط حساب تقييم بعد — اربط واحدًا لكي تتم مزامنة التقييم وقائمة المشاهدة عليه لحظيًا:
       ${QUICK.map(([k,l])=>`<button class="chip" data-link-service="${k}" style="margin:4px 2px">${brandIcon(k)}اربط ${l}</button>`).join("")}</p>`;
   return `<section class="card" id="sync" aria-label="المزامنة الفورية">
     <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>المزامنة لحظة بلحظة ⚡</h2>
-    <b style="color:var(--accent)">${pending.length?(isOnline()?`${pending.length} جاهز للتطبيق فورًا`:`${pending.length} محفوظ — مستني النت`):"مفيش في الانتظار ✓"}</b></div>
-    <p class="dim">على حسب حساباتك المرتبطة${targets.length?` (${esc(targetNames(targets))})`:""}: أول ما تضغط التقييم أو الوتش ليست بيتحفظ عندك فورًا. لو النت شغال، أول حساب مرتبط بيفتح العنوان هناك في نفس اللحظة عند النجوم/الوتش ليست، والباقي جاهز ورا زرار «طبّق دلوقتي ⚡». لو مفيش نت، بيتحفظ «مستني النت» وأول ما يتصل بيتجهز لوحده من غير ما يسألك. بصراحة: IMDb وLetterboxd وRotten Tomatoes مش بيدوا كتابة صامتة من بره لموقع ثابت، فاللي اتفتح بيبان «اتفتح» مش «اتزامن» — ومفيش سؤال تأكيد بعدها.</p>
+    <b style="color:var(--accent)">${pending.length?(isOnline()?`${pending.length} جاهز للتطبيق فورًا`:`${pending.length} محفوظ — بانتظار الاتصال`):"لا شيء في الانتظار ✓"}</b></div>
+    <p class="dim">وفق حساباتك المرتبطة${targets.length?` (${esc(targetNames(targets))})`:""}: بمجرد أن تضغط التقييم أو قائمة المشاهدة يُحفظ لديك فورًا. إذا كان الاتصال يعمل، يفتح أول حساب مرتبط العنوان هناك في اللحظة نفسها عند النجوم وقائمة المشاهدة، ويبقى الباقي جاهزًا خلف زر «طبّق الآن ⚡». وإذا لم يوجد اتصال، يُحفظ «بانتظار الاتصال» وبمجرد أن يتصل يُجهَّز تلقائيًا دون أن يسألك. وبصراحة: لا تمنح IMDb وLetterboxd وRotten Tomatoes كتابة صامتة من الخارج لموقع ثابت، لذا يظهر ما فُتح بوصفه «فُتح» لا «تمت مزامنته» — ولا سؤال تأكيد بعده.</p>
     <div class="sync-row" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
       <b>التطبيق التلقائي فورًا ⚡</b>
-      <button class="chip${state.autoApply?" on":""}" id="autoApplyToggle" aria-pressed="${state.autoApply}">${state.autoApply?"✓ شغال — يفتح أول حساب على طول":"واقف — زرار «طبّق دلوقتي» بس"}</button>
+      <button class="chip${state.autoApply?" on":""}" id="autoApplyToggle" aria-pressed="${state.autoApply}">${state.autoApply?"✓ يعمل — يفتح أول حساب مباشرة":"متوقف — زر «طبّق الآن» فقط"}</button>
     </div>
     ${targetToggles}
     <button class="btn-crimson" id="syncNow" style="width:100%;padding:12px;margin-top:12px" ${pending.length?"":"disabled"}>
-      ${pending.length?(isOnline()?`طبّق دلوقتي ⚡ على ${esc(targetName(pending[0].target))} (${pending.length} جاهز)`:`محفوظ — مستني النت (${pending.length})`):"مفيش حاجة في الانتظار ✓"}</button>
+      ${pending.length?(isOnline()?`طبّق الآن ⚡ على ${esc(targetName(pending[0].target))} (${pending.length} جاهز)`:`محفوظ — بانتظار الاتصال (${pending.length})`):"لا شيء في الانتظار ✓"}</button>
     ${state.sync.length?`<ul class="list">${[...failed,...pending,...openedRows,...applied].map(row).join("")}</ul>`
-      :`<p class="notice">لسه مفيش تغييرات. قيّم أو ضيف عنوان وهيظهر هنا فورًا لكل حساب مرتبط.</p>`}
+      :`<p class="notice">لا توجد تغييرات بعد. قيّم أو أضف عنوانًا وسيظهر هنا فورًا لكل حساب مرتبط.</p>`}
   </section>`;
 }
 
@@ -676,52 +678,52 @@ const isInstalled=()=>matchMedia("(display-mode: standalone)").matches||navigato
 window.addEventListener("appinstalled",()=>render());
 function installGuide(){
   const ua=navigator.userAgent;
-  if(isInstalled()) return "MMZ مثبّت عندك كتطبيق ✓";
-  if(/iphone|ipad/i.test(ua)) return "على آيفون: دوس زر المشاركة ⬆ وبعدين «إضافة إلى الشاشة الرئيسية».";
-  if(/android/i.test(ua)) return "على أندرويد: دوس ⋮ وبعدين «تثبيت التطبيق» — أو زر التثبيت اللي تحت.";
-  return "من المتصفح: دوس أيقونة التثبيت في شريط العنوان أو ⋮ ← «تثبيت التطبيق».";
+  if(isInstalled()) return "MMZ مثبّت لديك تطبيقًا ✓";
+  if(/iphone|ipad/i.test(ua)) return "على آيفون: اضغط زر المشاركة ⬆ ثم «إضافة إلى الشاشة الرئيسية».";
+  if(/android/i.test(ua)) return "على أندرويد: اضغط ⋮ ثم «تثبيت التطبيق» — أو زر التثبيت أدناه.";
+  return "من المتصفح: اضغط أيقونة التثبيت في شريط العنوان أو ⋮ ← «تثبيت التطبيق».";
 }
 function backupInfo(){
   const b=store.get("backup",null);
-  return b?.at?`آخر نسخة تلقائية: ${new Date(b.at).toLocaleString("ar-EG",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}.`:"أول نسخة تلقائية بتتعمل دلوقتي على الجهاز.";
+  return b?.at?`آخر نسخة تلقائية: ${new Date(b.at).toLocaleString("ar-EG",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}.`:"تُنشأ أول نسخة تلقائية الآن على الجهاز.";
 }
 function backupRisk(){
   // Non-nagging: warn only on real risk — lots of data, never exported.
   const exported=store.get("last-export",null);
   if(state.movies.length>=10&&!exported)
-    return `<p class="notice" role="status">عندك ${state.movies.length} عنوان محفوظ على الجهاز ده بس. صدّر نسخة احتياطية مرة واحدة عشان لو غيّرت الجهاز أو المتصفح مسح البيانات تقدر تسترجع كل حاجة.</p>`;
+    return `<p class="notice" role="status">لديك ${state.movies.length} عنوانًا محفوظًا على هذا الجهاز فقط. صدّر نسخة احتياطية مرة واحدة لكي تتمكن من استرجاع كل شيء إذا غيّرت الجهاز أو حذف المتصفح البيانات.</p>`;
   return "";
 }
 function offlineSection(){
   const dl=state.dl, pct=dl.total?Math.round(dl.done/dl.total*100):0;
-  return `<section class="card" id="offline" aria-label="التحديث والأوفلاين">
-    <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>التحديث والأوفلاين</h2>
-    <b style="color:var(--accent)">${navigator.onLine?"متصل":"أوفلاين"}</b></div>
-    <p class="dim">بياناتك محفوظة على جهازك وبتشتغل أوفلاين بعد أول فتح (Service Worker). التحديث لحظة بلحظة: بيفحص نسخة أحدث أول ما تفتح، وكل ما ترجع للتاب، وكل دقيقة وانت فاتح — ولو في جديد بيحدّث نفسه فورًا من غير ما يمس بياناتك.</p>
+  return `<section class="card" id="offline" aria-label="التحديث والعمل دون اتصال">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>التحديث والعمل دون اتصال</h2>
+    <b style="color:var(--accent)">${navigator.onLine?"متصل":"دون اتصال"}</b></div>
+    <p class="dim">بياناتك محفوظة على جهازك وتعمل دون اتصال بعد أول مرة تفتحه (Service Worker). التحديث لحظة بلحظة: يفحص عن نسخة أحدث بمجرد أن تفتحه، وكلما عدت إلى علامة التبويب، وكل دقيقة أثناء فتحه — وإذا توفر جديد حدّث نفسه فورًا دون أن يمسّ بياناتك.</p>
     <div class="sync-row">
-      <div style="display:flex;justify-content:space-between;font-size:14px"><b id="dlLabel">${dl.status==="done"?"بياناتك محفوظة على الجهاز ✓":dl.status==="downloading"?"بيحفظ بياناتك في الخلفية…":dl.status==="paused"?"الحفظ واقف مؤقتًا":"احفظ بياناتك على الجهاز"}</b>
+      <div style="display:flex;justify-content:space-between;font-size:14px"><b id="dlLabel">${dl.status==="done"?"بياناتك محفوظة على الجهاز ✓":dl.status==="downloading"?"يحفظ بياناتك في الخلفية…":dl.status==="paused"?"الحفظ متوقف مؤقتًا":"احفظ بياناتك على الجهاز"}</b>
       <span dir="ltr"><b id="dlCount">${dl.done}/${dl.total} · ${pct}%</b></span></div>
       <progress id="dlBar" value="${pct}" max="100" aria-label="تقدم حفظ البيانات" style="margin-top:8px"></progress>
       <div class="row" style="margin-top:8px">
         ${dl.status==="downloading"?`<button class="btn" id="dlPause">إيقاف مؤقت</button>`
-          :`<button class="btn btn-accent" id="dlStart">${dl.status==="paused"?"استكمل الحفظ":dl.status==="done"?"احفظ من جديد":"احفظ دلوقتي"}</button>`}
-        <button class="btn" id="checkUpdate">افحص تحديث دلوقتي</button>
+          :`<button class="btn btn-accent" id="dlStart">${dl.status==="paused"?"استكمل الحفظ":dl.status==="done"?"احفظ من جديد":"احفظ الآن"}</button>`}
+        <button class="btn" id="checkUpdate">افحص التحديث الآن</button>
       </div>
       <p class="dim" id="updateMsg" role="status"></p>
     </div>
     <div class="sync-row" style="margin-top:12px">
-      <b>ثبّت MMZ كتطبيق</b>
+      <b>ثبّت MMZ تطبيقًا</b>
       <p class="dim" style="margin:4px 0">${installGuide()}</p>
       ${isInstalled()?"":`<button class="btn btn-accent" id="installBtn" style="width:100%">📲 تثبيت التطبيق</button>`}
     </div>
     <div class="sync-row" style="margin-top:12px">
       <b>النسخة الاحتياطية</b>
-      <p class="dim" style="margin:4px 0">نسخة تلقائية من كل بياناتك (مكتبة، تقييمات، وتش ليست، ملحوظات، حسابات مرتبطة، طابور مزامنة) بتتحفظ على الجهاز مع كل تغيير، والتحديث عمره ما بيمسح بياناتك.
+      <p class="dim" style="margin:4px 0">نسخة تلقائية من كل بياناتك (المكتبة، التقييمات، قائمة المشاهدة، الملاحظات، الحسابات المرتبطة، طابور المزامنة) تُحفظ على الجهاز مع كل تغيير، ولا يحذف التحديث بياناتك أبدًا.
       ${backupInfo()}</p>
       <div class="row">
         <button class="btn btn-accent" id="exportBtn">⬇ صدّر نسخة احتياطية</button>
-        <label class="btn" style="display:flex;align-items:center;justify-content:center;cursor:pointer">⬆ استورد / استرجع
-          <input type="file" id="importFile" accept="application/json,.json" hidden aria-label="استورد نسخة احتياطية"></label>
+        <label class="btn" style="display:flex;align-items:center;justify-content:center;cursor:pointer">⬆ استيراد / استرجاع
+          <input type="file" id="importFile" accept="application/json,.json" hidden aria-label="استيراد نسخة احتياطية"></label>
       </div>
       ${backupRisk()}
     </div>
@@ -732,7 +734,7 @@ function offlineSection(){
 
 /* Verified IMDb ratings for recommendation titles (checked 22 Dec 2026
    against IMDb-listing aggregators) + Wikipedia page for the poster.
-   Titles absent here show «لسه من غير تقييم» — never an invented number. */
+   Titles absent here show «غير مقيّم بعد» — never an invented number. */
 const TITLE_META={
  "The Grand Budapest Hotel":{imdb:8.1,wiki:"The Grand Budapest Hotel"},
  "Coco":{imdb:8.4,wiki:"Coco (2017 film)"},
@@ -831,13 +833,13 @@ function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext})
   return `<li class="pcard">
     <div class="pwrap" aria-hidden="true">
       <span class="pfall" style="background:linear-gradient(165deg,${hue(title)},#120e1a 135%)"><span class="font-display" dir="ltr" style="font-size:${title.length>22?12:title.length>15?14:title.length>10?16:19}px">${esc(title)}</span></span>
-      ${poster?`<img class="pimg${LOGO_POSTERS.has(title)?" contain":""}" src="${esc(poster)}" alt="بوستر ${esc(title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
-      ${imdb?`<span class="prate" dir="ltr" title="تقييم IMDb">★ ${Number(imdb).toFixed(1)}</span>`:`<span class="prate none">لسه من غير تقييم</span>`}
+      ${poster?`<img class="pimg${LOGO_POSTERS.has(title)?" contain":""}" src="${esc(poster)}" alt="ملصق ${esc(title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
+      ${imdb?`<span class="prate" dir="ltr" title="تقييم IMDb">★ ${Number(imdb).toFixed(1)}</span>`:`<span class="prate none">غير مقيّم بعد</span>`}
     </div>
     <div class="pbody">
       <div class="ptitle"><span class="font-display" dir="ltr">${esc(title)}</span>${dateLabel?`<b class="pdate">${esc(dateLabel)}</b>`:`<span class="dim">${year||""}</span>`}</div>
       <p class="pbadges">${year?`<span class="badge" style="background:var(--accent);color:var(--on-accent)">سنة الإنتاج <span dir="ltr">${year}</span></span>`:""}${type?`<span class="badge">${TYPE_AR[type]||esc(type)}</span>`:""}${imdb?`<span class="badge rate svc-badge" dir="ltr">${brandIcon("imdb")}★ ${Number(imdb).toFixed(1)}</span>`:""}${score?`<span class="badge match">مطابقة ذوقك <span dir="ltr">${score}%</span></span>`:""}</p>
-      <p class="pwhy"><b>ليه ده ليك؟ </b>${esc(why)}</p>
+      <p class="pwhy"><b>لماذا يناسبك؟ </b>${esc(why)}</p>
       <div class="row pactions">${actions}</div>${quickChips(title,year,ext||state.movies.find(m=>m.title.toLowerCase()===title.toLowerCase())?.ext,type)}
     </div>
   </li>`;
@@ -846,20 +848,20 @@ function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext})
 function moodSection(){
   const signal=tasteSignal();
   return `<section class="plain" id="mood" aria-label="ترشيحات حسب المزاج">
-    <h2>مزاجك إيه الليلة؟</h2>
+    <h2>ما مزاجك الليلة؟</h2>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px">
       ${MOODS.map(([k,l])=>`<button class="btn" data-mood="${k}" aria-pressed="${state.mood===k}" style="padding:12px 4px">${l}</button>`).join("")}
     </div>
-    <button class="btn-crimson" id="recommend" style="width:100%;padding:12px;margin-top:12px">رشّح لي على ذوقي</button>
+    <button class="btn-crimson" id="recommend" style="width:100%;padding:12px;margin-top:12px">رشّح لي وفق ذوقي</button>
     <p class="dim">${signal>=5
-      ?"ترشيحات على ذوقك انت: بتتظبط من تقييماتك ومفضلتك وقائمتك، وكل ما تقيّم أكتر تبقى أدق. أفلام ومسلسلات وأنمي."
-      :"ترشيحات بادئة على ذوق أحمد (392 تقييم) لحد ما تقيّم وتضيف أكتر — بعدها هتتظبط على ذوقك انت تلقائيًا."}</p>
+      ?"ترشيحات وفق ذوقك أنت: تُضبط من تقييماتك ومفضلتك وقائمتك، وكلما قيّمت أكثر أصبحت أدق. أفلام ومسلسلات وأنمي."
+      :"ترشيحات تبدأ وفق ذوق أحمد (392 تقييمًا) حتى تقيّم وتضيف أكثر — وبعدها ستُضبط وفق ذوقك أنت تلقائيًا."}</p>
     ${state.recs.length?`<ul class="list list2">${state.recs.map((r,i)=>{
       const meta=metaFor(r.title,r.wiki);
       return posterCard({title:r.title,year:r.year,type:r.type,imdb:r.imdb??meta.imdb,score:r.score,why:r.why,wiki:meta.wiki,
-        actions:`<button class="btn btn-accent" data-rec-add="${i}">+ ضيفه لقائمتي</button>${showBtn(r.title,r.year,r.type)}${whereBtn(r.title,r.year,r.type)}<button class="btn" data-rec-dismiss="${i}">مش دلوقتي</button><button class="btn" data-not-for-me="${esc(r.title)}">مش ليا 🚫</button>`});
+        actions:`<button class="btn btn-accent" data-rec-add="${i}">+ أضفه إلى قائمتي</button>${showBtn(r.title,r.year,r.type)}${whereBtn(r.title,r.year,r.type)}<button class="btn" data-rec-dismiss="${i}">ليس الآن</button><button class="btn" data-not-for-me="${esc(r.title)}">ليس لي 🚫</button>`});
     }).join("")}</ul>`
-    :`<p class="notice">لسه ما طلبتش ترشيحات. اختار مزاجك ودوس «رشّح لي على ذوقي».</p>`}
+    :`<p class="notice">لم تطلب ترشيحات بعد. اختر مزاجك واضغط «رشّح لي وفق ذوقي».</p>`}
   </section>`;
 }
 
@@ -870,12 +872,12 @@ function updatesSection(){
     const inLib=state.movies.some(m=>m.title.toLowerCase()===u[0].toLowerCase());
     return posterCard({title:u[0],year:u[4],type:"movie",dateLabel:u[1],imdb:null,why:u[3],wiki:u[5],
       actions:`${showBtn(u[0],u[4],"movie",u[1],venueOf(u))}${whereBtn(u[0],u[4],"movie")}${
-        inLib?`<button class="btn" disabled>في قائمتك ✓</button>`:`<button class="btn btn-accent" data-upd-add="${i}">+ ضيفه لقائمتي</button>`}`});
+        inLib?`<button class="btn" disabled>في قائمتك ✓</button>`:`<button class="btn btn-accent" data-upd-add="${i}">+ أضفه إلى قائمتي</button>`}`});
   }).join("")}</ul>`:"";};
   return `<section class="card" id="updates" aria-label="المستجدات"><h2>المستجدات</h2>
-    <div class="filters" role="group" aria-label="فلتر المستجدات">${[["all","الكل"],["cinema","🎟️ سينما"],["streaming","📺 ستريمنج"]].map(([k,l])=>`<button class="chip ${state.updFilter===k?"on":""}" data-upd-filter="${k}" aria-pressed="${state.updFilter===k}">${l}</button>`).join("")}</div>
-    <p class="dim">جديد الإصدارات واللي جاي، مختار على ذوقك (لقطة 22 ديسمبر 2026، التواريخ ممكن تتغير). دوس «شوفه فين؟» ودوّر عليه في أي خدمة تعجبك. اللي لسه من غير تقييم متعلم كده بصراحة.</p>
-    ${grp("recent","نزلت قريب")}${grp("upcoming","جاية قريب")}</section>`;
+    <div class="filters" role="group" aria-label="فلتر المستجدات">${[["all","الكل"],["cinema","🎟️ سينما"],["streaming","📺 بثّ"]].map(([k,l])=>`<button class="chip ${state.updFilter===k?"on":""}" data-upd-filter="${k}" aria-pressed="${state.updFilter===k}">${l}</button>`).join("")}</div>
+    <p class="dim">أحدث الإصدارات والقادم، مختار وفق ذوقك (لقطة 22 ديسمبر 2026، وقد تتغير التواريخ). اضغط «أين أشاهده؟» وابحث عنه في أي خدمة تعجبك. وما هو غير مقيّم بعد مُعلَّم هكذا بصراحة.</p>
+    ${grp("recent","صدرت حديثًا")}${grp("upcoming","قادمة قريبًا")}</section>`;
 }
 
 function accountsSection(){
@@ -883,7 +885,7 @@ function accountsSection(){
   const linked=Object.keys(state.accounts).length;
   return `<section class="card" id="accounts" aria-label="حساباتي المرتبطة">
     <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>حساباتي المرتبطة</h2><b style="color:var(--accent)">${linked} مرتبطة</b></div>
-    <p class="dim">اربط أي حساب باسم المستخدم أو رابط البروفايل بس — <b>من غير باسورد أبدًا</b>. الربط بيطبق فورًا وبيتحفظ على جهازك. مفيش خدمة بتدي ربط رسمي للكتابة، فالربط يعني مزامنة لحظية لكل حساب تقييم مرتبط ومفعّل (تطبيق بضغطة هناك + تأكيد هنا)، وفتح وبحث بضغطة واحدة في كل المنصات.</p>
+    <p class="dim">اربط أي حساب باسم المستخدم أو رابط الملف الشخصي فقط — <b>دون كلمة مرور أبدًا</b>. يُطبَّق الربط فورًا ويُحفظ على جهازك. لا تمنح أي خدمة ربطًا رسميًا للكتابة، لذا يعني الربط مزامنة لحظية لكل حساب تقييم مرتبط ومفعّل (تطبيق بضغطة هناك وتأكيد هنا)، وفتحًا وبحثًا بضغطة واحدة في كل المنصات.</p>
     ${groups.map(([kind,label])=>`<h3>${label}</h3><ul class="list list2">${SERVICES.filter(s=>s.kind===kind).map(s=>{
       const a=state.accounts[s.key], isLinked=!!a;
       const open=profileUrl(s.key)||s.home;
@@ -892,7 +894,7 @@ function accountsSection(){
         <div style="display:flex;align-items:center;gap:10px">
           <span class="acct-ic" style="background:linear-gradient(150deg,${hue(s.name)},#120e1a 145%)">${brandIcon(s.key)}</span>
           <span style="flex:1;min-width:0"><b dir="ltr" style="display:block;text-align:right">${esc(s.name)}</b>
-          <span class="dim" style="font-size:12px">${isLinked?(a?.username?`مرتبط: ${esc(a.username)}`:"مرتبط ✓"):"مش مرتبط لسه"}</span></span>
+          <span class="dim" style="font-size:12px">${isLinked?(a?.username?`مرتبط: ${esc(a.username)}`:"مرتبط ✓"):"غير مرتبط بعد"}</span></span>
           <span class="badge" ${isLinked?'style="background:var(--accent);color:var(--on-accent)"':""}>${isLinked?"مرتبط ✓":"اربطه"}</span>
         </div>
         <div class="row" style="margin-top:10px">
@@ -900,13 +902,13 @@ function accountsSection(){
           <button class="btn" data-acct-edit="${s.key}" aria-expanded="${editing}">${isLinked?"عدّل الربط":"اربط حسابي"}</button>
         </div>
         ${s.kind==="rating"&&isLinked?`<div class="row" style="margin-top:8px">
-          <button class="chip${isSyncTarget(s.key)?" on":""}" data-sync-target="${s.key}" aria-pressed="${isSyncTarget(s.key)}" style="justify-content:center">${brandIcon(s.key)}${isSyncTarget(s.key)?"✓ بيتزامن عليه لحظيًا":"فعّل المزامنة عليه"}</button>
-          <a class="chip" style="justify-content:center" target="_blank" rel="noreferrer" href="${esc(quickProfile(s.key))}" aria-label="افتح قائمتك وتقييماتك على ${esc(s.name)}">${brandIcon(s.key)}افتح قائمتك/تقييماتك هناك ↗</a>
+          <button class="chip${isSyncTarget(s.key)?" on":""}" data-sync-target="${s.key}" aria-pressed="${isSyncTarget(s.key)}" style="justify-content:center">${brandIcon(s.key)}${isSyncTarget(s.key)?"✓ تتم مزامنتها عليه لحظيًا":"فعّل المزامنة عليه"}</button>
+          <a class="chip" style="justify-content:center" target="_blank" rel="noreferrer" href="${esc(quickProfile(s.key))}" aria-label="افتح قائمتك وتقييماتك على ${esc(s.name)}">${brandIcon(s.key)}افتح قائمتك وتقييماتك هناك ↗</a>
         </div>
-        ${["tmdb","trakt","anilist","mal"].includes(s.key)?`<p class="dim" style="margin:8px 0 0;font-size:12px">${esc(s.name)} عنده تفويض رسمي ممكن يفعّل كتابة مباشرة في خطوة جاية — من غير باسورد أو توكن هنا أبدًا.</p>`:""}`:""}
+        ${["tmdb","trakt","anilist","mal"].includes(s.key)?`<p class="dim" style="margin:8px 0 0;font-size:12px">${esc(s.name)} لديه تفويض رسمي قد يتيح كتابة مباشرة في خطوة لاحقة — دون كلمة مرور أو رمز هنا أبدًا.</p>`:""}`:""}
         ${editing?`<form data-acct-form="${s.key}" style="display:grid;gap:8px;margin-top:12px">
-          <input name="username" aria-label="اسم المستخدم على ${esc(s.name)}" dir="ltr" style="text-align:left;background:var(--surface)" placeholder="اسم المستخدم (من غير باسورد)" value="${esc(a?.username||"")}" maxlength="120" autocomplete="off">
-          <input name="profileUrl" aria-label="رابط البروفايل على ${esc(s.name)}" dir="ltr" style="text-align:left;background:var(--surface)" placeholder="رابط البروفايل https://… (اختياري)" value="${esc(a?.profileUrl||"")}" maxlength="500" autocomplete="off">
+          <input name="username" aria-label="اسم المستخدم على ${esc(s.name)}" dir="ltr" style="text-align:left;background:var(--surface)" placeholder="اسم المستخدم (دون كلمة مرور)" value="${esc(a?.username||"")}" maxlength="120" autocomplete="off">
+          <input name="profileUrl" aria-label="رابط الملف الشخصي على ${esc(s.name)}" dir="ltr" style="text-align:left;background:var(--surface)" placeholder="رابط الملف الشخصي https://… (اختياري)" value="${esc(a?.profileUrl||"")}" maxlength="500" autocomplete="off">
           <div class="row"><button class="btn btn-accent" type="submit">احفظ الربط فورًا</button>
           ${a?`<button class="btn" type="button" data-acct-unlink="${s.key}" style="color:var(--crimson)">فك الربط</button>`:""}</div>
         </form>`:""}
@@ -921,12 +923,12 @@ function librarySection(){
   if(q) list=list.filter(m=>m.title.toLowerCase().includes(q));
   if(state.sort==="mine") list=[...list].sort((a,b)=>(b.rating||0)-(a.rating||0));
   if(state.sort==="year") list=[...list].sort((a,b)=>(b.year||0)-(a.year||0));
-  const filters=[["all",`الكل (${counts.all})`],["want",`عايز أشوفه (${counts.want})`],["watched",`شفته (${counts.watched})`],["fav",`المفضلة ♥ (${counts.fav})`],["movie",`أفلام (${counts.movie})`],["series",`مسلسلات (${counts.series})`],["anime",`أنمي (${counts.anime})`]];
+  const filters=[["all",`الكل (${counts.all})`],["want",`أريد مشاهدته (${counts.want})`],["watched",`شاهدته (${counts.watched})`],["fav",`المفضلة ♥ (${counts.fav})`],["movie",`أفلام (${counts.movie})`],["series",`مسلسلات (${counts.series})`],["anime",`أنمي (${counts.anime})`]];
   return `<section class="plain" id="library" aria-label="مكتبتي">
     <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>مكتبتي</h2><span class="dim">${list.length} عنوان</span></div>
     <div class="filters">${filters.map(([k,l])=>`<button class="chip ${state.filter===k?"on":""}" data-filter="${k}" aria-pressed="${state.filter===k}">${l}</button>`).join("")}</div>
     <div class="row" style="margin-top:12px">
-      <input id="libSearch" aria-label="دوّر في مكتبتك" placeholder="دوّر باسم العنوان…" value="${esc(state.search)}" style="background:var(--surface)">
+      <input id="libSearch" aria-label="ابحث في مكتبتك" placeholder="ابحث باسم العنوان…" value="${esc(state.search)}" style="background:var(--surface)">
       <select id="libSort" aria-label="رتّب حسب" style="flex:0 0 140px;background:var(--surface)">
         <option value="added" ${state.sort==="added"?"selected":""}>الأحدث إضافة</option>
         <option value="mine" ${state.sort==="mine"?"selected":""}>تقييمي</option>
@@ -940,15 +942,15 @@ function librarySection(){
         <span><span class="t" dir="ltr" style="display:block;text-align:left;overflow-wrap:anywhere;font-size:${m.title.length>22?17:m.title.length>14?20:26}px">${esc(m.title)}</span>
         <span style="font-size:13px;font-weight:700;opacity:.95">${m.year?`سنة الإنتاج: <span dir="ltr">${m.year}</span>`:"سنة الإنتاج: —"}${m.seasons?` · ${m.seasons} موسم`:""}${m.episodes?` · ${m.episodes} حلقة`:""}</span>
         <span style="display:flex;justify-content:space-between;font-size:12px;margin-top:8px">
-          <span>${m.status==="watched"?(m.rating?`تقييمي <span dir="ltr">${m.rating}/10</span>`:"شفته"):"عايز أشوفه"}</span>
+          <span>${m.status==="watched"?(m.rating?`تقييمي <span dir="ltr">${m.rating}/10</span>` :"شاهدته"):"أريد مشاهدته"}</span>
           ${m.imdb?`<span dir="ltr" title="تقييم IMDb">★ ${m.imdb}</span>`:""}</span></span>
       </button>
-      <div class="row" style="margin-top:6px"><button class="btn" data-where data-where-title="${esc(m.title)}" data-where-year="${m.year||""}" data-where-type="${m.type}">قيّمه / شوفه فين؟ 🎬</button>${showBtn(m.title,m.year,m.type)}</div>
+      <div class="row" style="margin-top:6px"><button class="btn" data-where data-where-title="${esc(m.title)}" data-where-year="${m.year||""}" data-where-type="${m.type}">قيّمه / أين أشاهده؟ 🎬</button>${showBtn(m.title,m.year,m.type)}</div>
       ${quickChips(m.title,m.year,m.ext,m.type)}
     </li>`).join("")}</ul>`
-    :`<div class="card" style="text-align:center"><b>${q?"مفيش عنوان مطابق لبحثك":"لسه مفيش عناوين هنا"}</b>
-      <p class="dim">ابدأ بكتابة اسم فوق وهتطلع لك اقتراحات، أو خد ترشيحات الليلة.</p>
-      <div class="row" style="max-width:360px;margin:12px auto 0"><a class="chip" style="justify-content:center;background:var(--crimson);color:#fff" href="#add">+ ضيف عنوان</a><a class="chip" style="justify-content:center" href="#mood">ترشيحات الليلة</a></div></div>`}
+    :`<div class="card" style="text-align:center"><b>${q?"لا يوجد عنوان مطابق لبحثك":"لا توجد عناوين هنا بعد"}</b>
+      <p class="dim">ابدأ بكتابة اسم في الأعلى وستظهر لك اقتراحات، أو خذ ترشيحات الليلة.</p>
+      <div class="row" style="max-width:360px;margin:12px auto 0"><a class="chip" style="justify-content:center;background:var(--crimson);color:#fff" href="#add">+ أضف عنوانًا</a><a class="chip" style="justify-content:center" href="#mood">ترشيحات الليلة</a></div></div>`}
   </section>`;
 }
 
@@ -956,14 +958,14 @@ function tasteSection(){
   const dist=[[9,24],[8,128],[7,209],[6,30],[1,1]];
   const genres=[["دراما Drama",572],["إثارة Thriller",254],["كوميديا Comedy",188],["جريمة Crime",168],["أكشن Action",125],["رومانسي Romance",115],["غموض Mystery",114],["أنيميشن Animation",114],["فانتازيا Fantasy",99],["خيال علمي Sci-Fi",95]];
   return `<section class="card" aria-label="ذوقي في السينما"><h2>ذوقي في السينما 🎬</h2>
-    <p class="dim">الوتش ليست <b>733</b> عنوان، وقيّمت <b>392</b> بمتوسط <b dir="ltr">7.36</b> — مفيش 10، التسعة سقفك.</p>
+    <p class="dim">قائمة المشاهدة <b>733</b> عنوانًا، وقيّمت <b>392</b> بمتوسط <b dir="ltr">7.36</b> — لا توجد عشرة، فالتسعة حدّك الأعلى.</p>
     <h3>توزيع تقييماتك</h3>
     ${dist.map(([s,c])=>`<div style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px"><span dir="ltr" style="width:56px"><b>${s} / 10</b></span><span class="bar"><i style="width:${Math.max(2,c/209*100)}%;background:var(--crimson)"></i></span><span style="width:80px"><b>${c}</b> عنوان</span></div>`).join("")}
-    <h3>التسعات بتاعتك (24)</h3>
+    <h3>عناوينك ذات التسع درجات (24)</h3>
     <div style="display:flex;flex-wrap:wrap;gap:8px">${NINES.map(t=>`<span class="badge" dir="ltr" style="font-size:13px;padding:6px 12px">${esc(t)} <b style="color:var(--accent)">9</b></span>`).join("")}</div>
-    <h3>أنواعك المفضلة في الوتش ليست</h3>
+    <h3>أنواعك المفضلة في قائمة المشاهدة</h3>
     ${genres.map(([g,c])=>`<div style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px"><span style="width:130px">${g}</span><span class="bar"><i style="width:${Math.max(4,c/572*100)}%"></i></span><b style="width:36px;text-align:left">${c}</b></div>`).join("")}
-    <p class="dim" style="margin-top:16px;font-size:12px">لقطة ذوق بتاريخ 22 ديسمبر 2026 (مصدرها تقييماتك على IMDb وقتها) — وذوقك هنا بيتبني من تقييماتك في MMZ نفسها كل ما تقيّم.</p>
+    <p class="dim" style="margin-top:16px;font-size:12px">لقطة ذوق بتاريخ 22 ديسمبر 2026 (مصدرها تقييماتك على IMDb آنذاك) — ويُبنى ذوقك هنا من تقييماتك في MMZ نفسها كلما قيّمت.</p>
   </section>`;
 }
 
@@ -975,10 +977,10 @@ function openDetail(m){
   <div class="hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
     <div style="display:flex;justify-content:space-between;gap:8px">
       <span class="font-display" dir="ltr" style="font-size:38px;line-height:1;text-align:left">${esc(m.title)}</span>
-      <button class="btn" id="dClose" aria-label="اقفل التفاصيل" style="background:rgba(0,0,0,.3);color:#fff;min-width:44px">×</button>
+      <button class="btn" id="dClose" aria-label="أغلق التفاصيل" style="background:rgba(0,0,0,.3);color:#fff;min-width:44px">×</button>
     </div>
     <p style="font-size:14px;opacity:.9"><span class="badge" style="background:rgba(0,0,0,.35);color:#f3efe6">${TYPE_AR[m.type]}</span>
-    ${m.year?`سنة الإنتاج: <b dir="ltr">${m.year}</b>`:"سنة الإنتاج: —"}${m.seasons?` · ${m.seasons} موسم`:""}${m.episodes?` · ${m.episodes} حلقة`:""}${m.airStatus?m.airStatus==="ongoing"?" · لسه شغال":" · منتهي":""}</p>
+    ${m.year?`سنة الإنتاج: <b dir="ltr">${m.year}</b>`:"سنة الإنتاج: —"}${m.seasons?` · ${m.seasons} موسم`:""}${m.episodes?` · ${m.episodes} حلقة`:""}${m.airStatus?m.airStatus==="ongoing"?" · ما يزال يعمل":" · منتهي":""}</p>
   </div>
   <div class="scoregrid">
     <div><b dir="ltr">${m.imdb||"—"}</b><span class="svc-badge">${brandIcon("imdb")}IMDb</span></div>
@@ -988,19 +990,19 @@ function openDetail(m){
   ${(m.anilist||m.mal)?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
     ${m.anilist?`<span class="badge" style="font-size:13px;padding:8px 12px">AniList <span dir="ltr">${m.anilist}%</span></span>`:""}
     ${m.mal?`<span class="badge" style="font-size:13px;padding:8px 12px">MyAnimeList <span dir="ltr">${m.mal}/10</span></span>`:""}</div>`:""}
-  <h3>مواعيد العرض 🎟️ — سينما أو ستريمنج</h3>
+  <h3>مواعيد العرض 🎟️ — سينما أو بثّ</h3>
   ${showtimesBody(m.title,m.year,m.type,"","")}
-  <h3>شوفه فين؟ / قيّمه فين؟ 🎬</h3>
-  <p class="dim" style="margin:0">كل الخدمات في مكان واحد، حساباتك المرتبطة الأول ومتعلمة بـ✓ — التوفر بيختلف حسب البلد والاشتراك.</p>
+  <h3>أين أشاهده؟ / أين أقيّمه؟ 🎬</h3>
+  <p class="dim" style="margin:0">كل الخدمات في مكان واحد، حساباتك المرتبطة أولًا ومميزة بـ✓ — يختلف التوفر حسب البلد والاشتراك.</p>
   ${serviceGroups(m.title,m.year,m.type)}
   <h3>تقييمك</h3>
   <div class="stars" dir="ltr" style="text-align:right">
     ${[1,2,3,4,5].map(n=>`<button data-star="${n}" class="${stars>=n?"on":""}" aria-label="قيّمه ${n*2} من 10" aria-pressed="${stars>=n}">★</button>`).join("")}
-    <span class="dim">${m.rating?`<span dir="ltr">${m.rating}/10</span>`:"دوس نجمة وقيّمه"}</span>
+    <span class="dim">${m.rating?`<span dir="ltr">${m.rating}/10</span>`:"اضغط نجمة لتقييمه"}</span>
   </div>
-  <p class="dim">تقييمك بيطبق هنا فورًا وبيتسجل في طابور المزامنة في نفس اللحظة.</p>
+  <p class="dim">يُطبَّق تقييمك هنا فورًا ويُسجَّل في طابور المزامنة في اللحظة نفسها.</p>
   <div class="row" style="margin-top:12px">
-    <button class="btn btn-accent" id="dStatus">${m.status==="watched"?"رجّعه لقائمة المشاهدة":"علّمه إني شفته ✓"}</button>
+    <button class="btn btn-accent" id="dStatus">${m.status==="watched"?"أعده إلى قائمة المشاهدة":"علّمه بأنني شاهدته ✓"}</button>
     <button class="btn" id="dFav" aria-pressed="${m.fav}" ${m.fav?'style="background:var(--crimson);color:#fff"':""}>♥ مفضل</button>
   </div>
   ${m.type!=="movie"?`<h3>تقدمي — Up Next 📺</h3>
@@ -1010,11 +1012,11 @@ function openDetail(m){
     <button class="btn" id="dNextSeason">موسم جديد</button>
   </div>
   <div class="filters">${ANI_STATUSES.map(([k,l])=>`<button class="chip${m.aniStatus===k?" on":""}" data-ani-status="${k}" aria-pressed="${m.aniStatus===k}">${l}</button>`).join("")}</div>`:""}
-  <label style="display:block;margin-top:16px;font-weight:700;font-size:14px">ملحوظاتك
-    <textarea id="dNote" rows="3" placeholder="إيه اللي عجبك أو معجبكش؟" style="margin-top:6px">${esc(m.note||"")}</textarea></label>
-  <button class="btn" id="dSaveNote" style="width:100%;margin-top:8px">احفظ الملحوظة</button>
+  <label style="display:block;margin-top:16px;font-weight:700;font-size:14px">ملاحظاتك
+    <textarea id="dNote" rows="3" placeholder="ما الذي أعجبك أو لم يعجبك؟" style="margin-top:6px">${esc(m.note||"")}</textarea></label>
+  <button class="btn" id="dSaveNote" style="width:100%;margin-top:8px">احفظ الملاحظة</button>
   <div style="border-top:1px solid var(--border);margin-top:20px;padding-top:16px" id="dDeleteZone">
-    <button class="btn" id="dDelete" style="color:var(--crimson);background:none">شيل العنوان من مكتبتي</button>
+    <button class="btn" id="dDelete" style="color:var(--crimson);background:none">أزل العنوان من مكتبتي</button>
   </div>`;
   state.detailMovie=m;
   if(!d.open) d.showModal();
@@ -1036,30 +1038,30 @@ function openDetail(m){
   const ne=$("#dNextEp",d); if(ne) ne.onclick=()=>{ bumpEpisode(m); openDetail(m); };
   const ns=$("#dNextSeason",d); if(ns) ns.onclick=()=>{ m.progress={season:(m.progress?.season||1)+1,episode:0}; m.aniStatus="watching"; save(); render(); openDetail(m); };
   d.querySelectorAll("[data-ani-status]").forEach(b=>b.onclick=()=>{ m.aniStatus=b.dataset.aniStatus; if(b.dataset.aniStatus==="completed") m.status="watched"; save(); render(); openDetail(m); });
-  $("#dSaveNote",d).onclick=()=>{ m.note=$("#dNote",d).value; save(); notify("اتحفظت ملحوظتك ✓"); };
+  $("#dSaveNote",d).onclick=()=>{ m.note=$("#dNote",d).value; save(); notify("حُفظت ملاحظتك ✓"); };
   $("#dDelete",d).onclick=()=>{
-    $("#dDeleteZone",d).innerHTML=`<div class="row"><button class="btn-crimson" id="dDeleteYes">أيوه، شيله خالص</button><button class="btn" id="dDeleteNo">لا، خليه</button></div>`;
+    $("#dDeleteZone",d).innerHTML=`<div class="row"><button class="btn-crimson" id="dDeleteYes">نعم، أزله نهائيًا</button><button class="btn" id="dDeleteNo">لا، اتركه</button></div>`;
     $("#dDeleteNo",d).onclick=()=>openDetail(m);
     $("#dDeleteYes",d).onclick=()=>{
       const snap={...m};
       state.movies=state.movies.filter(x=>x.id!==m.id);
       if(m.status==="want") queueSync(m,"watchlist_remove");
       save(); d.close(); render();
-      offerUndo(`اتشال «${snap.title}». غلطت؟`,()=>{ state.movies.unshift(snap); if(snap.status==="want") queueSync(snap,"watchlist_add"); save(); render(); notify(`رجع «${snap.title}» زي ما كان ✓`); });
+      offerUndo(`أُزيل «${snap.title}». أخطأت؟`,()=>{ state.movies.unshift(snap); if(snap.status==="want") queueSync(snap,"watchlist_add"); save(); render(); notify(`عاد «${snap.title}» كما كان ✓`); });
     };
   };
 }
 
 /* Recommendations: taste-anchored, includes series + anime */
 const REC_POOL={
-  laugh:[["The Grand Budapest Hotel",2014,"movie",88,"كوميديا Wes Anderson الأنيقة، قريبة من حبك لمخرجين مؤلفين زي Coen وJarmusch."],["Coco",2017,"movie",86,"أنيميشن دافي وبيضحّك، والأنيميشن عندك 114 عنوان."],["Spy x Family",2022,"anime",84,"أنمي عائلي خفيف، بعد ما اديت Your Name تسعة."]],
-  thrill:[["Severance",2022,"series",92,"ثريلر مؤسسي بارد على خط Dark وChernobyl اللي اديتهم تسعة."],["Prisoners",2013,"movie",90,"ثريلر جريمة تقيل، من عيلة Memories of Murder وParasite."],["Monster",2004,"anime",89,"أنمي ثريلر نفسي، لو Death Note تسعة عندك فده ملعبك."]],
-  cry:[["Frieren: Beyond Journey's End",2023,"anime",91,"دراما هادية عن الزمن والفقد، قريبة من وجع Your Name."],["Manchester by the Sea",2016,"movie",88,"دراما حزن صريحة، والدراما 572 عنوان في قائمتك."],["Kotch",1971,"movie",85,"من اختياراتك السبعيناتية الأقوى، دافي ومؤثر."]],
-  think:[["Dark",2017,"series",94,"أنت اديته تسعة أصلًا — لو ما كملتوش، كمّله."],["Arrival",2016,"movie",90,"خيال علمي فكري على خط Interstellar وInception."],["Steins;Gate",2011,"anime",88,"سفر عبر الزمن بأنمي، لعشاق Dark وDeath Note."]],
-  chill:[["Amélie",2001,"movie",87,"ليلة هادية ملونة، قريبة من رومانسية Love Story عندك."],["Soul",2020,"movie",86,"أنيميشن مريح ويفكّر، من غير ما يتقل."],["Laid-Back Camp",2018,"anime",82,"أنمي أهدى حاجة ممكنة لليلة رايقة."]],
-  horror:[["The Witch",2015,"movie",80,"رعب أجواء وقصة أولًا، بعيد عن نمط الستات المهوّلة عندك."],["Monster",2004,"anime",86,"رعب نفسي بطيء، مش صدمات رخيصة."],["True Detective",2014,"series",89,"جريمة قاتمة على خط Sopranos وBreaking Bad."]],
-  romance:[["Your Name",2016,"anime",95,"تسعتك بنفسك — إعادة مشاهدة مستحقة."],["La La Land",2016,"movie",86,"رومانسية موسيقية، والرومانسي عندك 115 عنوان."],["Love Story",1970,"movie",84,"اختيارك السبعيناتي، بسيط ولسه بيوجع."]],
-  epic:[["Vinland Saga",2019,"anime",90,"ملحمة فايكنج بأنمي، على خط Attack on Titan."],["Mad Max: Fury Road",2015,"movie",88,"أكشن ملحمي نقي، قريب من طاقة Dark Knight."],["Lawrence of Arabia",1962,"movie",93,"تسعتك الكلاسيكية، الشاشة الكبيرة بتاعته."]],
+  laugh:[["The Grand Budapest Hotel",2014,"movie",88,"كوميديا Wes Anderson الأنيقة، قريبة من حبك لمخرجين مؤلفين مثل Coen وJarmusch."],["Coco",2017,"movie",86,"رسوم متحركة دافئة ومضحكة، ولديك 114 عنوانًا منها."],["Spy x Family",2022,"anime",84,"أنمي عائلي خفيف، بعد أن منحت Your Name تسعًا."]],
+  thrill:[["Severance",2022,"series",92,"إثارة مؤسسية باردة على نهج Dark وChernobyl اللذين منحتهما تسعًا."],["Prisoners",2013,"movie",90,"إثارة وجريمة ثقيلة، من عائلة Memories of Murder وParasite."],["Monster",2004,"anime",89,"أنمي إثارة نفسية؛ إن كان Death Note بتسع درجات لديك فهذا مجالك المفضل."]],
+  cry:[["Frieren: Beyond Journey's End",2023,"anime",91,"دراما هادئة عن الزمن والفقد، قريبة من ألم Your Name."],["Manchester by the Sea",2016,"movie",88,"دراما حزن صريحة، وتضم قائمتك 572 عنوانًا دراميًا."],["Kotch",1971,"movie",85,"من أقوى اختياراتك من السبعينيات، دافئ ومؤثر."]],
+  think:[["Dark",2017,"series",94,"لقد منحته تسعًا بالفعل — إن لم تكمله، فأكمله."],["Arrival",2016,"movie",90,"خيال علمي فكري على نهج Interstellar وInception."],["Steins;Gate",2011,"anime",88,"سفر عبر الزمن في أنمي، لعشاق Dark وDeath Note."]],
+  chill:[["Amélie",2001,"movie",87,"ليلة هادئة ملونة، قريبة من رومانسية Love Story لديك."],["Soul",2020,"movie",86,"رسوم متحركة مريحة تدعو إلى التفكير، دون أن تثقل."],["Laid-Back Camp",2018,"anime",82,"أنمي هو أهدأ ما يمكن لليلة هادئة."]],
+  horror:[["The Witch",2015,"movie",80,"رعب أجواء وقصة أولًا، بعيدًا عن نمط المبالغة الذي لا يناسبك."],["Monster",2004,"anime",86,"رعب نفسي بطيء، لا صدمات رخيصة."],["True Detective",2014,"series",89,"جريمة قاتمة على نهج Sopranos وBreaking Bad."]],
+  romance:[["Your Name",2016,"anime",95,"تسع درجات منك بنفسك — إعادة مشاهدة مستحقة."],["La La Land",2016,"movie",86,"رومانسية موسيقية، ولديك 115 عنوانًا رومانسيًا."],["Love Story",1970,"movie",84,"اختيارك من السبعينيات، بسيط وما يزال مؤلمًا."]],
+  epic:[["Vinland Saga",2019,"anime",90,"ملحمة فايكنج في أنمي، على نهج Attack on Titan."],["Mad Max: Fury Road",2015,"movie",88,"حركة ملحمية نقية، قريبة من طاقة Dark Knight."],["Lawrence of Arabia",1962,"movie",93,"تسع درجاتك الكلاسيكية، وشاشته الكبيرة تليق به."]],
 };
 
 
@@ -1100,9 +1102,9 @@ function personalize(pool){
       const score=Math.max(55,Math.min(99,Math.round(base*(1-w*0.45)+(base+delta)*(w*0.45)+delta*w*0.55)));
       let reason=why;
       if(signal>=3&&typeHigh[type]>=2)
-        reason+=` وذوقك بيأكدها: عندك ${typeHigh[type]} من الـ${TYPE_AR[type]==="فيلم"?"أفلام":TYPE_AR[type]==="مسلسل"?"مسلسلات":"أنمي"} قيّمتهم عالي أو في مفضلتك.`;
+        reason+=` وذوقك يؤكدها: لديك ${typeHigh[type]} من الـ${TYPE_AR[type]==="فيلم"?"أفلام":TYPE_AR[type]==="مسلسل"?"مسلسلات":"أنمي"} قيّمتها عاليًا أو هي في مفضلتك.`;
       else if(signal>=3&&meta.imdb>=8.5)
-        reason+=` وتقييمه العالي ماشي مع متوسط تقييماتك.`;
+        reason+=` وتقييمه العالي يتوافق مع متوسط تقييماتك.`;
       return {title,year,type,score,why:reason,imdb:meta.imdb,wiki:meta.wiki};
     })
     .sort((a,b)=>b.score-a.score);
@@ -1115,7 +1117,7 @@ function dlPaint(){
   const bar=$("#dlBar"), cnt=$("#dlCount"), lbl=$("#dlLabel");
   if(bar) bar.value=pct;
   if(cnt) cnt.textContent=`${dl.done}/${dl.total} · ${pct}%`;
-  if(lbl) lbl.textContent=dl.status==="done"?"بياناتك محفوظة على الجهاز ✓":dl.status==="downloading"?"بيحفظ بياناتك في الخلفية…":dl.status==="paused"?"الحفظ واقف مؤقتًا":"احفظ بياناتك على الجهاز";
+  if(lbl) lbl.textContent=dl.status==="done"?"بياناتك محفوظة على الجهاز ✓":dl.status==="downloading"?"يحفظ بياناتك في الخلفية…":dl.status==="paused"?"الحفظ متوقف مؤقتًا":"احفظ بياناتك على الجهاز";
 }
 function runDownload(){
   const items=[...RESOURCES.map(r=>"res:"+r),...state.movies.map(m=>"movie:"+m.id),...state.sync.map(i=>"sync:"+i.id)];
@@ -1141,7 +1143,7 @@ function runDownload(){
 }
 
 /* ===== v12: discovery rows, diary, up next, calendar, CSV, profile ===== */
-const ANI_STATUSES=[["watching","بتابع"],["planning","مخطط"],["completed","خلصت"],["paused","موقوف"],["dropped","سيبته"],["rewatching","إعادة"]];
+const ANI_STATUSES=[["watching","أتابع"],["planning","مخطط"],["completed","أنهيت"],["paused","متوقف مؤقتًا"],["dropped","تركته"],["rewatching","إعادة"]];
 const GENRES=[["drama","دراما"],["thriller","إثارة"],["comedy","كوميديا"],["crime","جريمة"],["action","أكشن"],["romance","رومانسي"],["mystery","غموض"],["animation","أنيميشن"],["fantasy","فانتازيا"],["scifi","خيال علمي"],["horror","رعب"],["adventure","مغامرة"]];
 const GENRE_OF={
  "The Grand Budapest Hotel":["comedy","drama"],"Coco":["animation","comedy"],"Spy x Family":["animation","comedy","action"],
@@ -1159,16 +1161,16 @@ function miniCard({title,year,type,imdb,why,venue}){
   return `<li class="mini">
     <div class="mini-poster" style="background:linear-gradient(165deg,${hue(title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${esc(title)}</span>
-      ${poster?`<img class="pimg${LOGO_POSTERS.has(title)?" contain":""}" src="${esc(poster)}" alt="بوستر ${esc(title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
-      ${imdb?`<span class="prate" dir="ltr">★ ${Number(imdb).toFixed(1)}</span>`:`<span class="prate none">لسه من غير تقييم</span>`}
+      ${poster?`<img class="pimg${LOGO_POSTERS.has(title)?" contain":""}" src="${esc(poster)}" alt="ملصق ${esc(title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
+      ${imdb?`<span class="prate" dir="ltr">★ ${Number(imdb).toFixed(1)}</span>`:`<span class="prate none">غير مقيّم بعد</span>`}
     </div>
     <b class="mini-title" dir="ltr">${esc(title)}</b>
-    <span class="dim" style="font-size:12px">${year||""} · ${TYPE_AR[type]||""}${venue==="streaming"?" · 📺 ستريمنج":venue==="cinema"?" · 🎟️ سينما":""}</span>
+    <span class="dim" style="font-size:12px">${year||""} · ${TYPE_AR[type]||""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
     ${why?`<span class="mini-why">${esc(why)}</span>`:""}
     <span class="mini-actions">
-      ${inLib?`<button class="btn" disabled>في مكتبتك ✓</button>`:`<button class="btn btn-accent" data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}">+ ضيفه</button>`}
-      <button class="btn" data-where data-where-title="${esc(title)}" data-where-year="${year||""}" data-where-type="${type}">شوفه فين؟</button>
-      <button class="btn" data-not-for-me="${esc(title)}" aria-label="مش ليا ${esc(title)}">مش ليا 🚫</button>
+      ${inLib?`<button class="btn" disabled>في مكتبتك ✓</button>`:`<button class="btn btn-accent" data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}">+ أضفه</button>`}
+      <button class="btn" data-where data-where-title="${esc(title)}" data-where-year="${year||""}" data-where-type="${type}">أين أشاهده؟</button>
+      <button class="btn" data-not-for-me="${esc(title)}" aria-label="ليس لي ${esc(title)}">ليس لي 🚫</button>
     </span></li>`;
 }
 function discoveryPool(){
@@ -1192,7 +1194,7 @@ function discoverySection(){
   const anchorRating=topRated?topRated.rating:9;
   const because=personalize(REC_POOL.think.concat(REC_POOL.thrill)).filter(discPass).slice(0,8);
   const want=state.movies.filter(m=>m.status==="want").slice(0,10)
-    .map(m=>({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,why:"في وتش ليستك — ليلة النهاردة؟"}));
+    .map(m=>({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,why:"في قائمة مشاهدتك — أتشاهده الليلة؟"}));
   const linkedStream=SERVICES.filter(x=>x.kind!=="rating"&&state.accounts[x.key]).map(x=>x.name);
   const fresh=UPDATES.filter(u=>u[2]==="recent"&&!state.notForMe.includes(u[0].toLowerCase()))
     .map(u=>({title:u[0],year:u[4],type:"movie",imdb:null,why:u[3],venue:u[6]}))
@@ -1201,17 +1203,17 @@ function discoverySection(){
   const f=state.discFilter;
   const row=(title,items)=>items.length?`<h3 class="row-title">${title}</h3><ul class="hrow">${items.map(miniCard).join("")}</ul>`:"";
   return `<section class="plain" id="discover" aria-label="اكتشف">
-    <h2>اكتشف على ذوقك 🎬</h2>
+    <h2>اكتشف وفق ذوقك 🎬</h2>
     <div class="filters" role="group" aria-label="فلاتر الاكتشاف">
       ${[["all","الكل"],["movie","أفلام"],["series","مسلسلات"],["anime","أنمي"]].map(([k,l])=>`<button class="chip${f.type===k?" on":""}" data-disc-type="${k}" aria-pressed="${f.type===k}">${l}</button>`).join("")}
       <button class="chip${f.minRating?" on":""}" data-disc-rating aria-pressed="${!!f.minRating}">★ 8+</button>
       <button class="chip${f.minYear?" on":""}" data-disc-year aria-pressed="${!!f.minYear}">من 2010</button>
       <button class="chip${f.platform?" on":""}" data-disc-platform aria-pressed="${f.platform}">📺 على منصاتي</button>
-      <button class="chip${f.notWatched?" on":""}" data-disc-notwatched aria-pressed="${f.notWatched}">مشفتهوش</button>
+      <button class="chip${f.notWatched?" on":""}" data-disc-notwatched aria-pressed="${f.notWatched}">لم أشاهده بعد</button>
     </div>
-    ${row(`لأنك اديت <span dir="ltr">${esc(anchor)}</span> ${anchorRating} ⭐`,because)}
-    ${row("من وتش ليستك 🍿",want)}
-    ${row(linkedStream.length?`جديد على منصاتك (${esc(linkedStream.slice(0,3).join(" و"))}) 📺`:"جديد نزل قريب 📺",fresh)}
+    ${row(`لأنك منحت <span dir="ltr">${esc(anchor)}</span> ${anchorRating} ⭐`,because)}
+    ${row("من قائمة مشاهدتك 🍿",want)}
+    ${row(linkedStream.length?`جديد على منصاتك (${esc(linkedStream.slice(0,3).join(" و"))}) 📺`:"صدر حديثًا 📺",fresh)}
     ${row("مزاج الليلة 🌙",moodRow)}
   </section>`;
 }
@@ -1219,7 +1221,7 @@ function bumpEpisode(m){
   m.progress={season:m.progress?.season||1,episode:(m.progress?.episode||0)+1};
   m.aniStatus="watching"; if(m.status!=="watched") m.status="want";
   logDiary(m,m.rating); save(); render();
-  notify(`«${m.title}» موسم ${m.progress.season} حلقة ${m.progress.episode} ✓ اتسجلت في يومياتك.`);
+  notify(`«${m.title}» موسم ${m.progress.season} حلقة ${m.progress.episode} ✓ سُجّلت في يومياتك.`);
 }
 function upNextSection(){
   const items=state.movies.filter(m=>m.type!=="movie"&&(m.aniStatus==="watching"||m.aniStatus==="rewatching"||m.progress));
@@ -1231,7 +1233,7 @@ function upNextSection(){
       ${(POSTERS[m.title]||posterCache[m.title])?`<img class="pimg${LOGO_POSTERS.has(m.title)?" contain":""}" src="${esc(POSTERS[m.title]||posterCache[m.title])}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
     </div>
     <b class="mini-title" dir="ltr">${esc(m.title)}</b>
-    <span class="dim" style="font-size:12px">موسم ${m.progress?.season||1} · حلقة ${m.progress?.episode||0} · ${ANI_STATUSES.find(([k])=>k===m.aniStatus)?.[1]||"بتابع"}</span>
+    <span class="dim" style="font-size:12px">موسم ${m.progress?.season||1} · حلقة ${m.progress?.episode||0} · ${ANI_STATUSES.find(([k])=>k===m.aniStatus)?.[1]||"أتابع"}</span>
     <span class="mini-actions"><button class="btn btn-accent" data-next-ep="${m.id}">+ حلقة ✓</button>
     <button class="btn" data-detail="${m.id}">التفاصيل</button></span></li>`).join("")}</ul></section>`;
 }
@@ -1249,11 +1251,11 @@ function calendarSection(){
   items.forEach(x=>{ const k=x.iso.slice(0,7); (groups[k]=groups[k]||[]).push(x); });
   const monthLabel=k=>{try{return new Date(k+"-15T12:00:00").toLocaleDateString("ar-EG",{month:"long",year:"numeric"});}catch{return k;}};
   return `<section class="card" id="calendar" aria-label="تقويم إصداراتي"><h2>تقويم إصداراتي 📅</h2>
-  <p class="dim">اللي جاي من المستجدات ووتش ليستك، مترتب بالشهر. التواريخ ممكن تتغير.</p>
+  <p class="dim">القادم من المستجدات وقائمة مشاهدتك، مرتّبًا بالشهر. قد تتغير التواريخ.</p>
   ${Object.entries(groups).map(([k,list])=>`<h3>${monthLabel(k)}</h3>
     <ul class="list">${list.map(x=>`<li class="sync-row" style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">
       <span><b class="font-display" dir="ltr" style="font-size:18px">${esc(x.title)}</b> <span class="dim">${x.year||""}</span></span>
-      <span class="badge">${x.venue==="streaming"?"📺 ستريمنج":"🎟️ سينما"}</span><b style="color:var(--accent)">${esc(x.dateLabel)}</b>
+      <span class="badge">${x.venue==="streaming"?"📺 بثّ":"🎟️ سينما"}</span><b style="color:var(--accent)">${esc(x.dateLabel)}</b>
       <button class="btn" data-showtimes data-show-title="${esc(x.title)}" data-show-year="${x.year||""}" data-show-type="movie" data-show-date="${esc(x.dateLabel)}" data-show-venue="${x.venue||""}">مواعيد العرض 🎟️</button>
     </li>`).join("")}</ul>`).join("")}
   </section>`;
@@ -1261,12 +1263,12 @@ function calendarSection(){
 function diarySection(){
   const items=state.diary.slice(0,30);
   return `<section class="card" id="diary" aria-label="يومياتي"><h2>يومياتي 📔</h2>
-  <p class="dim">كل تقييم أو «شفته» أو حلقة بتتسجل هنا لوحدها بالتاريخ.</p>
+  <p class="dim">يُسجَّل هنا تلقائيًا كل تقييم أو مشاهدة أو حلقة، بالتاريخ.</p>
   ${items.length?`<ul class="list">${items.map(d=>`<li class="sync-row">
     <b class="font-display" dir="ltr" style="font-size:17px">${esc(d.title)}</b>
     <span class="dim" style="font-size:12px">${new Date(d.date).toLocaleDateString("ar-EG",{day:"numeric",month:"short",year:"numeric"})}${d.rating?` · تقييمي ${d.rating}/10`:""}${d.rewatch?" · إعادة مشاهدة 🔁":""}</span>
     ${d.note?`<p class="dim" style="margin:4px 0 0">${esc(d.note)}</p>`:""}
-  </li>`).join("")}</ul>`:`<p class="notice">لسه مفيش يوميات — قيّم أي عنوان وهيظهر هنا.</p>`}
+  </li>`).join("")}</ul>`:`<p class="notice">لا توجد يوميات بعد — قيّم أي عنوان وسيظهر هنا.</p>`}
   </section>`;
 }
 function settingsSection(){
@@ -1274,11 +1276,13 @@ function settingsSection(){
   const chip=([k,l])=>{const st=gp.liked.includes(k)?"liked":gp.disliked.includes(k)?"disliked":"";
     return `<button class="chip${st==="liked"?" on":""}" data-genre-pref="${k}" aria-pressed="${st==="liked"}" ${st==="disliked"?'style="background:var(--crimson);color:#fff"':""}>${st==="liked"?"♥ ":st==="disliked"?"🚫 ":""}${l}</button>`;};
   return `<section class="card" id="settings" aria-label="ذوقي وإعداداتي"><h2>ذوقي وإعداداتي ⚙</h2>
-  <h3>أنواع بحبها / مش ليا</h3>
-  <p class="dim" style="margin:0">دوس مرة ♥ بحبها، تاني 🚫 مش ليا، تالت يلغي — وبتأثر على ترتيب الترشيحات فورًا.</p>
+  <h3>اسمك 👤</h3>
+  <form id="profileNameForm"><div class="row"><input id="profileNameInput" maxlength="40" autocomplete="name" placeholder="اسمك" value="${esc(state.profileName||"")}" aria-label="اسمك"><button class="btn btn-accent" type="submit" style="flex:0 0 auto">حفظ الاسم</button></div><p class="dim" style="margin:6px 0 0">يظهر في التحية والشريط العلوي، ويُحفظ على جهازك وفي النسخة الاحتياطية.</p></form>
+  <h3>أنواع أحبها / ليس لي</h3>
+  <p class="dim" style="margin:0">اضغط مرة ♥ لأحبها، ومرة ثانية 🚫 لليس لي، وثالثة للإلغاء — وتؤثر في ترتيب الترشيحات فورًا.</p>
   <div class="filters">${GENRES.map(chip).join("")}</div>
-  ${state.notForMe.length?`<h3>«مش ليا» (${state.notForMe.length})</h3>
-  <div class="filters">${state.notForMe.map(t=>`<button class="chip" data-unhide="${esc(t)}" aria-label="رجّع ${esc(t)}">${esc(t)} ↩</button>`).join("")}</div>`:""}
+  ${state.notForMe.length?`<h3>«ليس لي» (${state.notForMe.length})</h3>
+  <div class="filters">${state.notForMe.map(t=>`<button class="chip" data-unhide="${esc(t)}" aria-label="إعادة ${esc(t)}">${esc(t)} ↩</button>`).join("")}</div>`:""}
   <h3>موقعي للسينمات 📍</h3>
   ${locationPicker()}
   </section>`;
@@ -1301,22 +1305,22 @@ function profileSection(){
   const st=tasteStats();
   const candidates=state.movies.filter(m=>m.fav||m.rating>=8);
   const top4=state.top4.map(t=>state.movies.find(m=>m.title===t)).filter(Boolean);
-  const shareText=`MMZ — My Movie Zone 🎬\nأقوى 4 عندي: ${top4.map(m=>m.title+(m.year?` (${m.year})`:"")).join(" · ")||"لسه بختارهم"}\nقيّمت ${st.rated.length} عنوان · شفت ${state.movies.filter(m=>m.status==="watched").length} · حوالي ${st.hours} ساعة مشاهدة`;
-  return `<section class="card" id="profile" aria-label="بروفايلي"><h2>بروفايلي ⭐</h2>
-  <h3>أقوى 4 — Top 4</h3>
+  const shareText=`MMZ — My Movie Zone 🎬\nأقوى أربعة لديّ: ${top4.map(m=>m.title+(m.year?` (${m.year})`:"")).join(" · ")||"لم أخترها بعد"}\nقيّمت ${st.rated.length} عنوان · شاهدت ${state.movies.filter(m=>m.status==="watched").length} · نحو ${st.hours} ساعة مشاهدة`;
+  return `<section class="card" id="profile" aria-label="ملفي الشخصي"><h2>ملفي الشخصي ⭐</h2>
+  <h3>أقوى أربعة — Top 4</h3>
   ${top4.length?`<ul class="hrow">${top4.map(m=>miniCard({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,why:m.rating?`تقييمي ${m.rating}/10`:""})).join("")}</ul>`
-    :`<p class="notice">اختار أقوى 4 من مفضلتك أو تقييماتك العالية تحت.</p>`}
+    :`<p class="notice">اختر أقوى أربعة من مفضلتك أو تقييماتك العالية أدناه.</p>`}
   <div class="row" style="flex-wrap:wrap">${[0,1,2,3].map(i=>`
     <select data-top4="${i}" aria-label="اختيار Top 4 رقم ${i+1}" style="flex:1 1 140px">
       <option value="">— اختيار ${i+1} —</option>
       ${candidates.map(m=>`<option value="${esc(m.title)}" ${state.top4[i]===m.title?"selected":""}>${esc(m.title)}${m.year?` (${m.year})`:""}</option>`).join("")}
     </select>`).join("")}</div>
-  <button class="btn btn-accent" id="shareTop4" data-share="${esc(shareText)}" style="width:100%;margin-top:10px">شارك Top 4 وإحصائياتي 📤</button>
+  <button class="btn btn-accent" id="shareTop4" data-share="${esc(shareText)}" style="width:100%;margin-top:10px">شارك أقوى أربعة وإحصائياتي 📤</button>
   <h3>إحصائيات ذوقي</h3>
   <div class="stats">
-    <div class="stat"><b>${st.rated.length}</b><span>قيّمته</span></div>
+    <div class="stat"><b>${st.rated.length}</b><span>عناوين قيّمتها</span></div>
     <div class="stat"><b>${st.hours}</b><span>ساعة مشاهدة تقريبًا</span></div>
-    <div class="stat"><b>${st.streak}</b><span>يوم ورا بعض 🔥</span></div>
+    <div class="stat"><b>${st.streak}</b><span>يوم متتالٍ 🔥</span></div>
     <div class="stat"><b>${state.diary.length}</b><span>يومية</span></div>
   </div>
   <p class="dim">أفلام ${st.byType.movie||0} · مسلسلات ${st.byType.series||0} · أنمي ${st.byType.anime||0}</p>
@@ -1377,17 +1381,21 @@ function csvImportHtml(){
   const pv=state.csvPreview;
   return `<div class="sync-row" style="margin-top:12px">
     <b>استيراد CSV — ${brandIcon("imdb")} IMDb / ${brandIcon("letterboxd")} Letterboxd 📥</b>
-    <p class="dim" style="margin:4px 0">صدّر تقييماتك أو الوتش ليست من IMDb، أو ratings/diary من Letterboxd، وارفع الملف هنا. معاينة الأول، وبعدين دمج من غير تكرار.</p>
-    <label class="btn" style="display:flex;align-items:center;justify-content:center;cursor:pointer">📥 اختار ملف CSV
+    <p class="dim" style="margin:4px 0">صدّر تقييماتك أو قائمة المشاهدة من IMDb، أو ratings/diary من Letterboxd، وارفع الملف هنا. معاينة أولًا، ثم دمج دون تكرار.</p>
+    <label class="btn" style="display:flex;align-items:center;justify-content:center;cursor:pointer">📥 اختر ملف CSV
       <input type="file" id="csvFile" accept=".csv,text/csv" hidden aria-label="استيراد CSV"></label>
-    ${pv?`<p class="notice" role="status">معاينة: ${pv.total} عنوان — ${pv.newCount} جديد، ${pv.mergeCount} هيندمج مع موجود.
+    ${pv?`<p class="notice" role="status">معاينة: ${pv.total} عنوان — ${pv.newCount} جديد، ${pv.mergeCount} سيُدمج مع موجود.
       <span dir="ltr">${esc(pv.sample)}</span></p>
-      <div class="row"><button class="btn btn-accent" id="csvConfirm">ادمج دلوقتي ✓</button>
+      <div class="row"><button class="btn btn-accent" id="csvConfirm">ادمج الآن ✓</button>
       <button class="btn" id="csvCancel">إلغاء</button></div>`:""}
   </div>`;
 }
 
 function wire(){
+  const setProfileName=v=>{ state.profileName=(v||"").trim().slice(0,40); if(state.profileName) state.namePromptDismissed=false; save(); render(); notify(state.profileName?`أهلًا يا ${state.profileName} 🎬`:"حُذف الاسم."); };
+  const npf=$("#namePromptForm"); if(npf) npf.onsubmit=e=>{ e.preventDefault(); setProfileName($("#namePromptInput").value); };
+  const npd=$("#namePromptDismiss"); if(npd) npd.onclick=()=>{ state.namePromptDismissed=true; save(); render(); };
+  const pnf=$("#profileNameForm"); if(pnf) pnf.onsubmit=e=>{ e.preventDefault(); setProfileName($("#profileNameInput").value); };
   /* v12 handlers */
   document.querySelectorAll("[data-mini-add]").forEach(b=>b.onclick=()=>{
     addMovie(b.dataset.miniAdd,b.dataset.miniYear?Number(b.dataset.miniYear):null,b.dataset.miniType,"want"); render(); });
@@ -1396,7 +1404,7 @@ function wire(){
     if(!state.notForMe.includes(t)) state.notForMe.push(t);
     state.recs=state.recs.filter(r=>r.title.toLowerCase()!==t);
     save(); render();
-    offerUndo(`«${b.dataset.notForMe}» بقى «مش ليا» ومش هيظهر في الترشيحات.`,()=>{
+    offerUndo(`«${b.dataset.notForMe}» أصبح «ليس لي» ولن يظهر في الترشيحات.`,()=>{
       state.notForMe=state.notForMe.filter(x=>x!==t); save(); render(); }); });
   document.querySelectorAll("[data-unhide]").forEach(b=>b.onclick=()=>{
     state.notForMe=state.notForMe.filter(x=>x!==b.dataset.unhide); save(); render(); });
@@ -1420,7 +1428,7 @@ function wire(){
   const sh=$("#shareTop4"); if(sh) sh.onclick=async()=>{
     const text=sh.dataset.share;
     try{ if(navigator.share){ await navigator.share({title:"MMZ — My Movie Zone",text}); return; } throw 0; }
-    catch{ try{ await navigator.clipboard.writeText(text); notify("اتنسخ Top 4 وإحصائياتك ✓ الصقه في أي حتة."); }
+    catch{ try{ await navigator.clipboard.writeText(text); notify("نُسخ أقوى أربعة وإحصائياتك ✓ الصقه في أي مكان."); }
       catch{ notify(text); } } };
   document.querySelectorAll("[data-use-location]").forEach(b=>b.onclick=useMyLocation);
   document.querySelectorAll(".loc-picker").forEach(pk=>{
@@ -1440,10 +1448,10 @@ function wire(){
       state.csvPreview={list,total:list.length,newCount,mergeCount:list.length-newCount,
         sample:list.slice(0,3).map(x=>x.title).join(" · ")};
       render();
-    }catch{ notify("الملف ده مش CSV تقييمات/وتش ليست معروف من IMDb أو Letterboxd."); } };
+    }catch{ notify("هذا الملف ليس ملف CSV معروفًا للتقييمات أو قائمة المشاهدة من IMDb أو Letterboxd."); } };
   const cc=$("#csvConfirm"); if(cc) cc.onclick=()=>{
     const r=mergeCsvTitles(state.csvPreview.list); state.csvPreview=null; render();
-    notify(`اتدمج الاستيراد ✓ ${r.added} جديد و${r.merged} اتحدّث من غير تكرار.`); };
+    notify(`دُمج الاستيراد ✓ ${r.added} جديد و${r.merged} حُدِّث دون تكرار.`); };
   const cx=$("#csvCancel"); if(cx) cx.onclick=()=>{ state.csvPreview=null; render(); };
   document.querySelectorAll("[data-where]").forEach(b=>b.onclick=()=>
     openWhere(b.dataset.whereTitle,b.dataset.whereYear?Number(b.dataset.whereYear):null,b.dataset.whereType));
@@ -1529,9 +1537,9 @@ function wire(){
   $("#addForm").addEventListener("submit",e=>{
     e.preventDefault();
     const title=titleInput.value.trim(), err=$("#addError");
-    if(!title){ err.hidden=false; err.textContent="اكتب اسم العنوان الأول."; return; }
+    if(!title){ err.hidden=false; err.textContent="اكتب اسم العنوان أولًا."; return; }
     const year=yearInput.value.trim()?Number(yearInput.value):null;
-    if(yearInput.value.trim()&&!/^\d{4}$/.test(yearInput.value.trim())){ err.hidden=false; err.textContent="السنة لازم تكون ٤ أرقام، أو سيبها فاضية."; return; }
+    if(yearInput.value.trim()&&!/^\d{4}$/.test(yearInput.value.trim())){ err.hidden=false; err.textContent="يجب أن تكون السنة أربعة أرقام، أو اتركها فارغة."; return; }
     err.hidden=true;
     addMovie(title,year,selType,selStatus);
     titleInput.value=""; yearInput.value=""; picked=null;
@@ -1543,8 +1551,8 @@ function wire(){
     if(!first.target){ const a=document.getElementById("accounts"); if(a) a.scrollIntoView({behavior:"smooth"}); return; }
     if(openEntry(first)){
       const left=readySync().length;
-      notify(`اتفتح «${first.title}» على ${targetName(first.target)} فورًا ⚡${left?` ولسه ${left} جاهز — دوس «طبّق دلوقتي ⚡».`:""}`);
-    }else notify("المتصفح منع الفتح التلقائي — دوس «طبّق دلوقتي ⚡» وهيفتح فورًا.");
+      notify(`فُتح «${first.title}» على ${targetName(first.target)} فورًا ⚡${left?` وما يزال ${left} جاهزًا — اضغط «طبّق الآن ⚡».`:""}`);
+    }else notify("المتصفح منع الفتح التلقائي — اضغط «طبّق الآن ⚡» وهيفتح فورًا.");
     render();
   };
   const syncNow=$("#syncNow"); if(syncNow) syncNow.onclick=openFirstReady;
@@ -1552,14 +1560,14 @@ function wire(){
   const autoT=$("#autoApplyToggle");
   if(autoT) autoT.onclick=()=>{
     state.autoApply=!state.autoApply; save(); render();
-    notify(state.autoApply?"التطبيق التلقائي شغال ⚡ أول ما تقيّم والنت شغال هيفتح أول حساب مرتبط على طول."
-                           :"التطبيق التلقائي واقف — التغييرات هتتجهز ورا زرار «طبّق دلوقتي ⚡».");
+    notify(state.autoApply?"التطبيق التلقائي يعمل ⚡ بمجرد أن تقيّم والاتصال يعمل سيفتح أول حساب مرتبط مباشرة."
+                           :"التطبيق التلقائي متوقف — ستُجهَّز التغييرات خلف زر «طبّق الآن ⚡».");
   };
   document.querySelectorAll("[data-sync-target]").forEach(b=>b.onclick=()=>{
     const key=b.dataset.syncTarget;
     state.syncTargets={...(state.syncTargets||{}),[key]:!isSyncTarget(key)};
     save(); render();
-    notify(isSyncTarget(key)?`المزامنة اللحظية مفعّلة على ${targetName(key)} ✓ (للتغييرات الجديدة)`:`وقفت المزامنة على ${targetName(key)} — التغييرات الجديدة بس، اللي في الانتظار زي ما هي.`);
+    notify(isSyncTarget(key)?`المزامنة اللحظية مفعّلة على ${targetName(key)} ✓ (للتغييرات الجديدة)`:`أوقفت المزامنة على ${targetName(key)} — للتغييرات الجديدة فقط، وما في الانتظار كما هو.`);
   });
   document.querySelectorAll("[data-scroll-to]").forEach(b=>b.onclick=()=>{
     const t=document.getElementById(b.dataset.scrollTo);
@@ -1573,7 +1581,7 @@ function wire(){
     const i=state.sync.find(x=>String(x.id)===b.dataset.requeue);
     if(i){ i.status="pending"; i.phase=isOnline()?"ready":"waiting-net";
       if(state.openedSync&&String(state.openedSync.id)===String(i.id)) state.openedSync=null;
-      save(); render(); notify(`رجع «${i.title}» للانتظار على ${targetName(i.target)}.`); }
+      save(); render(); notify(`عاد «${i.title}» للانتظار على ${targetName(i.target)}.`); }
   });
   /* Offline / update */
   const dlStart=$("#dlStart"); if(dlStart) dlStart.onclick=runDownload;
@@ -1590,7 +1598,7 @@ function wire(){
     a.download=`mmz-backup-${new Date().toISOString().slice(0,10)}.json`;
     a.click(); URL.revokeObjectURL(a.href);
     store.set("last-export",new Date().toISOString());
-    notify("اتصدّرت نسختك الاحتياطية ✓ احفظ الملف في مكان آمن.");
+    notify("صُدِّرت نسختك الاحتياطية ✓ احفظ الملف في مكان آمن.");
   };
   const imp=$("#importFile"); if(imp) imp.onchange=async()=>{
     const file=imp.files[0]; if(!file) return;
@@ -1599,22 +1607,22 @@ function wire(){
       if(!Array.isArray(data.movies)) throw new Error("bad backup");
       const before=backupData();
       state.movies=data.movies; state.sync=data.sync||[]; state.accounts=data.accounts||{}; state.recs=data.recs||[]; state.syncTargets=data.syncTargets??null; state.autoApply=data.autoApply??true;
-      state.diary=data.diary||[]; state.top4=data.top4||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; migrateSync();
+      state.diary=data.diary||[]; state.top4=data.top4||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.namePromptDismissed=!!data.namePromptDismissed; migrateSync();
       save(); render();
-      offerUndo("استرجعت النسخة الاحتياطية. مش دي اللي قصدتها؟",()=>{
+      offerUndo("استرجعت النسخة الاحتياطية. ليست هذه التي تقصدها؟",()=>{
         state.movies=before.movies; state.sync=before.sync; state.accounts=before.accounts; state.recs=before.recs; state.syncTargets=before.syncTargets??null; state.autoApply=before.autoApply??true;
-        state.diary=before.diary||[]; state.top4=before.top4||[]; state.notForMe=before.notForMe||[]; state.genrePrefs=before.genrePrefs||{liked:[],disliked:[]}; state.location=before.location||{country:"EG",city:"",label:"مصر"};
-        save(); render(); notify("رجعت بياناتك اللي قبل الاسترجاع ✓");
+        state.diary=before.diary||[]; state.top4=before.top4||[]; state.notForMe=before.notForMe||[]; state.genrePrefs=before.genrePrefs||{liked:[],disliked:[]}; state.location=before.location||{country:"EG",city:"",label:"مصر"}; state.profileName=before.profileName||""; state.namePromptDismissed=!!before.namePromptDismissed;
+        save(); render(); notify("عادت بياناتك التي قبل الاسترجاع ✓");
       });
-      notify(`اتاسترجعت بياناتك: ${state.movies.length} عنوان ✓`);
-    }catch{ notify("الملف ده مش نسخة MMZ احتياطية صالحة، بياناتك زي ما هي."); }
+      notify(`استُرجعت بياناتك: ${state.movies.length} عنوان ✓`);
+    }catch{ notify("هذا الملف ليس نسخة MMZ احتياطية صالحة، وبياناتك كما هي."); }
   };
   /* Mood */
   document.querySelectorAll("[data-mood]").forEach(b=>b.onclick=()=>{ state.mood=b.dataset.mood; render(); });
   $("#recommend").onclick=()=>{
     state.recs=personalize(REC_POOL[state.mood]||[]);
     save(); render();
-    notify(state.recs.length?"دي ترشيحات الليلة على ذوقك، اختار اللي يشدك.":"كل ترشيحات المزاج ده في مكتبتك أصلًا.");
+    notify(state.recs.length?"هذه ترشيحات الليلة وفق ذوقك، اختر ما يجذبك.":"كل ترشيحات هذا المزاج في مكتبتك بالفعل.");
   };
   document.querySelectorAll("[data-rec-add]").forEach(b=>b.onclick=()=>{
     const r=state.recs[+b.dataset.recAdd]; if(!r) return;
@@ -1623,7 +1631,7 @@ function wire(){
   });
   document.querySelectorAll("[data-rec-dismiss]").forEach(b=>b.onclick=()=>{
     const [r]=state.recs.splice(+b.dataset.recDismiss,1); save(); render();
-    if(r) offerUndo(`شلت «${r.title}» من الترشيحات.`,()=>{ state.recs.unshift(r); save(); render(); });
+    if(r) offerUndo(`أزلت «${r.title}» من الترشيحات.`,()=>{ state.recs.unshift(r); save(); render(); });
   });
   document.querySelectorAll("[data-upd-add]").forEach(b=>b.onclick=()=>{
     const u=UPDATES[+b.dataset.updAdd]; if(!u) return;
@@ -1636,21 +1644,21 @@ function wire(){
   document.querySelectorAll("[data-acct-form]").forEach(f=>f.addEventListener("submit",e=>{
     e.preventDefault();
     const key=f.dataset.acctForm, username=f.username.value.trim(), profileUrl=f.profileUrl.value.trim();
-    if(!username&&!profileUrl){ notify("اكتب اسم المستخدم أو رابط البروفايل، واحد منهم يكفي."); return; }
-    if(profileUrl&&!/^https:\/\/\S+$/.test(profileUrl)){ notify("رابط البروفايل لازم يبدأ بـ https://"); return; }
+    if(!username&&!profileUrl){ notify("اكتب اسم المستخدم أو رابط الملف الشخصي، واحد منهم يكفي."); return; }
+    if(profileUrl&&!/^https:\/\/\S+$/.test(profileUrl)){ notify("يجب أن يبدأ رابط الملف الشخصي بـ https://"); return; }
     state.accounts[key]={username,profileUrl,at:new Date().toISOString()};
     state.editingAccount=null;
     queueSync({id:"acct-"+key,title:SERVICES.find(x=>x.key===key)?.name||key,year:null},"account_link",null,key);
     expandPlaceholders();
     save(); render();
     const svc=SERVICES.find(s=>s.key===key);
-    notify(`اتربط حساب ${svc?.name||key} فورًا ✓${svc?.kind==="rating"&&isSyncTarget(key)?" والتقييم والوتش ليست هيتزامنوا عليه لحظيًا.":""}`);
+    notify(`رُبط حساب ${svc?.name||key} فورًا ✓${svc?.kind==="rating"&&isSyncTarget(key)?" وستتم مزامنة التقييم وقائمة المشاهدة عليه لحظيًا.":""}`);
   }));
   document.querySelectorAll("[data-acct-unlink]").forEach(b=>b.onclick=()=>{
     const key=b.dataset.acctUnlink;
     delete state.accounts[key]; state.editingAccount=null;
     queueSync({id:"acct-"+key,title:SERVICES.find(x=>x.key===key)?.name||key,year:null},"account_unlink",null,key);
-    save(); render(); notify("اتفك الربط فورًا — التغييرات الجديدة مش هتتزامن عليه، واللي في الانتظار زي ما هي ⚡");
+    save(); render(); notify("فُكّ الربط فورًا — لن تتم مزامنة التغييرات الجديدة عليه، وما في الانتظار كما هو ⚡");
   });
   /* Library */
   document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{ state.filter=b.dataset.filter; render(); });
@@ -1675,14 +1683,14 @@ async function checkUpdate(manual){
       if(Date.now()-lastTry<8000) return; // loop guard only, never blocks a legit update
       sessionStorage.setItem("mmz-update-at",String(Date.now()));
       sessionStorage.setItem("mmz-updated-to",j.version);
-      notify("في نسخة أحدث ⚡ بيحدّث دلوقتي وبياناتك زي ما هي…");
+      notify("توجد نسخة أحدث ⚡ يحدّث الآن وبياناتك كما هي…");
       try{
         const reg=await navigator.serviceWorker?.getRegistration();
         if(reg) await reg.update();
       }catch{}
       setTimeout(()=>location.reload(),600);
     }else if(manual) notify("أنت على أحدث نسخة ✓ ("+VERSION+")");
-  }catch{ if(manual) notify("معرفتش أفحص التحديث دلوقتي (يمكن مفيش نت)."); }
+  }catch{ if(manual) notify("تعذّر فحص التحديث الآن (ربما لا يوجد اتصال)."); }
   finally{ updateChecking=false; }
 }
 /* Update لحظة بلحظة: on open, on return to tab, on focus, every 60s. */
@@ -1695,12 +1703,12 @@ document.addEventListener("visibilitychange",()=>{
 /* Reconnect: auto-process the saved queue the moment net returns. */
 window.addEventListener("online",()=>{
   const r=processSync("reconnect");
-  if(r.ready.length) notify(`النت رجع ⚡ ${r.ready.length} تغيير جاهز للتطبيق فورًا — دوس «طبّق دلوقتي ⚡».`);
+  if(r.ready.length) notify(`عاد الاتصال ⚡ ${r.ready.length} تغيير جاهز للتطبيق فورًا — اضغط «طبّق الآن ⚡».`);
   render();
 });
 window.addEventListener("offline",()=>{
   processSync("offline");
-  if(pendingSync().length) notify("النت قطع — تغييراتك محفوظة، مستنية النت.");
+  if(pendingSync().length) notify("انقطع الاتصال — تغييراتك محفوظة، بانتظار الاتصال.");
   render();
 });
 /* 30s retry while open (silent unless something actually changed). */
@@ -1717,7 +1725,7 @@ render();
 if(sessionStorage.getItem("mmz-updated-to")===VERSION){
   sessionStorage.removeItem("mmz-updated-to");
   sessionStorage.removeItem("mmz-update-at");
-  setTimeout(()=>notify("اتحدث لـ "+VERSION+" وبياناتك زي ما هي ✓"),300);
+  setTimeout(()=>notify("حُدِّث إلى "+VERSION+" وبياناتك كما هي ✓"),300);
 }
 if(!store.get("backup",null)) save(); // first automatic snapshot on this device
 checkUpdate(false);
@@ -1731,5 +1739,5 @@ if(!sessionStorage.getItem("mmz-cal-notice")){
   sessionStorage.setItem("mmz-cal-notice","1");
   const soon=calendarItems().filter(x=>{
     const days=(new Date(x.iso)-new Date())/86400000; return days>=-1&&days<=14; });
-  if(soon.length) setTimeout(()=>notify(`📅 قريب في تقويمك: ${soon.slice(0,3).map(x=>x.title+" ("+x.dateLabel+")").join(" · ")}`),900);
+  if(soon.length) setTimeout(()=>notify(`📅 قريبًا في تقويمك: ${soon.slice(0,3).map(x=>x.title+" ("+x.dateLabel+")").join(" · ")}`),900);
 }
