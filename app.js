@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v104-2026-12-22";
+const VERSION = "v105-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -44,6 +44,9 @@ header .stats-4 .stat span{white-space:nowrap;font-size:11.5px}
 .my-rating-box{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin-top:8px;padding:5px 10px;border:1px solid rgba(232,179,75,.65);border-radius:10px;background:rgba(232,179,75,.14);color:#ffd76a;font-size:12.5px;font-weight:800;line-height:1.2}
 .my-rating-box b{font-size:14px}
 html{scroll-behavior:auto!important}body{overflow-anchor:none}
+body.drawer-open{overscroll-behavior:none}
+.drawer,.where-sheet,.show-sheet,.sideview-body,dialog{overscroll-behavior:contain!important;touch-action:pan-y}
+.hrow,.list2{touch-action:pan-x pan-y}
 .mini,.pcard{content-visibility:visible}
 .lib-card,.watched-card{content-visibility:auto;contain-intrinsic-size:auto 540px}
 .card-leaving{overflow:hidden!important}
@@ -248,7 +251,7 @@ let state={
   notForMe: store.get("not-for-me", []), genrePrefs: store.get("genre-prefs", {liked:[],disliked:[]}),
   location: store.get("location", {country:"EG",city:"",label:"مصر"}),
   profileName: store.get("profile-name", ""), profileAvatar: store.get("profile-avatar", null), namePromptDismissed: store.get("name-prompt-dismissed", false),
-  watchedSet: store.get("watched-set", []), watchedSort:"recent", reminders: store.get("reminders", []),
+  watchedSet: store.get("watched-set", []), removedTitles: store.get("removed-titles", []), watchedSort:"recent", reminders: store.get("reminders", []),
   libraryMigrationV21: store.get("library-migration-v21", false),
   watchlistImports: store.get("watchlist-imports", {}), pendingLink: store.get("pending-link", null), proxyUrl: normalizeProxyUrl(store.get("proxy-url", ""))||DEFAULT_PROXY_URL, proxyHealth: store.get("proxy-health", null),
   onboarded: store.get("onboarded", null), onboardStep:0, onboardFavs:[], installBannerDismissed: store.get("install-banner-dismissed", false),
@@ -258,7 +261,7 @@ let state={
   following: store.get("following", []), customLists: store.get("custom-lists", []), openListId:null, sharedList:null, sharePublic: store.get("share-public", true), shareList: store.get("share-list", "watchlist"), followView:null,
   pageLimits:{library:60,watched:60,diary:60,calendar:60},
 };
-for(const k of ["sync","recs","diary","top4","notForMe","watchedSet","reminders","following","customLists"]) if(!Array.isArray(state[k])) state[k]=[];
+for(const k of ["sync","recs","diary","top4","notForMe","watchedSet","removedTitles","reminders","following","customLists"]) if(!Array.isArray(state[k])) state[k]=[];
 for(const k of ["accounts","watchlistImports"]) if(!state[k]||typeof state[k]!=="object"||Array.isArray(state[k])) state[k]={};
 if(!state.genrePrefs||typeof state.genrePrefs!=="object") state.genrePrefs={liked:[],disliked:[]};
 if(!Array.isArray(state.genrePrefs.liked)) state.genrePrefs.liked=[]; if(!Array.isArray(state.genrePrefs.disliked)) state.genrePrefs.disliked=[];
@@ -294,7 +297,7 @@ for(const k of Object.keys(state.watchlistImports||{})){
 }
 function backupData(light){ return {app:"MMZ — My Movie Zone",version:VERSION,exportedAt:new Date().toISOString(),
   movies:state.movies,sync:state.sync,accounts:state.accounts,recs:state.recs,syncTargets:state.syncTargets,autoApply:state.autoApply,
-  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,profileAvatar:state.profileAvatar,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,pendingLink:state.pendingLink,proxyUrl:normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL,onboarded:state.onboarded,reminders:state.reminders,following:state.following,customLists:state.customLists,sharePublic:state.sharePublic,shareList:state.shareList,openedSync:state.openedSync,installBannerDismissed:state.installBannerDismissed,dl:state.dl,titleInfo:light?{}:store.get("titleInfo",{}),posters:light?{}:store.get("posters",{}),ratingsCache:light?{}:store.get("ratings-cache",{})}; }
+  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,profileAvatar:state.profileAvatar,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,removedTitles:state.removedTitles,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,pendingLink:state.pendingLink,proxyUrl:normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL,onboarded:state.onboarded,reminders:state.reminders,following:state.following,customLists:state.customLists,sharePublic:state.sharePublic,shareList:state.shareList,openedSync:state.openedSync,installBannerDismissed:state.installBannerDismissed,dl:state.dl,titleInfo:light?{}:store.get("titleInfo",{}),posters:light?{}:store.get("posters",{}),ratingsCache:light?{}:store.get("ratings-cache",{})}; }
 /* v100 (Ahmad 21:35): every press must REALLY persist — watched,
    add-to-watchlist, remove, rate — and the app must stay fast and
    smooth, no hang, no delay. Root causes fixed here:
@@ -326,7 +329,7 @@ function saveNow(){
   dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
   state.proxyUrl=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
   const entries=[
-    ["movies",state.movies],["watched-set",state.watchedSet],["diary",state.diary],
+    ["movies",state.movies],["watched-set",state.watchedSet],["removed-titles",state.removedTitles],["diary",state.diary],
     ["sync",state.sync],["custom-lists",state.customLists],["accounts",state.accounts],
     ["not-for-me",state.notForMe],["top4",state.top4],["reminders",state.reminders],
     ["following",state.following],["profile-name",state.profileName],
@@ -373,7 +376,13 @@ window.addEventListener("pagehide",flushSave);
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) flushSave(); });
 let renderQueued=false;
 function scheduleRender(){ if(renderQueued) return; renderQueued=true;
-  requestAnimationFrame(()=>{renderQueued=false;render();}); }
+  requestAnimationFrame(()=>{renderQueued=false;
+    /* v105: background/sentinel renders must never rebuild the page
+       under an open settings drawer / sheet — that replaced the
+       drawer node mid-scroll-gesture and the release click could
+       land on the backdrop, closing settings to home. Defer. */
+    if(typeof modalOpen==="function"&&modalOpen()){ pendingBackgroundRender=true; return; }
+    render();}); }
 const PAGE_SIZE=60;
 const loadMoreHtml=(key,shown,total)=>shown<total?
   `<div class="load-more" data-load-sentinel="${key}" style="text-align:center;padding:14px 0"><button type="button" class="btn" data-load-more="${key}">عرض المزيد (${shown} من ${total})</button></div>`:"";
@@ -466,6 +475,17 @@ function forgetWatched(title,year){
 /* v100: one fuzzy identity for actions — a year off by one or a
    spelling variant must update the SAME library entry, never create
    a duplicate while the original stays «want». */
+/* v105 (Ahmad 23:11): a title he explicitly removed must stay
+   removed — watchlist/ratings/check-in import from a linked account
+   (where the manual sync may not have been applied yet) must never
+   resurrect it, and a locally-added title must never leave on its
+   own. Only his explicit add clears the tombstone. */
+const isRemovedTitle=(title,year)=>(state.removedTitles||[]).some(x=>titleKey(x.title)===titleKey(title)
+  &&(!year||!x.year||Math.abs(x.year-Number(year))<=1));
+function rememberRemoved(title,year){ if(!isRemovedTitle(title,year))
+  state.removedTitles.unshift({title,year:year||null,at:new Date().toISOString()}); }
+function forgetRemoved(title,year){ state.removedTitles=(state.removedTitles||[])
+  .filter(x=>!(titleKey(x.title)===titleKey(title)&&(!year||!x.year||Math.abs(x.year-Number(year))<=1))); }
 const sameTitle=(a,b)=>titleKey(a)===titleKey(b);
 const findMovie=(title,year)=>state.movies.find(m=>sameTitle(m.title,title)
   &&(!year||!m.year||Math.abs(m.year-Number(year))<=1));
@@ -1008,12 +1028,15 @@ function closeWhere(fromPop){
 
 function addMovie(title,year,type,status,ext=null,poster=null){
   title=canonTitle(title);
+  forgetRemoved(title,year); /* explicit add is the only resurrection */
   const dup=findMovie(title,year);
   if(dup){
     /* v100: pressing «شاهدته» on a title already in the watchlist
        must actually mark it watched — it used to just say «موجود». */
     if(status==="watched"&&dup.status!=="watched") return markWatched(dup.title,dup.year,dup.type);
     notify(dup.status==="watched"?`«${dup.title}» في خانة «شاهدته» بالفعل ✓`:`«${dup.title}» في قائمتك بالفعل ✓`);
+    commitSave();
+    if(!inPlaceAction()){ removeTitleCardsInPlace(dup.title,null); refreshHomesInPlace(null); }
     return dup;
   }
   const m={id:Date.now(),title,year:year||null,type,status,rating:null,fav:false,note:"",ext:ext||null,poster:poster||posterFor(title)||null,genres:GENRE_OF[title]||[]};
@@ -1024,6 +1047,13 @@ function addMovie(title,year,type,status,ext=null,poster=null){
   const ok=commitSave()&&verifyPersisted(ms=>ms.some(x=>sameTitle(x.title,title)
     &&x.status===status));
   enrichExt(m); enrichPoster(m); if(typeof fetchTitleInfo==="function") fetchTitleInfo(m).catch(()=>{});
+  /* v105: add paths outside a card (search +, add form, detail) used
+     to save silently with NO repaint — the title stayed in the
+     recommendation rows and the library/count looked unchanged, so
+     it seemed it never entered the list («بتظهر تاني… وهل بتتحط
+     ولا لأ؟»). Now every add removes its rec copies and refreshes
+     library + counters in place, scroll untouched. */
+  if(!inPlaceAction()){ removeTitleCardsInPlace(title,null); refreshHomesInPlace(null); }
   afterQueue(q,ok?(status==="watched"?`«${title}» في خانة «شاهدته» وحُفظ ✓`:`أُضيف «${title}» إلى قائمة مشاهدتك وحُفظ ✓`)
     :`⚠ «${title}» لم يُحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح.`);
   return m;
@@ -1183,6 +1213,7 @@ function removeFromLibrary(id){
   const snap={...state.movies[idx]};
   const top4Before=[...state.top4];
   state.movies.splice(idx,1);
+  rememberRemoved(snap.title,snap.year); /* import must not resurrect it */
   state.top4=state.top4.filter(t=>normTitle(t)!==normTitle(snap.title));
   const queued=queueSync(snap,snap.status==="want"?"watchlist_remove":"library_remove")||[];
   const queuedIds=queued.map(i=>i.id);
@@ -1191,6 +1222,7 @@ function removeFromLibrary(id){
   offerUndo(ok?`أُزيل «${snap.title}» من قائمتك وحُفظ ✓`
     :`⚠ إزالة «${snap.title}» لم تُحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح.`,()=>{
     state.sync=state.sync.filter(i=>!queuedIds.includes(i.id));
+    forgetRemoved(snap.title,snap.year);
     if(!state.movies.some(x=>x.id===snap.id))
       state.movies.splice(Math.min(idx,state.movies.length),0,snap);
     state.top4=top4Before;
@@ -1414,6 +1446,14 @@ function smoothCardAction(btn,fn,opts={}){
    iframe inside keeps playing. Kill the iframe on ANY close path:
    × button, Android back (popstate), Escape, opening another
    title, or leaving the page. */
+/* v105: closing detail by ×/Escape/remove must consume its history
+   entry too — otherwise the NEXT Android back closed the drawer/
+   side page underneath (an extra, unexpected step home). */
+function closeDetailUser(d){
+  if(!detailIsOpen(d)) return;
+  closeDetailDialog(d);
+  if(detailPushed){ detailPushed=false; detailPopping=true; history.back(); }
+}
 function stopTrailer(){
   const d=document.querySelector("#detail"); if(!d) return;
   d.querySelectorAll("#dTrailer iframe").forEach(f=>{
@@ -1476,6 +1516,24 @@ function render(){
     ?{id:ae.id,value:ae.value,start:ae.selectionStart,end:ae.selectionEnd}:null;
   const prevScrollY=window.scrollY||0;
   const prevDrawer=$("#drawer"), prevDrawerScroll=prevDrawer?prevDrawer.scrollTop:0;
+  /* v105 (Ahmad 23:11): «لما بدخل في الاعدادات وب scroll down
+     الاعدادات بتتقفل وبيطلع الصفحة الرئيسية». Every render()
+     rebuilt #app, so the open drawer node was destroyed and
+     recreated (transform transition restart, scroll momentum and
+     the in-flight touch gesture lost; a background render during
+     the drag could leave the release click on the backdrop).
+     Preserve the live overlay nodes across renders — update their
+     content only when it actually changed — and preserve every
+     typed field value, not only the focused one. */
+  const prevDrawerNode=state.drawer?prevDrawer:null;
+  const prevBackdropNode=state.drawer?$("#drawerBackdrop"):null;
+  const prevSideNode=state.view?$("#sideView"):null;
+  const prevWhereNode=state.where?document.querySelector(".where-sheet"):null;
+  const prevShowNode=state.show?document.querySelector(".show-sheet"):null;
+  const fieldSave=new Map();
+  document.querySelectorAll("#app input,#app textarea,#app select").forEach(el=>{
+    const k=el.id||((el.form?.dataset?.acctForm||"")+"|"+(el.name||""));
+    if(k) fieldSave.set(k,el.type==="checkbox"?el.checked:el.value); });
   const prevSide=$("#sideViewBody"), prevSideScroll=prevSide?prevSide.scrollTop:0;
   const rowKey=r=>{ const sec=r.closest("section"); const head=r.previousElementSibling;
     return (sec?.id||"")+"|"+(head&&/^H[23]$/.test(head.tagName)?head.textContent.trim().slice(0,60):""); };
@@ -1532,7 +1590,23 @@ function render(){
     ${state.drawer?{sync:()=>syncSection(pending),settings:settingsSection,offline:offlineSection,accounts:accountsSection}[state.drawerTab||"accounts"]():""}
   </aside>${whereSheet()}${showSheet()}
   <button type="button" id="toTopBtn" class="to-top" aria-label="العودة إلى الأعلى">↑</button>${onboardingHtml()}`;
+  const transplant=(oldEl,newEl)=>{ if(!oldEl||!newEl||oldEl===newEl) return;
+    if(oldEl.innerHTML!==newEl.innerHTML) oldEl.innerHTML=newEl.innerHTML;
+    oldEl.className=newEl.className;
+    if(newEl.hidden) oldEl.hidden=true; else oldEl.removeAttribute("hidden");
+    const st=newEl.getAttribute("style"); if(st) oldEl.setAttribute("style",st);
+    newEl.replaceWith(oldEl); };
+  transplant(prevDrawerNode,$("#drawer"));
+  transplant(prevBackdropNode,$("#drawerBackdrop"));
+  transplant(prevSideNode,$("#sideView"));
+  transplant(prevWhereNode,document.querySelector(".where-sheet"));
+  transplant(prevShowNode,document.querySelector(".show-sheet"));
   wire();
+  fieldSave.forEach((v,k)=>{ const el=document.getElementById(k)
+    ||document.querySelector(`[data-acct-form="${k.split("|")[0]}"] [name="${k.split("|")[1]}"]`);
+    if(!el) return;
+    if(el.type==="checkbox"){ if(el.checked!==v) el.checked=v; }
+    else if(el.value!==v&&document.activeElement!==el) el.value=v; });
   if(bootSectionsPending) fillBootSections(); else loadPosters();
   if(focusSave){ const n=document.getElementById(focusSave.id);
     if(n){ if(n.value!==focusSave.value) n.value=focusSave.value;
@@ -1564,7 +1638,7 @@ function render(){
   }
 }
 
-let drawerPopping=false, drawerScrollPending=false, acctPopping=false, viewPopping=false;
+let drawerPopping=false, drawerScrollPending=false, acctPopping=false, viewPopping=false, detailPopping=false, detailPushed=false;
 /* v20 side pages: calendar/feed/diary/profile live off the main page,
    rendered on demand in a full-screen view. Back = one step to main. */
 const SIDE_VIEWS={
@@ -1622,6 +1696,29 @@ function closeDrawer(fromPop){
   render();
   if(!fromPop){ drawerPopping=true; history.back(); }
 }
+/* v105: a backdrop closes ONLY on a real tap that starts and ends
+   on the backdrop itself — never on a scroll/drag that ends there,
+   and never from background work. Same for where/show sheets. */
+function backdropTap(el,fn){ if(!el) return; let downOn=false;
+  el.onpointerdown=e=>{ downOn=e.target===el; };
+  el.onclick=e=>{ const ok=e.detail===0||downOn; downOn=false; if(ok) fn(); }; }
+let overlayPointerDown=false,lastInteractAt=0,pendingBackgroundRender=false,pendingUpdateVersion=null;
+function modalOpen(){ return !!(state.drawer||state.where||state.show
+  ||detailIsOpen(document.querySelector("#detail"))); }
+function backgroundRender(){
+  if(modalOpen()||overlayPointerDown){ pendingBackgroundRender=true; return; }
+  render();
+}
+document.addEventListener("pointerdown",()=>{ overlayPointerDown=true; lastInteractAt=Date.now(); },{capture:true,passive:true});
+["pointerup","pointercancel"].forEach(ev=>document.addEventListener(ev,()=>{
+  overlayPointerDown=false; lastInteractAt=Date.now(); },{capture:true,passive:true}));
+document.addEventListener("scroll",()=>{ lastInteractAt=Date.now(); },{capture:true,passive:true});
+setInterval(()=>{
+  if(pendingBackgroundRender&&!modalOpen()&&!overlayPointerDown){
+    pendingBackgroundRender=false; render(); }
+  if(pendingUpdateVersion&&!modalOpen()&&Date.now()-lastInteractAt>3000
+    &&typeof applyPendingUpdate==="function") applyPendingUpdate();
+},1000);
 /* Direct sign-in card, inline under its account card. One open at a
    time; back closes the card first, then the drawer. Scrolling stays
    inside the drawer container — the page never jumps. */
@@ -1666,10 +1763,11 @@ if(window.visualViewport){
   window.visualViewport.addEventListener("scroll",onVV);
 }
 window.addEventListener("popstate",()=>{
+  if(detailPopping){ detailPopping=false; return; }
   if(viewPopping){ viewPopping=false; return; }
   if(acctPopping){ acctPopping=false; return; }
   if(drawerPopping){ drawerPopping=false; return; }
-  const det=$("#detail"); if(detailIsOpen(det)){ closeDetailDialog(det); return; }
+  const det=$("#detail"); if(detailIsOpen(det)){ detailPushed=false; closeDetailDialog(det); return; }
   if(state.show){ closeShow(true); return; }
   if(state.where){ closeWhere(true); return; }
   if(state.editingAccount){ closeAcctCard(true); return; }
@@ -1677,7 +1775,8 @@ window.addEventListener("popstate",()=>{
   if(state.view) closeView(true);
 });
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"&&state.show) closeShow(false);
+  if(e.key==="Escape"&&detailIsOpen($("#detail"))){ e.preventDefault(); closeDetailUser($("#detail")); }
+  else if(e.key==="Escape"&&state.show) closeShow(false);
   else if(e.key==="Escape"&&state.where) closeWhere(false);
   else if(e.key==="Escape"&&state.editingAccount) closeAcctCard(false);
   else if(e.key==="Escape"&&state.drawer) closeDrawer(false);
@@ -3164,7 +3263,7 @@ const trailerUrl=m=>`https://www.youtube.com/results?search_query=${enc(m.title+
 /* Any title (library or not) opens its page; back closes one step. */
 function openTitleDetail(title,year,type){
   title=canonTitle(title);
-  const inLib=state.movies.find(x=>canonTitle(x.title).toLowerCase()===title.toLowerCase()&&(!year||!x.year||x.year===year));
+  const inLib=findMovie(title,year); /* v105: variant/year±1 is the SAME entry — detail must show «✓ في قائمتك», not «+ أضفه» */
   if(inLib){ openDetail(inLib); return; }
   const meta=metaFor(title);
   openDetail({id:"temp-"+title,title,year:year||null,type:type||"movie",status:null,rating:null,fav:false,note:"",
@@ -3248,7 +3347,7 @@ function openDetail(m){
   </div>`}`;
   state.detailMovie=m._temp?null:m; enrichPoster(m);
   d.dataset.detailTitle=m.title;
-  if(!detailIsOpen(d)){ openDetailDialog(d); history.pushState({mmzDetail:m.title},""); }
+  if(!detailIsOpen(d)){ openDetailDialog(d); history.pushState({mmzDetail:m.title},""); detailPushed=true; }
   d.scrollTop=prevDetailScroll;
   const ensureLib=status=>{ if(!m._temp) return m;
     const created=addMovie(m.title,m.year,m.type,status||"want",null,posterFor(m.title));
@@ -3294,7 +3393,7 @@ function openDetail(m){
   d.querySelectorAll("[data-open-title]").forEach(b=>b.onclick=()=>openTitleDetail(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie"));
   d.querySelectorAll("[data-mini-add]").forEach(b=>b.onclick=()=>{ addMovie(b.dataset.miniAdd,b.dataset.miniYear?Number(b.dataset.miniYear):null,b.dataset.miniType,"want"); openDetail(m); });
   d.querySelectorAll("[data-where]").forEach(b=>b.onclick=()=>openWhere(b.dataset.whereTitle,b.dataset.whereYear?Number(b.dataset.whereYear):null,b.dataset.whereType));
-  d.querySelectorAll("[data-not-for-me]").forEach(b=>b.onclick=()=>{ const t=b.dataset.notForMe.toLowerCase(); if(!state.notForMe.includes(t)) state.notForMe.push(t); save(); openDetail(m); });
+  d.querySelectorAll("[data-not-for-me]").forEach(b=>b.onclick=()=>{ const t=b.dataset.notForMe.toLowerCase(); if(!state.notForMe.includes(t)) state.notForMe.push(t); commitSave(); removeTitleCardsInPlace(b.dataset.notForMe,null); openDetail(m); });
   d.querySelectorAll("[data-mark-watched]").forEach(b=>b.onclick=()=>{
     if(b.closest("[data-card-title]")) smoothCardAction(b,()=>markWatched(b.dataset.markWatched,b.dataset.watchedYear?Number(b.dataset.watchedYear):null,b.dataset.watchedType));
     else { markWatched(b.dataset.markWatched,b.dataset.watchedYear?Number(b.dataset.watchedYear):null,b.dataset.watchedType); openDetail(m); } });
@@ -3306,11 +3405,12 @@ function openDetail(m){
     if(saveBtn) saveBtn.onclick=apply;
     if(cityIn) cityIn.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); apply(); } };
   });
-  $("#dClose",d).onclick=()=>closeDetailDialog(d);
+  $("#dClose",d).onclick=()=>closeDetailUser(d);
   d.querySelectorAll("[data-edit-type]").forEach(b=>b.onclick=()=>{ if(m.type!==b.dataset.editType){ if(m._temp){ m.type=b.dataset.editType; openDetail(m); } else { updateMovie(m,{type:b.dataset.editType}); openDetail(m); } } });
   d.querySelectorAll("[data-star]").forEach(b=>b.onclick=()=>{
     const n=+b.dataset.star, next=stars===n?null:n;
-    const target=ensureLib("watched"); updateMovie(target,{rating:next}); openDetail(target);
+    const target=ensureLib("want");
+    updateMovie(target,next?{rating:next,status:"watched"}:{rating:next}); openDetail(target);
   });
   $("#dStatus",d).onclick=()=>{
     if(m.status==="watched"||isWatchedTitle(m.title,m.year)){ unmarkWatched(m.title,m.year); }
@@ -3318,7 +3418,7 @@ function openDetail(m){
     const cur=state.movies.find(x=>titleKey(x.title)===titleKey(m.title)&&(!m.year||!x.year||Math.abs(x.year-m.year)<=1));
     openDetail(cur||m);
   };
-  const rmList=$("#dRemoveList",d); if(rmList) rmList.onclick=()=>{ closeDetailDialog(d); removeFromLibrary(m.id); };
+  const rmList=$("#dRemoveList",d); if(rmList) rmList.onclick=()=>{ closeDetailUser(d); removeFromLibrary(m.id); };
   const inListBtn=$("#dInList",d); if(inListBtn) inListBtn.onclick=()=>notify(`«${m.title}» في قائمتك بالفعل ✓ — للإزالة اضغط «إزالة من قائمتي» بالأسفل.`);
   $("#dFav",d).onclick=()=>{ const target=ensureLib("want"); updateMovie(target,{fav:!target.fav}); openDetail(target); };
   const ne=$("#dNextEp",d); if(ne) ne.onclick=()=>{ bumpEpisode(m); openDetail(m); };
@@ -3328,7 +3428,7 @@ function openDetail(m){
   const delBtn=$("#dDelete",d); if(delBtn) delBtn.onclick=()=>{
     $("#dDeleteZone",d).innerHTML=`<div class="row"><button class="btn-crimson" id="dDeleteYes">نعم، أزله نهائيًا</button><button class="btn" id="dDeleteNo">لا، اتركه</button></div>`;
     $("#dDeleteNo",d).onclick=()=>openDetail(m);
-    $("#dDeleteYes",d).onclick=()=>{ closeDetailDialog(d); removeFromLibrary(m.id); };
+    $("#dDeleteYes",d).onclick=()=>{ closeDetailUser(d); removeFromLibrary(m.id); };
   };
 }
 
@@ -3661,7 +3761,7 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer}){
     ${myRatingBox(title,year)}
     <span class="mini-why" dir="rtl">${whyHtml(why||"")}</span>
     <span class="mini-actions">
-      ${inLib?actBtn("disabled","✓","في<br>مكتبتك"):actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent")}
+      ${inLib?actBtn("disabled","✓","في<br>قائمتك"):actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent")}
       ${trailer?actBtn(`data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}"`,"▶","الإعلان"):""}
       ${whereBtn(title,year,type)}
       ${hideWatched?"":watchedBtn(title,year,type)}
@@ -4344,7 +4444,8 @@ function csvRowsToTitles(rows){
 function mergeCsvTitles(list){
   let added=0,merged=0;
   list.forEach(x=>{ x.title=canonTitle(x.title);
-    let m=state.movies.find(m=>canonTitle(m.title).toLowerCase()===x.title.toLowerCase()&&(!x.year||!m.year||m.year===x.year));
+    forgetRemoved(x.title,x.year); /* explicit CSV import is his choice */
+    let m=findMovie(x.title,x.year);
     if(!m){ m={id:Date.now()+Math.random(),title:x.title,year:x.year,type:x.type,status:x.rating?"watched":"want",
       rating:x.rating,fav:false,note:x.note||"",genres:x.genres,ext:x.imdbId?{imdb:x.imdbId}:null};
       if(x.rating) rememberWatched(x.title,x.year,x.type);
@@ -4797,8 +4898,8 @@ function mergeImportedWatchlist(key,titles){
     const importKey=similarTitleKey(title)+"|"+(year||"");
     if(seenImport.has(importKey)){ duplicates++; continue; }
     seenImport.add(importKey);
-    const existing=state.movies.find(m=>similarTitleKey(m.title)===similarTitleKey(title)
-      &&(!year||!m.year||m.year===year));
+    if(isRemovedTitle(title,year)){ duplicates++; continue; } /* removed stays removed */
+    const existing=findMovie(title,year); /* v105: one fuzzy identity, year ±1 — no duplicate copy */
     if(existing){
       duplicates++;
       if(year&&!existing.year) existing.year=year;
@@ -4833,7 +4934,8 @@ function mergeImportedRatings(items){
   for(const item of items){
     const title=String(item.title||"").trim(); if(!title) continue;
     const year=item.year?Number(item.year):null;
-    let m=state.movies.find(x=>similarTitleKey(x.title)===similarTitleKey(title)&&(!year||!x.year||x.year===year));
+    let m=findMovie(title,year);
+    if(!m&&isRemovedTitle(title,year)){ rememberWatched(title,year,item.type||"movie"); merged++; continue; }
     if(!m){ m={id:Date.now()+Math.random(),title,year,type:item.type||"movie",status:"watched",
       rating:item.userRating??null,fav:false,note:"",ext:item.ext||null,poster:item.poster||null,
       genres:item.genres||[],imdb:item.imdb??null,releaseDate:item.releaseDate||null,
@@ -4866,7 +4968,8 @@ function mergeImportedWatched(items,sourceName){
   for(const item of items||[]){
     const title=String(item.title||"").trim(); if(!title) continue;
     const year=item.year?Number(item.year):null;
-    let m=state.movies.find(x=>similarTitleKey(x.title)===similarTitleKey(title)&&(!year||!x.year||Math.abs(x.year-year)<=1));
+    let m=findMovie(title,year);
+    if(!m&&isRemovedTitle(title,year)){ rememberWatched(title,year,item.type||"movie"); merged++; continue; }
     if(!m){ m={id:Date.now()+Math.random(),title,year,type:item.type||"movie",status:"watched",
       rating:item.userRating??null,fav:false,note:"",ext:item.ext||null,poster:item.poster||null,
       genres:item.genres||[],imdb:item.imdb??null,releaseDate:item.releaseDate||null,
@@ -5259,9 +5362,9 @@ function wire(){
     notify(`🔔 سننبّهك عند صدور «${u[0]}» (${u[1]}) — داخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وبإشعار على جهازك":""}.`); });
   document.querySelectorAll("[data-upd-filter]").forEach(b=>b.onclick=()=>{ state.updFilter=b.dataset.updFilter; render(); });
   const sc=$("#showClose"); if(sc) sc.onclick=()=>closeShow(false);
-  const sb=$("#showBackdrop"); if(sb) sb.onclick=()=>closeShow(false);
+  backdropTap($("#showBackdrop"),()=>closeShow(false));
   const wc=$("#whereClose"); if(wc) wc.onclick=()=>closeWhere(false);
-  const wb=$("#whereBackdrop"); if(wb) wb.onclick=()=>closeWhere(false);
+  backdropTap($("#whereBackdrop"),()=>closeWhere(false));
 
   /* v67 follow */
   const ff=$("#followForm"); if(ff) ff.onsubmit=async e=>{ e.preventDefault();
@@ -5335,7 +5438,7 @@ function wire(){
     };
   });
   const dc=$("#drawerClose"); if(dc) dc.onclick=()=>closeDrawer(false);
-  const db=$("#drawerBackdrop"); if(db) db.onclick=()=>closeDrawer(false);
+  backdropTap($("#drawerBackdrop"),()=>closeDrawer(false));
   /* Add form + autocomplete */
   let picked=null, selStatus="want", active=-1, suggestions=[];
   const titleInput=$("#titleInput"), list=$("#suggestList");
@@ -5375,7 +5478,8 @@ function wire(){
     list.querySelectorAll("[data-sug-add]").forEach(b=>{
       b.addEventListener("click",e=>{ e.preventDefault(); e.stopPropagation();
         const sg=suggestions[+b.dataset.sugAdd]; if(!sg) return;
-        addMovie(sg.title,sg.year||null,sg.type||"movie","want",null,sg.poster||posterFor(sg.title)); });
+        addMovie(sg.title,sg.year||null,sg.type||"movie","want",null,sg.poster||posterFor(sg.title));
+        b.textContent="✓"; b.disabled=true; b.setAttribute("aria-label",`«${sg.title}» في قائمتك`); });
     });
   }
   function choose(s){
@@ -5682,6 +5786,27 @@ function wire(){
 }
 
 let updateChecking=false;
+function saveOverlayForReload(){
+  try{ const d=$("#drawer"), body=$("#sideViewBody");
+    if(state.drawer) sessionStorage.setItem("mmz-restore-overlay",
+      JSON.stringify({drawer:true,tab:state.drawerTab,scroll:d?d.scrollTop:0}));
+    else if(state.view) sessionStorage.setItem("mmz-restore-overlay",
+      JSON.stringify({view:state.view,scroll:body?body.scrollTop:0}));
+    else sessionStorage.removeItem("mmz-restore-overlay");
+  }catch{}
+}
+async function applyPendingUpdate(){
+  const v=pendingUpdateVersion; if(!v) return; pendingUpdateVersion=null;
+  const lastTry=+sessionStorage.getItem("mmz-update-at")||0;
+  if(Date.now()-lastTry<8000) return;
+  sessionStorage.setItem("mmz-update-at",String(Date.now()));
+  sessionStorage.setItem("mmz-updated-to",v);
+  notify("توجد نسخة أحدث ⚡ يحدّث الآن وبياناتك كما هي…");
+  try{ const reg=await navigator.serviceWorker?.getRegistration();
+    if(reg) await reg.update(); }catch{}
+  saveOverlayForReload();
+  setTimeout(()=>location.reload(),600);
+}
 async function checkUpdate(manual){
   if(updateChecking) return;
   updateChecking=true;
@@ -5689,16 +5814,13 @@ async function checkUpdate(manual){
     const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});
     const j=await r.json();
     if(j.version&&j.version!==VERSION){
-      const lastTry=+sessionStorage.getItem("mmz-update-at")||0;
-      if(Date.now()-lastTry<8000) return; // loop guard only, never blocks a legit update
-      sessionStorage.setItem("mmz-update-at",String(Date.now()));
-      sessionStorage.setItem("mmz-updated-to",j.version);
-      notify("توجد نسخة أحدث ⚡ يحدّث الآن وبياناتك كما هي…");
-      try{
-        const reg=await navigator.serviceWorker?.getRegistration();
-        if(reg) await reg.update();
-      }catch{}
-      setTimeout(()=>location.reload(),600);
+      /* v105: an auto-update reload must never yank the user out of
+         settings/an overlay mid-scroll to the home page. Defer until
+         overlays are closed and the user is idle; a manual check
+         reloads at once but restores the overlay after reload. */
+      pendingUpdateVersion=j.version;
+      if(!manual&&(modalOpen()||Date.now()-lastInteractAt<3000)) return;
+      await applyPendingUpdate();
     }else if(manual) notify("أنت على أحدث نسخة ✓ ("+VERSION+")");
   }catch{ if(manual) notify("تعذّر فحص التحديث الآن (ربما لا يوجد اتصال)."); }
   finally{ updateChecking=false; }
@@ -5708,17 +5830,17 @@ document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState!=="visible") return;
   checkUpdate(false); resumePendingLink();
   const r=processSync("visible");
-  if(r.changed) render();
+  if(r.changed) backgroundRender();
 });
 /* Reconnect: silent queue bookkeeping only — no popup, no opening. */
-window.addEventListener("online",()=>{ processSync("reconnect"); render(); });
-window.addEventListener("offline",()=>{ processSync("offline"); render(); });
+window.addEventListener("online",()=>{ processSync("reconnect"); backgroundRender(); });
+window.addEventListener("offline",()=>{ processSync("offline"); backgroundRender(); });
 /* 30s retry while open (silent unless something actually changed). */
 setInterval(()=>{
   if(document.visibilityState!=="visible") return;
   const r=processSync("retry");
   const ae=document.activeElement;
-  if(r.changed&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))) render();
+  if(r.changed&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))) backgroundRender();
 },30000);
 window.addEventListener("focus",()=>{ checkUpdate(false); resumePendingLink(); });
 window.addEventListener("pageshow",()=>resumePendingLink());
@@ -5758,8 +5880,37 @@ window.addEventListener("storage",e=>{
   watchedCache=null; titleIndex=null; libIndex=null;
   scheduleRender();
 });
+/* v105: merge pre-existing duplicate copies of one title (year ±1 /
+   spelling variant, e.g. from older exact-year import matching) into
+   ONE entry — watched/rating/fav/note win, so a watchlist title can
+   never sit in the list twice or linger as a second «want» copy. */
+if(Array.isArray(state.movies)&&state.movies.length>1){
+  const kept=[];
+  for(const m of state.movies){
+    const k=kept.find(x=>titleKey(x.title)===titleKey(m.title)
+      &&(!x.year||!m.year||Math.abs(x.year-m.year)<=1));
+    if(!k){ kept.push(m); continue; }
+    if(m.status==="watched"&&k.status!=="watched"){ k.status="watched"; k.watchedAt=m.watchedAt||k.watchedAt; }
+    if(m.rating&&!k.rating) k.rating=m.rating;
+    if(m.fav) k.fav=true;
+    if(m.note&&!k.note) k.note=m.note;
+    if(!k.year&&m.year) k.year=m.year;
+    if(!k.poster&&m.poster) k.poster=m.poster;
+    if(!(k.genres||[]).length&&(m.genres||[]).length) k.genres=m.genres;
+    k.sources=[...new Set([...(k.sources||[]),...(m.sources||[])])];
+  }
+  if(kept.length!==state.movies.length){ state.movies=kept; setTimeout(()=>{ try{commitSave();}catch{} },0); }
+}
 render();
 window.__mmzBooted=true; /* v102: index.html watchdog stands down */
+try{ const ro=JSON.parse(sessionStorage.getItem("mmz-restore-overlay")||"null");
+  sessionStorage.removeItem("mmz-restore-overlay");
+  if(ro&&ro.drawer){ state.drawer=true; state.drawerTab=ro.tab||"settings";
+    state.drawerTarget=state.drawerTab; render();
+    const d=$("#drawer"); if(d) d.scrollTop=ro.scroll||0; }
+  else if(ro&&ro.view&&SIDE_VIEWS[ro.view]){ state.view=ro.view; state.viewOpener=ro.view;
+    render(); const b=$("#sideViewBody"); if(b) b.scrollTop=ro.scroll||0; }
+}catch{}
 setTimeout(resumePendingLink,500);
 /* v94: he marks watched on IMDb, MMZ must notice by itself —
    refresh ratings from the linked IMDb account on open, at most
@@ -5780,7 +5931,7 @@ setTimeout(async()=>{ try{
   const lb=state.accounts.letterboxd;
   if(lb){ try{ const w=await fetchPlatformWatched("letterboxd",lb);
     if(w?.length){ const r=mergeImportedWatched(w,"Letterboxd"); if(r.added) changed=true; } }catch{} }
-  if(changed) render();
+  if(changed) backgroundRender();
 }catch{} },2500);
 if(sessionStorage.getItem("mmz-updated-to")===VERSION){
   sessionStorage.removeItem("mmz-updated-to");
@@ -5831,6 +5982,19 @@ document.addEventListener("dblclick",e=>{ if(!_isField(e)) e.preventDefault(); }
    chips open the genre door instead. Delegated once, so cards in
    rows, side pages and the detail dialog all behave the same. */
 /* v99: any detail close (× / back / Escape) stops the trailer. */
+/* v105: a scroll drag must never become a click on whatever sits
+   under the finger at release (settings chips/buttons, cards, the
+   backdrop). Real taps (small movement) and keyboard/programmatic
+   clicks (detail 0) are untouched. */
+let _pd=null,_dragClickAt=0;
+document.addEventListener("pointerdown",e=>{ _pd={x:e.clientX,y:e.clientY}; },{capture:true,passive:true});
+document.addEventListener("pointerup",e=>{
+  if(_pd&&Math.hypot(e.clientX-_pd.x,e.clientY-_pd.y)>12) _dragClickAt=Date.now();
+  _pd=null; },{capture:true,passive:true});
+document.addEventListener("click",e=>{
+  if(e.detail>0&&Date.now()-_dragClickAt<700){
+    e.preventDefault(); e.stopPropagation(); _dragClickAt=0; }
+},{capture:true});
 document.querySelector("#detail")?.addEventListener("close",stopTrailer);
 window.addEventListener("pagehide",stopTrailer);
 document.addEventListener("click",e=>{
