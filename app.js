@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v76-2026-12-22";
+const VERSION = "v77-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -136,7 +136,10 @@ const CATALOG=[
  ["Coco",2017,"movie"],["Up",2009,"movie"],["Soul",2020,"movie"],["Mad Max: Fury Road",2015,"movie"],
  ["The Lord of the Rings: The Fellowship of the Ring",2001,"movie"],["Gladiator",2000,"movie"],
 ];
-// [title, dateAr, kind, whyAr, year, wikipediaPageForPoster]
+// [title, dateAr, kind, whyAr, year, wikipediaPageForPoster, venue, prodStatus]
+// prodStatus (v77, verified 22 Dec 2026): "finished" = اكتمل ولم يصدر بعد
+// (قادم قريبًا: premiered/certified/trailer+advance), "post" = ما بعد الإنتاج,
+// "filming" = جارٍ التصوير, "pre" = لم يبدأ تصويره, absent = unknown (honest).
 // Recent/upcoming titles have no verified IMDb rating yet -> honest badge.
 const UPDATES=[
  ["Dune: Part Three","18 ديسمبر 2026","recent","تتواصل ملحمة فيلنوف في خيال علمي ملحمي ثقيل.",2026,"Dune: Part Three","cinema"],
@@ -144,15 +147,15 @@ const UPDATES=[
  ["Tender Loving Care","4 ديسمبر 2026","recent","دراما إنسانية هادئة جديدة من Mike Leigh.",2026,"Tender Loving Care (2026 film)","cinema"],
  ["Ink","11 ديسمبر 2026","recent","دراما تاريخية وسيرة من Danny Boyle.",2026,"Ink (2026 film)","cinema"],
  ["In Waves","11 ديسمبر 2026 · Netflix","recent","رسوم متحركة رومانسية درامية دافئة.",2026,"In Waves (film)","streaming"],
- ["King","24 ديسمبر 2026","upcoming","فيلم حركة وإثارة هندي بشاروخان في دور قاتل من العالم السفلي.",2026,"King (2026 film)","cinema"],
- ["Artificial","25 ديسمبر 2026 (محدود)","upcoming","دراما كوميدية من المخرج المؤلف Luca Guadagnino.",2026,"Artificial (2026 film)","cinema"],
- ["Werwulf","25 ديسمبر 2026","upcoming","رعب أجواء تاريخي من Robert Eggers.",2026,"Werwulf","cinema"],
- ["Look Back","30 ديسمبر 2026","upcoming","دراما مقتبسة من عالم المانجا عن الصداقة والفن.",2026,"Look Back (manga)","cinema"],
- ["Children of Blood and Bone","15 يناير 2027","upcoming","فانتازيا ملحمية واسعة العالم والشخصيات.",2027,"Children of Blood and Bone","cinema"],
- ["Love & War","21 يناير 2027","upcoming","دراما ثقيلة من Sanjay Leela Bhansali برانبير وعاليا وفيكي.",2027,"Love & War (film)","cinema"],
- ["The Rescue","29 يناير 2027","upcoming","دراما وإثارة مشوقة.",2027,"The Rescue (2027 film)","cinema"],
- ["Ice Age: Boiling Point","5 فبراير 2027","upcoming","رسوم متحركة ومغامرة لليلة خفيفة.",2027,"Ice Age: Boiling Point","cinema"],
- ["Wife and Dog","فبراير 2027","upcoming","إثارة وجريمة درامية بأنطوني هوبكنز وروزاموند بايك.",2027,"Wife & Dog","cinema"],
+ ["King","24 ديسمبر 2026","upcoming","فيلم حركة وإثارة هندي بشاروخان في دور قاتل من العالم السفلي.",2026,"King (2026 film)","cinema","finished"],
+ ["Artificial","25 ديسمبر 2026 (محدود)","upcoming","دراما كوميدية من المخرج المؤلف Luca Guadagnino.",2026,"Artificial (2026 film)","cinema","finished"],
+ ["Werwulf","25 ديسمبر 2026","upcoming","رعب أجواء تاريخي من Robert Eggers.",2026,"Werwulf","cinema","finished"],
+ ["Look Back","30 ديسمبر 2026","upcoming","دراما مقتبسة من عالم المانجا عن الصداقة والفن.",2026,"Look Back (manga)","cinema","finished"],
+ ["Children of Blood and Bone","15 يناير 2027","upcoming","فانتازيا ملحمية واسعة العالم والشخصيات.",2027,"Children of Blood and Bone","cinema","finished"],
+ ["Love & War","21 يناير 2027","upcoming","دراما ثقيلة من Sanjay Leela Bhansali برانبير وعاليا وفيكي.",2027,"Love & War (film)","cinema","post"],
+ ["The Rescue","29 يناير 2027","upcoming","دراما وإثارة مشوقة.",2027,"The Rescue (2027 film)","cinema","post"],
+ ["Ice Age: Boiling Point","5 فبراير 2027","upcoming","رسوم متحركة ومغامرة لليلة خفيفة.",2027,"Ice Age: Boiling Point","cinema","post"],
+ ["Wife and Dog","فبراير 2027","upcoming","إثارة وجريمة درامية بأنطوني هوبكنز وروزاموند بايك.",2027,"Wife & Dog","cinema","finished"],
 ];
 
 let backupTimer=null;
@@ -2677,19 +2680,32 @@ async function addComingSoon(u){
   notify(`🔔 أُضيف «${title}» لقائمتك، وسننبّهك عند صدوره (${dateLabel}) — تنبيه داخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وإشعار على جهازك":""}.`);
 }
 function comingSoonSection(){
-  /* v75: «المستجدات» merged here (Ahmad approved). One section, two
-     clearly-badged groups: 🆕 صدر حديثًا (release date reached) and
-     ⏳ لم يصدر بعد — قادم قريبًا. Classification is by the actual
-     release date vs today, so a title moves groups by itself. */
+  /* v77 production-status badges (Ahmad's rule): 🆕 صدر حديثًا once the
+     release date is reached; ⏳ قادم قريبًا only for a FINISHED film not
+     yet released; 🎬 لم يصدر بعد — جارٍ التصوير / ما بعد الإنتاج /
+     لم يبدأ تصويره while still in production, and plain «لم يصدر بعد»
+     when the status is honestly unknown. Statuses are the verified
+     22 Dec 2026 snapshot in UPDATES[7]; classification by release date
+     vs today, so titles move groups by themselves. */
   const venueOf=u=>u[6]||(String(u[1]).includes("Netflix")?"streaming":"cinema");
+  const statusBadge=u=>{
+    switch(u[7]){
+      case "finished": return "⏳ قادم قريبًا";
+      case "filming": return "🎬 لم يصدر بعد — جارٍ التصوير";
+      case "post": return "🎬 لم يصدر بعد — ما بعد الإنتاج";
+      case "pre": return "🎬 لم يصدر بعد — لم يبدأ تصويره";
+      default: return "🎬 لم يصدر بعد";
+    }};
   const all=UPDATES.map((u,i)=>({u,i,iso:RELEASE_ISO[u[0]]}))
     .filter(x=>!isWatchedTitle(x.u[0],x.u[4]))
     .filter(x=>state.updFilter==="all"||venueOf(x.u)===state.updFilter);
   const released=all.filter(x=>{const n=daysUntil(x.iso);return n!==null?n<=0:x.u[2]==="recent";})
     .sort((a,b)=>String(b.iso||"").localeCompare(String(a.iso||"")));
-  const upcoming=all.filter(x=>!released.includes(x))
+  const notYet=all.filter(x=>!released.includes(x))
     .sort((a,b)=>String(a.iso||"9999").localeCompare(String(b.iso||"9999")));
-  if(!released.length&&!upcoming.length) return "";
+  const finished=notYet.filter(x=>x.u[7]==="finished");
+  const inProduction=notYet.filter(x=>x.u[7]!=="finished");
+  if(!released.length&&!notYet.length) return "";
   const due=dueReminders();
   const card=({u,i,iso},isNew)=>{
     const inLib=inLibraryTitle(u[0]);
@@ -2702,7 +2718,7 @@ function comingSoonSection(){
       <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(u[0])}" data-open-year="${u[4]}" data-open-type="movie" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${esc(u[0])}</button>
       <span class="mini-meta">${venueOf(u)==="streaming"?"📺 بثّ":"🎟️ سينما"} · <span dir="ltr">${u[4]}</span></span>
       ${genreChips(u[0])}
-      <span class="badge match" style="align-self:flex-start">${isNew?"🆕 صدر حديثًا":"⏳ لم يصدر بعد — قادم قريبًا"}</span>
+      <span class="badge match" style="align-self:flex-start">${isNew?"🆕 صدر حديثًا":statusBadge(u)}</span>
       <span class="badge" style="align-self:flex-start">📅 ${esc(u[1])}${isNew?"":" · "+countdownAr(iso)}</span>
       ${ratingsRow(u[0],null)}
       <span class="mini-why" dir="rtl">${whyHtml(u[3])}</span>
@@ -2715,10 +2731,11 @@ function comingSoonSection(){
   return `<section class="plain" id="coming" aria-label="صدر حديثًا وقادم قريبًا">
     <h2>صدر حديثًا وقادم قريبًا 🎬 <span dir="ltr" style="font-size:14px;color:var(--dim)">Coming Soon</span>${(state.reminders||[]).length?` <span class="badge match">🔔 ${(state.reminders||[]).length} تذكير</span>`:""}${due.length?` <span class="badge match">🎉 ${due.length} صدر الآن</span>`:""}</h2>
     <div class="filters" role="group" aria-label="فلتر الجديد والقادم">${[["all","الكل"],["cinema","🎟️ سينما"],["streaming","📺 بثّ"]].map(([k,l])=>`<button class="chip ${state.updFilter===k?"on":""}" data-upd-filter="${k}" aria-pressed="${state.updFilter===k}">${l}</button>`).join("")}</div>
-    <p class="dim">🆕 «صدر حديثًا» صدر فعلًا، و⏳ «لم يصدر بعد — قادم قريبًا» وله عدّاد وتذكير عند الصدور (لقطة 22 ديسمبر 2026، وقد تتغير التواريخ).</p>
+    <p class="dim">🆕 «صدر حديثًا» صدر فعلًا. ⏳ «قادم قريبًا» اكتمل ولم يصدر بعد. 🎬 «لم يصدر بعد» ما زال في الإنتاج — جارٍ التصوير أو ما بعد الإنتاج أو لم يبدأ تصويره (حالة الإنتاج والتواريخ لقطة 22 ديسمبر 2026، وقد تتغير).</p>
     ${due.length?`<p class="notice" role="status">🎉 صدر الآن من قائمتك: ${due.map(r=>`<b dir="ltr">${esc(r.title)}</b>`).join(" · ")}</p>`:""}
     ${grp(released,true,"🆕 صدر حديثًا")}
-    ${grp(upcoming,false,"⏳ لم يصدر بعد — قادم قريبًا")}
+    ${grp(finished,false,"⏳ قادم قريبًا — اكتمل ولم يصدر بعد")}
+    ${grp(inProduction,false,"🎬 لم يصدر بعد — ما زال في الإنتاج")}
   </section>`;
 }
 function discoverySection(){
