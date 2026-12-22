@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v105-2026-12-22";
+const VERSION = "v106-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -259,7 +259,7 @@ let state={
   notice:"", undo:null, view:null, viewOpener:null, openedSync:store.get("opened-sync",null), editingAccount:null, kbPad:0, where:null, drawer:false, drawerTarget:null, drawerTab:"accounts", drawerOpener:null,
   dl: store.get("download", {status:"idle",done:0,total:0,at:null}),
   following: store.get("following", []), customLists: store.get("custom-lists", []), openListId:null, sharedList:null, sharePublic: store.get("share-public", true), shareList: store.get("share-list", "watchlist"), followView:null,
-  pageLimits:{library:60,watched:60,diary:60,calendar:60},
+  pageLimits:{library:30,watched:30,diary:30,calendar:30}, /* v106: lighter first DOM, sentinel grows */
 };
 for(const k of ["sync","recs","diary","top4","notForMe","watchedSet","removedTitles","reminders","following","customLists"]) if(!Array.isArray(state[k])) state[k]=[];
 for(const k of ["accounts","watchlistImports"]) if(!state[k]||typeof state[k]!=="object"||Array.isArray(state[k])) state[k]={};
@@ -347,26 +347,86 @@ function saveNow(){
   let ok=true, pruned=false;
   for(const [k,v] of entries){
     let raw; try{ raw=JSON.stringify(v); }catch{ ok=false; continue; }
-    if(store.setRaw(k,raw)) continue;
-    if(!pruned){ pruned=true; pruneCachesForQuota(); if(store.setRaw(k,raw)) continue; }
+    if(lastRawCache.get(k)===raw) continue; /* v106: unchanged key, no write */
+    if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; }
+    if(!pruned){ pruned=true; pruneCachesForQuota();
+      if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; } }
     ok=false;
   }
   if(ok) store.set("rev",{tab:TAB_ID,n:++dataRevN,at:Date.now()});
   else if(Date.now()-saveWarnAt>60000){ saveWarnAt=Date.now();
     try{ notify("⚠ تعذّر الحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح. صدّر نسخة احتياطية من الإعدادات ثم أعد المحاولة."); }catch{} }
-  /* Light auto-backup, idle + at most every 5 min: never on the tap. */
-  if(ok&&Date.now()-lastBackupAt>5*60000){
-    clearTimeout(backupTimer);
-    const writeBackup=()=>{ lastBackupAt=Date.now();
-      if(!store.set("backup",{at:new Date().toISOString(),data:backupData(true)})) lastBackupAt=0; };
-    backupTimer=setTimeout(()=>{ if(window.requestIdleCallback) requestIdleCallback(writeBackup,{timeout:4000}); else writeBackup(); },3000);
-  }
+  if(ok) scheduleBackup(); /* light, idle, at most every 5 min */
   return ok;
 }
 function save(){ if(saveTimer) return;
   saveTimer=setTimeout(()=>{saveTimer=null;saveNow();},0); }
 function flushSave(){ if(saveTimer){clearTimeout(saveTimer);saveTimer=null;} return saveNow(); }
 function commitSave(){ if(saveTimer){clearTimeout(saveTimer);saveTimer=null;} return saveNow(); }
+/* v106 (Ahmad 23:20-23:21): «حاسس البرنامج تقيل وانا بحدد» +
+   «عايزه خفيف كده في عامة». ROOT CAUSES measured with an 1100-title
+   library: one genre tap ran save() (serialising ALL ~28 keys incl.
+   the whole library+diary) AND a full render() rebuilding #app
+   (discovery+coming+mood+watched60+library60+drawer, ~11k DOM
+   nodes, wire() rescanning everything) — ~1.4s/tap in simulation.
+   Fixes: (1) saveKeys writes ONLY the changed keys; (2) hot
+   controls update in place / refresh one section, never #app;
+   (3) indexes no longer rescan the library per card. */
+const lastRawCache=new Map();
+function scheduleBackup(){
+  if(Date.now()-lastBackupAt<=5*60000) return;
+  clearTimeout(backupTimer);
+  const writeBackup=()=>{ lastBackupAt=Date.now();
+    if(!store.set("backup",{at:new Date().toISOString(),data:backupData(true)})) lastBackupAt=0; };
+  backupTimer=setTimeout(()=>{ if(window.requestIdleCallback) requestIdleCallback(writeBackup,{timeout:4000}); else writeBackup(); },3000);
+}
+function saveKeys(obj){
+  let ok=true, pruned=false;
+  for(const [k,v] of Object.entries(obj)){
+    let raw; try{ raw=JSON.stringify(v); }catch{ ok=false; continue; }
+    if(lastRawCache.get(k)===raw) continue;
+    if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; }
+    if(!pruned){ pruned=true; pruneCachesForQuota();
+      if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; } }
+    ok=false;
+  }
+  if(ok){ store.set("rev",{tab:TAB_ID,n:++dataRevN,at:Date.now()}); scheduleBackup(); }
+  return ok;
+}
+/* Genre/mood taste changes: chips paint instantly; the heavy
+   recommendation rows refresh once, in idle time, after the drawer
+   closes — never blocking the tap. */
+let recsDirty=false, recsRefreshTimer=null;
+function markRecsDirty(){
+  recsDirty=true;
+  clearTimeout(recsRefreshTimer);
+  recsRefreshTimer=setTimeout(()=>{
+    if(!recsDirty) return;
+    if(typeof modalOpen==="function"&&modalOpen()){ markRecsDirty(); return; }
+    recsDirty=false;
+    idleLater(()=>{ refreshSectionById("mood",moodSection);
+      refreshSectionById("discover",discoverySection); },1500);
+  },1200);
+}
+function refreshSectionById(id,htmlFn){
+  const el=document.getElementById(id);
+  if(!el||el.hasAttribute("data-defer-section")) return false;
+  const tmp=document.createElement("div"); tmp.innerHTML=htmlFn();
+  const fresh=tmp.firstElementChild; if(!fresh) return false;
+  el.replaceWith(fresh); wire(fresh);
+  idleLater(()=>loadPosters(),800);
+  return true;
+}
+function paintGenreChip(b,k){
+  const gp=state.genrePrefs;
+  const st=gp.liked.includes(k)?"liked":gp.disliked.includes(k)?"disliked":"";
+  const label=(typeof GENRES!=="undefined"&&(GENRES.find(([x])=>x===k)||[])[1])||b.textContent.replace(/[♥🚫]\s*/g,"").trim();
+  b.classList.toggle("on",st==="liked");
+  b.setAttribute("aria-pressed",st==="liked");
+  b.style.background=st==="disliked"?"var(--crimson)":"";
+  b.style.color=st==="disliked"?"#fff":"";
+  b.textContent=(st==="liked"?"♥ ":st==="disliked"?"🚫 ":"")+label;
+}
 /* Read the persisted library back and prove the action is in it. */
 function verifyPersisted(fn){
   try{ const ms=JSON.parse(localStorage.getItem("mmz-movies")||"[]");
@@ -383,7 +443,7 @@ function scheduleRender(){ if(renderQueued) return; renderQueued=true;
        land on the backdrop, closing settings to home. Defer. */
     if(typeof modalOpen==="function"&&modalOpen()){ pendingBackgroundRender=true; return; }
     render();}); }
-const PAGE_SIZE=60;
+const PAGE_SIZE=30;
 const loadMoreHtml=(key,shown,total)=>shown<total?
   `<div class="load-more" data-load-sentinel="${key}" style="text-align:center;padding:14px 0"><button type="button" class="btn" data-load-more="${key}">عرض المزيد (${shown} من ${total})</button></div>`:"";
 /* v88 (Ahmad 19:40): «شاهدته» refreshed the page several times in a
@@ -438,9 +498,9 @@ const titleKey=t=>canonTitle(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"")
   .replace(/\s+/g," ").trim();
 var titleIndex=null;
 function getTitleIndex(){
-  let watchedCount=0,ratedCount=0;
-  state.movies.forEach(m=>{ if(m.status==="watched")watchedCount++; if(m.rating)ratedCount++; });
-  const n=[dataVersion,state.movies.length,state.watchedSet.length,(state.diary||[]).length,watchedCount,ratedCount].join("|");
+  /* v106: this used to scan all 1100 movies on EVERY call (per card!)
+     just to build the cache key. dataVersion bumps on every save. */
+  const n=[dataVersion,state.movies.length,state.watchedSet.length,(state.diary||[]).length].join("|");
   if(titleIndex&&titleIndex.n===n) return titleIndex;
   const watchedYears=new Map(), libraryTitles=new Set();
   const addWatched=(title,year)=>{ const t=titleKey(title); if(!t)return;
@@ -487,7 +547,8 @@ function rememberRemoved(title,year){ if(!isRemovedTitle(title,year))
 function forgetRemoved(title,year){ state.removedTitles=(state.removedTitles||[])
   .filter(x=>!(titleKey(x.title)===titleKey(title)&&(!year||!x.year||Math.abs(x.year-Number(year))<=1))); }
 const sameTitle=(a,b)=>titleKey(a)===titleKey(b);
-const findMovie=(title,year)=>state.movies.find(m=>sameTitle(m.title,title)
+const findMovie=(title,year)=>(typeof libByTitle==="function"?libByTitle(title,year):null)
+  ||state.movies.find(m=>sameTitle(m.title,title)
   &&(!year||!m.year||Math.abs(m.year-Number(year))<=1));
 const actBtn=(attrs,icon,label,cls="",aria="")=>`<button type="button" class="btn card-act ${cls}" ${attrs}${aria?` aria-label="${aria}"`:""}><span class="card-act-ic" aria-hidden="true">${icon}</span><span class="card-act-lb">${label}</span></button>`;
 const watchedBtn=(title,year,type)=>actBtn(`data-mark-watched="${esc(title)}" data-watched-year="${year||""}" data-watched-type="${type||"movie"}"`,"👁","شاهدته","btn-watched-full",`شاهدته: ${esc(title)}`);
@@ -944,7 +1005,7 @@ function availabilityHtml(j,title,year,type){
       <button type="button" class="btn" data-avail-retry>أعد المحاولة</button>`;
   }
   if(!offers.length){
-    const upd=UPDATES.find(u=>normTitle(u[0])===normTitle(title));
+    const upd=(window.__mmzUpdMap||(window.__mmzUpdMap=new Map(UPDATES.map(u=>[normTitle(u[0]),u])))).get(normTitle(title));
     const knownPlat=upd&&String(upd[1]).match(/Prime Video|Netflix|Disney\+|Max|Shahid|Watch It|OSN\+|TOD|StarzPlay|Crunchyroll/i)?.[0];
     if(knownPlat&&upd[6]==="streaming"){
       const key=PROVIDER_KEY[knownPlat.toLowerCase()], svc=SERVICES.find(x=>x.key===key);
@@ -1075,7 +1136,13 @@ function updateMovie(m,patch){
   if("rating" in patch&&patch.rating!==before.rating) queued=queueSync(m,patch.rating===null?"rating_remove":"rate",patch.rating);
   const ok=commitSave()&&(!("rating" in patch)||verifyPersisted(ms=>{
     const x=ms.find(y=>String(y.id)===String(m.id)); return x&&(x.rating??null)===(patch.rating??null); }));
-  render(); enrichExt(m); enrichPoster(m);
+  /* v106: rating/fav/status from the detail page must not rebuild
+     #app behind it; home sections refresh targetedly, detail repaints
+     itself in openDetail(). */
+  if(detailIsOpen(document.querySelector("#detail"))){
+    refreshHomesInPlace(null); updateStatsInPlace();
+  } else render();
+  enrichExt(m); enrichPoster(m);
   if("rating" in patch&&patch.rating!==before.rating)
     notify(ok?(patch.rating?`حُفظ تقييمك لـ«${m.title}»: ${patch.rating}/10 ✓`:`أُزيل تقييمك لـ«${m.title}» وحُفظ ✓`)
       :"⚠ لم يُحفظ التقييم على الجهاز — مساحة التخزين ممتلئة على الأرجح.");
@@ -1140,7 +1207,8 @@ function refreshHomesInPlace(actedCard){
   let changed=false;
   changed=refreshSectionInPlace("watched",watchedSection,actedCard)||changed;
   changed=refreshSectionInPlace("library",librarySection,actedCard)||changed;
-  if(changed) wire();
+  if(changed){ const w=document.getElementById("watched"),l=document.getElementById("library");
+    if(w) wire(w); if(l) wire(l); }
   updateStatsInPlace();
   loadPosters();
 }
@@ -1495,7 +1563,7 @@ function fillBootSections(){
       const appEl2=document.querySelector("#app"); if(appEl2) appEl2.style.minHeight="";
       idleLater(()=>loadPosters(),2500); return; }
     const [key,fn]=next, slot=document.querySelector(`[data-defer-section="${key}"]`);
-    if(slot){ try{ slot.outerHTML=fn(); wire(); }catch{ slot.remove(); } }
+    if(slot){ try{ slot.outerHTML=fn(); const fresh=document.getElementById({discovery:"discover",coming:"coming",mood:"mood",watched:"watched",library:"library"}[key]||""); wire(fresh||document); }catch{ slot.remove(); } }
     requestAnimationFrame(()=>setTimeout(step,0)); // yield: paint + input between sections
   };
   requestAnimationFrame(()=>setTimeout(step,0));
@@ -1507,7 +1575,7 @@ function render(){
      first finishes the boot synchronously instead. */
   if(bootSectionsPending&&document.querySelector("#app .topbar"))
     bootSectionsPending=false;
-  watchedCache=null; titleIndex=null; libIndex=null; posterEagerBudget=8;
+  posterEagerBudget=8; /* v106: indexes key on dataVersion — render must not throw them away */
   /* v79: background renders (RT/LB fill, posters, toast) must never
      steal focus / close the keyboard while typing. Capture the
      focused field and restore it synchronously after re-render. */
@@ -1576,19 +1644,7 @@ function render(){
   </header>
   ${addSection()}${bootSectionsPending?bootPlaceholders():discoverySection()+comingSoonSection()+upNextSection()+moodSection()+watchedSection()+librarySection()}${sideView()}
   <div class="backdrop ${state.drawer?"open":""}" id="drawerBackdrop" ${state.drawer?"":"hidden"}></div>
-  <aside class="drawer ${state.drawer?"open":""}" id="drawer" role="dialog" aria-modal="true" aria-label="الإعدادات والحسابات والمزامنة" style="padding-bottom:calc(20px + env(safe-area-inset-bottom) + ${state.kbPad||0}px)" ${state.drawer?"":"hidden"}>
-    <div class="drawer-head">
-      <b>⚙ الإعدادات والحسابات</b>
-      <button class="btn drawer-close" id="drawerClose" aria-label="أغلق">✕</button>
-    </div>
-    <nav class="drawer-nav" role="tablist" aria-label="أقسام الإعدادات والحسابات">
-      ${[["sync","🔄 المزامنة"],["settings","⚙ الإعدادات"],["offline",null],["accounts","👤 حساباتي"]].map(([key,label])=>{
-        const on=(state.drawerTab||"accounts")===key;
-        return `<button type="button" role="tab" id="drawer-tab-${key}" aria-selected="${on}" aria-controls="${key}" tabindex="${on?0:-1}" class="chip${key==="offline"?" io-btn":""}${on?" on":""}" data-drawer-go="${key}">${key==="offline"?`${ICON_EXPORT}<span>دون اتصال</span>`:label}</button>`;
-      }).join("")}
-    </nav>
-    ${state.drawer?{sync:()=>syncSection(pending),settings:settingsSection,offline:offlineSection,accounts:accountsSection}[state.drawerTab||"accounts"]():""}
-  </aside>${whereSheet()}${showSheet()}
+  <aside class="drawer ${state.drawer?"open":""}" id="drawer" role="dialog" aria-modal="true" aria-label="الإعدادات والحسابات والمزامنة" style="padding-bottom:calc(20px + env(safe-area-inset-bottom) + ${state.kbPad||0}px)" ${state.drawer?"":"hidden"}>${state.drawer?drawerInnerHtml(pending):""}</aside>${whereSheet()}${showSheet()}
   <button type="button" id="toTopBtn" class="to-top" aria-label="العودة إلى الأعلى">↑</button>${onboardingHtml()}`;
   const transplant=(oldEl,newEl)=>{ if(!oldEl||!newEl||oldEl===newEl) return;
     if(oldEl.innerHTML!==newEl.innerHTML) oldEl.innerHTML=newEl.innerHTML;
@@ -1670,30 +1726,86 @@ function openView(name,opener){
   if(name==="diary") state.pageLimits.diary=PAGE_SIZE;
   if(name==="calendar") state.pageLimits.calendar=PAGE_SIZE;
   if(!wasOpen) history.pushState({mmzView:name},"");
-  render();
+  /* v106: side page node only — home is never rebuilt to open it. */
+  const tmp=document.createElement("div"); tmp.innerHTML=sideView();
+  const fresh=tmp.firstElementChild;
+  const old=$("#sideView");
+  if(old) old.replaceWith(fresh);
+  else { const bd=$("#drawerBackdrop"); if(bd) bd.before(fresh); else $("#app").appendChild(fresh); }
+  wire(fresh);
+  document.body.classList.add("drawer-open");
+  hideToTop();
   const body=$("#sideViewBody"); if(body) body.scrollTop=0;
+  idleLater(()=>loadPosters(),600);
 }
 function closeView(fromPop){
   if(!state.view) return;
-  const opener=state.viewOpener;
   state.view=null; state.viewOpener=null;
-  render();
-  const chip=document.querySelector(`[data-view="${opener}"]`);
+  const node=$("#sideView"); if(node) node.remove();
+  if(!state.drawer) document.body.classList.remove("drawer-open");
+  if(recsDirty) markRecsDirty();
   if(!fromPop){ viewPopping=true; history.back(); }
 }
 const DRAWER_TABS=["sync","settings","offline","accounts"];
+function drawerInnerHtml(pending){
+  pending=pending||state.sync.filter(i=>i.status==="pending");
+  return `<div class="drawer-head">
+      <b>⚙ الإعدادات والحسابات</b>
+      <button class="btn drawer-close" id="drawerClose" aria-label="أغلق">✕</button>
+    </div>
+    <nav class="drawer-nav" role="tablist" aria-label="أقسام الإعدادات والحسابات">
+      ${[["sync","🔄 المزامنة"],["settings","⚙ الإعدادات"],["offline",null],["accounts","👤 حساباتي"]].map(([key,label])=>{
+        const on=(state.drawerTab||"accounts")===key;
+        return `<button type="button" role="tab" id="drawer-tab-${key}" aria-selected="${on}" aria-controls="${key}" tabindex="${on?0:-1}" class="chip${key==="offline"?" io-btn":""}${on?" on":""}" data-drawer-go="${key}">${key==="offline"?`${ICON_EXPORT}<span>دون اتصال</span>`:label}</button>`;
+      }).join("")}
+    </nav>
+    ${{sync:()=>syncSection(pending),settings:settingsSection,offline:offlineSection,accounts:accountsSection}[state.drawerTab||"accounts"]()}`;
+}
+/* v106: opening/closing/switching the drawer touches ONLY the drawer
+   node — home (11k nodes) is never rebuilt for it. */
+let drawerBuiltFor="";
+function populateDrawer(preserveScroll){
+  const d=$("#drawer"); if(!d) return;
+  const key=state.drawerTab+"|"+dataVersion+"|"+(state.editingAccount||"");
+  if(drawerBuiltFor!==key||!d.firstElementChild){
+    const st=preserveScroll?d.scrollTop:0;
+    d.innerHTML=drawerInnerHtml();
+    drawerBuiltFor=key;
+    wire(d);
+    if(preserveScroll) d.scrollTop=st;
+  }
+}
+function refreshGreetingAvatar(){
+  const g=document.querySelector(".top-greet"); if(!g) return;
+  const old=g.querySelector(".avatar,img,span.avatar-preset");
+  const html=validAvatar(state.profileAvatar)?avatarHtml(state.profileAvatar,state.profileName,34):"";
+  const tmp=document.createElement("div"); tmp.innerHTML=html;
+  if(old) old.replaceWith(...tmp.childNodes);
+  else if(tmp.firstChild) g.insertBefore(tmp.firstChild,g.firstChild);
+}
 function openDrawer(target,opener){
   const wasOpen=state.drawer;
   state.drawer=true; state.drawerTarget=target||null;
   if(DRAWER_TABS.includes(target)) state.drawerTab=target;
   state.drawerOpener=opener||null;
-  if(!wasOpen){ history.pushState({mmzDrawer:true},""); drawerScrollPending=true; }
-  render();
+  if(!wasOpen) history.pushState({mmzDrawer:true},"");
+  const d=$("#drawer"), bd=$("#drawerBackdrop");
+  if(!d){ render(); return; }
+  populateDrawer(wasOpen);
+  d.hidden=false; d.classList.add("open");
+  if(bd){ bd.hidden=false; bd.classList.add("open"); backdropTap(bd,()=>closeDrawer(false)); }
+  document.body.classList.add("drawer-open");
+  hideToTop();
+  if(!wasOpen) d.scrollTop=0;
 }
 function closeDrawer(fromPop){
   if(!state.drawer) return;
   state.drawer=false; state.drawerTarget=null; state.editingAccount=null;
-  render();
+  const d=$("#drawer"), bd=$("#drawerBackdrop");
+  if(d){ d.classList.remove("open"); d.hidden=true; }
+  if(bd){ bd.classList.remove("open"); bd.hidden=true; }
+  if(!state.view) document.body.classList.remove("drawer-open");
+  if(recsDirty) markRecsDirty();
   if(!fromPop){ drawerPopping=true; history.back(); }
 }
 /* v105: a backdrop closes ONLY on a real tap that starts and ends
@@ -1734,7 +1846,7 @@ function openAcctCard(key){
   state.editingAccount=key; state.drawerTab="accounts";
   if(!state.drawer) openDrawer("accounts","accounts");
   if(!replacing) history.pushState({mmzAcctCard:key},"");
-  render();
+  populateDrawer(true);
   scrollDrawerToCard(key);
   const input=document.querySelector(`[data-acct-form="${key}"] input[name="username"]`);
 }
@@ -1742,7 +1854,7 @@ function closeAcctCard(fromPop){
   if(!state.editingAccount) return;
   const key=state.editingAccount;
   state.editingAccount=null;
-  render();
+  populateDrawer(true);
   const btn=document.querySelector(`[data-acct-edit="${key}"]`);
   if(btn) btn.focus({preventScroll:true});
   if(!fromPop){ acctPopping=true; history.back(); }
@@ -2875,9 +2987,11 @@ function accountsSection(){
 }
 
 /* «شاهدته» خانة: library watched + explicit set-only titles. */
-var watchedCache=null;
+var watchedCache=null, watchedCacheKey="";
 function watchedItems(){
-  if(watchedCache) return watchedCache;
+  const wk=dataVersion+"|"+state.movies.length+"|"+state.watchedSet.length+"|"+state.diary.length+"|"+state.watchedSort;
+  if(watchedCache&&watchedCacheKey===wk) return watchedCache;
+  watchedCacheKey=wk;
   const diaryByTitle=new Map(), setByTitle=new Map();
   state.diary.forEach(d=>{ const k=normTitle(d.title); if(!diaryByTitle.has(k)) diaryByTitle.set(k,d); });
   state.watchedSet.forEach(x=>{ const k=normTitle(x.title); if(!setByTitle.has(k)) setByTitle.set(k,x); });
@@ -2902,6 +3016,7 @@ function watchedItems(){
 const watchedCount=()=>watchedItems().length;
 function watchedSection(){
   const items=watchedItems();
+  const byId=new Map(state.movies.map(m=>[m.id,m])); /* v106: was find() per card */
   const fmtDate=iso=>{ if(!iso) return "تاريخ المشاهدة غير مسجل";
     try{ return "✓ شاهدته "+new Date(iso).toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"long",year:"numeric"}); }
     catch{ return "✓ شاهدته "+String(iso).slice(0,10); } };
@@ -2914,17 +3029,17 @@ function watchedSection(){
       <button class="chip${state.watchedSort==="highest"?" on":""}" data-watched-sort="highest" aria-pressed="${state.watchedSort==="highest"}">الأعلى تقييمًا</button>
     </div>
     ${items.length?`<ul class="list list2">${items.slice(0,state.pageLimits.watched).map(it=>{
-      const poster=posterFor(it.title,state.movies.find(m=>m.id===it.movieId));
+      const poster=posterFor(it.title,byId.get(it.movieId));
       return `<li class="pcard watched-card" data-card-title="${esc(it.title)}" data-card-year="${it.year||""}" data-card-type="${it.type||"movie"}">
         <button type="button" class="pwrap" data-open-title="${esc(it.title)}" data-open-year="${it.year||""}" data-open-type="${it.type||"movie"}" aria-label="صفحة ${esc(it.title)}" style="border:0;padding:0;cursor:pointer">
           <span class="pfall" style="background:linear-gradient(165deg,${hue(it.title)},#120e1a 135%)"><span class="font-display" dir="ltr" style="font-size:14px">${esc(it.title)}</span></span>
-          ${posterImg(it.title,"pimg",state.movies.find(m=>m.id===it.movieId))}
+          ${posterImg(it.title,"pimg",byId.get(it.movieId))}
         </button>
         <div class="pbody">
           <div class="ptitle"><span class="font-display" dir="ltr">${esc(it.title)}</span></div>
           <p class="pbadges"><span class="pmeta">${TYPE_AR[it.type]||""}${it.year?" · "+it.year:""}</span>
 </p>
-          ${genreChips(it.title,state.movies.find(m=>m.id===it.movieId))}
+          ${genreChips(it.title,byId.get(it.movieId))}
           ${ratingsRow(it.title,it.imdb,it.year)}
           ${myRatingBox(it.title,it.year,{rating:it.rating})}
           <p class="pwhy dim watched-date">${fmtDate(it.watchedAt)}</p>
@@ -3006,17 +3121,18 @@ function tasteSection(){
   const maxDist=Math.max(...Object.values(dist));
   const top=[...rated].sort((a,b)=>b.rating-a.rating).filter(m=>m.rating>=9);
   const shownTop=top.length?top:[...rated].sort((a,b)=>b.rating-a.rating).slice(0,8);
-  const genreCount={}; state.movies.forEach(m=>(m.genres||GENRE_OF[m.title]||[]).forEach(g=>genreCount[g]=(genreCount[g]||0)+1));
+  const genreCount={}; state.movies.forEach(m=>(m.genres||GENRE_OF[m.title]||[]).forEach(g=>{
+    const ar=genreLabel(g); if(ar) genreCount[ar]=(genreCount[ar]||0)+1; })); /* v106: Arabic names, Drama/drama merged */
   const genres=Object.entries(genreCount).sort((a,b)=>b[1]-a[1]).slice(0,10);
   const maxGenre=genres.length?genres[0][1]:1;
   return `<section class="card" aria-label="ذوقي في السينما"><h2>ذوقي في السينما 🎬</h2>
     <p class="dim">قائمة مشاهدتك <b>${want.length}</b> عنوانًا، وقيّمت <b>${rated.length}</b> بمتوسط <b dir="ltr">${avg}</b>.</p>
     <h3>توزيع تقييماتك</h3>
-    ${Object.entries(dist).sort((a,b)=>b[0]-a[0]).map(([score,count])=>`<div style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px"><span dir="ltr" style="flex:0 1 56px;min-width:0"><b>${score} / 10</b></span><span class="bar"><i style="width:${Math.max(2,count/maxDist*100)}%;background:var(--crimson)"></i></span><span style="flex:0 1 80px;min-width:0"><b>${count}</b> عنوان</span></div>`).join("")}
+    ${Object.entries(dist).sort((a,b)=>b[0]-a[0]).map(([score,count])=>`<div class="stat-bar-row"><span class="stat-bar-label" dir="ltr"><b>${score} / 10</b></span><span class="bar"><i style="width:${Math.max(2,count/maxDist*100)}%;background:var(--crimson)"></i></span><span class="stat-bar-count"><b>${count}</b> عنوان</span></div>`).join("")}
     <h3>${top.length?`عناوينك ذات التسع درجات فأكثر (${top.length})`:"أعلى عناوينك تقييمًا"}</h3>
-    <div style="display:flex;flex-wrap:wrap;gap:8px">${shownTop.map(m=>`<span class="badge" dir="ltr" style="font-size:13px;padding:6px 12px">${esc(m.title)} <b style="color:var(--accent)">${m.rating}</b></span>`).join("")}</div>
+    <div class="top-rated-grid">${shownTop.map(m=>`<button type="button" class="top-rated-chip" data-open-title="${esc(m.title)}" data-open-year="${m.year||""}" data-open-type="${m.type||"movie"}" aria-label="صفحة ${esc(m.title)} — تقييمك ${m.rating} من 10"><span class="top-rated-title" dir="ltr"><bdi>${esc(m.title)}</bdi></span><span class="top-rated-score" dir="ltr">⭐ ${m.rating}/10</span></button>`).join("")}</div>
     ${genres.length?`<h3>أنواعك الأكثر حضورًا في مكتبتك</h3>
-    ${genres.map(([g,c])=>`<div style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px"><span style="flex:0 1 130px;min-width:0">${GENRES.find(([k])=>k===g)?.[1]||esc(g)}</span><span class="bar"><i style="width:${Math.max(4,c/maxGenre*100)}%"></i></span><b style="flex:0 1 36px;min-width:0;text-align:left">${c}</b></div>`).join("")}`:""}
+    ${genres.map(([g,c])=>`<div class="stat-bar-row"><span class="stat-bar-label">${esc(g)}</span><span class="bar"><i style="width:${Math.max(4,c/maxGenre*100)}%"></i></span><b class="stat-bar-count">${c}</b></div>`).join("")}`:""}
     <p class="dim" style="margin-top:16px;font-size:12px">كل الأرقام هنا من مكتبتك وتقييماتك في MMZ فقط، وتتحدث كلما أضفت أو قيّمت.</p>
   </section>`;
 }
@@ -3508,7 +3624,10 @@ function isReleasedTitle(title,year,src){
   if(upd&&upd[2]==="upcoming"&&!(iso&&iso<=today)) return false;
   return true;
 }
-function personalize(pool){
+let tasteProfileCache=null;
+function tasteProfile(){
+  const key=dataVersion+"|"+state.movies.length+"|"+state.genrePrefs.liked.join(",")+"|"+state.genrePrefs.disliked.join(",");
+  if(tasteProfileCache&&tasteProfileCache.key===key) return tasteProfileCache;
   const rated=state.movies.filter(m=>m.rating);
   const favs=state.movies.filter(m=>m.fav);
   const want=state.movies.filter(m=>m.status==="want");
@@ -3535,7 +3654,16 @@ function personalize(pool){
     const wgt=m.fav?1.5:(m.rating>=8?1.5:(m.rating&&m.rating<=5?-1.5:0));
     if(wgt) gs.forEach(g=>genreLearn[g]=(genreLearn[g]||0)+wgt);
   });
-  return pool
+  tasteProfileCache={key,rated,favs,want,signal,w,typeScore,typeHigh,decades,genreLearn};
+  return tasteProfileCache;
+}
+const personalizeCache=new WeakMap();
+function personalize(pool){
+  const ck=dataVersion+"|"+state.movies.length+"|"+state.genrePrefs.liked.join(",")+"|"+state.genrePrefs.disliked.join(",")+"|"+state.notForMe.length;
+  const hit=personalizeCache.get(pool);
+  if(hit&&hit.key===ck) return hit.result;
+  const {signal,w,typeScore,typeHigh,decades,genreLearn}=tasteProfile();
+  const result=pool
     .filter(([t])=>!state.notForMe.includes(t.toLowerCase()))
     .filter(([t,y])=>!isWatchedTitle(t,y)&&!inLibraryTitle(t))
     .filter(([t,y])=>isReleasedTitle(t,y))
@@ -3558,6 +3686,8 @@ function personalize(pool){
       return {title,year,type,score,why:reason,imdb:meta.imdb,wiki:meta.wiki};
     })
     .sort((a,b)=>b.score-a.score);
+  personalizeCache.set(pool,{key:ck,result});
+  return result;
 }
 
 /* v83: horizontal rows are LONG and diverse (Ahmad: not 1-3 titles).
@@ -3567,14 +3697,17 @@ function personalize(pool){
    and across rows, and interleaved movie/series/anime + eras so a
    row never reads as one-note. */
 const MOOD_RELATED={laugh:["chill","romance"],thrill:["think","horror"],cry:["romance","chill"],think:["thrill","epic"],chill:["laugh","romance"],horror:["thrill","think"],romance:["cry","chill"],epic:["think","thrill"]};
+let allPoolCache=null;
 function allPoolTuples(){
+  if(allPoolCache) return allPoolCache;
   const map=new Map();
   const add=(t,y,ty,base,why)=>{ if(t&&!map.has(normTitle(t))) map.set(normTitle(t),[t,y,ty,base,why]); };
   Object.values(REC_POOL).flat().forEach(([t,y,ty,b,w])=>add(t,y,ty,b,w));
   (typeof ARAB_ASIAN_POOL!=="undefined"?ARAB_ASIAN_POOL:[]).forEach(([t,y,ty,cat,w])=>add(t,y,ty,86,`${CAT_AR[cat]} · ${w}`));
   (typeof ANIMATION_POOL!=="undefined"?ANIMATION_POOL:[]).forEach(([t,y,ty,cat,w])=>add(t,y,ty,86,`${CAT_AR[cat]} · ${w}`));
   CATALOG.forEach(([t,y,ty])=>add(t,y,ty,84,"اختيار قوي من كتالوج MMZ."));
-  return [...map.values()];
+  allPoolCache=[...map.values()];
+  return allPoolCache;
 }
 function diverseOrder(items,limit){
   const buckets={movie:[],series:[],anime:[]};
@@ -3726,7 +3859,7 @@ function genreChips(title,src,plain){
 function openGenre(key,label){
   state.genreBrowse={key,label:label||(GENRES.find(([k])=>k===key)||[])[1]||key};
   const d=$("#detail"); if(detailIsOpen(d)) closeDetailDialog(d);
-  if(state.view==="genre"){ render(); const b=$("#sideViewBody"); if(b) b.scrollTop=0; return; }
+  if(state.view==="genre"){ openView("genre","genre"); return; }
   openView("genre","genre");
 }
 function genreSection(){
@@ -3752,7 +3885,7 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer}){
   return `<li class="mini" data-card-title="${esc(title)}" data-card-year="${year||""}" data-card-type="${type||"movie"}">
     <button type="button" class="mini-poster" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="${tdir}" style="font-size:14px">${esc(title)}</span>
-      ${posterImg(title,"pimg",state.movies.find(m=>titleKey(m.title)===titleKey(title)))}${isWatchedTitle(title,year)?'<span class="watched-badge">👁 شاهدته</span>':""}
+      ${posterImg(title,"pimg",libByTitle(title,year))}${isWatchedTitle(title,year)?'<span class="watched-badge">👁 شاهدته</span>':""}
     </button>
     <button type="button" class="mini-title" dir="${tdir}" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${esc(title)}</button>
     <span class="mini-meta">${TYPE_AR[type]||""}${year?` · <span dir="ltr">${year}</span>`:""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
@@ -4140,7 +4273,7 @@ function diarySection(){
   return `<section class="card" id="diary" aria-label="يومياتي"><h2>يومياتي 📔</h2>
   <p class="dim">تقييماتك من IMDb المرتبط بتاريخ تقييمك، وكل تقييم أو مشاهدة أو حلقة هنا، بالتاريخ.</p>
   ${items.length?`<ul class="list">${items.map(d=>`<li class="sync-row">
-    <b class="font-display" dir="ltr" style="font-size:17px">${esc(d.title)}</b>${genreChips(d.title)}
+    <button type="button" class="font-display" dir="ltr" data-open-title="${esc(d.title)}" data-open-year="${d.year||""}" data-open-type="${d.type||"movie"}" style="background:none;border:0;color:inherit;font-size:17px;font-weight:700;cursor:pointer;padding:0;text-align:left">${esc(d.title)}</button>${genreChips(d.title)}
     <span class="dim" style="font-size:12px">${new Date(d.date).toLocaleDateString("ar-EG",{day:"numeric",month:"short",year:"numeric"})}${d.rating?` · تقييمي ${d.rating}/10`:""}${d.rewatch?" · إعادة مشاهدة 🔁":""}</span>
     ${d.note?`<p class="dim" style="margin:4px 0 0">${esc(d.note)}</p>`:""}
   </li>`).join("")}</ul>${loadMoreHtml("diary",items.length,state.diary.length)}`:`<p class="notice">لا توجد يوميات بعد — اربط IMDb واستورد قائمتك فتأتي تقييماتك هنا، أو قيّم أي عنوان.</p>`}
@@ -4168,7 +4301,8 @@ function tasteStats(){
   const byType={movie:0,series:0,anime:0}; state.movies.forEach(m=>byType[m.type]=(byType[m.type]||0)+1);
   const decades={}; rated.forEach(m=>{if(m.year){const d=Math.floor(m.year/10)*10;decades[d]=(decades[d]||0)+1;}});
   const dist={}; rated.forEach(m=>dist[m.rating]=(dist[m.rating]||0)+1);
-  const genreCount={}; state.movies.forEach(m=>(m.genres||GENRE_OF[m.title]||[]).forEach(g=>genreCount[g]=(genreCount[g]||0)+1));
+  const genreCount={}; state.movies.forEach(m=>(m.genres||GENRE_OF[m.title]||[]).forEach(g=>{
+    const ar=genreLabel(g); if(ar) genreCount[ar]=(genreCount[ar]||0)+1; }));
   const hours=Math.round(state.movies.filter(m=>m.status==="watched").reduce((a,m)=>
     a+(m.type==="movie"?(m.runtimeMin||120)/60:((m.progress?.episode||0)*0.75||6)),0));
   const days=new Set(state.diary.map(d=>d.date.slice(0,10)));
@@ -4219,7 +4353,7 @@ function profileSection(){
   </div>
   <p class="dim">أفلام ${st.byType.movie||0} · مسلسلات ${st.byType.series||0} · أنمي ${st.byType.anime||0}</p>
   ${Object.keys(st.genreCount).length?`<h3>أنواعي</h3>${Object.entries(st.genreCount).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([g,c])=>
-    `<div style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px"><span style="flex:0 1 110px;min-width:0">${GENRES.find(([k])=>k===g)?.[1]||g}</span><span class="bar"><i style="width:${Math.max(6,c/Math.max(...Object.values(st.genreCount))*100)}%"></i></span><b>${c}</b></div>`).join("")}`:""}
+    `<div class="stat-bar-row"><span class="stat-bar-label">${esc(g)}</span><span class="bar"><i style="width:${Math.max(6,c/Math.max(...Object.values(st.genreCount))*100)}%"></i></span><b class="stat-bar-count">${c}</b></div>`).join("")}`:""}
   ${Object.keys(st.decades).length?`<h3>عقودي المفضلة</h3><div class="filters">${Object.entries(st.decades).sort().map(([d,c])=>`<span class="badge" style="font-size:13px;padding:6px 12px"><span dir="ltr">${d}s</span> · ${c}</span>`).join("")}</div>`:""}
   ${Object.keys(st.dist).length?`<h3>توزيع تقييماتي في MMZ</h3><div class="filters">${Object.entries(st.dist).sort((a,b)=>b[0]-a[0]).map(([r,c])=>`<span class="badge" style="font-size:13px;padding:6px 12px">${r}/10 · ${c}</span>`).join("")}</div>`:""}
   </section>`;
@@ -5155,21 +5289,27 @@ function csvImportHtml(){
    elements that persist across those calls must bind only once. */
 const wireOnce=(el,ev,fn,opts)=>{ if(!el) return; const k="wired_"+ev;
   if(el.dataset[k]) return; el.dataset[k]="1"; el.addEventListener(ev,fn,opts); };
-function wire(){
+function wire(root=document){ /* v106: scoped wiring — refreshing one section never rescans #app */
   /* v63 pagination: sentinel auto-loads the next 60 on scroll;
      the button inside is the no-observer fallback. */
-  const grow=key=>{ state.pageLimits[key]=(state.pageLimits[key]||PAGE_SIZE)+PAGE_SIZE; scheduleRender(); };
-  document.querySelectorAll("[data-load-more]").forEach(b=>b.onclick=()=>grow(b.dataset.loadMore));
-  if(window.__mmzPageObserver) window.__mmzPageObserver.disconnect();
+  const grow=key=>{ state.pageLimits[key]=(state.pageLimits[key]||PAGE_SIZE)+PAGE_SIZE;
+    const map={library:["library",librarySection],watched:["watched",watchedSection],
+      diary:null,calendar:null};
+    if(map[key]) refreshSectionById(map[key][0],map[key][1]);
+    else if(state.view) openView(state.view,state.viewOpener);
+    else scheduleRender(); };
+  root.querySelectorAll("[data-load-more]").forEach(b=>b.onclick=()=>grow(b.dataset.loadMore));
+  if(root===document&&window.__mmzPageObserver) window.__mmzPageObserver.disconnect();
   if("IntersectionObserver" in window){
-    window.__mmzPageObserver=new IntersectionObserver(es=>{
-      es.forEach(e=>{ if(e.isIntersecting){ window.__mmzPageObserver.unobserve(e.target);
-        grow(e.target.dataset.loadSentinel); } });
-    },{rootMargin:"600px"});
-    document.querySelectorAll("[data-load-sentinel]").forEach(el=>window.__mmzPageObserver.observe(el));
+    if(root===document||!window.__mmzPageObserver)
+      window.__mmzPageObserver=new IntersectionObserver(es=>{
+        es.forEach(e=>{ if(e.isIntersecting){ window.__mmzPageObserver.unobserve(e.target);
+          grow(e.target.dataset.loadSentinel); } });
+      },{rootMargin:"600px"});
+    root.querySelectorAll("[data-load-sentinel]").forEach(el=>window.__mmzPageObserver.observe(el));
   }
   /* Anchors: smooth to section under sticky bar, no jump/reload. */
-  document.querySelectorAll('a[href^="#"]').forEach(a=>a.onclick=e=>{
+  root.querySelectorAll('a[href^="#"]').forEach(a=>a.onclick=e=>{
     const id=a.getAttribute("href").slice(1); if(!id) return;
     const t=document.getElementById(id); if(!t) return;
     e.preventDefault(); t.scrollIntoView({behavior:"smooth",block:"start"});
@@ -5193,27 +5333,25 @@ function wire(){
   const topHome=$("#topHomeBtn"); if(topHome) topHome.onclick=()=>window.scrollTo({top:0,behavior:"smooth"});
   const toTop=$("#toTopBtn");
   if(toTop){
-    const paint=()=>{ const y=state.view?($("#sideViewBody")?.scrollTop||0):(window.scrollY||0);
-      toTop.classList.toggle("show",y>600); };
-    toTop.onclick=()=>{ const body=$("#sideViewBody");
+    toTop.onclick=()=>{ hideToTop();
+      const body=$("#sideViewBody");
       if(state.view&&body) body.scrollTo({top:0,behavior:"smooth"});
       else window.scrollTo({top:0,behavior:"smooth"}); };
-    paint();
-    const body=$("#sideViewBody"); if(body) body.onscroll=paint;
   }
   /* v26 onboarding */
   const onbNext=()=>{ const n=$("#onbName"); if(n&&n.value.trim()){ state.profileName=n.value.trim().slice(0,40); }
     if(state.onboardStep>=4){ finishOnboarding(); return; } state.onboardStep++; save(); render(); };
-  document.querySelectorAll("[data-onb-next]").forEach(b=>b.onclick=onbNext);
-  document.querySelectorAll("[data-onb-skip-step]").forEach(b=>b.onclick=()=>{ state.onboardStep=Math.min(4,(state.onboardStep||0)+1); render(); });
-  document.querySelectorAll("[data-onb-back]").forEach(b=>b.onclick=()=>{ state.onboardStep=Math.max(0,(state.onboardStep||0)-1); render(); });
-  document.querySelectorAll("[data-onb-skip-all]").forEach(b=>b.onclick=()=>finishOnboarding("تم تخطي الإعداد — يمكنك ربط حساباتك واختيار ذوقك في أي وقت من الإعدادات."));
-  document.querySelectorAll("[data-onb-done]").forEach(b=>b.onclick=()=>finishOnboarding());
-  document.querySelectorAll("[data-onb-genre]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-onb-next]").forEach(b=>b.onclick=onbNext);
+  root.querySelectorAll("[data-onb-skip-step]").forEach(b=>b.onclick=()=>{ state.onboardStep=Math.min(4,(state.onboardStep||0)+1); render(); });
+  root.querySelectorAll("[data-onb-back]").forEach(b=>b.onclick=()=>{ state.onboardStep=Math.max(0,(state.onboardStep||0)-1); render(); });
+  root.querySelectorAll("[data-onb-skip-all]").forEach(b=>b.onclick=()=>finishOnboarding("تم تخطي الإعداد — يمكنك ربط حساباتك واختيار ذوقك في أي وقت من الإعدادات."));
+  root.querySelectorAll("[data-onb-done]").forEach(b=>b.onclick=()=>finishOnboarding());
+  root.querySelectorAll("[data-onb-genre]").forEach(b=>b.onclick=()=>{
     const k=b.dataset.onbGenre, gp=state.genrePrefs;
     gp.liked=gp.liked.includes(k)?gp.liked.filter(x=>x!==k):[...gp.liked,k];
-    gp.disliked=gp.disliked.filter(x=>x!==k); save(); render(); });
-  document.querySelectorAll("[data-onb-fav]").forEach(b=>b.onclick=()=>{
+    gp.disliked=gp.disliked.filter(x=>x!==k);
+    paintGenreChip(b,k); saveKeys({"genre-prefs":gp}); markRecsDirty(); });
+  root.querySelectorAll("[data-onb-fav]").forEach(b=>b.onclick=()=>{
     const t=b.dataset.onbFav;
     if(state.onboardFavs.includes(t)){
       state.onboardFavs=state.onboardFavs.filter(x=>x!==t);
@@ -5227,7 +5365,7 @@ function wire(){
       }
     }
     save(); render(); });
-  document.querySelectorAll("[data-onb-link]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-onb-link]").forEach(b=>b.onclick=()=>{
     const key=b.dataset.onbLink, input=document.querySelector(`[data-onb-acct="${key}"]`);
     const v=(input?.value||"").trim();
     if(!v){ notify("اكتب اسم المستخدم أو رابط الملف أولًا، أو تخطَّ هذه الخطوة."); return; }
@@ -5241,9 +5379,14 @@ function wire(){
   const ibd=$("#installBannerDismiss"); if(ibd) ibd.onclick=()=>{ state.installBannerDismissed=true; store.set("install-banner-dismissed",true); render(); };
   const onbInstall=$("#onbInstall"); if(onbInstall) onbInstall.onclick=promptInstall;
 
-  const setProfileName=v=>{ state.profileName=(v||"").trim().slice(0,40); if(state.profileName) state.namePromptDismissed=false; save(); render(); notify(state.profileName?`أهلًا يا ${state.profileName} 🎬`:"حُذف الاسم."); };
+  const setProfileName=v=>{ state.profileName=(v||"").trim().slice(0,40); if(state.profileName) state.namePromptDismissed=false;
+    saveKeys({"profile-name":state.profileName,"name-prompt-dismissed":state.namePromptDismissed});
+    const g=document.querySelector(".top-greet-text");
+    if(g) g.innerHTML=`${timeGreeting()}${state.profileName?` يا <bdi>${esc(state.profileName)}</bdi>`:""} 👋`;
+    const prompt=document.querySelector(".name-prompt"); if(prompt&&state.profileName) prompt.remove();
+    notify(state.profileName?`أهلًا يا ${state.profileName} 🎬`:"حُذف الاسم."); };
   const npf=$("#namePromptForm"); if(npf) npf.onsubmit=e=>{ e.preventDefault(); setProfileName($("#namePromptInput").value); };
-  const npd=$("#namePromptDismiss"); if(npd) npd.onclick=()=>{ state.namePromptDismissed=true; save(); render(); };
+  const npd=$("#namePromptDismiss"); if(npd) npd.onclick=()=>{ state.namePromptDismissed=true; saveKeys({"name-prompt-dismissed":true}); document.querySelector(".name-prompt")?.remove(); };
   const pnf=$("#profileNameForm"); if(pnf) pnf.onsubmit=e=>{ e.preventDefault(); setProfileName($("#profileNameInput").value); };
   /* v95 avatar: photo shrunk on-device (256px profile + 128px share
      copy inside the link), preset, or remove. */
@@ -5266,27 +5409,33 @@ function wire(){
         :"حُفظت صورتك على جهازك ✓ لكنها أكبر من أن تسافر في رابط — جرّب صورة أبسط لتظهر عند المشاركة.");
     }catch{ notify("تعذّرت قراءة هذه الصورة — جرّب صورة أخرى."); }
   };
-  document.querySelectorAll("[data-avatar-preset]").forEach(b=>b.onclick=()=>{
-    state.profileAvatar={kind:"preset",emoji:b.dataset.avatarPreset}; save(); render();
+  root.querySelectorAll("[data-avatar-preset]").forEach(b=>b.onclick=()=>{
+    state.profileAvatar={kind:"preset",emoji:b.dataset.avatarPreset};
+    saveKeys({"profile-avatar":state.profileAvatar});
+    document.querySelectorAll("[data-avatar-preset]").forEach(x=>{
+      const on=x.dataset.avatarPreset===b.dataset.avatarPreset;
+      x.classList.toggle("on",on); x.setAttribute("aria-pressed",on); });
+    refreshGreetingAvatar();
     notify("حُفظت صورتك الرمزية ✓ ستظهر عند مشاركة ملفك أو قائمتك."); });
   const avr=$("#avatarRemove"); if(avr) avr.onclick=()=>{
-    state.profileAvatar=null; save(); render(); notify("أُزيلت الصورة الشخصية."); };
-  document.querySelectorAll("[data-mark-watched]").forEach(b=>b.onclick=()=>{
+    state.profileAvatar=null; saveKeys({"profile-avatar":null});
+    populateDrawer(true); refreshGreetingAvatar(); notify("أُزيلت الصورة الشخصية."); };
+  root.querySelectorAll("[data-mark-watched]").forEach(b=>b.onclick=()=>{
     const run=()=>markWatched(b.dataset.markWatched,b.dataset.watchedYear?Number(b.dataset.watchedYear):null,b.dataset.watchedType);
     /* In the library the card stays (button flips) — no exit
        animation; everywhere else it leaves the row smoothly. */
     if(b.closest("#library")) run(); else smoothCardAction(b,run);
   });
-  document.querySelectorAll("[data-unmark-watched]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-unmark-watched]").forEach(b=>b.onclick=()=>{
     const run=()=>unmarkWatched(b.dataset.unmarkWatched,b.dataset.watchedYear?Number(b.dataset.watchedYear):null);
     if(b.closest("#library")) run(); else smoothCardAction(b,run);
   });
-  document.querySelectorAll("[data-watched-sort]").forEach(b=>b.onclick=()=>{ state.watchedSort=b.dataset.watchedSort; state.pageLimits.watched=PAGE_SIZE; render(); });
+  root.querySelectorAll("[data-watched-sort]").forEach(b=>b.onclick=()=>{ state.watchedSort=b.dataset.watchedSort; state.pageLimits.watched=PAGE_SIZE; refreshSectionById("watched",watchedSection); });
   /* v12 handlers */
-  document.querySelectorAll("[data-mini-add]").forEach(b=>b.onclick=()=>
+  root.querySelectorAll("[data-mini-add]").forEach(b=>b.onclick=()=>
     smoothCardAction(b,()=>{
       addMovie(b.dataset.miniAdd,b.dataset.miniYear?Number(b.dataset.miniYear):null,b.dataset.miniType,"want"); }));
-  document.querySelectorAll("[data-not-for-me]").forEach(b=>b.onclick=()=>
+  root.querySelectorAll("[data-not-for-me]").forEach(b=>b.onclick=()=>
     smoothCardAction(b,()=>{
       const t=b.dataset.notForMe.toLowerCase();
       if(!state.notForMe.includes(t)) state.notForMe.push(t);
@@ -5295,42 +5444,44 @@ function wire(){
       offerUndo(`«${b.dataset.notForMe}» أصبح «ليس لي» ولن يظهر في الترشيحات.`,()=>{
         state.notForMe=state.notForMe.filter(x=>x!==t); commitSave();
         if(!inPlaceAction()) render(); }); }));
-  document.querySelectorAll("[data-unhide]").forEach(b=>b.onclick=()=>{
-    state.notForMe=state.notForMe.filter(x=>x!==b.dataset.unhide); save(); render(); });
-  document.querySelectorAll("[data-arab-asian-filter]").forEach(b=>b.onclick=()=>{ state.arabAsianFilter=b.dataset.arabAsianFilter; render(); });
-  document.querySelectorAll("[data-animation-filter]").forEach(b=>b.onclick=()=>{ state.animationFilter=b.dataset.animationFilter; render(); });
-  document.querySelectorAll("[data-disc-type]").forEach(b=>b.onclick=()=>{ state.discFilter.type=b.dataset.discType; render(); });
-  const dr=document.querySelector("[data-disc-rating]"); if(dr) dr.onclick=()=>{ state.discFilter.minRating=state.discFilter.minRating?0:8; render(); };
-  const dy=document.querySelector("[data-disc-year]"); if(dy) dy.onclick=()=>{ state.discFilter.minYear=state.discFilter.minYear?0:2010; render(); };
-  const dp=document.querySelector("[data-disc-platform]"); if(dp) dp.onclick=()=>{ state.discFilter.platform=!state.discFilter.platform; render(); };
-  const dres=document.querySelector("[data-disc-reset]"); if(dres) dres.onclick=()=>{ state.discFilter={type:"all",minYear:0,minRating:0,platform:false,notWatched:true}; render(); };
-  const dn=document.querySelector("[data-disc-notwatched]"); if(dn) dn.onclick=()=>{ state.discFilter.notWatched=!state.discFilter.notWatched; render(); };
-  document.querySelectorAll("[data-next-ep]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-unhide]").forEach(b=>b.onclick=()=>{
+    state.notForMe=state.notForMe.filter(x=>x!==b.dataset.unhide);
+    saveKeys({"not-for-me":state.notForMe}); b.remove(); markRecsDirty(); });
+  root.querySelectorAll("[data-arab-asian-filter]").forEach(b=>b.onclick=()=>{ state.arabAsianFilter=b.dataset.arabAsianFilter; refreshSectionById("arabAsian",arabAsianSection); });
+  root.querySelectorAll("[data-animation-filter]").forEach(b=>b.onclick=()=>{ state.animationFilter=b.dataset.animationFilter; refreshSectionById("animation",animationSection); });
+  root.querySelectorAll("[data-disc-type]").forEach(b=>b.onclick=()=>{ state.discFilter.type=b.dataset.discType; refreshSectionById("discover",discoverySection); });
+  const dr=root.querySelector("[data-disc-rating]"); if(dr) dr.onclick=()=>{ state.discFilter.minRating=state.discFilter.minRating?0:8; refreshSectionById("discover",discoverySection); };
+  const dy=root.querySelector("[data-disc-year]"); if(dy) dy.onclick=()=>{ state.discFilter.minYear=state.discFilter.minYear?0:2010; refreshSectionById("discover",discoverySection); };
+  const dp=root.querySelector("[data-disc-platform]"); if(dp) dp.onclick=()=>{ state.discFilter.platform=!state.discFilter.platform; refreshSectionById("discover",discoverySection); };
+  const dres=root.querySelector("[data-disc-reset]"); if(dres) dres.onclick=()=>{ state.discFilter={type:"all",minYear:0,minRating:0,platform:false,notWatched:true}; refreshSectionById("discover",discoverySection); };
+  const dn=root.querySelector("[data-disc-notwatched]"); if(dn) dn.onclick=()=>{ state.discFilter.notWatched=!state.discFilter.notWatched; refreshSectionById("discover",discoverySection); };
+  root.querySelectorAll("[data-next-ep]").forEach(b=>b.onclick=()=>{
     const m=state.movies.find(x=>String(x.id)===b.dataset.nextEp); if(m) bumpEpisode(m); });
-  document.querySelectorAll("[data-genre-pref]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-genre-pref]").forEach(b=>b.onclick=()=>{
     const k=b.dataset.genrePref, gp=state.genrePrefs;
     if(gp.liked.includes(k)){ gp.liked=gp.liked.filter(x=>x!==k); gp.disliked.push(k); }
     else if(gp.disliked.includes(k)){ gp.disliked=gp.disliked.filter(x=>x!==k); }
     else gp.liked.push(k);
-    save(); render(); });
-  document.querySelectorAll("[data-top4]").forEach(sel=>sel.onchange=()=>{
+    paintGenreChip(b,k); /* instant, in place — drawer/scroll untouched */
+    saveKeys({"genre-prefs":gp}); markRecsDirty(); });
+  root.querySelectorAll("[data-top4]").forEach(sel=>sel.onchange=()=>{
     state.top4[+sel.dataset.top4]=sel.value;
     state.top4=state.top4.filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i);
-    save(); render(); });
+    saveKeys({"top4":state.top4}); });
   const sh=$("#shareTop4"); if(sh) sh.onclick=async()=>{
     const text=sh.dataset.share;
     try{ if(navigator.share){ await navigator.share({title:"MMZ — My Movie Zone",text}); return; } throw 0; }
     catch{ try{ await navigator.clipboard.writeText(text); notify("نُسخ أقوى أربعة وإحصائياتك ✓ الصقه في أي مكان."); }
       catch{ notify(text); } } };
-  document.querySelectorAll("[data-use-location]").forEach(b=>b.onclick=useMyLocation);
-  document.querySelectorAll(".loc-picker").forEach(pk=>{
+  root.querySelectorAll("[data-use-location]").forEach(b=>b.onclick=useMyLocation);
+  root.querySelectorAll(".loc-picker").forEach(pk=>{
     const sel=pk.querySelector("[data-loc-country]"), cityIn=pk.querySelector("[data-loc-city]"), saveBtn=pk.querySelector("[data-loc-save]");
     const apply=()=>setLocation(sel.value,cityIn.value);
     if(sel) sel.onchange=apply;
     if(saveBtn) saveBtn.onclick=apply;
     if(cityIn) cityIn.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); apply(); } };
   });
-  document.querySelectorAll("[data-link-service]").forEach(b=>b.onclick=()=>openLinkForm(b.dataset.linkService));
+  root.querySelectorAll("[data-link-service]").forEach(b=>b.onclick=()=>openLinkForm(b.dataset.linkService));
   const cf=$("#csvFile"); if(cf) cf.onchange=async()=>{
     const file=cf.files[0]; if(!file) return;
     try{
@@ -5345,22 +5496,22 @@ function wire(){
     const r=mergeCsvTitles(state.csvPreview.list); state.csvPreview=null; render();
     notify(`دُمج الاستيراد ✓ ${r.added} جديد و${r.merged} حُدِّث دون تكرار.`); };
   const cx=$("#csvCancel"); if(cx) cx.onclick=()=>{ state.csvPreview=null; render(); };
-  document.querySelectorAll("[data-where]").forEach(b=>b.onclick=()=>
+  root.querySelectorAll("[data-where]").forEach(b=>b.onclick=()=>
     openWhere(b.dataset.whereTitle,b.dataset.whereYear?Number(b.dataset.whereYear):null,b.dataset.whereType));
-  document.querySelectorAll("[data-sync-where]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-sync-where]").forEach(b=>b.onclick=()=>{
     const i=state.sync.find(x=>String(x.id)===b.dataset.syncWhere);
     if(i) openWhere(i.title,i.year,null,i.id);
   });
-  document.querySelectorAll("[data-showtimes]").forEach(b=>b.onclick=()=>
+  root.querySelectorAll("[data-showtimes]").forEach(b=>b.onclick=()=>
     openShow(b.dataset.showTitle,b.dataset.showYear?Number(b.dataset.showYear):null,b.dataset.showType,b.dataset.showDate,b.dataset.showVenue));
-  document.querySelectorAll("[data-coming-add]").forEach(b=>b.onclick=()=>smoothCardAction(b,()=>addComingSoon(UPDATES[+b.dataset.comingAdd])));
-  document.querySelectorAll("[data-coming-remind]").forEach(b=>b.onclick=async()=>{
+  root.querySelectorAll("[data-coming-add]").forEach(b=>b.onclick=()=>smoothCardAction(b,()=>addComingSoon(UPDATES[+b.dataset.comingAdd])));
+  root.querySelectorAll("[data-coming-remind]").forEach(b=>b.onclick=async()=>{
     const u=UPDATES[+b.dataset.comingRemind];
     if(reminderFor(u[0])){ state.reminders=state.reminders.filter(r=>normTitle(r.title)!==normTitle(u[0])); save(); render(); notify(`أُلغي تذكير «${u[0]}».`); return; }
     setReminder(u[0],u[4],"movie",RELEASE_ISO[u[0]],u[1]);
     await requestNotifyPermission(); render();
     notify(`🔔 سننبّهك عند صدور «${u[0]}» (${u[1]}) — داخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وبإشعار على جهازك":""}.`); });
-  document.querySelectorAll("[data-upd-filter]").forEach(b=>b.onclick=()=>{ state.updFilter=b.dataset.updFilter; render(); });
+  root.querySelectorAll("[data-upd-filter]").forEach(b=>b.onclick=()=>{ state.updFilter=b.dataset.updFilter; refreshSectionById("coming",comingSoonSection); });
   const sc=$("#showClose"); if(sc) sc.onclick=()=>closeShow(false);
   backdropTap($("#showBackdrop"),()=>closeShow(false));
   const wc=$("#whereClose"); if(wc) wc.onclick=()=>closeWhere(false);
@@ -5379,26 +5530,26 @@ function wire(){
     if(!id){ notify("اكتب اسم المستخدم أو الصق رابط ملف IMDb."); return; }
     if(id===myImdbId()){ notify("هذا ملفك أنت — رابط مشاركتك أعلى الصفحة."); return; }
     followPerson(id,name||raw||id); viewPerson(id,name||raw||id); };
-  document.querySelectorAll("[data-view-person]").forEach(b=>b.onclick=()=>viewPerson(b.dataset.viewPerson,b.dataset.followName,undefined,avatarFromToken(b.dataset.followAvatar)));
-  document.querySelectorAll("[data-follow-person]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-view-person]").forEach(b=>b.onclick=()=>viewPerson(b.dataset.viewPerson,b.dataset.followName,undefined,avatarFromToken(b.dataset.followAvatar)));
+  root.querySelectorAll("[data-follow-person]").forEach(b=>b.onclick=()=>{
     followPerson(b.dataset.followPerson,b.dataset.followName,avatarFromToken(b.dataset.followAvatar)); render();
     notify(`تتابع «${b.dataset.followName}» الآن ✓ محفوظ على جهازك.`); });
-  document.querySelectorAll("[data-unfollow]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-unfollow]").forEach(b=>b.onclick=()=>{
     const f=state.following.find(x=>x.id===b.dataset.unfollow);
     unfollowPerson(b.dataset.unfollow); render();
     notify(`أُلغيت متابعة «${f?.name||""}».`); });
-  document.querySelectorAll("[data-follow-tab]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-follow-tab]").forEach(b=>b.onclick=()=>{
     if(state.followView){ state.followView.tab=b.dataset.followTab; state.followView.limit=PAGE_SIZE; render(); } });
   const fm=$("#followMore"); if(fm) fm.onclick=()=>{ if(state.followView){ state.followView.limit+=PAGE_SIZE; render(); } };
   const fb=$("#followBack"); if(fb) fb.onclick=()=>{ state.followView=null; render(); };
-  document.querySelectorAll("[data-share-list]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-share-list]").forEach(b=>b.onclick=()=>{
     state.shareList=normShareList(b.dataset.shareList); store.set("share-list",state.shareList); render(); });
-  document.querySelectorAll("[data-follow-add]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-follow-add]").forEach(b=>b.onclick=()=>{
     const [tab,i]=b.dataset.followAdd.split(":");
     const m=state.followView?followTabData(state.followView,tab)?.items?.[+i]:null; if(!m) return;
     addMovie(m.title,m.year,m.type,"want",m.ext,m.poster); render(); });
   const spt=$("#sharePublicToggle"); if(spt) spt.onchange=()=>{
-    state.sharePublic=spt.checked; save(); render();
+    state.sharePublic=spt.checked; saveKeys({"share-public":state.sharePublic});
     notify(state.sharePublic?"قائمتك عامة عبر رابط المشاركة 🔗":"أُوقفت مشاركة قائمتك من MMZ — ملف IMDb العام نفسه يبقى كما ضبطته هناك."); };
   const csl=$("#copyShareLink"); if(csl) csl.onclick=async()=>{
     try{ await navigator.clipboard.writeText(myShareLink()); notify("نُسخ رابط قائمتك ✓ أرسله لمن تريد أن يتابعك."); }
@@ -5407,27 +5558,31 @@ function wire(){
     const url=myShareLink(), text=`قائمتي على MMZ 🎬 «${shareListLabel(state.shareList)}» — تابعني وشاهدها:\n${url}`;
     try{ if(navigator.share){ await navigator.share({title:"MMZ — My Movie Zone",text,url}); return; } throw 0; }
     catch{ try{ await navigator.clipboard.writeText(text); notify("نُسخ رابط قائمتك ✓"); }catch{ notify(url); } } };
-  document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>openView(b.dataset.view,b.dataset.view));
+  root.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>openView(b.dataset.view,b.dataset.view));
   const vb=$("#viewBack"); if(vb) vb.onclick=()=>closeView(false);
-  document.querySelectorAll("[data-stat-nav]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-stat-nav]").forEach(b=>b.onclick=()=>{
     const go=id=>{const t=document.getElementById(id); if(t) t.scrollIntoView({behavior:"smooth",block:"start"});};
     if(b.dataset.statNav==="sync") openDrawer("sync","sync");
     else if(b.dataset.statNav==="profile") openDrawer("settings","settings");
-    else if(b.dataset.statNav==="want"){ state.filter="want"; render(); go("library"); }
+    else if(b.dataset.statNav==="want"){ state.filter="want"; state.pageLimits.library=PAGE_SIZE;
+      refreshSectionById("library",librarySection); go("library"); }
     else go(b.dataset.statNav);
   });
-  document.querySelectorAll("[data-open-drawer]").forEach(b=>b.onclick=()=>openDrawer(b.dataset.openDrawer,b.dataset.openDrawer));
-  document.querySelectorAll("[data-drawer-go]").forEach(b=>{
+  root.querySelectorAll("[data-open-drawer]").forEach(b=>b.onclick=()=>openDrawer(b.dataset.openDrawer,b.dataset.openDrawer));
+  root.querySelectorAll("[data-drawer-go]").forEach(b=>{
     const go=()=>{
       if(state.drawerTab===b.dataset.drawerGo){ const d=$("#drawer"); if(d) d.scrollTo({top:0,behavior:"smooth"}); return; }
-      if(state.editingAccount&&b.dataset.drawerGo!=="accounts") closeAcctCard(false);
+      if(state.editingAccount&&b.dataset.drawerGo!=="accounts"){ state.editingAccount=null;
+        acctPopping=true; history.back(); }
       state.drawerTab=b.dataset.drawerGo; state.drawerTarget=b.dataset.drawerGo;
-      drawerScrollPending=true; render();
+      populateDrawer(false);
+      const d=$("#drawer"); if(d) d.scrollTop=0;
       const nb=document.querySelector(`[data-drawer-go="${b.dataset.drawerGo}"]`);
+      if(nb) nb.focus({preventScroll:true});
     };
     b.onclick=go;
     b.onkeydown=e=>{
-      const tabs=[...document.querySelectorAll("[data-drawer-go]")], i=tabs.indexOf(b);
+      const tabs=[...root.querySelectorAll("[data-drawer-go]")], i=tabs.indexOf(b);
       let j=null;
       if(e.key==="ArrowLeft"||e.key==="ArrowDown") j=(i+1)%tabs.length;
       else if(e.key==="ArrowRight"||e.key==="ArrowUp") j=(i-1+tabs.length)%tabs.length;
@@ -5442,7 +5597,7 @@ function wire(){
   /* Add form + autocomplete */
   let picked=null, selStatus="want", active=-1, suggestions=[];
   const titleInput=$("#titleInput"), list=$("#suggestList");
-  document.querySelectorAll("[data-status]").forEach(b=>b.onclick=()=>{ selStatus=b.dataset.status; });
+  root.querySelectorAll("[data-status]").forEach(b=>b.onclick=()=>{ selStatus=b.dataset.status; });
   function showSuggestions(items){
     suggestions=items; active=-1;
     if(!items.length){ list.hidden=true; titleInput.setAttribute("aria-expanded","false"); return; }
@@ -5561,7 +5716,7 @@ function wire(){
     render();
   };
   const syncNow=$("#syncNow"); if(syncNow) syncNow.onclick=openFirstReady;
-  document.querySelectorAll("[data-sync-target]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-sync-target]").forEach(b=>b.onclick=()=>{
     const key=b.dataset.syncTarget, cur=syncTargetKeys();
     state.syncTargets=cur.includes(key)?cur.filter(k=>k!==key):[...cur,key];
     save(); render();
@@ -5569,15 +5724,15 @@ function wire(){
       ?`ستُحفظ تغييراتك القادمة أيضًا لقائمة المزامنة على ${targetName(key)} — ولا تُطبَّق هناك إلا بضغطة يدوية منك في الدرج.`
       :`لن تُحفظ تغييراتك القادمة للمزامنة على ${targetName(key)}. ما هو محفوظ أصلًا باقٍ في الدرج.`);
   });
-  document.querySelectorAll("[data-scroll-to]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-scroll-to]").forEach(b=>b.onclick=()=>{
     const t=document.getElementById(b.dataset.scrollTo);
     if(t) t.scrollIntoView({behavior:"smooth",block:"start"});
   });
-  document.querySelectorAll("[data-apply-entry]").forEach(a=>wireOnce(a,"click",()=>{
+  root.querySelectorAll("[data-apply-entry]").forEach(a=>wireOnce(a,"click",()=>{
     const i=state.sync.find(x=>String(x.id)===a.dataset.applyEntry);
     if(i&&i.status==="pending") markOpened(i); // opened, no confirmation question
   }));
-  document.querySelectorAll("[data-requeue]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-requeue]").forEach(b=>b.onclick=()=>{
     const i=state.sync.find(x=>String(x.id)===b.dataset.requeue);
     if(i){ i.status="pending"; i.phase=isOnline()?"ready":"waiting-net";
       if(state.openedSync&&String(state.openedSync.id)===String(i.id)) state.openedSync=null;
@@ -5631,22 +5786,23 @@ function wire(){
     }catch{ notify("هذا الملف ليس نسخة MMZ احتياطية صالحة، وبياناتك كما هي."); }
   };
   /* Mood */
-  document.querySelectorAll("[data-mood]").forEach(b=>b.onclick=()=>{ state.mood=b.dataset.mood; state.moodChosen=true; render(); });
+  root.querySelectorAll("[data-mood]").forEach(b=>b.onclick=()=>{ state.mood=b.dataset.mood; state.moodChosen=true;
+    document.querySelectorAll("[data-mood]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.mood===state.mood)); });
   const recBtn=$("#recommend"); if(recBtn) recBtn.onclick=()=>{
     state.recs=recommendForMood();
-    save(); render();
+    saveKeys({"recs":state.recs}); refreshSectionById("mood",moodSection);
     notify(state.recs.some(r=>r.strong)
       ?"ترشيحات وفق ذوقك أولًا، ثم أكملنا بترشيحات قوية عالية التقييم ⭐"
       :"هذه ترشيحات الليلة وفق ذوقك، اختر ما يجذبك.");
   };
-  document.querySelectorAll("[data-rec-add]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-rec-add]").forEach(b=>b.onclick=()=>{
     const r=state.recs[+b.dataset.recAdd]; if(!r) return;
     smoothCardAction(b,()=>{
       addMovie(r.title,r.year,r.type,"want");
       state.recs=state.recs.filter(x=>x!==r); commitSave();
     });
   });
-  document.querySelectorAll("[data-rec-dismiss]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-rec-dismiss]").forEach(b=>b.onclick=()=>{
     const r=state.recs[+b.dataset.recDismiss]; if(!r) return;
     smoothCardAction(b,()=>{
       state.recs=state.recs.filter(x=>x!==r); commitSave();
@@ -5654,20 +5810,20 @@ function wire(){
         state.recs.unshift(r); commitSave(); if(!inPlaceAction()) render(); });
     },{removeDuplicates:false});
   });
-  document.querySelectorAll("[data-upd-add]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-upd-add]").forEach(b=>b.onclick=()=>{
     const u=UPDATES[+b.dataset.updAdd]; if(!u) return;
     smoothCardAction(b,()=>addMovie(u[0],u[4],"movie","want"));
   });
   /* Accounts */
-  document.querySelectorAll("[data-signin-go]").forEach(a=>wireOnce(a,"click",()=>{
+  root.querySelectorAll("[data-signin-go]").forEach(a=>wireOnce(a,"click",()=>{
     /* Save pending BEFORE leaving; no re-render here so typed
        username/profile in the form is never wiped. Guidance is
        already written in the card above the button. */
     setPendingLink(a.dataset.signinGo);
   }));
-  document.querySelectorAll("[data-acct-edit]").forEach(b=>b.onclick=()=>openAcctCard(b.dataset.acctEdit));
-  document.querySelectorAll("[data-acct-close]").forEach(b=>b.onclick=()=>closeAcctCard(false));
-  document.querySelectorAll("[data-acct-form]").forEach(f=>wireOnce(f,"submit",e=>{
+  root.querySelectorAll("[data-acct-edit]").forEach(b=>b.onclick=()=>openAcctCard(b.dataset.acctEdit));
+  root.querySelectorAll("[data-acct-close]").forEach(b=>b.onclick=()=>closeAcctCard(false));
+  root.querySelectorAll("[data-acct-form]").forEach(f=>wireOnce(f,"submit",e=>{
     e.preventDefault();
     const key=f.dataset.acctForm, username=f.username.value.trim(), profileUrl=f.profileUrl.value.trim();
     if(!username&&!profileUrl){ notify("اكتب اسم المستخدم أو رابط الملف الشخصي، واحد منهما يكفي."); return; }
@@ -5680,7 +5836,7 @@ function wire(){
     notify(`تم الربط بـ${svc?.name||key} ✓${username?" ("+username+")":""}${WATCHLIST_SERVICES.includes(key)?" جارٍ استيراد قائمة مشاهدتك…":""}`);
     if(WATCHLIST_SERVICES.includes(key)) importWatchlist(key);
   }));
-  document.querySelectorAll("[data-paste-profile]").forEach(b=>b.onclick=async()=>{
+  root.querySelectorAll("[data-paste-profile]").forEach(b=>b.onclick=async()=>{
     const key=b.dataset.pasteProfile, form=document.querySelector(`[data-acct-form="${key}"]`);
     if(!form) return;
     try{
@@ -5691,7 +5847,7 @@ function wire(){
       form.requestSubmit();
     }catch{ notify("المتصفح لم يسمح بقراءة الحافظة — الصق يدويًا بالضغط المطوّل داخل الحقل ثم احفظ."); }
   });
-  document.querySelectorAll("[data-import-watchlist]").forEach(b=>b.onclick=()=>importWatchlist(b.dataset.importWatchlist));
+  root.querySelectorAll("[data-import-watchlist]").forEach(b=>b.onclick=()=>importWatchlist(b.dataset.importWatchlist));
   const proxySave=$("#proxySave");
   if(proxySave) proxySave.onclick=async()=>{
     const raw=normalizeProxyUrl($("#proxyUrl")?.value||"")||DEFAULT_PROXY_URL;
@@ -5711,13 +5867,13 @@ function wire(){
       save(); render(); notify("لم يرد الخادم الوسيط — التفاصيل في «حساباتي».");
     }
   };
-  document.querySelectorAll("[data-csv-fallback]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-csv-fallback]").forEach(b=>b.onclick=()=>{
     const svc=SERVICES.find(s=>s.key===b.dataset.csvFallback);
     notify(`صدّر قائمة المشاهدة CSV من ${svc?.name||"الخدمة"} ثم اختر الملف — ستظهر معاينة قبل الدمج.`);
     state.drawerTab="offline"; render();
     setTimeout(()=>{ const input=$("#csvFile"); if(input) input.click(); },80);
   });
-  document.querySelectorAll("[data-acct-unlink]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-acct-unlink]").forEach(b=>b.onclick=()=>{
     const key=b.dataset.acctUnlink;
     const goneUser=accountDisplay(key);
     delete state.accounts[key]; clearPendingLink(key); state.editingAccount=null; acctPopping=true; history.back();
@@ -5731,23 +5887,23 @@ function wire(){
     const l={id:Date.now(),name,desc:$("#listDescInput").value.trim().slice(0,200),items:[],at:new Date().toISOString()};
     state.customLists.unshift(l); state.openListId=l.id; save(); render();
     notify(`أُنشئت قائمة «${name}» 📚 أضف إليها من مكتبتك.`); });
-  document.querySelectorAll("[data-list-open]").forEach(b=>b.onclick=()=>{ state.openListId=+b.dataset.listOpen; render();
+  root.querySelectorAll("[data-list-open]").forEach(b=>b.onclick=()=>{ state.openListId=+b.dataset.listOpen; render();
     const body=$("#sideViewBody"); if(body) body.scrollTop=0; });
-  document.querySelectorAll("[data-list-back]").forEach(b=>b.onclick=()=>{ state.openListId=null; render(); });
-  document.querySelectorAll("[data-list-remove]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-list-back]").forEach(b=>b.onclick=()=>{ state.openListId=null; render(); });
+  root.querySelectorAll("[data-list-remove]").forEach(b=>b.onclick=()=>{
     const [lid,idx]=b.dataset.listRemove.split(":"); const l=listById(lid); if(!l) return;
     const [gone]=l.items.splice(+idx,1); save(); render();
     if(gone) offerUndo(`أزلت «${gone.title}» من «${l.name}».`,()=>{ l.items.splice(+idx,0,gone); save(); render(); }); });
-  document.querySelectorAll("[data-list-delete]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-list-delete]").forEach(b=>b.onclick=()=>{
     const l=listById(b.dataset.listDelete); if(!l) return;
     if(!confirm(`حذف قائمة «${l.name}» نهائيًا؟`)) return;
     state.customLists=state.customLists.filter(x=>x.id!==l.id); state.openListId=null; save(); render();
     offerUndo(`حُذفت قائمة «${l.name}».`,()=>{ state.customLists.unshift(l); save(); render(); }); });
-  document.querySelectorAll("[data-list-rename]").forEach(b=>b.onclick=()=>{
+  root.querySelectorAll("[data-list-rename]").forEach(b=>b.onclick=()=>{
     const l=listById(b.dataset.listRename); if(!l) return;
     const name=(prompt("اسم القائمة:",l.name)||"").trim().slice(0,60); if(!name) return;
     l.name=name; save(); render(); notify(`أصبح اسمها «${name}» ✓`); });
-  document.querySelectorAll("[data-list-share]").forEach(b=>b.onclick=async()=>{
+  root.querySelectorAll("[data-list-share]").forEach(b=>b.onclick=async()=>{
     const l=listById(b.dataset.listShare); if(!l) return;
     const url=location.origin+location.pathname+"?listdata="+encodeList(l);
     const text=`قائمتي على MMZ 📚 «${l.name}» (${l.items.length} عنوان):\n${url}`;
@@ -5769,19 +5925,19 @@ function wire(){
   const sld=$("#sharedListDismiss");
   if(sld) sld.onclick=()=>{ state.sharedList=null; render(); };
   /* Library */
-  document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{ state.filter=b.dataset.filter; state.pageLimits.library=PAGE_SIZE; render(); });
+  root.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{ state.filter=b.dataset.filter; state.pageLimits.library=PAGE_SIZE; refreshSectionById("library",librarySection); });
   const ls=$("#libSearch");
   let searchTimer=null;
   if(ls) wireOnce(ls,"input",()=>{ clearTimeout(searchTimer);
     searchTimer=setTimeout(()=>{ state.search=ls.value; state.pageLimits.library=PAGE_SIZE;
-      const pos=ls.selectionStart; render();
-      const n=$("#libSearch"); if(n){ n.focus(); n.setSelectionRange(pos,pos); } },180); });
-  const libSort=$("#libSort"); if(libSort) libSort.onchange=e=>{ state.sort=e.target.value; state.pageLimits.library=PAGE_SIZE; render(); };
-  document.querySelectorAll("[data-detail]").forEach(b=>b.onclick=()=>{
+      const pos=ls.selectionStart; refreshSectionById("library",librarySection);
+      const n=$("#libSearch"); if(n){ n.focus({preventScroll:true}); try{n.setSelectionRange(pos,pos);}catch{} } },180); });
+  const libSort=$("#libSort",root===document?document:root); if(libSort) libSort.onchange=e=>{ state.sort=e.target.value; state.pageLimits.library=PAGE_SIZE; refreshSectionById("library",librarySection); };
+  root.querySelectorAll("[data-detail]").forEach(b=>b.onclick=()=>{
     const m=state.movies.find(x=>String(x.id)===b.dataset.detail); if(m) openDetail(m);
   });
-  document.querySelectorAll("[data-open-title]").forEach(b=>b.onclick=()=>openTitleDetail(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie"));
-  document.querySelectorAll("[data-lib-remove]").forEach(b=>b.onclick=()=>
+  root.querySelectorAll("[data-open-title]").forEach(b=>b.onclick=()=>openTitleDetail(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie"));
+  root.querySelectorAll("[data-lib-remove]").forEach(b=>b.onclick=()=>
     smoothCardAction(b,()=>removeFromLibrary(b.dataset.libRemove)));
 }
 
@@ -5844,7 +6000,28 @@ setInterval(()=>{
 },30000);
 window.addEventListener("focus",()=>{ checkUpdate(false); resumePendingLink(); });
 window.addEventListener("pageshow",()=>resumePendingLink());
-window.addEventListener("scroll",()=>{ const b=$("#toTopBtn"); if(b&&!state.view) b.classList.toggle("show",(window.scrollY||0)>600); },{passive:true});
+/* v106 (Ahmad 23:22): «المفروض انا لما بوقف سكرول السهم بيختفي» —
+   ↑ shows while scrolling down and auto-hides ~1.8s after scrolling
+   stops, so it never permanently covers numbers/controls. Hidden
+   outright while drawer/side page/detail/sheet is open. */
+let toTopTimer=null;
+function hideToTop(){ const b=$("#toTopBtn"); if(b) b.classList.remove("show");
+  clearTimeout(toTopTimer); }
+function pokeToTop(y){
+  const b=$("#toTopBtn"); if(!b) return;
+  if(state.drawer||state.where||state.show||detailIsOpen(document.querySelector("#detail"))){
+    b.classList.remove("show"); return; }
+  if(y>600){ b.classList.add("show");
+    clearTimeout(toTopTimer);
+    toTopTimer=setTimeout(()=>b.classList.remove("show"),1800);
+  } else b.classList.remove("show");
+}
+window.addEventListener("scroll",e=>{
+  const t=e.target;
+  if(t&&t.id==="sideViewBody") pokeToTop(t.scrollTop||0);
+  else if(t===document||t===window||!t||t===document.documentElement)
+    pokeToTop(window.scrollY||0);
+},{passive:true,capture:true});
 setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(false); },60000);
 
 /* v67/v68: a shared profile link (?u=p.…&name=…&list=watched|rated|
@@ -5885,11 +6062,13 @@ window.addEventListener("storage",e=>{
    ONE entry — watched/rating/fav/note win, so a watchlist title can
    never sit in the list twice or linger as a second «want» copy. */
 if(Array.isArray(state.movies)&&state.movies.length>1){
-  const kept=[];
+  const kept=[], keptByKey=new Map(); /* v106: was O(n^2) titleKey scans at boot */
   for(const m of state.movies){
-    const k=kept.find(x=>titleKey(x.title)===titleKey(m.title)
-      &&(!x.year||!m.year||Math.abs(x.year-m.year)<=1));
-    if(!k){ kept.push(m); continue; }
+    const tk=titleKey(m.title);
+    const k=(keptByKey.get(tk)||[]).find(x=>!x.year||!m.year||Math.abs(x.year-m.year)<=1);
+    if(!k){ kept.push(m);
+      if(!keptByKey.has(tk)) keptByKey.set(tk,[]);
+      keptByKey.get(tk).push(m); continue; }
     if(m.status==="watched"&&k.status!=="watched"){ k.status="watched"; k.watchedAt=m.watchedAt||k.watchedAt; }
     if(m.rating&&!k.rating) k.rating=m.rating;
     if(m.fav) k.fav=true;

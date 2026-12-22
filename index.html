@@ -28,7 +28,7 @@ window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=nu
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=105">
+<link rel="preload" as="script" href="app.js?v=106">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -1486,6 +1486,23 @@ dialog{max-height:92vh;max-height:92dvh}
 @media(min-width:1600px){main,.sideview-body{max-width:1280px}}
 @media(forced-colors:active){button,.btn,.chip,.rate-cell{border:1px solid ButtonText}}
 @keyframes mmzShellPulse{0%,100%{opacity:.45}50%{opacity:.9}}
+
+/* v106 light + symmetry (Ahmad 23:20-23:22) */
+body.drawer-open .to-top{display:none!important}
+.drawer{scroll-padding-top:124px}
+.drawer-nav{top:63px}
+#settings .filters .chip{height:40px;min-height:40px;font-size:13px;padding:0 6px}
+.stat-bar-row{display:grid;grid-template-columns:minmax(76px,110px) minmax(0,1fr) minmax(44px,auto);align-items:center;gap:10px;font-size:14px;margin-top:8px}
+.stat-bar-label{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat-bar-count{min-width:44px;text-align:end;white-space:nowrap}
+.stat-bar-row .bar{min-width:0}
+.top-rated-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.top-rated-chip{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 12px;border-radius:14px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;text-align:start}
+.top-rated-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:13.5px}
+.top-rated-score{flex:0 0 auto;color:var(--accent);font-weight:800;font-size:13px;white-space:nowrap}
+@media(max-width:340px){.top-rated-grid{grid-template-columns:minmax(0,1fr)}}
+section.plain,section.card{content-visibility:auto;contain-intrinsic-size:auto 600px}
+#drawer section.card,#sideView section.plain,#sideView section.card{content-visibility:visible}
 </style>
 </head>
 <body>
@@ -1527,6 +1544,6 @@ dialog{max-height:92vh;max-height:92dvh}
   window.addEventListener("error",function(){ if(!window.__mmzBooted) setTimeout(fail,1500); });
 })();
 </script>
-<script src="app.js?v=105" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=106" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
