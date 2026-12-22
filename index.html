@@ -1391,6 +1391,14 @@ img{-webkit-user-drag:none}
 .person-title{display:flex;align-items:center;gap:10px;min-width:0}
 .shared-owner{display:flex;align-items:center;gap:10px}
 @media(max-width:340px){.topbar{grid-template-columns:40px minmax(0,1fr) 40px!important;gap:6px}.top-gear{width:40px;height:40px;min-height:40px}.top-greet{font-size:13.5px;height:40px}}
+/* v96 declutter: 3 stats, slimmer service chips, tighter header */
+header .stats-3{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}
+header .stats-3 .stat{min-height:64px}
+.quick-row{margin-top:10px}
+.quick-row .qchip{height:58px!important;min-height:58px!important;grid-template-rows:20px 17px 13px!important;padding:4px!important}
+.quick-row .qchip .brand-ic{width:20px;height:20px}
+header .nav{margin-top:12px}
+@media(max-width:340px){.quick-row .qchip{height:54px!important;min-height:54px!important}header .stats-3 .stat{min-height:60px}}
 </style>
 </head>
 <body>
