@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v40-2026-12-22";
+const VERSION = "v41-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -75,7 +75,7 @@ const SIGNIN={
  viu:"https://www.viu.com/ott/eg/en/",
 };
 const signinUrl=s=>SIGNIN[s.key]||s.home;
-/* v40 pending-link flow: signing in (e.g. IMDb with Google) may leave
+/* v40/v41 pending-link flow: signing in (e.g. IMDb with Google) may leave
    MMZ or open the service APP. Save pending state BEFORE opening, open
    official web sign-in in a NEW TAB (MMZ stays), and on return/focus
    prompt to paste username/profile URL. Never claim linked until the
@@ -186,6 +186,13 @@ if(state.onboarded===null){
     ||(state.sync||[]).length>0;
   state.onboarded=hasData;
   store.set("onboarded",state.onboarded); store.set("reminders",state.reminders);
+}
+/* v41: an import interrupted by closing the app left a persisted
+   «loading» status with nothing running — the button stayed disabled
+   on «جارٍ الاستيراد…» forever. Reset it so retry is always possible. */
+for(const k of Object.keys(state.watchlistImports||{})){
+  if(state.watchlistImports[k]?.status==="loading")
+    state.watchlistImports[k]={status:"error",msg:"انقطع الاستيراد السابق قبل اكتماله — ما وصل قبل الانقطاع محفوظ في قائمتك. اضغط «استورد قائمة مشاهدتي» للمحاولة من جديد، أو استخدم CSV.",at:new Date().toISOString()};
 }
 function backupData(){ return {app:"MMZ — My Movie Zone",version:VERSION,exportedAt:new Date().toISOString(),
   movies:state.movies,sync:state.sync,accounts:state.accounts,recs:state.recs,syncTargets:state.syncTargets,autoApply:state.autoApply,
@@ -390,15 +397,35 @@ function afterQueue(queued,baseMsg){
   notify(`حُفظ وسُجِّل لحظيًا على ${targetNames(items.map(i=>i.target))} — جاهز للتطبيق فورًا، اضغط «طبّق الآن ⚡».`);
   render();
 }
+/* v41: one pending entry per title+target — the latest action wins, so
+   «أضفه لقائمة المشاهدة» then «شاهدته» never sit contradictory in the
+   queue. Account link/unlink collapse per service the same way. */
+const syncKeyOf=i=>i.action.startsWith("account")
+  ?`acct|${i.target||""}`
+  :`${String(i.title||"").trim().toLowerCase()}|${i.year||""}|${i.target||""}`;
+function collapseSyncQueue(){
+  const seen=new Set(); let changed=false; const out=[];
+  for(const i of state.sync){ // newest first: first pending per key wins
+    if(i.status==="pending"){
+      const k=syncKeyOf(i);
+      if(seen.has(k)){ changed=true; continue; }
+      seen.add(k);
+    }
+    out.push(i);
+  }
+  if(changed){ state.sync=out; save(); }
+  return changed;
+}
 function queueSync(movie, action, rating=null, onlyTarget=null){
   const isAccount=action.startsWith("account");
   const targets=isAccount?[onlyTarget]:(syncTargetKeys().length?syncTargetKeys():[null]);
   const groupId=Date.now()+Math.random();
   const created=[];
   for(const target of targets){
-    const dup=state.sync.some(x=>x.movieId===movie.id&&x.action===action&&x.rating===rating&&x.status==="pending"&&(x.target||null)===(target||null));
-    if(dup) continue;
-    created.push({id:Date.now()+Math.random(),groupId,movieId:movie.id,action,title:movie.title,year:movie.year,type:movie.type||null,ext:movie.ext||null,rating,status:"pending",phase:isOnline()?"ready":"waiting-net",at:new Date().toISOString(),target:target||null,serviceKey:target||null});
+    const entry={id:Date.now()+Math.random(),groupId,movieId:movie.id,action,title:movie.title,year:movie.year,type:movie.type||null,ext:movie.ext||null,rating,status:"pending",phase:isOnline()?"ready":"waiting-net",at:new Date().toISOString(),target:target||null,serviceKey:target||null};
+    /* supersede every older pending entry for this title+target */
+    state.sync=state.sync.filter(x=>!(x.status==="pending"&&syncKeyOf(x)===syncKeyOf(entry)));
+    created.push(entry);
   }
   if(!created.length) return null;
   state.sync.unshift(...created); save(); return created;
@@ -431,7 +458,7 @@ function expandPlaceholders(){
   }
   if(changed){ state.sync=out; save(); }
 }
-migrateSync();
+migrateSync(); collapseSyncQueue();
 const syncLabel=i=>i.action==="rate"?`تقييمك <span dir="ltr">${i.rating}/10</span>`:i.action==="rating_remove"?"إزالة تقييمك":i.action==="watchlist_add"?"إضافته إلى قائمة المشاهدة":i.action==="watchlist_remove"?"إزالته من قائمة المشاهدة":i.action==="library_remove"?"إزالته من قائمتك":i.action==="watched"?"تعليمه بأنني شاهدته":i.action==="account_link"?"ربط حساب":"فكّ ربط حساب";
 const isLinked=s=>!!state.accounts[s.key];
 /* Original mini brand badges (evocative shapes/colours, not copied logo
@@ -443,7 +470,25 @@ function brandIcon(key){
   const svc=SERVICES.find(x=>x.key===key);
   return `<span class="brand-ic ic-gen" dir="ltr" aria-hidden="true">${esc((svc?.name||key||"?")[0])}</span>`;
 }
-const brandName=(key,name)=>`${brandIcon(key)}<span>${esc(name||SERVICES.find(x=>x.key===key)?.name||key)}</span>`;
+/* v41: brand icon OR text once. The IMDb badge already reads «IMDb»,
+   so its name is never written beside it again. */
+const svcRef=key=>key==="imdb"?brandIcon(key)
+  :`${brandIcon(key)}<span dir="ltr">${esc(SERVICES.find(x=>x.key===key)?.name||key)}</span>`;
+const brandName=(key,name)=>key==="imdb"&&!name?brandIcon(key)
+  :`${brandIcon(key)}<span>${esc(name||SERVICES.find(x=>x.key===key)?.name||key)}</span>`;
+/* Real linked username: stored username, else derived from profile URL
+   (…/user/ur123, letterboxd.com/name, …/users/name) — never the
+   generic service name. */
+function accountDisplay(key){
+  const a=state.accounts[key]; if(!a) return "";
+  if(a.username&&a.username.trim()) return a.username.trim();
+  try{
+    const seg=new URL(a.profileUrl).pathname.split("/").map(s=>decodeURIComponent(s)).filter(Boolean);
+    const generic=new Set(["user","users","u","profile","ratings","watchlist","list","lists","search","member","members"]);
+    const hit=seg.find(s=>!generic.has(s.toLowerCase()));
+    return hit||"";
+  }catch{ return ""; }
+}
 /* Linked press -> straight to the user's own profile page. */
 function profileUrl(key){
   const svc=SERVICES.find(x=>x.key===key), a=state.accounts[key];
@@ -467,7 +512,7 @@ function serviceGroups(title,year,type,streamOnly){
   const order=list=>[...list].sort((a,b)=>Number(isLinked(b))-Number(isLinked(a)));
   const grp=(label,kinds)=>{const items=order(SERVICES.filter(x=>kinds.includes(x.kind)));
     return items.length?`<h3>${label}</h3><div class="svc-grid">${items.map(x=>
-      `<a class="chip svc${isLinked(x)?" linked":""}" target="_blank" rel="noreferrer" href="${x.search(q)}" data-svc="${x.key}" aria-label="ابحث عن ${esc(title)} في ${esc(x.name)}">${brandIcon(x.key)}${isLinked(x)?"✓ ":""}${esc(x.name)} ↗</a>`).join("")}</div>`:"";};
+      `<a class="chip svc${isLinked(x)?" linked":""}" target="_blank" rel="noreferrer" href="${x.search(q)}" data-svc="${x.key}" aria-label="ابحث عن ${esc(title)} في ${esc(x.name)}">${brandIcon(x.key)}${isLinked(x)?"✓ ":""}${x.key==="imdb"?"":esc(x.name)+" "}↗</a>`).join("")}</div>`:"";};
   return (streamOnly?"":grp("⭐ تقييم ومراجعات",["rating"]))+grp("🍿 منصات مشاهدة (بثّ)",["streaming"])+grp("🌙 منصات عربية (بثّ)",["arabic"]);
 }
 const whereBtn=(title,year,type,label="أين أشاهده؟")=>
@@ -642,7 +687,7 @@ function whereSheet(){
     </div>
     <p class="dim" style="margin:8px 0 0">اختر أي خدمة — حساباتك المرتبطة أولًا ومميزة بـ✓. يفتح كل زر بحث العنوان هناك مباشرة في علامة تبويب جديدة، ويختلف التوفر حسب البلد والاشتراك.</p>
     ${syncItem&&syncItem.status==="pending"?`<p class="notice">${!syncItem.target?"بانتظار ربط حساب — اربط حساب تقييم لكي يُطبَّق عليه":`${isOnline()?"⚡ جاهز للتطبيق فورًا":"محفوظ — بانتظار الاتصال"} على ${esc(targetName(syncItem.target))}`}. ضغطة واحدة تفتح العنوان هناك عند النجوم وقائمة المشاهدة. لن نقول «تمت مزامنته» على ${esc(targetName(syncItem.target))} من تلقاء أنفسنا — لا تمنح أي خدمة كتابة رسمية من الخارج لموقع ثابت.</p>
-    ${syncItem.target?`<a class="btn btn-accent" style="display:flex;align-items:center;justify-content:center;width:100%" target="_blank" rel="noreferrer" data-apply-entry="${syncItem.id}" href="${directUrl(syncItem.target,w.title,w.year,entryExt(syncItem),w.type)}">${brandIcon(syncItem.target)}طبّق الآن على ${esc(targetName(syncItem.target))} ⚡</a>`:""}`:""}
+    ${syncItem.target?`<a class="btn btn-accent" style="display:flex;align-items:center;justify-content:center;width:100%" target="_blank" rel="noreferrer" data-apply-entry="${syncItem.id}" href="${directUrl(syncItem.target,w.title,w.year,entryExt(syncItem),w.type)}">طبّق الآن على ${svcRef(syncItem.target)} ⚡</a>`:""}`:""}
     ${serviceGroups(w.title,w.year,w.type)}
   </div>`;
 }
@@ -783,7 +828,7 @@ function onboardingHtml(){
   else if(step===1) body=`<h2>اربط حساباتك 🔗</h2>
     <p class="dim">اربط IMDb أو Letterboxd أو Rotten Tomatoes باسم المستخدم أو رابط الملف فقط — <b>دون كلمة مرور أبدًا</b> — وسنستورد قائمة مشاهدتك العامة ونزيل المكرر. بقية المنصات (Netflix وشاهد وغيرها) في «حساباتي» لاحقًا.</p>
     ${QUICK.map(([k,l])=>{const svc=SERVICES.find(x=>x.key===k);const a=state.accounts[k];
-      return `<div class="onb-acct"><span class="onb-acct-head">${brandIcon(k)}<b dir="ltr">${esc(svc.name)}</b>${a?`<span class="badge">مرتبط ✓</span>`:""}</span>
+      return `<div class="onb-acct"><span class="onb-acct-head">${svcRef(k)}${a?`<span class="badge">مرتبط ✓</span>`:""}</span>
       <div class="row"><a class="btn" data-signin-go="${k}" target="_blank" rel="noopener noreferrer" href="${esc(signinUrl(svc))}">سجّل الدخول في ${esc(svc.name)} ↗</a></div>
       <p class="dim" style="font-size:12px;margin:4px 0">سيُفتح تسجيل الدخول في تبويب/تطبيق منفصل وMMZ باقٍ هنا. سجّل ثم ارجع هنا وألصق اسم المستخدم/رابط ملفك. إن فتح التطبيق بدل المتصفح، سجّل فيه ثم اضغط رجوع وارجع إلى MMZ.</p>
       <div class="row"><input data-onb-acct="${k}" dir="ltr" style="text-align:left" placeholder="username أو رابط الملف" value="${esc(a?.username||a?.profileUrl||"")}" aria-label="حساب ${esc(svc.name)}">
@@ -1024,68 +1069,66 @@ function addSection(){ return `
 </section>`;}
 
 function syncSection(pending){
+  /* v41 compact drawer: one line per entry, brand icon OR name once,
+     history collapsed, no repeated explanations. */
   const failed=state.sync.filter(i=>i.status==="failed");
-  const openedRows=state.sync.filter(i=>i.status==="opened").slice(0,5);
-  const applied=state.sync.filter(i=>i.status==="applied").slice(0,5);
+  const history=state.sync.filter(i=>i.status==="opened"||i.status==="applied").slice(0,8);
   const linked=linkedRating(), targets=syncTargetKeys();
-  const groupDone=i=>i.groupId&&state.sync.filter(x=>x.groupId===i.groupId).every(x=>x.status==="applied"||x.status==="opened");
   const row=i=>{
     const svc=i.target?svcByKey(i.target):null;
     const applyUrl=svc?directUrl(i.target,i.title,i.year,entryExt(i),i.type):null;
-    const apiNote=i.target&&API_WRITE[i.target]&&!API_WRITE[i.target].authorized;
-    const badge=i.status==="applied"?`تمت مزامنته على ${esc(targetName(i.target))} ✓${groupDone(i)?" · اكتملت مزامنة الكل ✓":""}`
-      :i.status==="opened"?`فُتح على ${esc(targetName(i.target))} ⚡${groupDone(i)?" · فُتح الكل ✓":""}`
-      :i.status==="failed"?`تعثّر على ${esc(targetName(i.target))}`
-      :!i.target?`بانتظار ربط حساب`
-      :!isOnline()?`محفوظ — بانتظار الاتصال`
-      :`جاهز للتطبيق فورًا على ${esc(targetName(i.target))} ⚡`;
+    const badge=i.status==="applied"?"تمت مزامنته ✓"
+      :i.status==="opened"?"فُتح ⚡"
+      :i.status==="failed"?"تعثّر"
+      :!i.target?"بانتظار ربط حساب"
+      :!isOnline()?"بانتظار الاتصال"
+      :"جاهز ⚡";
+    const isAcct=i.action.startsWith("account");
+    const who=isAcct?(accountDisplay(i.target)||i.title):null;
     return `<li class="sync-row${i.status==="opened"?" opened":""}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-    <span class="badge svc-badge" ${i.status==="applied"||i.status==="opened"?'style="background:var(--accent);color:var(--on-accent)"':i.status==="failed"?'style="background:var(--crimson);color:#fff"':""}>${i.target?brandIcon(i.target):""}${badge}</span>
+    <span class="badge svc-badge" ${i.status==="applied"||i.status==="opened"?'style="background:var(--accent);color:var(--on-accent)\"':i.status==="failed"?'style="background:var(--crimson);color:#fff\"':""}>${i.target?brandIcon(i.target):""}${badge}</span>
     <b style="font-size:14px">${syncLabel(i)}</b>
-    <span class="font-display" dir="ltr" style="font-size:18px">${esc(i.title)}${i.year?` (${i.year})`:""}</span>
-    ${apiNote&&i.status==="pending"?`<span class="dim" style="flex-basis:100%;font-size:12px">الكتابة المباشرة على ${esc(svc.name)} ${API_WRITE[i.target].note} — وحتى يُفعَّل، يكون التطبيق بضغطة على العنوان هناك.</span>`:""}
+    ${isAcct
+      ?(who&&who.toLowerCase()!==(svc?.name||"").toLowerCase()?`<span dir="ltr" style="font-size:14px">${esc(who)}</span>`:"")
+      :`<span class="font-display" dir="ltr" style="font-size:17px">${esc(i.title)}${i.year?` (${i.year})`:""}</span>`}
     <span style="margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap">
-      ${i.status==="pending"?`
-        ${i.action.startsWith("account")
-          ?`<a class="chip" target="_blank" rel="noreferrer" data-apply-entry="${i.id}" href="${svc?.home||"#"}" aria-label="افتح ${esc(i.title)}">⚡ افتح ${esc(i.title)} ↗</a>`
-          :svc?`<a class="chip" target="_blank" rel="noreferrer" data-apply-entry="${i.id}" href="${applyUrl}" aria-label="طبّق على ${esc(svc.name)}">${brandIcon(svc.key)}طبّق الآن على ${esc(svc.name)} ⚡</a>`
-          :`<button class="btn btn-accent" data-link-service="imdb">${brandIcon("imdb")}اربط حسابًا أولًا</button>`}
-        ${i.status==="failed"?`<button class="btn" data-requeue="${i.id}">حاول مرة أخرى</button>`:""}`
-      :`<button class="btn" data-requeue="${i.id}">تراجع ↩</button>`}
+      ${i.status==="pending"
+        ?(isAcct
+          ?`<a class="chip" target="_blank" rel="noreferrer" data-apply-entry="${i.id}" href="${svc?.home||"#"}" aria-label="افتح ${esc(svc?.name||i.title)}">افتح ${svcRef(i.target)} ↗</a>`
+          :svc?`<a class="chip" target="_blank" rel="noreferrer" data-apply-entry="${i.id}" href="${applyUrl}" aria-label="طبّق على ${esc(svc.name)}">طبّق الآن ⚡</a>`
+          :`<button class="btn btn-accent" data-link-service="imdb">اربط حسابًا أولًا</button>`)
+        :`<button class="btn" data-requeue="${i.id}">تراجع ↩</button>`}
+      ${i.status==="failed"?`<button class="btn" data-requeue="${i.id}">حاول مرة أخرى</button>`:""}
     </span>
   </li>`;};
-  const targetToggles=linked.length?`<div class="sync-row" style="margin-top:12px">
-      <b>تتم المزامنة لحظيًا على:</b>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
-      ${linked.map(x=>`<button class="chip${isSyncTarget(x.key)?" on":""}" data-sync-target="${x.key}" aria-pressed="${isSyncTarget(x.key)}">${brandIcon(x.key)}${isSyncTarget(x.key)?"✓ ":""}${esc(x.name)}</button>`).join("")}
-      </div>
-      <p class="dim" style="margin:8px 0 0">هذه حسابات التقييم المرتبطة لديك، وكلها أهداف مزامنة. يُسجَّل كل تقييم أو إضافة إلى قائمة المشاهدة أو إزالة أو تعليم بالمشاهدة لحظيًا لكل حساب مرتبط على حدة.</p>
+  const targetChips=linked.length?`<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px">
+      <b>المزامنة على:</b>
+      ${linked.map(x=>{const u=accountDisplay(x.key);return `<button class="chip on" data-sync-target="${x.key}" aria-pressed="true" title="${esc(x.name)}">${brandIcon(x.key)}✓ ${u?`<bdi dir="ltr">${esc(u)}</bdi>`:(x.key==="imdb"?"":esc(x.name))}</button>`;}).join("")}
     </div>`
-    :`<div class="notice"><p style="margin:0 0 10px">لم تربط حساب تقييم بعد — اربط واحدًا لكي تتم مزامنة التقييم وقائمة المشاهدة عليه لحظيًا:</p>
-      <div class="link-grid">${QUICK.map(([k,l])=>`<button class="chip" data-link-service="${k}">${brandIcon(k)}اربط ${l}</button>`).join("")}</div></div>`;
+    :`<div class="notice" style="margin-top:10px"><p style="margin:0 0 10px">لم تربط حساب تقييم بعد — اربط واحدًا لتتم المزامنة عليه:</p>
+      <div class="link-grid">${QUICK.map(([k,l])=>`<button class="chip" data-link-service="${k}">اربط ${k==="imdb"?brandIcon(k):l}</button>`).join("")}</div></div>`;
   const readyPending=pending.filter(i=>i.target);
   const heldPending=pending.filter(i=>!i.target);
   const status=!pending.length?"لا شيء في الانتظار ✓"
     :!targets.length?`${heldPending.length||pending.length} بانتظار ربط حساب`
-    :isOnline()?`${readyPending.length} جاهز للتطبيق فورًا`:`${readyPending.length} محفوظ — بانتظار الاتصال`;
+    :isOnline()?`${readyPending.length} جاهز ⚡`:`${readyPending.length} بانتظار الاتصال`;
+  const live=[...failed,...pending];
   return `<section class="card" id="sync" aria-label="المزامنة الفورية">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2>المزامنة لحظة بلحظة ⚡</h2>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2>المزامنة ⚡</h2>
     <b style="color:var(--accent);white-space:nowrap">${status}</b></div>
-    <p class="dim" style="margin:8px 0 0">${targets.length
-      ?`يُحفظ التقييم وقائمة المشاهدة لديك فورًا، ويُجهَّز للتطبيق على ${esc(targetNames(targets))} في اللحظة نفسها.`
-      :"يُحفظ التقييم وقائمة المشاهدة لديك فورًا، وتبقى التغييرات بانتظار ربط حساب لكي تُطبَّق عليه."}</p>
-    <details class="how-sync"><summary>كيف تعمل؟</summary>
-      <p class="dim">إذا كان الاتصال يعمل، يفتح أول حساب مرتبط العنوان هناك في اللحظة نفسها عند النجوم وقائمة المشاهدة، ويبقى الباقي جاهزًا خلف زر «طبّق الآن ⚡». وإذا لم يوجد اتصال، يُحفظ «بانتظار الاتصال» وبمجرد أن يتصل يُجهَّز تلقائيًا دون أن يسألك. وبصراحة: لا تمنح IMDb وLetterboxd وRotten Tomatoes كتابة صامتة من الخارج لموقع ثابت، لذا يظهر ما فُتح بوصفه «فُتح» لا «تمت مزامنته» — ولا سؤال تأكيد بعده.</p>
-    </details>
-    ${targetToggles}
-    <div class="sync-row switch-row">
+    ${targetChips}
+    <div class="sync-row switch-row" style="margin-top:10px">
       <span><b>التطبيق التلقائي فورًا ⚡</b><small class="dim" style="display:block">${state.autoApply?"يفتح أول حساب مباشرة":"زر «طبّق الآن» فقط"}</small></span>
       <button class="switch${state.autoApply?" on":""}" id="autoApplyToggle" role="switch" aria-checked="${state.autoApply}" aria-label="التطبيق التلقائي فورًا"><i></i></button>
     </div>
-    ${targets.length&&readyPending.length?`<button class="btn-crimson" id="syncNow" style="width:100%;padding:12px;margin-top:12px" ${isOnline()?"":"disabled"}>
-      ${isOnline()?`طبّق الآن ⚡ على ${esc(targetName(readyPending[0].target))} (${readyPending.length} جاهز)`:`محفوظ — بانتظار الاتصال (${readyPending.length})`}</button>`:""}
-    ${state.sync.length?`<ul class="list">${[...failed,...pending,...openedRows,...applied].map(row).join("")}</ul>`
-      :`<p class="notice">لا توجد تغييرات بعد. قيّم أو أضف عنوانًا وسيظهر هنا فورًا لكل حساب مرتبط.</p>`}
+    ${targets.length&&readyPending.length?`<button class="btn-crimson" id="syncNow" style="width:100%;padding:12px;margin-top:10px" ${isOnline()?"":"disabled"}>
+      ${isOnline()?`طبّق الآن ⚡ (${readyPending.length} جاهز)`:`محفوظ — بانتظار الاتصال (${readyPending.length})`}</button>`:""}
+    ${live.length?`<ul class="list">${live.map(row).join("")}</ul>`
+      :`<p class="notice">لا تغييرات في الانتظار. قيّم أو أضف عنوانًا وسيظهر هنا فورًا.</p>`}
+    ${history.length?`<details class="how-sync"><summary>السابق (${history.length})</summary><ul class="list">${history.map(row).join("")}</ul></details>`:""}
+    <details class="how-sync"><summary>كيف تعمل؟</summary>
+      <p class="dim">يُحفظ كل تغيير فورًا على جهازك ويُجهَّز لكل حساب مرتبط. أونلاين يفتح أول حساب العنوان عند النجوم وقائمة المشاهدة، والباقي خلف «طبّق الآن». بصراحة: لا تمنح خدمات التقييم كتابة صامتة لموقع ثابت، فما فُتح يُسمّى «فُتح» لا «تمت مزامنته».</p>
+    </details>
   </section>`;
 }
 
@@ -1792,12 +1835,12 @@ function accountsSection(){
       return `<li class="acct">
         <div style="display:flex;align-items:center;gap:10px">
           <span class="acct-ic" style="background:linear-gradient(150deg,${hue(s.name)},#120e1a 145%)">${brandIcon(s.key)}</span>
-          <span style="flex:1;min-width:0"><b dir="ltr" style="display:block;text-align:right">${esc(s.name)}</b>
-          <span class="dim" style="font-size:12px">${isLinked?(a?.username?`مرتبط: ${esc(a.username)}`:"مرتبط ✓"):(state.pendingLink?.key===s.key?"بانتظار إكمال الربط — الصق اسم المستخدم/رابط ملفك":"غير مرتبط بعد")}</span></span>
+          <span style="flex:1;min-width:0">${s.key==="imdb"?"":`<b dir="ltr" style="display:block;text-align:right">${esc(s.name)}</b>`}
+          <span class="dim" style="font-size:12px">${isLinked?(accountDisplay(s.key)?`مرتبط: <bdi dir="ltr">${esc(accountDisplay(s.key))}</bdi>`:"مرتبط ✓"):(state.pendingLink?.key===s.key?"بانتظار إكمال الربط — الصق اسم المستخدم/رابط ملفك":"غير مرتبط بعد")}</span></span>
           <span class="badge" ${isLinked?'style="background:var(--accent);color:var(--on-accent)"':""}>${isLinked?"مرتبط ✓":(state.pendingLink?.key===s.key?"أكمل الربط":"اربطه")}</span>
         </div>
         <div class="row" style="margin-top:10px">
-          <a class="chip" style="justify-content:center" target="_blank" rel="noreferrer" href="${esc(open)}" aria-label="${isLinked?"صفحتك على":"افتح"} ${esc(s.name)}">${brandIcon(s.key)}${isLinked?"صفحتك على":"افتح"} ${esc(s.name)} ↗</a>
+          <a class="chip" style="justify-content:center" target="_blank" rel="noreferrer" href="${esc(open)}" aria-label="${isLinked?"صفحتك على":"افتح"} ${esc(s.name)}">${isLinked?"صفحتك على":"افتح"} ${svcRef(s.key)} ↗</a>
           <button class="btn" data-acct-edit="${s.key}" aria-expanded="${editing}" aria-controls="signin-${s.key}">${isLinked?"عدّل الربط":"اربط حسابي"}</button>
         </div>
         ${s.kind==="rating"&&isLinked?`<div class="row" style="margin-top:8px">
@@ -1814,11 +1857,11 @@ function accountsSection(){
           ${st?.msg?`<p class="notice" role="status" style="margin-top:8px">${esc(st.msg)}</p>`:""}
         </div>`;})():""}
         ${editing?`<div class="signin-card" id="signin-${s.key}" role="group" aria-label="تسجيل الدخول في ${esc(s.name)}">
-          <div class="signin-head">${brandIcon(s.key)}<b>تسجيل الدخول في <span dir="ltr">${esc(s.name)}</span></b>
+          <div class="signin-head"><b>تسجيل الدخول في ${svcRef(s.key)}</b>
             <button type="button" class="btn drawer-close signin-close" data-acct-close="${s.key}" aria-label="أغلق بطاقة تسجيل الدخول">✕</button></div>
           <p class="dim signin-steps">١) اضغط تسجيل الدخول — سيُفتح في تبويب جديد وMMZ باقٍ هنا. ٢) سجّل ثم ارجع هنا وألصق اسم المستخدم/رابط ملفك واحفظ. إن فتح تطبيق ${esc(s.name)} بدل المتصفح، سجّل فيه ثم اضغط رجوع وارجع إلى MMZ — الربط لا يكتمل إلا بعد الحفظ هنا.</p>
           ${state.pendingLink?.key===s.key?`<p class="notice" role="status">⏳ أكمل ربط ${esc(s.name)} — لم يُربط بعد. انسخ رابط ملفك من ${esc(s.name)} ثم اضغط «الصق من الحافظة واحفظ الربط»، وسنستورد قائمة مشاهدتك تلقائيًا إن كانت عامة.</p>`:""}
-          <a class="btn btn-crimson signin-go" data-signin-go="${s.key}" target="_blank" rel="noopener noreferrer" href="${esc(signinUrl(s))}">${brandIcon(s.key)}سجّل الدخول في ${esc(s.name)} ↗</a>
+          <a class="btn btn-crimson signin-go" data-signin-go="${s.key}" target="_blank" rel="noopener noreferrer" href="${esc(signinUrl(s))}">سجّل الدخول في ${svcRef(s.key)} ↗</a>
           <form data-acct-form="${s.key}" class="signin-form">
             <label>اسم المستخدم<input name="username" aria-label="اسم المستخدم على ${esc(s.name)}" dir="ltr" placeholder="username" value="${esc(a?.username||"")}" maxlength="120" autocomplete="off"></label>
             <label>رابط الملف الشخصي (اختياري)<input name="profileUrl" aria-label="رابط الملف الشخصي على ${esc(s.name)}" dir="ltr" placeholder="https://…" value="${esc(a?.profileUrl||"")}" maxlength="500" autocomplete="off"></label>
@@ -2115,7 +2158,7 @@ function openDetail(m){
     ${m.year?`سنة الإنتاج: <b dir="ltr">${m.year}</b>`:"سنة الإنتاج: —"}${m.seasons?` · ${m.seasons} موسم`:""}${m.episodes?` · ${m.episodes} حلقة`:""}${m.airStatus?m.airStatus==="ongoing"?" · ما يزال يعمل":" · منتهي":""}</p>
   </div>
   <div class="scoregrid">
-    <div><b dir="ltr">${(m.imdb??metaFor(m.title).imdb)?"★ "+Number(m.imdb??metaFor(m.title).imdb).toFixed(1):"—"}</b><span class="svc-badge">${brandIcon("imdb")}IMDb</span></div>
+    <div><b dir="ltr">${(m.imdb??metaFor(m.title).imdb)?"★ "+Number(m.imdb??metaFor(m.title).imdb).toFixed(1):"—"}</b><span class="svc-badge">${brandIcon("imdb")}</span></div>
     <div><b dir="ltr">${(m.rt??metaFor(m.title).rt)!=null?(m.rt??metaFor(m.title).rt)+"%":"—"}</b><span class="svc-badge">${brandIcon("rottentomatoes")}Rotten Tomatoes</span></div>
     <div><b dir="ltr">${metaFor(m.title).lb!=null?"★ "+Number(metaFor(m.title).lb).toFixed(1):"—"}</b><span class="svc-badge">${brandIcon("letterboxd")}Letterboxd</span></div>
     <div><b dir="ltr">${m.rating?m.rating+"/10":"—"}</b><span>تقييمي</span></div>
@@ -3101,23 +3144,29 @@ function watchlistPageUrls(key,account){
   }
   return null;
 }
-async function fetchPublicText(url){
+async function fetchPublicText(url,onRoute){
+  /* v41 diagnosis: the old timer was cleared as soon as headers
+     arrived, so a slow/hung proxy body (a ~733-title IMDb page via
+     CORS proxy) hung «جارٍ الاستيراد» with no timeout at all.
+     The abort now covers headers AND body, 12s per route. */
   const routes=[url,
     "https://api.allorigins.win/raw?url="+enc(url),
     "https://api.codetabs.com/v1/proxy?quest="+enc(url)];
   let lastError=null;
-  for(const route of routes){
+  for(let r=0;r<routes.length;r++){
     try{
+      if(onRoute) onRoute(r,routes.length);
       const ctl=typeof AbortController!=="undefined"?new AbortController():null;
-      const timer=ctl?setTimeout(()=>ctl.abort(),15000):null;
-      const r=await fetch(route,{credentials:"omit",signal:ctl?.signal});
-      if(timer) clearTimeout(timer);
-      if(!r.ok) throw new Error("HTTP "+r.status);
-      const text=await r.text();
-      if(!text||text.length<40) throw new Error("empty");
-      if(/just a moment|attention required|captcha|are you a robot/i.test(text.slice(0,4000)))
-        throw new Error("blocked");
-      return text;
+      const timer=ctl?setTimeout(()=>ctl.abort(),12000):null;
+      try{
+        const res=await fetch(routes[r],{credentials:"omit",signal:ctl?.signal});
+        if(!res.ok) throw new Error("HTTP "+res.status);
+        const text=await res.text();
+        if(!text||text.length<40) throw new Error("empty");
+        if(/just a moment|attention required|captcha|are you a robot/i.test(text.slice(0,4000)))
+          throw new Error("blocked");
+        return text;
+      }finally{ if(timer) clearTimeout(timer); }
     }catch(e){ lastError=e; }
   }
   throw lastError||new Error("fetch failed");
@@ -3156,51 +3205,65 @@ async function importWatchlist(key){
   const svc=svcByKey(key), account=state.accounts[key];
   if(!svc||!account||watchlistImporting.has(key)) return null;
   const urls=watchlistPageUrls(key,account);
-  const fail=msg=>{
+  const setStatus=(status,msg,extra={})=>{
     state.watchlistImports={...state.watchlistImports,
-      [key]:{status:"error",msg,at:new Date().toISOString()}};
-    save(); render(); notify(msg);
-    return {added:0,duplicates:0,error:msg};
+      [key]:{status,msg,at:new Date().toISOString(),...extra}};
+    save(); render();
   };
+  const fail=msg=>{ setStatus("error",msg); notify(msg);
+    return {added:0,duplicates:0,error:msg}; };
   if(!urls)
     return fail(key==="rottentomatoes"
       ?"تعذّر جلب قائمة Rotten Tomatoes من اسم المستخدم وحده — الصق رابط ملفك أو قائمتك العامة في حقل رابط الملف الشخصي، أو استخدم استيراد CSV. لم يُستورد شيء."
       :`تعذّر تحديد رابط قائمة ${svc.name} العامة من بيانات الربط — الصق رابط ملفك الشخصي، أو استخدم استيراد CSV. لم يُستورد شيء.`);
   watchlistImporting.add(key);
-  state.watchlistImports={...state.watchlistImports,
-    [key]:{status:"loading",msg:`جارٍ جلب قائمة مشاهدتك العامة من ${svc.name}…`,at:new Date().toISOString()}};
-  save(); render();
+  const started=Date.now(), DEADLINE=90000; // never hang past 90s total
+  let found=0, added=0, duplicates=0, partial=false, timedOut=false;
+  const progress=(page,route)=>setStatus("loading",
+    `جارٍ الاستيراد من ${svc.name}… صفحة ${page} من ${urls.length}${route?` (محاولة ${route+1})`:""} — وُجد ${found} عنوانًا حتى الآن، أُضيف ${added} وحُذف ${duplicates} مكررًا.`,
+    {found,added,duplicates,page,pages:urls.length});
+  progress(1,0);
   notify(`جارٍ جلب قائمة مشاهدتك العامة من ${svc.name}…`);
   try{
-    const all=[]; const seenPages=new Set(); let partial=false;
+    const seenPages=new Set();
     for(let i=0;i<urls.length;i++){
+      if(Date.now()-started>DEADLINE){ timedOut=true; partial=found>0; break; }
       let text;
-      try{ text=await fetchPublicText(urls[i]); }
+      try{ text=await fetchPublicText(urls[i],r=>progress(i+1,r)); }
       catch(e){
-        if(i===0) throw e;
+        if(i===0&&!found) throw e;
         partial=true; break;
       }
       const items=parseWatchlist(key,text);
       if(!items.length){
-        if(i===0) throw new Error("no titles parsed");
+        if(i===0&&!found) throw new Error("no titles parsed");
         break;
       }
-      let fresh=0;
+      const freshItems=[];
       for(const item of items){
         const k=similarTitleKey(item.title)+"|"+(item.year||"");
-        if(!seenPages.has(k)){ seenPages.add(k); all.push(item); fresh++; }
+        if(!seenPages.has(k)){ seenPages.add(k); freshItems.push(item); }
       }
-      if(!fresh) break;
+      if(!freshItems.length) break;
+      found+=freshItems.length;
+      /* merge + save THIS page now: whatever arrived survives a
+         later timeout/close — partial import is real, not lost. */
+      const m=mergeImportedWatchlist(key,freshItems);
+      added+=m.added; duplicates+=m.duplicates;
+      progress(i+1,0);
     }
-    if(!all.length) throw new Error("no titles parsed");
-    const {added,duplicates}=mergeImportedWatchlist(key,all);
-    const msg=`أُضيف ${added} عنوانًا من ${svc.name}، وحُذف ${duplicates} مكررًا${partial?" — استيراد جزئي لأن صفحة لاحقة حُظرت أو تعذّر جلبها":""}.`;
-    state.watchlistImports={...state.watchlistImports,
-      [key]:{status:"done",msg,added,duplicates,partial,at:new Date().toISOString()}};
-    save(); render(); notify(msg);
-    return {added,duplicates,partial};
+    if(!found) throw new Error("no titles parsed");
+    const msg=timedOut
+      ?`انتهت مهلة الاستيراد (٩٠ ثانية) — حُفظ ما وصل: أُضيف ${added} عنوانًا من ${svc.name} من ${found} وُجد، وحُذف ${duplicates} مكررًا. أعد الاستيراد لإكمال الباقي دون تكرار، أو استخدم CSV.`
+      :`أُضيف ${added} عنوانًا من ${svc.name} (من ${found} وُجد)، وحُذف ${duplicates} مكررًا${partial?" — استيراد جزئي لأن صفحة لاحقة حُظرت أو تعذّر جلبها؛ أعد الاستيراد لإكمال الباقي":""}.`;
+    setStatus(partial||timedOut?"partial":"done",msg,{added,duplicates,found,partial:partial||timedOut});
+    notify(msg);
+    return {added,duplicates,found,partial:partial||timedOut};
   }catch(e){
-    return fail(`تعذّر جلب قائمة ${svc.name}: قد تكون خاصة أو حظر المتصفح/الخدمة الجلب من موقع ثابت. اجعل القائمة عامة ثم أعد الاستيراد، أو استخدم استيراد CSV. لم يُستورد شيء.`);
+    const why=e?.name==="AbortError"?"انتهت مهلة الجلب (الخادم/الوسيط بطيء جدًا)"
+      :/blocked/.test(e?.message||"")?"حظر الخدمة الجلب من موقع ثابت"
+      :"قد تكون القائمة خاصة أو حظر المتصفح/الخدمة الجلب";
+    return fail(`تعذّر جلب قائمة ${svc.name}: ${why}. اجعل القائمة عامة ثم أعد الاستيراد، أو استخدم استيراد CSV. لم يُستورد شيء هذه المرة.`);
   }finally{
     watchlistImporting.delete(key);
   }
@@ -3208,8 +3271,8 @@ async function importWatchlist(key){
 function csvImportHtml(){
   const pv=state.csvPreview;
   return `<div class="sync-row" style="margin-top:12px">
-    <b>استيراد CSV — ${brandIcon("imdb")} IMDb / ${brandIcon("letterboxd")} Letterboxd 📥</b>
-    <p class="dim" style="margin:4px 0">صدّر تقييماتك أو قائمة المشاهدة من IMDb، أو ratings/diary من Letterboxd، وارفع الملف هنا. معاينة أولًا، ثم دمج دون تكرار.</p>
+    <b>📥 استيراد ملف <span dir="ltr">CSV</span></b> <span class="dim" style="font-size:12px">من ${brandIcon("imdb")} أو ${brandIcon("letterboxd")}<span dir="ltr">Letterboxd</span></span>
+    <p class="dim" style="margin:4px 0">صدّر تقييماتك أو قائمة مشاهدتك من حسابك، وارفع الملف هنا — معاينة أولًا ثم دمج دون تكرار.</p>
     <label class="btn" style="display:flex;align-items:center;justify-content:center;cursor:pointer">📥 اختر ملف CSV
       <input type="file" id="csvFile" accept=".csv,text/csv" hidden aria-label="استيراد CSV"></label>
     ${pv?`<p class="notice" role="status">معاينة: ${pv.total} عنوان — ${pv.newCount} جديد، ${pv.mergeCount} سيُدمج مع موجود.
@@ -3269,7 +3332,7 @@ function wire(){
     if(!v){ notify("اكتب اسم المستخدم أو رابط الملف أولًا، أو تخطَّ هذه الخطوة."); return; }
     const isUrl=/^https:\/\//.test(v);
     state.accounts[key]={username:isUrl?"":v,profileUrl:isUrl?v:"",at:new Date().toISOString()}; clearPendingLink(key);
-    queueSync({id:"acct-"+key,title:SERVICES.find(x=>x.key===key)?.name||key,year:null},"account_link",null,key);
+    queueSync({id:"acct-"+key,title:accountDisplay(key)||SERVICES.find(x=>x.key===key)?.name||key,year:null},"account_link",null,key);
     expandPlaceholders(); save(); render();
     notify(`تم الربط بـ${SERVICES.find(x=>x.key===key)?.name||key} ✓ جارٍ استيراد قائمة مشاهدتك…`);
     importWatchlist(key);
@@ -3571,7 +3634,7 @@ function wire(){
     if(profileUrl&&!/^https:\/\/\S+$/.test(profileUrl)){ notify("يجب أن يبدأ رابط الملف الشخصي بـ https://"); return; }
     state.accounts[key]={username,profileUrl,at:new Date().toISOString()}; clearPendingLink(key);
     state.editingAccount=null; acctPopping=true; history.back();
-    queueSync({id:"acct-"+key,title:SERVICES.find(x=>x.key===key)?.name||key,year:null},"account_link",null,key);
+    queueSync({id:"acct-"+key,title:accountDisplay(key)||SERVICES.find(x=>x.key===key)?.name||key,year:null},"account_link",null,key);
     expandPlaceholders();
     save(); render();
     const svc=SERVICES.find(s=>s.key===key);
@@ -3598,8 +3661,9 @@ function wire(){
   });
   document.querySelectorAll("[data-acct-unlink]").forEach(b=>b.onclick=()=>{
     const key=b.dataset.acctUnlink;
+    const goneUser=accountDisplay(key);
     delete state.accounts[key]; clearPendingLink(key); state.editingAccount=null; acctPopping=true; history.back();
-    queueSync({id:"acct-"+key,title:SERVICES.find(x=>x.key===key)?.name||key,year:null},"account_unlink",null,key);
+    queueSync({id:"acct-"+key,title:goneUser||SERVICES.find(x=>x.key===key)?.name||key,year:null},"account_unlink",null,key);
     save(); render(); notify("فُكّ الربط فورًا — لن تتم مزامنة التغييرات الجديدة عليه، وما في الانتظار كما هو ⚡");
   });
   /* Library */
