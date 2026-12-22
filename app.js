@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v112-2026-12-23";
+const VERSION = "v113-2026-12-23";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -673,7 +673,19 @@ function repairPersonTitleEntries(){
         dateLabel:fix.dateLabel,createdAt:new Date().toISOString(),notifiedAt:null}); changed=true;
     }
     (state.diary||[]).forEach(d=>{ if(normTitle(d.title)===person){d.title=fix.title;d.year=fix.year;changed=true;} });
-    (state.sync||[]).forEach(s=>{ if(normTitle(s.title)===person){s.title=fix.title;s.year=fix.year;changed=true;} });
+    /* v113: queued sync entries rename too — Ahmad still saw
+       «Sam Esmail» in the queue. Any status, exact IMDb id set so
+       «طبّق» lands on Panic Carefully itself; duplicate pending
+       entries for the same target+action collapse to the newest. */
+    (state.sync||[]).forEach(s=>{ if(normTitle(s.title)===person){
+      s.title=fix.title;s.year=fix.year;s.type=fix.type;
+      s.ext={...(s.ext||{}),imdb:fix.imdbId};changed=true; } });
+    const seenSync=new Set();
+    state.sync=(state.sync||[]).filter(s=>{
+      if(s.status!=="pending"||normTitle(s.title)!==normTitle(fix.title)) return true;
+      const k=(s.target||"")+"|"+s.action;
+      if(seenSync.has(k)){ changed=true; return false; }
+      seenSync.add(k); return true; });
     (state.customLists||[]).forEach(l=>(l.items||[]).forEach(it=>{
       if(normTitle(it.title)===person){it.title=fix.title;it.year=fix.year;it.type=fix.type;changed=true;} }));
     state.top4=(state.top4||[]).map(t=>normTitle(t)===person?fix.title:t);
@@ -771,6 +783,10 @@ function collapseSyncQueue(){
   return changed;
 }
 function queueSync(movie, action, rating=null, onlyTarget=null){
+  const personFix=PERSON_TITLE_REPAIRS[normTitle(movie.title)];
+  if(personFix){ movie.title=personFix.title; movie.year=personFix.year;
+    movie.type=personFix.type; movie.releaseDate=personFix.releaseDate;
+    movie.stage=personFix.stage; movie.ext={...(movie.ext||{}),imdb:personFix.imdbId}; }
   const isAccount=action.startsWith("account");
   const targets=isAccount?[onlyTarget]:(syncTargetKeys().length?syncTargetKeys():[null]);
   const groupId=Date.now()+Math.random();
@@ -1243,6 +1259,11 @@ function updateStatsInPlace(){
     if(pending&&!badge){ badge=document.createElement("span"); badge.className="pill-badge"; gear.appendChild(badge); }
     if(badge){ if(pending){ badge.textContent=pending;
       badge.setAttribute("aria-label",`${pending} مزامنة معلّقة`); } else badge.remove(); } }
+  const tab=document.querySelector('[data-drawer-go="sync"]');
+  if(tab){ let tb=tab.querySelector(".tab-badge");
+    if(pending&&!tb){ tb=document.createElement("span"); tb.className="tab-badge"; tb.setAttribute("aria-hidden","true"); tab.appendChild(tb); }
+    if(tb){ if(pending) tb.textContent=pending; else tb.remove(); }
+    tab.setAttribute("aria-label",pending?`المزامنة — ${pending} في الانتظار`:"المزامنة"); }
   const wc=document.querySelector("#watched .card-head-count, #watched h2 + b");
   if(wc) wc.textContent=`${watchedCount()} عنوان`;
 }
@@ -1816,7 +1837,7 @@ function drawerInnerHtml(pending){
     <nav class="drawer-nav" role="tablist" aria-label="أقسام الإعدادات والحسابات">
       ${[["sync","🔄 المزامنة"],["settings","⚙ الإعدادات"],["offline",null],["accounts","👤 حساباتي"]].map(([key,label])=>{
         const on=(state.drawerTab||"accounts")===key;
-        return `<button type="button" role="tab" id="drawer-tab-${key}" aria-selected="${on}" aria-controls="${key}" tabindex="${on?0:-1}" class="chip${key==="offline"?" io-btn":""}${on?" on":""}" data-drawer-go="${key}">${key==="offline"?`${ICON_EXPORT}<span>دون اتصال</span>`:label}</button>`;
+        return `<button type="button" role="tab" id="drawer-tab-${key}" aria-selected="${on}" aria-controls="${key}" tabindex="${on?0:-1}" class="chip drawer-tab${key==="offline"?" io-btn":""}${on?" on":""}" data-drawer-go="${key}"${key==="sync"&&pending.length?` aria-label="المزامنة — ${pending.length} في الانتظار"`:""}>${key==="offline"?`${ICON_EXPORT}<span>دون اتصال</span>`:label}${key==="sync"&&pending.length?`<span class="tab-badge" aria-hidden="true">${pending.length}</span>`:""}</button>`;
       }).join("")}
     </nav>
     ${{sync:()=>syncSection(pending),settings:settingsSection,offline:offlineSection,accounts:accountsSection}[state.drawerTab||"accounts"]()}`;
@@ -1826,7 +1847,9 @@ function drawerInnerHtml(pending){
 let drawerBuiltFor="";
 function populateDrawer(preserveScroll){
   const d=$("#drawer"); if(!d) return;
-  const key=state.drawerTab+"|"+dataVersion+"|"+(state.editingAccount||"");
+  if(repairPersonTitleEntries()) drawerBuiltFor="";
+  const syncSig=state.sync.map(i=>i.status).join(",");
+  const key=state.drawerTab+"|"+dataVersion+"|"+(state.editingAccount||"")+"|"+syncSig;
   if(drawerBuiltFor!==key||!d.firstElementChild){
     const st=preserveScroll?d.scrollTop:0;
     d.innerHTML=drawerInnerHtml();
@@ -1898,7 +1921,7 @@ function scrollDrawerToCard(key){
   const d=$("#drawer"), card=document.getElementById("signin-"+key);
   if(!d||!card) return;
   const top=d.scrollTop+card.getBoundingClientRect().top-d.getBoundingClientRect().top-72;
-  d.scrollTo({top:Math.max(0,top),behavior:"smooth"});
+  if(d.scrollTo)d.scrollTo({top:Math.max(0,top),behavior:"smooth"});else d.scrollTop=Math.max(0,top);
 }
 function openAcctCard(key){
   if(state.editingAccount===key){ closeAcctCard(false); return; }
@@ -1964,7 +1987,7 @@ function addSection(){ return `
   <form id="addForm">
     <div class="row">
       <div class="suggest-wrap">
-        <input id="titleInput" enterkeyhint="search" aria-label="اسم العنوان" role="combobox" aria-expanded="false" aria-controls="suggestList" autocomplete="off" dir="ltr" style="text-align:left" placeholder="اكتب الاسم… Inter…">
+        <input id="titleInput" enterkeyhint="search" aria-label="اسم العنوان" role="combobox" aria-expanded="false" aria-controls="suggestList" autocomplete="off" dir="auto" placeholder="اكتب اسم الفيلم أو المسلسل أو الأنمي…">
         <button type="button" id="searchClear" class="search-clear" aria-label="خروج من البحث" hidden>✕</button><ul class="suggest" id="suggestList" role="listbox" aria-label="اقتراحات" hidden></ul>
       </div>
     </div>
@@ -1978,39 +2001,50 @@ function addSection(){ return `
 </section>`;}
 
 function syncSection(pending){
-  /* v41 compact drawer: one line per entry, brand icon OR name once,
-     history collapsed, no repeated explanations. */
+  /* v113 fastest honest manual apply. IMDb/Letterboxd/Rotten
+     Tomatoes grant a static site no write permission/API, and MMZ
+     never asks for a password or automates a signed-in session.
+     So the queue is grouped, explained up front, and each press of
+     «طبّق التالي» opens the exact title/action page; the user then
+     marks applied or skips, with progress and undo. */
   const failed=state.sync.filter(i=>i.status==="failed");
-  const history=state.sync.filter(i=>i.status==="opened"||i.status==="applied").slice(0,8);
+  const done=state.sync.filter(i=>["opened","applied","skipped"].includes(i.status));
+  const history=done.slice(0,12);
   const linked=linkedRating(), targets=syncTargetKeys();
+  const actionGroup=i=>i.action.startsWith("account")?"حسابات"
+    :i.action==="rate"||i.action==="rating_remove"?"تقييمات"
+    :i.action==="watched"?"شاهدته"
+    :"قائمة المشاهدة";
   const row=i=>{
     const svc=i.target?svcByKey(i.target):null;
     const applyUrl=svc?directUrl(i.target,i.title,i.year,entryExt(i),i.type):null;
-    const badge=i.status==="applied"?"تمت مزامنته ✓"
-      :i.status==="opened"?"فُتح ⚡"
+    const badge=i.status==="applied"?"تم تطبيقه ✓"
+      :i.status==="opened"?"فُتح — بانتظار تأكيدك"
+      :i.status==="skipped"?"تخطّيته"
       :i.status==="failed"?"تعثّر"
       :!i.target?"بانتظار ربط حساب"
       :!isOnline()?"بانتظار الاتصال"
-      :"بانتظار التطبيق اليدوي";
+      :"بانتظار التطبيق";
     const isAcct=i.action.startsWith("account");
     const who=isAcct?(accountDisplay(i.target)||i.title):null;
-    return `<li class="sync-row${i.status==="opened"?" opened":""}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-    <span class="badge svc-badge" ${i.status==="applied"||i.status==="opened"?'style="background:var(--accent);color:var(--on-accent)\"':i.status==="failed"?'style="background:var(--crimson);color:#fff\"':""}>${i.target?brandIcon(i.target):""}${badge}</span>
-    <b style="font-size:14px">${syncLabel(i)}</b>
+    const actions=i.status==="pending"
+      ?(isAcct
+        ?`<a class="chip sync-apply" target="_blank" rel="noreferrer" data-apply-entry="${i.id}" href="${svc?.home||"#"}" aria-label="افتح ${esc(svc?.name||i.title)}">افتح ${svcRef(i.target)} ↗</a>`
+        :svc?`<a class="chip sync-apply" target="_blank" rel="noreferrer" data-apply-entry="${i.id}" href="${applyUrl}" aria-label="طبّق على ${esc(svc.name)}: ${esc(i.title)}">طبّق الآن ⚡</a>`
+        :`<button class="btn btn-accent" data-link-service="imdb">اربط حسابًا أولًا</button>`)
+        +`<button type="button" class="btn" data-sync-done="${i.id}">تم تطبيقه ✓</button><button type="button" class="btn" data-sync-skip="${i.id}">تخطَّ</button>`
+      :i.status==="opened"
+        ?`<button type="button" class="btn btn-accent" data-sync-done="${i.id}">تم تطبيقه ✓</button><button type="button" class="btn" data-sync-skip="${i.id}">تخطَّ</button><button type="button" class="btn" data-requeue="${i.id}">تراجع ↩</button>`
+        :`<button type="button" class="btn" data-requeue="${i.id}">تراجع ↩</button>`;
+    return `<li class="sync-row sync-entry${i.status==="opened"?" opened":""}">
+    <span class="badge svc-badge"${i.status==="applied"||i.status==="opened"?' style="background:var(--accent);color:var(--on-accent)"':i.status==="failed"?' style="background:var(--crimson);color:#fff"':""}>${i.target?brandIcon(i.target):""}${badge}</span>
+    <span class="sync-entry-main"><b>${syncLabel(i)}</b>
     ${isAcct
-      ?(who&&who.toLowerCase()!==(svc?.name||"").toLowerCase()?`<span dir="ltr" style="font-size:14px">${esc(who)}</span>`:"")
-      :`<span class="font-display" dir="ltr" style="font-size:17px">${esc(i.title)}${i.year?` (${i.year})`:""}</span>`}
-    <span style="margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap">
-      ${i.status==="pending"
-        ?(isAcct
-          ?`<a class="chip" target="_blank" rel="noreferrer" data-apply-entry="${i.id}" href="${svc?.home||"#"}" aria-label="افتح ${esc(svc?.name||i.title)}">افتح ${svcRef(i.target)} ↗</a>`
-          :svc?`<a class="chip" target="_blank" rel="noreferrer" data-apply-entry="${i.id}" href="${applyUrl}" aria-label="طبّق على ${esc(svc.name)}">طبّق الآن ⚡</a>`
-          :`<button class="btn btn-accent" data-link-service="imdb">اربط حسابًا أولًا</button>`)
-        :`<button class="btn" data-requeue="${i.id}">تراجع ↩</button>`}
-      ${i.status==="failed"?`<button class="btn" data-requeue="${i.id}">حاول مرة أخرى</button>`:""}
-    </span>
+      ?(who&&who.toLowerCase()!==(svc?.name||"").toLowerCase()?`<span dir="ltr">${esc(who)}</span>`:"")
+      :`<span class="font-display sync-entry-title" dir="ltr"><bdi>${esc(i.title)}</bdi>${i.year?` (${i.year})`:""}</span>`}</span>
+    <span class="sync-entry-actions">${actions}</span>
   </li>`;};
-  const targetChips=linked.length?`<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px">
+  const targetChips=linked.length?`<div class="sync-targets">
       <b>المزامنة على:</b>
       ${linked.map(x=>{const u=accountDisplay(x.key),on=targets.includes(x.key);return `<button class="chip${on?" on":""}" data-sync-target="${x.key}" aria-pressed="${on}" title="${esc(x.name)}">${brandIcon(x.key)}${on?"✓ ":""}${u?`<bdi dir="ltr">${esc(u)}</bdi>`:esc(x.name)}</button>`;}).join("")}
     </div>`
@@ -2020,19 +2054,33 @@ function syncSection(pending){
   const heldPending=pending.filter(i=>!i.target);
   const status=!pending.length?"لا شيء في الانتظار ✓"
     :!targets.length?`${heldPending.length||pending.length} بانتظار ربط حساب`
-    :isOnline()?`${readyPending.length} بانتظار التطبيق اليدوي`:`${readyPending.length} بانتظار الاتصال`;
+    :isOnline()?`${readyPending.length} بانتظار التطبيق`:`${readyPending.length} بانتظار الاتصال`;
   const live=[...failed,...pending];
+  const groups=new Map();
+  for(const i of live){
+    const svcName=i.target?(svcByKey(i.target)?.name||i.target):"دون حساب مرتبط";
+    const key=svcName+"|"+actionGroup(i);
+    if(!groups.has(key)) groups.set(key,{svcName,action:actionGroup(i),items:[]});
+    groups.get(key).items.push(i);
+  }
+  const totalTracked=pending.length+done.length;
+  const settled=done.filter(i=>i.status!=="opened").length;
+  const progressPct=totalTracked?Math.round(settled/totalTracked*100):100;
   return `<section class="card" id="sync" role="tabpanel" aria-labelledby="drawer-tab-sync" aria-label="المزامنة">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2>المزامنة</h2>
-    <b style="color:var(--accent);white-space:nowrap">${status}</b></div>
+    <div class="sync-head"><h2>المزامنة</h2><b>${status}</b></div>
+    <p class="notice sync-explain">الرقم على الترس هو عدد تغييراتك هنا بانتظار تطبيقها على حسابك. لا يمنح IMDb وLetterboxd وRotten Tomatoes أي موقع صلاحية كتابة مباشرة، ولن نطلب كلمة مرورك أو نتصرّف داخل حسابك. أسرع طريق صادق: اضغط «طبّق التالي» فيفتح صفحة العنوان نفسه هناك، طبّق التغيير، ثم ارجع واضغط «تم تطبيقه» أو «طبّق التالي».</p>
     ${targetChips}
-    ${targets.length&&readyPending.length?`<button class="btn-crimson" id="syncNow" style="width:100%;padding:12px;margin-top:10px" ${isOnline()?"":"disabled"}>
-      ${isOnline()?`طبّق يدويًا الآن (${readyPending.length} في الانتظار)`:`محفوظ — بانتظار الاتصال (${readyPending.length})`}</button>`:""}
-    ${live.length?`<ul class="list">${live.map(row).join("")}</ul>`
+    <div class="sync-progress" role="status" aria-label="تقدّم المزامنة: أُنجز ${settled} من ${totalTracked}، وتبقّى ${pending.length}">
+      <span>أُنجز <b dir="ltr">${settled}/${totalTracked}</b> · تبقّى <b>${pending.length}</b></span>
+      <span class="bar" aria-hidden="true"><i style="width:${progressPct}%"></i></span>
+    </div>
+    ${targets.length&&readyPending.length?`<button class="btn-crimson sync-next" id="syncNow" ${isOnline()?"":"disabled"}>
+      ${isOnline()?`طبّق التالي ⚡ (${readyPending.length} متبقٍّ)`:`محفوظ — بانتظار الاتصال (${readyPending.length})`}</button>`:""}
+    ${live.length?[...groups.values()].map(g=>`<h3 class="sync-group-title">${brandIcon(g.items[0].target||"imdb")}<bdi dir="ltr">${esc(g.svcName)}</bdi> · ${esc(g.action)} (${g.items.length})</h3><ul class="list sync-list">${g.items.map(row).join("")}</ul>`).join("")
       :`<p class="notice">لا تغييرات في الانتظار. قيّم أو أضف عنوانًا وسيظهر هنا فورًا.</p>`}
-    ${history.length?`<details class="how-sync"><summary>السابق (${history.length})</summary><ul class="list">${history.map(row).join("")}</ul></details>`:""}
-    <details class="how-sync"><summary>كيف تعمل؟</summary>
-      <p class="dim">كل تغيير (شاهدته، إزالة، تقييم، إضافة) يُنفَّذ فورًا هنا على جهازك، ولا يفتح أي موقع خارجي من تلقاء نفسه. تُحفظ التغييرات بصمت في هذه القائمة، ولا تُطبَّق على حساب مرتبط إلا عندما تضغط «طبّق» بنفسك هنا. بصراحة: لا تمنح خدمات التقييم كتابة صامتة لموقع ثابت، فما فُتح يُسمّى «فُتح» لا «تمت مزامنته».</p>
+    ${history.length?`<details class="how-sync"><summary>السابق (${history.length}) — والتراجع متاح</summary><ul class="list sync-list">${history.map(row).join("")}</ul></details>`:""}
+    <details class="how-sync"><summary>خدمات التفويض الرسمي</summary>
+      <p class="dim">لدى Trakt وTMDB وAniList وMyAnimeList تفويض رسمي قد يتيح مزامنة مباشرة بعد موافقتك على موقع الخدمة. هذه المزامنة المباشرة غير مفعّلة في MMZ بعد، لذلك لا ندّعي أنها تعمل الآن؛ حتى تُفعَّل تبقى تغييراتها في هذه القائمة كغيرها، ودون كلمة مرور أو رمز هنا أبدًا.</p>
     </details>
   </section>`;
 }
@@ -3125,7 +3173,7 @@ function accountsSection(){
             <a class="chip" style="justify-content:center" target="_blank" rel="noreferrer" href="${esc(open)}" aria-label="${isLinked?"صفحتك على":"افتح"} ${esc(s.name)}">${isLinked?"صفحتك هناك ↗":"افتح الموقع ↗"}</a>
             ${s.kind==="rating"&&isLinked?`<button class="chip${isSyncTarget(s.key)?" on":""}" data-sync-target="${s.key}" aria-pressed="${isSyncTarget(s.key)}" style="justify-content:center">${isSyncTarget(s.key)?"✓ تُحفظ للمزامنة اليدوية":"المزامنة اليدوية"}</button>`:""}
           </div>
-          ${s.kind==="rating"&&isLinked&&["tmdb","trakt","anilist","mal"].includes(s.key)?`<p class="dim" style="margin:0;font-size:12px">${esc(s.name)} لديه تفويض رسمي قد يتيح كتابة مباشرة في خطوة لاحقة — دون كلمة مرور أو رمز هنا أبدًا.</p>`:""}
+          ${s.kind==="rating"&&["tmdb","trakt","anilist","mal"].includes(s.key)?`<p class="dim" style="margin:0;font-size:12px">لدى ${esc(s.name)} تفويض رسمي قد يتيح مزامنة مباشرة بعد موافقتك هناك؛ هذه المزامنة المباشرة غير مفعّلة في MMZ بعد، فلا ندّعي أنها تعمل الآن، ولا نطلب كلمة مرور أو رمزًا هنا أبدًا.</p>`:""}
           ${WATCHLIST_SERVICES.includes(s.key)&&isLinked?(()=>{const st=state.watchlistImports?.[s.key];return `<div class="watchlist-import">
             <div class="row">
               <button type="button" class="btn btn-accent io-btn" data-import-watchlist="${s.key}" ${st?.status==="loading"?"disabled":""}>${st?.status==="loading"?"جارٍ الاستيراد…":ICON_IMPORT+"<span>استورد قائمة مشاهدتي</span>"}</button>
@@ -4720,19 +4768,19 @@ function profileSection(){
     <div class="profile-head-meta">
       <b class="profile-head-name">${state.profileName?`<bdi>${esc(state.profileName)}</bdi>`:"بلا اسم بعد"}</b>
       <small class="dim">صورتك الشخصية — تظهر لمن يفتح ملفك أو قائمتك من رابط المشاركة.</small>
-      <div class="row profile-avatar-btns">
-        <label class="btn btn-accent" for="avatarFile">📷 اختر صورة</label>
-        <input type="file" id="avatarFile" accept="image/*" hidden>
-        ${validAvatar(state.profileAvatar)?`<button type="button" class="btn" id="avatarRemove">إزالة الصورة</button>`:""}
-      </div>
     </div>
+  </div>
+  <div class="profile-avatar-btns">
+    <label class="btn btn-accent" for="avatarFile">📷 اختر صورة</label>
+    <input type="file" id="avatarFile" accept="image/*" hidden>
+    ${validAvatar(state.profileAvatar)?`<button type="button" class="btn" id="avatarRemove">إزالة الصورة</button>`:""}
   </div>
   <div class="avatar-presets" role="group" aria-label="أو اختر صورة رمزية جاهزة">
     ${AVATAR_PRESETS.map(([e,bg])=>`<button type="button" class="avatar-preset-btn${state.profileAvatar?.kind==="preset"&&state.profileAvatar.emoji===e?" on":""}" data-avatar-preset="${e}" style="background:${bg}" aria-label="صورة رمزية ${e}" aria-pressed="${state.profileAvatar?.kind==="preset"&&state.profileAvatar.emoji===e}">${e}</button>`).join("")}
   </div>
   <p class="dim" style="margin:6px 0 0">تُصغَّر صورتك على جهازك وتسافر داخل رابط المشاركة نفسه — لا تُرفع إلى أي خادم. من معه الرابط يراها، فاختر ما يناسبك.</p>
   <h3>اسمك 👤</h3>
-  <form id="profileNameForm"><div class="name-row profile-name-row"><input id="profileNameInput" maxlength="40" autocomplete="name" placeholder="اسمك" value="${esc(state.profileName||"")}" aria-label="اسمك"><button class="btn btn-accent" type="submit" style="flex:0 0 auto">حفظ الاسم</button></div><p class="dim" style="margin:6px 0 0">يظهر في تحية الشريط العلوي وفي ملفك عند مشاركته، ويُحفظ على جهازك وفي النسخة الاحتياطية.</p></form>
+  <form id="profileNameForm"><div class="profile-name-row"><input id="profileNameInput" maxlength="40" autocomplete="name" dir="auto" placeholder="اسمك" value="${esc(state.profileName||"")}" aria-label="اسمك"><button class="btn btn-accent profile-name-save" type="submit">حفظ الاسم</button></div><p class="dim" style="margin:6px 0 0">يظهر في تحية الشريط العلوي وفي ملفك عند مشاركته، ويُحفظ على جهازك وفي النسخة الاحتياطية.</p></form>
   <h3>أقوى أربعة</h3>
   ${top4.length?`<ul class="hrow">${top4.map(m=>miniCard({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,why:m.rating?`تقييمي ${m.rating}/10`:"",hideWatched:true,context:"top4"})).join("")}</ul>`
     :`<p class="notice">${candidates.length?"اختر أقوى أربعة من مفضلتك أو تقييماتك العالية أدناه.":"لا مرشحين بعد — أضف عناوين وعلّمها ♥ أو قيّمها 8 فأكثر، وستظهر هنا للاختيار."}</p>`}
@@ -6083,7 +6131,10 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       refreshSectionById("library",librarySection); go("library"); }
     else go(b.dataset.statNav);
   });
-  root.querySelectorAll("[data-open-drawer]").forEach(b=>b.onclick=()=>openDrawer(b.dataset.openDrawer,b.dataset.openDrawer));
+  root.querySelectorAll("[data-open-drawer]").forEach(b=>b.onclick=e=>{
+    if(e.target.closest(".pill-badge")){ openDrawer("sync","sync");
+      notify("الرقم على الترس: تغييرات هنا بانتظار تطبيقها على حسابك — اضغط «طبّق التالي» وسنفتح لك العنوان نفسه هناك."); return; }
+    openDrawer(b.dataset.openDrawer,b.dataset.openDrawer); });
   root.querySelectorAll("[data-drawer-go]").forEach(b=>{
     const go=()=>{
       if(state.drawerTab===b.dataset.drawerGo){ const d=$("#drawer"); if(d) d.scrollTo({top:0,behavior:"smooth"}); return; }
@@ -6283,7 +6334,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     if(!first.target){ state.drawerTab="accounts"; render(); return; }
     if(openEntry(first)){
       const left=readySync().length;
-      notify(`فُتح «${first.title}» على ${targetName(first.target)} — طبّقه هناك.${left?` وما يزال ${left} في قائمة المزامنة هنا.`:""}`);
+      notify(`فُتح «${first.title}» على ${targetName(first.target)} — طبّقه هناك، ثم ارجع واضغط «تم تطبيقه».${left?` تبقّى ${left} بعده.`:""}`);
     }else notify("المتصفح منع الفتح — اضغط «طبّق» بجانب العنوان في القائمة.");
     render();
   };
@@ -6310,6 +6361,19 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       if(state.openedSync&&String(state.openedSync.id)===String(i.id)) state.openedSync=null;
       save(); render(); notify(`عاد «${i.title}» للانتظار على ${targetName(i.target)}.`); }
   });
+  root.querySelectorAll("[data-sync-done]").forEach(b=>b.onclick=()=>{
+    const i=state.sync.find(x=>String(x.id)===b.dataset.syncDone); if(!i) return;
+    i.status="applied"; i.appliedAt=new Date().toISOString();
+    if(state.openedSync&&String(state.openedSync.id)===String(i.id)) state.openedSync=null;
+    save(); const left=pendingSync().length; render();
+    notify(`تم تطبيقه ✓ «${i.title}» على ${targetName(i.target)}.${left?` تبقّى ${left}.`:" لا شيء في الانتظار."}`); });
+  root.querySelectorAll("[data-sync-skip]").forEach(b=>b.onclick=()=>{
+    const i=state.sync.find(x=>String(x.id)===b.dataset.syncSkip); if(!i) return;
+    i.status="skipped"; i.skippedAt=new Date().toISOString();
+    if(state.openedSync&&String(state.openedSync.id)===String(i.id)) state.openedSync=null;
+    save(); render();
+    offerUndo(`تخطّيت «${i.title}» على ${targetName(i.target)}.`,()=>{
+      i.status="pending"; i.phase=isOnline()?"ready":"waiting-net"; save(); render(); }); });
   /* Offline / update */
   const dlStart=$("#dlStart"); if(dlStart) dlStart.onclick=runDownload;
   const dlPause=$("#dlPause"); if(dlPause) dlPause.onclick=()=>{ clearInterval(dlTimer); state.dl.status="paused"; store.set("download",state.dl); render(); };
@@ -6347,7 +6411,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       if(!Array.isArray(data.movies)||data.movies.some(m=>!m||typeof m!=="object"||!m.title)) throw new Error("bad backup"); for(const k of ["sync","recs","diary","top4","notForMe","watchedSet","customLists","reminders","following"]) if(data[k]!==undefined&&!Array.isArray(data[k])) throw new Error("bad backup");
       const before=backupData();
       state.movies=data.movies; state.sync=data.sync||[]; state.accounts=data.accounts||{}; state.recs=data.recs||[]; state.syncTargets=data.syncTargets??null; state.autoApply=false;
-      state.diary=data.diary||[]; state.top4=data.top4||[]; state.customLists=data.customLists||state.customLists||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.profileAvatar=validAvatar(data.profileAvatar)?data.profileAvatar:null; state.namePromptDismissed=!!data.namePromptDismissed; state.watchedSet=data.watchedSet||[]; state.libraryMigrationV21=true; state.watchlistImports=data.watchlistImports||{}; state.pendingLink=data.pendingLink||null; state.proxyUrl=normalizeProxyUrl(data.proxyUrl)||normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL; if(normalizeProxyUrl(data.proxyUrl)!==String(data.proxyUrl||"").trim().replace(/\/+$/,"")) state.proxyHealth=null; state.onboarded=data.onboarded??true; state.reminders=data.reminders||[]; state.following=data.following||[]; state.sharePublic=data.sharePublic??true; state.shareList=data.shareList||"watchlist"; state.openedSync=data.openedSync||null; state.installBannerDismissed=!!data.installBannerDismissed; if(data.titleInfo&&typeof data.titleInfo==="object") store.set("titleInfo",data.titleInfo); if(data.posters&&typeof data.posters==="object") store.set("posters",data.posters); if(data.ratingsCache&&typeof data.ratingsCache==="object"&&!Array.isArray(data.ratingsCache)){ Object.assign(ratingsCache,data.ratingsCache); store.set("ratings-cache",ratingsCache); } migrateSync();
+      state.diary=data.diary||[]; state.top4=data.top4||[]; state.customLists=data.customLists||state.customLists||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.profileAvatar=validAvatar(data.profileAvatar)?data.profileAvatar:null; state.namePromptDismissed=!!data.namePromptDismissed; state.watchedSet=data.watchedSet||[]; state.libraryMigrationV21=true; state.watchlistImports=data.watchlistImports||{}; state.pendingLink=data.pendingLink||null; state.proxyUrl=normalizeProxyUrl(data.proxyUrl)||normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL; if(normalizeProxyUrl(data.proxyUrl)!==String(data.proxyUrl||"").trim().replace(/\/+$/,"")) state.proxyHealth=null; state.onboarded=data.onboarded??true; state.reminders=data.reminders||[]; state.following=data.following||[]; state.sharePublic=data.sharePublic??true; state.shareList=data.shareList||"watchlist"; state.openedSync=data.openedSync||null; state.installBannerDismissed=!!data.installBannerDismissed; if(data.titleInfo&&typeof data.titleInfo==="object") store.set("titleInfo",data.titleInfo); if(data.posters&&typeof data.posters==="object") store.set("posters",data.posters); if(data.ratingsCache&&typeof data.ratingsCache==="object"&&!Array.isArray(data.ratingsCache)){ Object.assign(ratingsCache,data.ratingsCache); store.set("ratings-cache",ratingsCache); } migrateSync(); repairPersonTitleEntries();
       save(); render();
       offerUndo("استرجعت النسخة الاحتياطية. ليست هذه التي تقصدها؟",()=>{
         state.movies=before.movies; state.sync=before.sync; state.accounts=before.accounts; state.recs=before.recs; state.syncTargets=before.syncTargets??null; state.autoApply=false;
@@ -6629,6 +6693,7 @@ window.addEventListener("storage",e=>{
   state.profileName=store.get("profile-name",state.profileName);
   state.profileAvatar=store.get("profile-avatar",state.profileAvatar);
   state.recs=store.get("recs",state.recs);
+  repairPersonTitleEntries();
   watchedCache=null; titleIndex=null; libIndex=null;
   scheduleRender();
 });
