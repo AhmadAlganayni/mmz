@@ -1,6 +1,7 @@
-// MMZ offline: cache the app shell; data lives in localStorage.
-const CACHE = "mmz-v9-2026-12-22";
-const POSTER_CACHE = "mmz-posters-v1";
+// MMZ offline + instant update: network-first for the app shell so a new
+// version is picked up on open within seconds; cache is offline fallback.
+const CACHE = "mmz-v12-2026-12-22";
+const POSTER_CACHE = "mmz-posters-v2";
 const ASSETS = ["./", "index.html", "app.js", "icon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -14,19 +15,21 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   if (url.pathname.endsWith("version.json")) return; // always fresh for update check
-  if (url.hostname === "upload.wikimedia.org") { // posters: cache-first, offline-ready
+  if (url.hostname === "upload.wikimedia.org" || url.hostname === "thumb.wikimedia.org") {
+    // posters: cache-first, only real ok responses cached
     e.respondWith(caches.open(POSTER_CACHE).then(c => c.match(e.request).then(hit =>
-      hit || fetch(e.request).then(res => { if (res.ok || res.type === "opaque") c.put(e.request, res.clone()); return res; })
+      hit || fetch(e.request).then(res => { if (res.ok) c.put(e.request, res.clone()); return res; })
     )));
     return;
   }
-  e.respondWith(
-    fetch(e.request).then(res => {
-      if (url.origin === location.origin && res.ok) {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(e.request, copy));
-      }
-      return res;
-    }).catch(() => caches.match(e.request).then(hit => hit || caches.match("index.html")))
-  );
+  if (url.origin === location.origin) {
+    // network-first: index/app.js/icons always fresh online, cache offline
+    e.respondWith(
+      fetch(e.request, { cache: "no-store" }).then(res => {
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+        return res;
+      }).catch(() => caches.match(e.request).then(hit => hit || caches.match("index.html")))
+    );
+    return;
+  }
 });
