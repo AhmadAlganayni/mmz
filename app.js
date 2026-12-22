@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v37-2026-12-22";
+const VERSION = "v38-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -135,7 +135,7 @@ let state={
   libraryMigrationV21: store.get("library-migration-v21", false),
   watchlistImports: store.get("watchlist-imports", {}),
   onboarded: store.get("onboarded", null), onboardStep:0, onboardFavs:[], installBannerDismissed: store.get("install-banner-dismissed", false),
-  discFilter:{type:"all",minYear:0,minRating:0,platform:false,notWatched:true}, csvPreview:null,
+  discFilter:{type:"all",minYear:0,minRating:0,platform:false,notWatched:true}, arabAsianFilter:"all", animationFilter:"all", csvPreview:null,
   notice:"", undo:null, view:null, viewOpener:null, openedSync:store.get("opened-sync",null), editingAccount:null, kbPad:0, where:null, drawer:false, drawerTarget:null, drawerOpener:null,
   dl: store.get("download", {status:"idle",done:0,total:0,at:null}),
 };
@@ -766,7 +766,7 @@ function render(){
       <button type="button" class="stat" data-stat-nav="sync" aria-label="مزامنة معلّقة: ${pending.length} — افتح المزامنة"><b>${pending.length}</b><span>مزامنة معلّقة</span></button>
     </div>
     <nav class="nav" aria-label="تنقل سريع">
-      <a href="#add">+ أضف عنوانًا</a><a href="#discover">اكتشف</a><a href="#mood">🍿 ترشيحات الليلة</a><a href="#watched">👁 شاهدته (${watchedCount()})</a><a href="#library">مكتبتي</a><button type="button" class="navchip" data-view="updates" aria-haspopup="dialog">المستجدات</button><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">تقويمي 📅</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">يومياتي 📔</button><button type="button" class="navchip" data-view="profile" aria-haspopup="dialog">ملفي الشخصي</button>
+      <a href="#add">+ أضف عنوانًا</a><a href="#discover">اكتشف</a><a href="#mood">🍿 ترشيحات الليلة</a><a href="#watched">👁 شاهدته (${watchedCount()})</a><a href="#library">مكتبتي</a><button type="button" class="navchip" data-view="updates" aria-haspopup="dialog">المستجدات</button><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">تقويمي 📅</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">يومياتي 📔</button><button type="button" class="navchip" data-view="profile" aria-haspopup="dialog">ملفي الشخصي</button><a href="#coming">قادم قريبًا 🎬</a><button type="button" class="navchip" data-view="arabAsian" aria-haspopup="dialog">العربية والآسيوية 🌏</button><button type="button" class="navchip" data-view="animation" aria-haspopup="dialog">الأنيميشن 🎨</button>
     </nav>
     ${!isInstalled()&&!state.installBannerDismissed?`<div class="notice install-banner" role="status">
       <img class="top-logo" src="icon-192.png" alt="شعار MMZ" width="36" height="36">
@@ -822,6 +822,8 @@ const SIDE_VIEWS={
   updates:{title:"المستجدات",body:()=>updatesSection()},
   diary:{title:"يومياتي 📔",body:()=>diarySection()},
   profile:{title:"ملفي الشخصي ⭐",body:()=>profileSection()+tasteSection()},
+  arabAsian:{title:"السينما العربية والآسيوية 🌏",body:()=>arabAsianSection()},
+  animation:{title:"الأنيميشن 🎨",body:()=>animationSection()},
 };
 function sideView(){
   const v=state.view&&SIDE_VIEWS[state.view];
@@ -1160,6 +1162,75 @@ const TITLE_META={
  "Tender Loving Care":{rt:100,lb:3.9,imdb:null,wiki:"Tender Loving Care (2026 film)"},
  "Love & War":{imdb:null,wiki:"Love & War (film)"},
  "Wife and Dog":{imdb:null,wiki:"Wife & Dog"},
+ /* v38 Arabic/Asian + animation verified ratings (checked 2026-12-22) */
+ "Memories of Murder":{rt:95,lb:4.4,imdb:8.1,wiki:"Memories of Murder"},
+ "Ran":{imdb:8.2,wiki:"Ran (film)"},
+ "المومياء":{rt:93,lb:4.0,imdb:7.8,wiki:"The Night of Counting the Years"},
+ "باب الحديد":{rt:100,lb:3.8,imdb:7.5,wiki:"Cairo Station"},
+ "الأرض":{lb:4.1,imdb:8.0,wiki:"The Land (1969 film)"},
+ "الكيت كات":{lb:4.2,imdb:8.2,wiki:"The Kit Kat"},
+ "عمارة يعقوبيان":{rt:100,lb:3.8,imdb:7.5,wiki:"The Yacoubian Building (film)"},
+ "الفيل الأزرق":{lb:3.7,imdb:8.0,wiki:"The Blue Elephant"},
+ "تراب الماس":{lb:3.9,imdb:7.9,wiki:"Diamond Dust (2018 film)"},
+ "كفرناحوم":{rt:89,lb:4.3,imdb:8.4,wiki:"Capernaum (film)"},
+ "ذيب":{rt:97,lb:3.7,imdb:7.2,wiki:"Theeb"},
+ "عمر":{rt:90,lb:3.8,imdb:7.5,wiki:"Omar (2013 film)"},
+ "الجنة الآن":{rt:89,lb:3.9,imdb:7.4,wiki:"Paradise Now"},
+ "على كف عفريت":{rt:70,lb:3.8,imdb:7.1,wiki:"Beauty and the Dogs"},
+ "يد إلهية":{rt:81,lb:3.7,imdb:6.6,wiki:"Divine Intervention (film)"},
+ "بحب السيما":{lb:3.7,imdb:null,wiki:"I Love Cinema"},
+ "سهر الليالي":{lb:3.5,imdb:7.1,wiki:"Sleepless Nights (2003 film)"},
+ "أسماء":{lb:3.9,imdb:8.1,wiki:"أسماء (فلم)"},
+ "Tokyo Story":{rt:100,lb:4.4,imdb:8.1,wiki:"Tokyo Story"},
+ "Ikiru":{rt:98,lb:4.5,imdb:8.3,wiki:"Ikiru"},
+ "Rashomon":{rt:98,lb:4.2,imdb:8.1,wiki:"Rashomon"},
+ "Ran":{imdb:8.2,wiki:"Ran (film)"},
+ "Shoplifters":{rt:99,lb:4.3,imdb:7.9,wiki:"Shoplifters (film)"},
+ "Drive My Car":{rt:97,lb:4.2,imdb:7.5,wiki:"Drive My Car (film)"},
+ "Godzilla Minus One":{rt:99,lb:4.1,imdb:7.7,wiki:"Godzilla Minus One"},
+ "Memories of Murder":{rt:95,lb:4.4,imdb:8.1,wiki:"Memories of Murder"},
+ "Burning":{rt:95,lb:4.0,imdb:7.4,wiki:"Burning (2018 film)"},
+ "The Handmaiden":{rt:96,lb:4.4,imdb:8.1,wiki:"The Handmaiden"},
+ "I Saw the Devil":{rt:83,lb:4.0,imdb:7.8,wiki:"I Saw the Devil"},
+ "Train to Busan":{rt:95,lb:4.0,imdb:7.6,wiki:"Train to Busan"},
+ "Decision to Leave":{rt:94,lb:4.0,imdb:7.2,wiki:"Decision to Leave"},
+ "In the Mood for Love":{rt:92,lb:4.4,imdb:8.0,wiki:"In the Mood for Love"},
+ "Crouching Tiger, Hidden Dragon":{rt:96,lb:4.1,imdb:7.8,wiki:"Crouching Tiger, Hidden Dragon"},
+ "Hero":{rt:94,lb:4.0,imdb:7.9,wiki:"Hero (2002 film)"},
+ "Farewell My Concubine":{rt:90,lb:4.4,imdb:8.1,wiki:"Farewell My Concubine (film)"},
+ "Chungking Express":{rt:89,lb:4.3,imdb:7.9,wiki:"Chungking Express"},
+ "Raise the Red Lantern":{rt:98,lb:4.4,imdb:8.1,wiki:"Raise the Red Lantern"},
+ "3 Idiots":{rt:94,lb:4.2,imdb:8.4,wiki:"3 Idiots"},
+ "Dangal":{rt:89,lb:4.0,imdb:8.3,wiki:"Dangal (2016 film)"},
+ "Lagaan":{rt:95,lb:3.9,imdb:8.1,wiki:"Lagaan"},
+ "Sholay":{rt:95,imdb:8.1,wiki:"Sholay"},
+ "Andhadhun":{rt:100,lb:3.9,imdb:8.2,wiki:"Andhadhun"},
+ "Tumbbad":{rt:87,lb:3.7,imdb:8.2,wiki:"Tumbbad"},
+ "RRR":{rt:96,lb:4.2,imdb:7.8,wiki:"RRR"},
+ "Pather Panchali":{rt:98,lb:4.3,imdb:8.2,wiki:"Pather Panchali"},
+ "Winter Sleep":{rt:87,lb:4.2,imdb:8.0,wiki:"Winter Sleep (film)"},
+ "Once Upon a Time in Anatolia":{rt:92,lb:4.1,imdb:7.8,wiki:"Once Upon a Time in Anatolia"},
+ "Uzak":{rt:87,lb:3.9,imdb:7.5,wiki:"Uzak"},
+ "Head-On":{rt:90,lb:4.1,imdb:7.8,wiki:"Head-On (film)"},
+ "Mustang":{rt:97,lb:4.2,imdb:7.6,wiki:"Mustang (film)"},
+ "The Wild Pear Tree":{rt:94,lb:4.0,imdb:8.0,wiki:"The Wild Pear Tree"},
+ "Ethos":{imdb:8.4,wiki:"Ethos (TV series)"},
+ "Persona":{lb:4.3,imdb:8.9,wiki:"Şahsiyet"},
+ "Magnificent Century":{imdb:7.1,wiki:"Muhteşem Yüzyıl"},
+ "Resurrection Ertugrul":{imdb:7.9,wiki:"Diriliş: Ertuğrul"},
+ "Up":{rt:98,imdb:8.3,wiki:"Up (2009 film)"},
+ "Spider-Man: Into the Spider-Verse":{rt:97,lb:4.4,imdb:8.4,wiki:"Spider-Man: Into the Spider-Verse"},
+ "Inside Out":{rt:98,lb:3.8,imdb:8.1,wiki:"Inside Out"},
+ "WALL-E":{rt:95,lb:4.2,imdb:8.4,wiki:"WALL-E"},
+ "Ratatouille":{rt:96,lb:4.2,imdb:8.1,wiki:"Ratatouille (film)"},
+ "Finding Nemo":{rt:99,lb:4.0,imdb:8.2,wiki:"Finding Nemo"},
+ "Shrek":{rt:89,lb:4.1,imdb:7.9,wiki:"Shrek"},
+ "The Lion King":{rt:92,lb:4.2,imdb:8.5,wiki:"The Lion King"},
+ "How to Train Your Dragon":{rt:99,lb:4.1,imdb:8.1,wiki:"How to Train Your Dragon (2010 film)"},
+ "Princess Mononoke":{rt:94,lb:4.4,imdb:8.3,wiki:"Princess Mononoke"},
+ "Grave of the Fireflies":{rt:100,lb:4.5,imdb:8.5,wiki:"Grave of the Fireflies"},
+ "Akira":{rt:88,lb:4.3,imdb:8.0,wiki:"Akira (1988 film)"},
+ "Perfect Blue":{rt:88,lb:4.4,imdb:8.0,wiki:"Perfect Blue"},
 };
 const POSTERS={
  "The Grand Budapest Hotel": "https://image.tmdb.org/t/p/w500/eWdyYQreja6JGCzqHWXpWHDrrPo.jpg",
@@ -1254,6 +1325,61 @@ const POSTERS={
  "Up": "https://image.tmdb.org/t/p/w500/mFvoEwSfLqbcWwFsDjQebn9bzFe.jpg",
  "Whiplash": "https://upload.wikimedia.org/wikipedia/en/0/01/Whiplash_poster.jpg",
  "Zodiac": "https://image.tmdb.org/t/p/w500/6YmeO4pB7XTh8P8F960O1uA14JO.jpg",
+ /* v38 best posters Arabic/Asian + animation */
+ "المومياء": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/The_Night_of_Counting_the_Years_%281969%29.jpg/250px-The_Night_of_Counting_the_Years_%281969%29.jpg",
+ "الكيت كات": "https://thumb.wikimedia.org/wikipedia/en/thumb/7/7a/Kit_Kat_film_poster.jpg/250px-Kit_Kat_film_poster.jpg",
+ "الفيل الأزرق": "https://upload.wikimedia.org/wikipedia/en/e/e2/The_Blue_Elephant.jpg",
+ "كفرناحوم": "https://upload.wikimedia.org/wikipedia/en/1/13/Capernaum_%28film%29.jpg",
+ "ذيب": "https://thumb.wikimedia.org/wikipedia/en/thumb/7/70/Theeb_Film_Poster.jpg/250px-Theeb_Film_Poster.jpg",
+ "عمر": "https://upload.wikimedia.org/wikipedia/en/d/d2/Omar_film_poster.jpg",
+ "الجنة الآن": "https://upload.wikimedia.org/wikipedia/en/thumb/f/fa/Paradisenowfilm.jpg/250px-Paradisenowfilm.jpg",
+ "Tokyo Story": "https://image.tmdb.org/t/p/w500/g2YbTYKpY7N2yDSk7BfXZ18I5QV.jpg",
+ "Ikiru": "https://image.tmdb.org/t/p/w500/dgNTS4EQDDVfkzJI5msKuHu2Ei3.jpg",
+ "Rashomon": "https://image.tmdb.org/t/p/w500/vL7Xw04nFMHwnvXRFCmYYAzMUvY.jpg",
+ "Shoplifters": "https://image.tmdb.org/t/p/w500/4nfRUOv3LX5zLn98WS1WqVBk9E9.jpg",
+ "Drive My Car": "https://image.tmdb.org/t/p/w500/a2lxHS6Au35k5XtFQEQW44yWHeH.jpg",
+ "Godzilla Minus One": "https://image.tmdb.org/t/p/w500/2E2WTX0TJEflAged6kzErwqX1kt.jpg",
+ "Burning": "https://image.tmdb.org/t/p/w500/kXiF80o74fE9gf3Utf9moAI7ar0.jpg",
+ "The Handmaiden": "https://image.tmdb.org/t/p/w500/dLlH4aNHdnmf62umnInL8xPlPzw.jpg",
+ "I Saw the Devil": "https://image.tmdb.org/t/p/w500/zp5NrmYp80axIGiEiYPmm1CW6uH.jpg",
+ "Train to Busan": "https://image.tmdb.org/t/p/w500/vNVFt6dtcqnI7hqa6LFBUibuFiw.jpg",
+ "Decision to Leave": "https://image.tmdb.org/t/p/w500/zI8KZ4EdLUymWKX1YEkpZ0gtPUa.jpg",
+ "In the Mood for Love": "https://image.tmdb.org/t/p/w500/iYypPT4bhqXfq1b6EnmxvRt6b2Y.jpg",
+ "Crouching Tiger, Hidden Dragon": "https://image.tmdb.org/t/p/w500/iNDVBFNz4XyYzM9Lwip6atSTFqf.jpg",
+ "Hero": "https://image.tmdb.org/t/p/w500/vxgZto2Cz7ILHAlmRXt50I2brB2.jpg",
+ "Farewell My Concubine": "https://image.tmdb.org/t/p/w500/f54hNIiHNINw3JiUJB2XaQl5wCN.jpg",
+ "Chungking Express": "https://image.tmdb.org/t/p/w500/43I9DcNoCzpyzK8JCkJYpHqHqGG.jpg",
+ "Raise the Red Lantern": "https://image.tmdb.org/t/p/w500/j6MGZpg55cTqlHHwahBtzI2qQg1.jpg",
+ "3 Idiots": "https://image.tmdb.org/t/p/w500/66A9MqXOyVFCssoloscw79z8Tew.jpg",
+ "Dangal": "https://image.tmdb.org/t/p/w500/cJRPOLEexI7qp2DKtFfCh7YaaUG.jpg",
+ "Lagaan": "https://image.tmdb.org/t/p/w500/yNX9lFRAFeNLNRIXdqZK9gYrYKa.jpg",
+ "Sholay": "https://image.tmdb.org/t/p/w500/ya9bwgqA4eNl5bQ9QqS0jcmRoBS.jpg",
+ "Andhadhun": "https://image.tmdb.org/t/p/w500/dy3K6hNvwE05siGgiLJcEiwgpdO.jpg",
+ "Tumbbad": "https://image.tmdb.org/t/p/w500/vzjZAKozbDplHWcQXbXo0APKxst.jpg",
+ "RRR": "https://image.tmdb.org/t/p/w500/u0XUBNQWlOvrh0Gd97ARGpIkL0.jpg",
+ "Pather Panchali": "https://image.tmdb.org/t/p/w500/frZj5djlU9hFEjMcL21RJZVuG5O.jpg",
+ "Winter Sleep": "https://image.tmdb.org/t/p/w500/95j83qOqH3Ivz4RYkaSjGT0VSNr.jpg",
+ "Once Upon a Time in Anatolia": "https://image.tmdb.org/t/p/w500/o08n2xyXGTkzKy122TTNat57SHb.jpg",
+ "Uzak": "https://image.tmdb.org/t/p/w500/7XKGrHh1BRnMiIRMRYRsWPQDJfh.jpg",
+ "Head-On": "https://image.tmdb.org/t/p/w500/9L5BBJiXZss58EBcbw0l4holdzZ.jpg",
+ "Mustang": "https://image.tmdb.org/t/p/w500/8lrsjdydRxhKlKiGuMbbzuFKrdN.jpg",
+ "The Wild Pear Tree": "https://image.tmdb.org/t/p/w500/s7kGE1MChkHD5VX8sv7SOGabGMZ.jpg",
+ "Ethos": "https://image.tmdb.org/t/p/w500/9MzukREEyaCqW197buBrJr2LcTI.jpg",
+ "Persona": "https://image.tmdb.org/t/p/w500/OjvNOeB55tVymgybfWZOD7yXAF.jpg",
+ "Magnificent Century": "https://image.tmdb.org/t/p/w500/UDvmQWnmIr9U6ZRB1k9ULXBow3.jpg",
+ "Resurrection Ertugrul": "https://image.tmdb.org/t/p/w500/xTwCPMFshsjtA0firQMe3GapQz9.jpg",
+ "Spider-Man: Into the Spider-Verse": "https://upload.wikimedia.org/wikipedia/en/f/fa/Spider-Man_Into_the_Spider-Verse_poster.png",
+ "Inside Out": "https://upload.wikimedia.org/wikipedia/en/0/0a/Inside_Out_%282015_film%29_poster.jpg",
+ "WALL-E": "https://upload.wikimedia.org/wikipedia/en/4/4c/WALL-E_poster.jpg",
+ "Ratatouille": "https://upload.wikimedia.org/wikipedia/en/5/50/RatatouillePoster.jpg",
+ "Finding Nemo": "https://upload.wikimedia.org/wikipedia/en/2/29/Finding_Nemo.jpg",
+ "Shrek": "https://upload.wikimedia.org/wikipedia/en/7/7b/Shrek_%282001_animated_feature_film%29.jpg",
+ "The Lion King": "https://upload.wikimedia.org/wikipedia/en/3/3d/The_Lion_King_poster.jpg",
+ "How to Train Your Dragon": "https://upload.wikimedia.org/wikipedia/en/9/99/How_to_Train_Your_Dragon_Poster.jpg",
+ "Princess Mononoke": "https://upload.wikimedia.org/wikipedia/en/8/8c/Princess_Mononoke_Japanese_poster.png",
+ "Grave of the Fireflies": "https://upload.wikimedia.org/wikipedia/en/a/a5/Grave_of_the_Fireflies_Japanese_poster.jpg",
+ "Akira": "https://upload.wikimedia.org/wikipedia/en/5/5d/AKIRA_%281988_poster%29.jpg",
+ "Perfect Blue": "https://image.tmdb.org/t/p/w500/6WTiOCfDPP8XV4jqfloiVWf7KHq.jpg",
 };
 /* v37 instant Arabic synopses: professional Arabic, embedded for every pool title. */
 const SYNOPSIS_AR={
@@ -1345,7 +1471,71 @@ const SYNOPSIS_AR={
  "Toy Story": "يغار راعي البقر وودي، لعبة آندي المفضلة، من رائد الفضاء باز لايتيير الجديد، فيضيعان معًا ويتعلمان الصداقة.",
  "Up": "يربط الأرمل العجوز كارل آلاف البالونات ببيته ليطير إلى شلالات الجنة، فيرافقه الكشاف الصغير راسل في مغامرة مؤثرة.",
  "Whiplash": "يتدرب عازف الطبول الشاب أندرو تحت قيادة المعلم القاسي فليتشر الذي يدفعه بعنف نفسي نحو الكمال أو الانهيار.",
- "Zodiac": "يطارد رسام الكاريكاتير روبرت غرايسميث ومحققون وصحفيون قاتل زودياك الغامض في سان فرانسيسكو عبر سنوات من الأدلة المحبطة."
+ "Zodiac": "يطارد رسام الكاريكاتير روبرت غرايسميث ومحققون وصحفيون قاتل زودياك الغامض في سان فرانسيسكو عبر سنوات من الأدلة المحبطة.",
+ /* v38 Arabic synopses */
+ "المومياء": "تكتشف قبيلة في صعيد مصر مقبرة فرعونية غنية وتتاجر بآثارها سرًا، فيتمزق الشاب ونيس بين ولائه لقبيلته وضميره تجاه تراث بلاده.",
+ "باب الحديد": "يعمل قناوي الأعرج بائعًا للصحف في محطة مصر ويعشق هنومة بائعة المشروبات، فيتحول حبه المرفوض إلى هوس خطير وسط عالم المحطة الصاخب.",
+ "الأرض": "يقاوم فلاحو قرية مصرية في الثلاثينيات مصادرة أراضيهم لصالح الإقطاعي والحكومة، ويقودهم محمد أبو سويلم في صراع مرير على الأرض والكرامة.",
+ "الكيت كات": "يعيش الشيخ حسني الكفيف في حي الكيت كات مستمتعًا بالحشيش والموسيقى وكاشفًا أسرار الحي، بينما يحلم ابنه يوسف بالهجرة من ضيق الحال.",
+ "عمارة يعقوبيان": "تتشابك حيوات سكان عمارة يعقوبيان بوسط القاهرة من الصحفي العجوز إلى الشاب المتطرف، في لوحة جريئة عن الفساد والطبقات والدين والسلطة.",
+ "الفيل الأزرق": "يعود الطبيب النفسي يحيى للعمل في مستشفى العباسية فيعالج صديقه المتهم بقتل زوجته، وتقوده حبوب الفيل الأزرق إلى عوالم غامضة من الذاكرة والجن.",
+ "تراب الماس": "يجد الصيدلي طه والده مقتولًا فيكتشف أنه كان يقتل المجرمين بتراب الماس، وينجذب إلى شبكة فساد وجرائم متسلسلة في القاهرة.",
+ "كفرناحوم": "يعيش الطفل زين في فقر مدقع بأحياء بيروت المهمشة، وبعد سجنه لطعن رجل يقاضي والديه لأنهما أنجباه في عالم لا يرحم.",
+ "ذيب": "يرافق الفتى البدوي ذيب شقيقه في رحلة عبر صحراء الحجاز إبان الحرب العالمية الأولى، فيضطر بعد مقتل رفاقه إلى النجاة وحده بذكائه.",
+ "عمر": "يعبر الشاب الفلسطيني عمر جدار الفصل ليلتقي حبيبته، وبعد اعتقاله يجبره الاحتلال على العمل مخبرًا فيتمزق بين الحب والولاء والخيانة.",
+ "الجنة الآن": "يُختار الصديقان الفلسطينيان سعيد وخالد لتنفيذ عملية انتحارية في تل أبيب، فيقضيان ليلتهما الأخيرة مترددين بين القناعة والشك والحياة.",
+ "على كف عفريت": "تتعرض الطالبة مريم للاغتصاب على يد شرطيين في تونس، وتخوض ليلة طويلة بين المستشفيات وأقسام الشرطة بحثًا عن حقها في الإبلاغ.",
+ "يد إلهية": "يعيش رجل فلسطيني في الناصرة حبًا محاصرًا بالحواجز، في سلسلة مشاهد ساخرة ومؤلمة عن الاحتلال والحياة اليومية تحت القهر.",
+ "بحب السيما": "يعشق الطفل نعيم السينما بينما يحرمها والده المتدين بصرامة، فتتصادم براءة الطفولة والفن مع التزمت داخل أسرة قبطية في القاهرة.",
+ "سهر الليالي": "تتشابك قصص أربعة أزواج من الأصدقاء في القاهرة بين الزواج والخيانة والحب القديم، في ليلة واحدة تغير علاقاتهم جميعًا.",
+ "أسماء": "تكافح أسماء، المصابة بفيروس الإيدز، لإجراء عملية جراحية ترفضها المستشفيات خوفًا من العدوى، وتواجه وصمة المجتمع بشجاعة نادرة.",
+ "Tokyo Story": "يسافر زوجان عجوزان من الريف لزيارة أبنائهما في طوكيو، فينشغل الأبناء بحياتهم ولا يجد الوالدان الدفء إلا عند زوجة ابنهما الأرملة.",
+ "Ikiru": "يكتشف الموظف العجوز واتانابي إصابته بسرطان قاتل، فيبحث عن معنى لحياته الفارغة ويكرس أيامه الأخيرة لبناء حديقة لأطفال حي فقير.",
+ "Rashomon": "يُروى مقتل ساموراي واغتصاب زوجته بأربع روايات متناقضة من الشهود والمتهم والضحية، فتضيع الحقيقة بين الأنانية والكذب.",
+ "Shoplifters": "تعيش عائلة فقيرة على السرقة الصغيرة في طوكيو وتأوي طفلة مهملة، فينكشف سرها ويُختبر معنى العائلة الحقيقي.",
+ "Drive My Car": "يمثل المخرج يوسوكي مسرحية تشيخوف في هيروشيما بعد وفاة زوجته، وترافقه سائقة شابة صامتة في رحلة لمواجهة الحزن والذنب.",
+ "Godzilla Minus One": "بعد الحرب العالمية الثانية يهاجم غودزيلا اليابان المدمرة أصلًا، ويحاول طيار سابق جبان أن يكفر عن خوفه ويحمي من يحب.",
+ "Burning": "يلتقي الكاتب الفقير جونغ سو بصديقة طفولته هيمي ثم بصديقها الغني الغامض بن، وبعد اختفائها يتصاعد شكه وغضبه حتى الانفجار.",
+ "The Handmaiden": "تُزرع النشالة سوكي خادمة لدى وريثة يابانية ثرية لخداعها وسرقتها، فتنقلب الخطة إلى حب وخداع متبادل معقد.",
+ "I Saw the Devil": "يقتل سفاح خطيبة عميل الاستخبارات سو هيون، فيطارده العميل ويعذبه مرارًا دون قتله، حتى يتحول هو نفسه إلى وحش.",
+ "Train to Busan": "ينتشر فيروس الزومبي في كوريا ويحاصر ركاب قطار متجه إلى بوسان، فيقاتل أب أناني لحماية ابنته الصغيرة وسط الفوضى.",
+ "Decision to Leave": "يحقق المحقق هاي جون في وفاة رجل سقط من جبل، ويقع في حب أرملته الصينية الغامضة رغم شكه في تورطها.",
+ "In the Mood for Love": "يكتشف جاران في هونغ كونغ الستينيات أن زوجيهما على علاقة، فيتقاربان بحذر شديد دون أن يخونا بدورهما، في حب مكبوت مؤلم.",
+ "Crouching Tiger, Hidden Dragon": "يسرق لص مقنع سيف المحارب الأسطوري لي مو باي، فتطارده المحاربة يو شو لين والفتاة النبيلة المتمردة جين في عالم فنون قتال طائر.",
+ "Hero": "يروي محارب غامض لإمبراطور الصين كيف قتل ثلاثة قتلة كانوا يهددونه، فتتكشف روايات ملونة متداخلة عن الحقيقة والتضحية.",
+ "Farewell My Concubine": "يرتبط ممثلا أوبرا بكين منذ الطفولة بصداقة وحب معقد عبر عقود من الحروب والثورة الثقافية التي تدمر حياتهما.",
+ "Chungking Express": "تتشابك قصتا شرطيين وحيدين في هونغ كونغ يعشقان نساء غامضات، في فيلم نابض بالألوان والموسيقى والحنين.",
+ "Raise the Red Lantern": "تصبح الطالبة سونغليان الزوجة الرابعة لثري، فتدخل صراعًا قاسيًا مع الزوجات على رضا الزوج الذي يعلنه بإضاءة فانوس أحمر.",
+ "3 Idiots": "يدخل رانشو وصديقاه كلية هندسة صارمة فيتحدى نظام الحفظ والضغط، وبعد سنوات يبحث الصديقان عنه لكشف سره.",
+ "Dangal": "يدرب المصارع السابق ماهافير ابنتيه غيتا وبابيتا على المصارعة رغم سخرية القرية، حتى تصلا إلى بطولات العالم والأولمبياد.",
+ "Lagaan": "يتحدى فلاحو قرية هندية ضباط الاحتلال البريطاني في مباراة كريكيت، فإن فازوا أُعفيت قريتهم من الضريبة ثلاث سنوات.",
+ "Sholay": "يستأجر شرطي سابق متقاعد مجرمين صديقين للقبض على قاطع الطريق غبار سينغ الذي قتل عائلته، في ملحمة حركة وصداقة خالدة.",
+ "Andhadhun": "يتظاهر عازف البيانو أكاش بالعمى، فيشهد جريمة قتل نجم سينمائي سابق ويتورط في سلسلة خداع ومطاردات لا تنتهي.",
+ "Tumbbad": "يبحث فيناياك عن كنز إله ملعون مخبأ في قرية تمطر دائمًا، فيقوده الطمع إلى لعنة تلتهم أجيال عائلته.",
+ "RRR": "يلتقي الثائر بهيم والضابط راما في دلهي الاستعمارية ويتصادقان دون أن يعرف كل منهما مهمة الآخر، قبل انفجار المواجهة.",
+ "Pather Panchali": "يعيش الطفل أبو وأخته دورغا في فقر ريفي ببنغال، فيرصد الفيلم فرحهما الصغير ومآسي الأسرة بعين شاعرية خالدة.",
+ "Winter Sleep": "يدير الممثل المتقاعد آيدين فندقًا في كبادوكيا ويتصادم مع زوجته الشابة وأخته ومستأجريه الفقراء في شتاء يكشف غروره وعزلته.",
+ "Once Upon a Time in Anatolia": "يبحث شرطيون وطبيب ومدعٍ مع قاتلين عن جثة دفناها في سهوب الأناضول، فتتحول الليلة الطويلة إلى تأمل في الحياة والموت والذنب.",
+ "Uzak": "يستضيف المصور المطلق محمود قريبه الريفي يوسف الباحث عن عمل في إسطنبول، فيتصادم عالمهما ويزداد كل منهما وحدة.",
+ "Head-On": "يتزوج التركيان الألمانيان جاهيت وسيبل زواجًا صوريًا لتهرب من أهلها، فيتحول إلى حب عنيف مدمر في هامبورغ وإسطنبول.",
+ "Mustang": "تُحبس خمس أخوات يتيمات في قرية تركية محافظة بعد لعبهن مع صبيان، فيقاومن الزواج القسري بروح متمردة مؤلمة.",
+ "The Wild Pear Tree": "يعود سنان إلى قريته بعد الجامعة حالمًا بنشر روايته، فيصطدم بديون والده المقامر وبضيق الحياة الريفية التركية.",
+ "Ethos": "تتشابك حيوات عاملة نظافة متدينة وطبيبة نفسية علمانية وآخرين في إسطنبول، كاشفة انقسامات تركيا الدينية والطبقية والاجتماعية.",
+ "Persona": "يكتشف الموظف المتقاعد آغا إصابته بألزهايمر فيقرر قتل من ظلموه قبل أن ينسى، وتطارده محققة شابة في إثارة تركية استثنائية.",
+ "Magnificent Century": "يروي المسلسل صعود السلطان سليمان القانوني وحبه للجارية هرم التي تصبح زوجته، وصراعات القصر العثماني على السلطة.",
+ "Resurrection Ertugrul": "يقود أرطغرل قبيلته التركية في القرن الثالث عشر بين المغول والصليبيين والبيزنطيين، ممهدًا لقيام الدولة العثمانية.",
+ "Spider-Man: Into the Spider-Verse": "يكتسب المراهق مايلز موراليس قوى عنكبوتية ويلتقي نسخًا من سبايدرمان من أكوان متوازية لإنقاذ مدينته من الملك بين.",
+ "Inside Out": "تتحكم مشاعر الفرح والحزن والخوف والغضب والاشمئزاز في عقل الطفلة رايلي، وتخوض الفرح والحزن رحلة لإنقاذ ذكرياتها بعد انتقال أسرتها.",
+ "WALL-E": "ينظف الروبوت وال-إي الأرض المهجورة المليئة بالقمامة وحيدًا، حتى تهبط الروبوت إيف فيقع في حبها ويقود البشرية للعودة.",
+ "Ratatouille": "يحلم الفأر ريمي بأن يصبح طاهيًا في باريس، فيتحالف مع عامل مطبخ أخرق ليطبخ سرًا تحت قبعته في مطعم فاخر.",
+ "Finding Nemo": "يبحث سمك المهرج مارلين عن ابنه نيمو المفقود عبر المحيط برفقة دوري فاقدة الذاكرة، متعلمًا أن يثق ويترك ابنه يكبر.",
+ "Shrek": "يضطر الغول شريك لإنقاذ الأميرة فيونا من تنين ليستعيد مستنقعه، فيقع في حبها رغم سرها الليلي، برفقة الحمار الثرثار.",
+ "The Lion King": "يهرب الشبل سيمبا بعد مقتل والده الملك موفاسا على يد عمه سكار، ثم يعود كبيرًا ليستعيد عرشه ويواجه ماضيه.",
+ "How to Train Your Dragon": "يصادق الفتى هيكاب، ابن زعيم صائدي التنانين، التنين الجريح توثليس سرًا، فيغير فهم قبيلته كلها للتنانين.",
+ "Princess Mononoke": "يسافر الأمير أشيتاكا بحثًا عن علاج لعنة، فيتورط في حرب بين مدينة حديدية وآلهة الغابة والفتاة الذئبة سان.",
+ "Grave of the Fireflies": "يحاول الفتى سيتا حماية أخته الصغيرة سيتسوكو من الجوع والقصف في اليابان نهاية الحرب العالمية الثانية.",
+ "Akira": "يكتسب تيتسوو قوى نفسية مدمرة بعد تجربة عسكرية في نيو طوكيو، فيحاول صديقه كانيدا إيقافه قبل كارثة جديدة.",
+ "Perfect Blue": "تترك المغنية ميما فرقتها لتصبح ممثلة، فيطاردها معجب مهووس وتبدأ هويتها بالانهيار بين الواقع والوهم.",
 };
 const LOGO_POSTERS=new Set([]); // v15: Dark/Severance now real key-art posters (TMDB, HEAD-verified)
 const metaFor=(title,wiki)=>({imdb:TITLE_META[title]?.imdb??null,rt:TITLE_META[title]?.rt??null,lb:TITLE_META[title]?.lb??null,wiki:wiki||TITLE_META[title]?.wiki||title});
@@ -1381,7 +1571,8 @@ async function fetchPoster(title,year,type){
   const hit=posterFor(title); if(hit) return hit;
   if(posterFetching.has(title)) return posterFetching.get(title);
   const job=(async()=>{
-    const q=year?`${title} ${year}`:title;
+    const alias=metaFor(title).wiki||title;
+    const q=year?`${alias} ${year}`:alias;
     const tries=[
       async()=>{ // AniList cover (anime)
         if(type!=="anime") return null;
@@ -1438,6 +1629,8 @@ function loadPosters(){
   CATALOG.forEach(([t,y,ty])=>add(t,y,ty));
   Object.values(REC_POOL).flat().forEach(([t,y,ty])=>add(t,y,ty));
   ONBOARD_FAVS.forEach(([t,y,ty])=>add(t,y,ty));
+  ARAB_ASIAN_POOL.forEach(([t,y,ty])=>add(t,y,ty));
+  ANIMATION_POOL.forEach(([t,y,ty])=>add(t,y,ty));
   state.movies.forEach(m=>add(m.title,m.year,m.type));
   const missing=[...universe].filter(([t])=>!posterFor(t));
   if(!missing.length) return;
@@ -2138,19 +2331,21 @@ const GENRE_OF={
  "Oldboy":["thriller","mystery","drama"],"Amadeus":["drama"],"Mob Psycho 100":["animation","comedy","action"],
  "Toy Story":["animation","comedy","adventure"]};
 const RELEASE_ISO={"Dune: Part Three":"2026-12-18","Behemoth!":"2026-12-04","Tender Loving Care":"2026-12-04","Ink":"2026-12-11","In Waves":"2026-12-11","King":"2026-12-24","Artificial":"2026-12-25","Werwulf":"2026-12-25","Look Back":"2026-12-30","Children of Blood and Bone":"2027-01-15","Love & War":"2027-01-21","The Rescue":"2027-01-29","Ice Age: Boiling Point":"2027-02-05","Wife and Dog":"2027-02-01"};
-function miniCard({title,year,type,imdb,why,venue,hideWatched}){
+function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer}){
+  const tdir=/[\u0600-\u06FF]/.test(title)?"rtl":"ltr";
   const inLib=state.movies.some(m=>m.title.toLowerCase()===title.toLowerCase());
   return `<li class="mini">
     <button type="button" class="mini-poster" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(title)},#120e1a 135%)">
-      <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${esc(title)}</span>
+      <span class="mini-fall font-display" dir="${tdir}" style="font-size:14px">${esc(title)}</span>
       ${posterImg(title,"pimg",state.movies.find(m=>m.title===title))}
     </button>
-    <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${esc(title)}</button>
+    <button type="button" class="mini-title" dir="${tdir}" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${esc(title)}</button>
     <span class="mini-meta">${TYPE_AR[type]||""}${year?` · <span dir="ltr">${year}</span>`:""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
     ${ratingsRow(title,imdb)}
     <span class="mini-why">${esc(why||"")}</span>
     <span class="mini-actions">
       ${inLib?`<button class="btn" disabled>في مكتبتك ✓</button>`:`<button class="btn btn-accent" data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}">+ أضفه</button>`}
+      ${trailer?`<button class="btn" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}">▶ التريلر والتفاصيل</button>`:""}
       <button class="btn" data-where data-where-title="${esc(title)}" data-where-year="${year||""}" data-where-type="${type}">أين أشاهده؟</button>
       ${hideWatched?"":watchedBtn(title,year,type)}
       <button class="btn" data-not-for-me="${esc(title)}" aria-label="ليس لي ${esc(title)}">ليس لي 🚫</button>
@@ -2292,6 +2487,129 @@ function discoverySection(){
     ${!pool.length&&!fresh.length&&!want.length?`<p class="notice">لا عناوين تطابق هذه الفلاتر الآن. <button type="button" class="btn" data-disc-reset>أعد ضبط الفلاتر</button></p>`:""}
   </section>`;
 }
+
+/* ===== v38: السينما العربية والآسيوية + الأنيميشن =====
+   Unified Arab/Asian section (Ahmad: Arabic+Asian together, Turkish
+   inside Asian) and a separate Animation section. Side views keep the
+   main page uncrowded; nav chips open them, back = one step. Cards
+   reuse miniCard: best poster (w342 fast), verified IMDb/RT/LB,
+   Arabic why line, add/watched/where + trailer/detail tap. */
+const ARAB_ASIAN_POOL=[
+ ["المومياء",1969,"movie","arabic","تحفة شادي عبد السلام البصرية"],
+ ["باب الحديد",1958,"movie","arabic","يوسف شاهين في ذروته المبكرة"],
+ ["الأرض",1969,"movie","arabic","ملحمة الفلاح المصري الخالدة"],
+ ["الكيت كات",1991,"movie","arabic","محمود عبد العزيز في أيقونة مصرية"],
+ ["عمارة يعقوبيان",2006,"movie","arabic","مصر كلها في عمارة واحدة"],
+ ["الفيل الأزرق",2014,"movie","arabic","إثارة نفسية مصرية مبهرة"],
+ ["تراب الماس",2018,"movie","arabic","جريمة قاهرية محكمة الصنع"],
+ ["كفرناحوم",2018,"movie","arabic","نادين لبكي وطفل يقاضي والديه"],
+ ["ذيب",2014,"movie","arabic","مغامرة بدوية أردنية آسرة"],
+ ["عمر",2013,"movie","arabic","إثارة فلسطينية مشدودة"],
+ ["الجنة الآن",2005,"movie","arabic","ليلة أخيرة قبل العملية"],
+ ["على كف عفريت",2017,"movie","arabic","ليلة تونسية لا تنتهي"],
+ ["يد إلهية",2002,"movie","arabic","سخرية فلسطينية عبقرية"],
+ ["بحب السيما",2004,"movie","arabic","حب السينما ضد التشدد"],
+ ["سهر الليالي",2003,"movie","arabic","أربع قصص حب قاهرية"],
+ ["أسماء",2011,"movie","arabic","هند صبري في دور لا يُنسى"],
+ ["Tokyo Story",1953,"movie","japanese","أوزو وأعظم دراما عائلية"],
+ ["Ikiru",1952,"movie","japanese","كوروساوا ومعنى الحياة"],
+ ["Rashomon",1950,"movie","japanese","الحقيقة بأربع روايات متناقضة"],
+ ["Seven Samurai",1954,"movie","japanese","كوروساوا يصنع قالب أفلام الفرق"],
+ ["Ran",1985,"movie","japanese","ملحمة كوروساوا الأخيرة العظيمة"],
+ ["Shoplifters",2018,"movie","japanese","عائلة بالحب لا بالدم"],
+ ["Drive My Car",2021,"movie","japanese","حزن هادئ على إيقاع الطريق"],
+ ["Godzilla Minus One",2023,"movie","japanese","غودزيلا كما لم تره من قبل"],
+ ["Parasite",2019,"movie","korean","بونغ جون هو يقلب الطبقات"],
+ ["Oldboy",2003,"movie","korean","انتقام كوري بصدمة خالدة"],
+ ["Memories of Murder",2003,"movie","korean","أعظم أفلام القتلة المتسلسلين"],
+ ["Burning",2018,"movie","korean","غموض كوري يحترق ببطء"],
+ ["The Handmaiden",2016,"movie","korean","بارك تشان ووك في أبهى صوره"],
+ ["I Saw the Devil",2010,"movie","korean","انتقام يصنع وحشًا آخر"],
+ ["Train to Busan",2016,"movie","korean","زومبي على قطار سريع"],
+ ["Decision to Leave",2022,"movie","korean","حب محقق ومشتبه بها"],
+ ["In the Mood for Love",2000,"movie","chinese","أجمل قصة حب لم تحدث"],
+ ["Crouching Tiger, Hidden Dragon",2000,"movie","chinese","ووشيا شعرية تخطف الأنفاس"],
+ ["Hero",2002,"movie","chinese","ألوان وسيوف وتاريخ"],
+ ["Farewell My Concubine",1993,"movie","chinese","نصف قرن من تاريخ الصين"],
+ ["Chungking Express",1994,"movie","chinese","ونغ كار واي وحب المدينة"],
+ ["Raise the Red Lantern",1991,"movie","chinese","قصر الزوجات والفوانيس الحمراء"],
+ ["3 Idiots",2009,"movie","indian","كوميديا هندية تلهم الملايين"],
+ ["Dangal",2016,"movie","indian","مصارعة وبنات وأب عنيد"],
+ ["Lagaan",2001,"movie","indian","كريكيت ضد الاستعمار البريطاني"],
+ ["Sholay",1975,"movie","indian","أشهر أفلام بوليوود على الإطلاق"],
+ ["Andhadhun",2018,"movie","indian","عازف أعمى يشهد جريمة"],
+ ["Tumbbad",2018,"movie","indian","رعب هندي بصري مذهل"],
+ ["RRR",2022,"movie","indian","ملحمة حركة هندية متفجرة"],
+ ["Pather Panchali",1955,"movie","indian","ساتياجيت راي وطفولة فقيرة شاعرية"],
+ ["Winter Sleep",2014,"movie","turkish","نوري بيلغي جيلان والسعفة الذهبية"],
+ ["Once Upon a Time in Anatolia",2011,"movie","turkish","ليلة بحث عن جثة في الأناضول"],
+ ["Uzak",2002,"movie","turkish","وحدة إسطنبول الباردة"],
+ ["Head-On",2004,"movie","turkish","حب تركي ألماني مدمر"],
+ ["Mustang",2015,"movie","turkish","خمس أخوات ضد القمع"],
+ ["The Wild Pear Tree",2018,"movie","turkish","كاتب شاب وأب مقامر"],
+ ["Ethos",2020,"series","turkish","تركيا المنقسمة في مسلسل واحد"],
+ ["Persona",2018,"series","turkish","قاتل عجوز يفقد ذاكرته"],
+ ["Magnificent Century",2011,"series","turkish","سليمان القانوني وحرملك القصر"],
+ ["Resurrection Ertugrul",2014,"series","turkish","ملحمة قيامة الدولة العثمانية"],
+];
+const ANIMATION_POOL=[
+ ["Coco",2017,"movie","world","رسوم دافئة عن العائلة والذاكرة"],
+ ["Soul",2020,"movie","world","بيكسار ومعنى الشغف والحياة"],
+ ["Toy Story",1995,"movie","world","بداية بيكسار الخالدة"],
+ ["Up",2009,"movie","world","بالونات تحمل بيتًا وحلمًا"],
+ ["Spider-Man: Into the Spider-Verse",2018,"movie","world","ثورة بصرية في أفلام الأبطال"],
+ ["Inside Out",2015,"movie","world","مشاعر طفلة تقود الحكاية"],
+ ["WALL-E",2008,"movie","world","روبوت وحيد ينقذ الأرض"],
+ ["Ratatouille",2007,"movie","world","فأر يطبخ في باريس"],
+ ["Finding Nemo",2003,"movie","world","رحلة أب عبر المحيط"],
+ ["Shrek",2001,"movie","world","غول يقلب الحكايات الخرافية"],
+ ["The Lion King",1994,"movie","world","ديزني وملك الأسود الخالد"],
+ ["How to Train Your Dragon",2010,"movie","world","فتى فايكنج وتنين صديق"],
+ ["Spirited Away",2001,"anime","japanese","ميازاكي وسحر لا يتكرر"],
+ ["Your Name",2016,"anime","japanese","رومانسية زمن ومذنب"],
+ ["Fullmetal Alchemist: Brotherhood",2009,"anime","japanese","أنمي شبه كامل"],
+ ["Attack on Titan",2013,"anime","japanese","ملحمة عمالقة قاتمة"],
+ ["Death Note",2006,"anime","japanese","معركة عقول بين عبقريين"],
+ ["Cowboy Bebop",1998,"anime","japanese","جاز وفضاء وحنين خالد"],
+ ["Princess Mononoke",1997,"anime","japanese","ميازاكي والطبيعة ضد الصناعة"],
+ ["Grave of the Fireflies",1988,"anime","japanese","أبكى أفلام الأنمي على الإطلاق"],
+ ["Akira",1988,"anime","japanese","سايبربانك غيّر الأنمي عالميًا"],
+ ["Perfect Blue",1997,"anime","japanese","إثارة نفسية ملهمة لهوليوود"],
+ ["Frieren: Beyond Journey's End",2023,"anime","japanese","دراما زمن وفقد هادئة"],
+ ["Vinland Saga",2019,"anime","japanese","ملحمة فايكنج عن العنف والسلام"],
+];
+const ARAB_ASIAN_FILTERS=[["all","الكل"],["arabic","عربي"],["japanese","ياباني"],["korean","كوري"],["chinese","صيني"],["indian","هندي"],["turkish","تركي"]];
+const ANIMATION_FILTERS=[["all","الكل"],["world","عالمي"],["japanese","ياباني"]];
+const CAT_AR={arabic:"عربي",japanese:"ياباني",korean:"كوري",chinese:"صيني",indian:"هندي",turkish:"تركي",world:"عالمي"};
+function sectionCards(pool,filter){
+  return pool.filter(([t,y,ty,cat])=>(filter==="all"||cat===filter)&&!state.notForMe.includes(t.toLowerCase())&&!isWatchedTitle(t,y))
+    .map(([title,year,type,cat,why])=>miniCard({title,year,type,imdb:metaFor(title).imdb,why:`${CAT_AR[cat]} · ${why}`,trailer:true}));
+}
+function arabAsianSection(){
+  const f=state.arabAsianFilter||"all";
+  const cards=sectionCards(ARAB_ASIAN_POOL,f);
+  return `<section class="plain" id="arabAsian" aria-label="السينما العربية والآسيوية">
+    <h2>السينما العربية والآسيوية 🌏</h2>
+    <p class="dim">أقوى ما قدمته السينما العربية واليابانية والكورية والصينية والهندية والتركية — بوستر وتقييمات موثقة ونبذة عربية وتريلر داخل صفحة كل عنوان.</p>
+    <div class="filters sec-filters" role="group" aria-label="فلاتر السينما العربية والآسيوية">
+      ${ARAB_ASIAN_FILTERS.map(([k,l])=>`<button class="chip${f===k?" on":""}" data-arab-asian-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}
+    </div>
+    ${cards.length?`<ul class="sec-grid">${cards.join("")}</ul>`:`<p class="notice">لا عناوين هنا الآن — ربما شاهدتها كلها أو أخفيتها بـ«ليس لي».</p>`}
+  </section>`;
+}
+function animationSection(){
+  const f=state.animationFilter||"all";
+  const cards=sectionCards(ANIMATION_POOL,f);
+  return `<section class="plain" id="animation" aria-label="الأنيميشن العالمي والياباني">
+    <h2>الأنيميشن 🎨</h2>
+    <p class="dim">أقوى أفلام ومسلسلات الأنيميشن العالمية والأنمي الياباني — بوستر وتقييمات موثقة ونبذة عربية وتريلر داخل صفحة كل عنوان.</p>
+    <div class="filters sec-filters" role="group" aria-label="فلاتر الأنيميشن">
+      ${ANIMATION_FILTERS.map(([k,l])=>`<button class="chip${f===k?" on":""}" data-animation-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}
+    </div>
+    ${cards.length?`<ul class="sec-grid">${cards.join("")}</ul>`:`<p class="notice">لا عناوين هنا الآن — ربما شاهدتها كلها أو أخفيتها بـ«ليس لي».</p>`}
+  </section>`;
+}
+
 function bumpEpisode(m){
   m.progress={season:m.progress?.season||1,episode:(m.progress?.episode||0)+1};
   m.aniStatus="watching"; if(m.status!=="watched") m.status="want";
@@ -2827,6 +3145,8 @@ function wire(){
       state.notForMe=state.notForMe.filter(x=>x!==t); save(); render(); }); });
   document.querySelectorAll("[data-unhide]").forEach(b=>b.onclick=()=>{
     state.notForMe=state.notForMe.filter(x=>x!==b.dataset.unhide); save(); render(); });
+  document.querySelectorAll("[data-arab-asian-filter]").forEach(b=>b.onclick=()=>{ state.arabAsianFilter=b.dataset.arabAsianFilter; render(); });
+  document.querySelectorAll("[data-animation-filter]").forEach(b=>b.onclick=()=>{ state.animationFilter=b.dataset.animationFilter; render(); });
   document.querySelectorAll("[data-disc-type]").forEach(b=>b.onclick=()=>{ state.discFilter.type=b.dataset.discType; render(); });
   const dr=document.querySelector("[data-disc-rating]"); if(dr) dr.onclick=()=>{ state.discFilter.minRating=state.discFilter.minRating?0:8; render(); };
   const dy=document.querySelector("[data-disc-year]"); if(dy) dy.onclick=()=>{ state.discFilter.minYear=state.discFilter.minYear?0:2010; render(); };

@@ -720,6 +720,16 @@ section.card .pcard .pactions .btn{background:var(--surface2)}
 .topbar{overflow:visible}
 .topbar .topbtn-sync{overflow:visible}
 .topbar .pill-badge{position:absolute;top:-9px;inset-inline-end:2px;z-index:3;pointer-events:none;min-width:20px;height:20px;padding:0 5px;font-size:11px;line-height:1}
+
+/* ===== v38: Arab/Asian + Animation sections, symmetric grids ===== */
+.sec-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.sec-filters .chip{width:100%;padding:0 4px}
+#animation .sec-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sec-grid{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+.sec-grid .mini{flex:none;width:auto;height:100%}
+@media(min-width:640px){.sec-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1024px){.sec-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:340px){.sec-filters{grid-template-columns:repeat(3,minmax(0,1fr))}.sec-grid{gap:8px}}
 </style>
 </head>
 <body>
