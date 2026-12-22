@@ -227,6 +227,91 @@ section.card .mini{background:var(--surface2)}
 .mini-actions .btn:last-child:nth-child(even){grid-column:1/-1}
 .watched-card .pwrap{flex-basis:88px;width:88px}
 @media(max-width:430px){.watched-card .pwrap{flex-basis:80px;width:80px}}
+
+/* ===== v17: السميتريه — symmetry + buttons first ===== */
+:root{--btn-h:44px;--btn-r:12px;--chip-h:40px}
+.btn,.btn-crimson{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--btn-h);border-radius:var(--btn-r);padding:8px 12px;text-align:center;line-height:1.25;white-space:nowrap}
+.btn .brand-ic,.chip .brand-ic,.qchip .brand-ic{margin-inline-end:0;flex:0 0 auto}
+.chip{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--chip-h);height:var(--chip-h);padding:0 14px;border-radius:999px;white-space:nowrap;color:var(--text);border:1px solid var(--border);font-weight:700}
+.chip.on{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.filters .chip{flex:1 1 auto}
+.qchip{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--chip-h);height:var(--chip-h);padding:0 14px;border-radius:999px;white-space:nowrap}
+.row{display:flex;gap:8px;align-items:stretch}
+.row>*{flex:1 1 0;min-width:0}
+.row .btn,.row .chip{width:100%}
+.pactions{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
+.pactions .btn{width:100%;height:100%;min-height:var(--btn-h);white-space:nowrap;font-size:13px;padding:8px 6px}
+.mini-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:stretch}
+.mini-actions .btn{width:100%;height:100%;min-height:40px;white-space:nowrap;font-size:12px;padding:6px 4px}
+.nav a{min-height:var(--chip-h);height:var(--chip-h);align-items:center;white-space:nowrap}
+h2{font-size:20px;line-height:1.3}
+section.card,section.plain{margin-top:24px}
+section.card{padding:16px;border-radius:24px}
+.topbar{gap:8px;padding:10px 2px}
+.topscroll{padding-inline:2px 20px;scroll-padding-inline-start:2px;mask-image:linear-gradient(to left,transparent 0,#000 20px);-webkit-mask-image:linear-gradient(to left,transparent 0,#000 20px)}
+.topbtns,.topshort{display:flex;align-items:center;gap:6px}
+.topbtn,.topshort .qchip{min-height:var(--chip-h);height:var(--chip-h);padding:0 12px;border-radius:999px;font-size:13px}
+.topbrand-wrap{align-items:center}
+.hrow{align-items:stretch;gap:12px;padding:2px 16px 12px;scroll-padding-inline-start:16px}
+.mini{flex:0 0 148px;width:148px;height:100%;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:18px;overflow:hidden}
+.mini-poster{flex:0 0 auto;width:100%;aspect-ratio:2/3;border-radius:12px;overflow:hidden;position:relative}
+.mini-title{display:block;min-height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.mini-meta{display:block;min-height:18px;line-height:18px;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline-start:2px}
+.mini-why{display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:38px;line-height:19px;font-size:12px}
+.mini-actions{margin-top:auto}
+@media(max-width:430px){.mini{flex-basis:136px;width:136px}}
+@media(max-width:360px){.mini{flex-basis:128px;width:128px}.mini-actions .btn{font-size:11px}}
+.pbody{min-width:0;padding-inline-end:2px}
+.ptitle{gap:8px;min-width:0}
+.pbadges{gap:6px;align-items:center}
+.pmeta{white-space:nowrap;padding-inline-start:2px}
+.pcard .qrow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible}
+.pcard .qchip{width:100%;padding:0 6px}
+.acct{padding:12px;border-radius:16px}
+.acct .row .chip,.acct .row .btn{height:var(--btn-h);min-height:var(--btn-h)}
+.signin-card{margin-top:12px;background:var(--surface2);border:1px solid var(--border);border-radius:16px;padding:14px;display:grid;gap:10px}
+.drawer .signin-card{background:var(--surface)}
+.signin-head{display:flex;align-items:center;gap:8px}
+.signin-head b{flex:1;min-width:0;font-size:15px}
+.signin-close{width:36px;height:36px;min-height:36px;flex:0 0 36px;border-radius:999px;padding:0}
+.signin-steps,.signin-note{margin:0;font-size:13px}
+.signin-go{width:100%;text-decoration:none}
+.signin-form{display:grid;gap:10px}
+.signin-form label{display:grid;gap:6px;font-size:13px;font-weight:700;color:var(--dim)}
+.signin-form input{background:var(--surface);text-align:left;min-height:var(--btn-h)}
+.drawer .signin-form input{background:var(--surface2)}
+.toast{position:fixed;inset-inline:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:120;background:var(--surface2);color:var(--text);border:1px solid var(--accent);border-radius:14px;padding:12px 16px;font-size:14px;font-weight:600;box-shadow:0 16px 40px rgba(0,0,0,.45);text-align:center;max-width:560px;margin-inline:auto}
+
+
+/* v17: no text-selection popup on UI chrome; stat tiles are buttons */
+body{-webkit-tap-highlight-color:transparent}
+.topbar,.nav,.stats,.stat,.filters,.chip,.btn,.btn-crimson,.qchip,h1,h2,h3,.badge,.drawer-head,.mini-title,.mini-meta,.ptitle,.pmeta,label{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+input,textarea,select{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+button.stat{width:100%;height:100%;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:16px;padding:12px 4px;cursor:pointer}
+.stats{align-items:stretch}
+
+
+/* v17 audit: no overflow at 320/360/430, equal grids */
+.mini-actions .btn:nth-child(2){grid-column:1/-1}
+.mini-actions .btn:last-child:nth-child(odd){grid-column:1/-1}
+.acct .row .chip,.acct .row .btn{font-size:12px;padding:8px 6px}
+[data-mood]{font-size:13px;padding:8px 2px;min-height:48px}
+@media(max-width:430px){
+ .pactions .btn{font-size:12px;padding:8px 4px}
+ .row .btn{font-size:13px;padding:8px 6px}
+}
+@media(max-width:430px){#mood>div{grid-template-columns:repeat(2,1fr)!important}}
+.grid{align-items:stretch}
+.grid>li{display:flex;flex-direction:column}
+.grid .poster{flex:1;width:100%}
+.grid .qrow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.grid .qchip{width:100%;padding:0 6px}
+.svc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.svc-grid .chip{width:100%;font-size:12px;padding:0 8px}
+@media(max-width:360px){.svc-grid{grid-template-columns:1fr}}
+.stats{gap:8px}
+
 [dir="ltr"]{unicode-bidi:isolate}
 </style>
 </head>

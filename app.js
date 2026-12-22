@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v16-2026-12-22";
+const VERSION = "v17-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -44,6 +44,37 @@ const SERVICES = [
   ["jawwytv","Jawwy TV (stc tv) · جوي TV","arabic","https://www.jawwy.sa/content/jawwy/en/shop/subscriptions/stctv.html",q=>`https://www.jawwy.sa/content/jawwy/en/shop/subscriptions/stctv.htmlsearch?q=${enc(q)}`],
   ["viu","ViU","arabic","https://www.viu.com/",q=>`https://www.viu.com/ott/eg/en/search?q=${enc(q)}`],
 ].map(([key,name,kind,home,search,profile])=>({key,name,kind,home,search,profile}));
+/* Official sign-in pages (checked 2026-12-22). Services whose sign-in
+   is a modal/in-app flow with no stable deep link open their official
+   home, where the sign-in button lives. Passwords are entered only
+   there — never in MMZ. */
+const SIGNIN={
+ imdb:"https://www.imdb.com/registration/signin/",
+ letterboxd:"https://letterboxd.com/sign-in/",
+ rottentomatoes:"https://www.rottentomatoes.com/",
+ tmdb:"https://www.themoviedb.org/login",
+ trakt:"https://trakt.tv/auth/signin",
+ anilist:"https://anilist.co/login",
+ mal:"https://myanimelist.net/login.php",
+ netflix:"https://www.netflix.com/login",
+ max:"https://www.max.com/login",
+ disneyplus:"https://www.disneyplus.com/login",
+ primevideo:"https://www.primevideo.com/",
+ appletv:"https://tv.apple.com/",
+ hulu:"https://auth.hulu.com/web/login",
+ paramountplus:"https://www.paramountplus.com/account/signin/",
+ peacock:"https://www.peacocktv.com/signin",
+ youtube:"https://accounts.google.com/ServiceLogin?service=youtube",
+ crunchyroll:"https://sso.crunchyroll.com/login",
+ shahid:"https://shahid.mbc.net/ar",
+ watchit:"https://www.watchit.com/",
+ osnplus:"https://www.osnplus.com/",
+ tod:"https://www.tod.tv/",
+ starzplay:"https://starzplay.com/en",
+ jawwytv:"https://www.jawwy.sa/content/jawwy/en/shop/subscriptions/stctv.html",
+ viu:"https://www.viu.com/ott/eg/en/",
+};
+const signinUrl=s=>SIGNIN[s.key]||s.home;
 const IMDB_WATCHLIST="https://www.imdb.com/list/ls4159122943/";
 const IMDB_RATINGS="https://www.imdb.com/user/p.3pvoxvkxcy5wo5b73qawmxc76y/ratings/";
 
@@ -105,7 +136,7 @@ let state={
   profileName: store.get("profile-name", ""), namePromptDismissed: store.get("name-prompt-dismissed", false),
   watchedSet: store.get("watched-set", []), watchedSort:"recent",
   discFilter:{type:"all",minYear:0,minRating:0,platform:false,notWatched:true}, csvPreview:null,
-  notice:"", undo:null, openedSync:store.get("opened-sync",null), editingAccount:null, where:null, drawer:false, drawerTarget:null, drawerOpener:null,
+  notice:"", undo:null, openedSync:store.get("opened-sync",null), editingAccount:null, kbPad:0, where:null, drawer:false, drawerTarget:null, drawerOpener:null,
   dl: store.get("download", {status:"idle",done:0,total:0,at:null}),
 };
 if(!state.movies){
@@ -300,11 +331,10 @@ function profileUrl(key){
   return svc.home;
 }
 function openLinkForm(key){
-  state.editingAccount=key;
   if(state.show) state.show=null;
   if(state.where) state.where=null;
   const d=$("#detail"); if(d&&d.open) d.close();
-  openDrawer("accounts","accounts");
+  openAcctCard(key);
 }
 /* «أين أشاهده؟» — every service, linked accounts first/highlighted.
    No single default: IMDb is one option among all. */
@@ -316,7 +346,7 @@ function serviceGroups(title,year,type,streamOnly){
       `<a class="chip svc${isLinked(x)?" linked":""}" target="_blank" rel="noreferrer" href="${x.search(q)}" data-svc="${x.key}" aria-label="ابحث عن ${esc(title)} في ${esc(x.name)}">${brandIcon(x.key)}${isLinked(x)?"✓ ":""}${esc(x.name)} ↗</a>`).join("")}</div>`:"";};
   return (streamOnly?"":grp("⭐ تقييم ومراجعات",["rating"]))+grp("🍿 منصات مشاهدة (بثّ)",["streaming"])+grp("🌙 منصات عربية (بثّ)",["arabic"]);
 }
-const whereBtn=(title,year,type,label="أين أشاهده؟ 🎬")=>
+const whereBtn=(title,year,type,label="أين أشاهده؟")=>
   `<button class="btn" data-where data-where-title="${esc(title)}" data-where-year="${year||""}" data-where-type="${type||"movie"}">${label}</button>`;
 
 /* مواعيد العرض 🎟️ — cinema in Egypt + streaming. URL patterns verified
@@ -402,7 +432,7 @@ function showtimesBody(title,year,type,dateLabel,venue){
   ${serviceGroups(title,year,type,true)}`;
 }
 const showBtn=(title,year,type,dateLabel,venue)=>
-  `<button class="btn" data-showtimes data-show-title="${esc(title)}" data-show-year="${year||""}" data-show-type="${type||"movie"}" data-show-date="${esc(dateLabel||"")}" data-show-venue="${venue||""}">مواعيد العرض 🎟️</button>`;
+  `<button class="btn" data-showtimes data-show-title="${esc(title)}" data-show-year="${year||""}" data-show-type="${type||"movie"}" data-show-date="${esc(dateLabel||"")}" data-show-venue="${venue||""}">مواعيد العرض</button>`;
 function showSheet(){
   const w=state.show; if(!w) return "";
   return `<div class="backdrop open" id="showBackdrop"></div>
@@ -580,6 +610,7 @@ const HUES=["#3b2d5c","#5c1f2e","#173f4d","#4a3b28","#26303f","#6e2440"];
 const hue=t=>HUES[[...t].reduce((a,c)=>a+c.charCodeAt(0),0)%HUES.length];
 
 function render(){
+  const prevDrawer=$("#drawer"), prevDrawerScroll=prevDrawer?prevDrawer.scrollTop:0;
   const watched=state.movies.filter(m=>m.status==="watched");
   const rated=state.movies.filter(m=>m.rating);
   const avg=rated.length?(rated.reduce((a,m)=>a+m.rating,0)/rated.length).toFixed(1):"—";
@@ -598,16 +629,16 @@ function render(){
   <header>
     <h1>${state.profileName?`ما فيلم الليلة يا ${esc(state.profileName)}؟`:"ما فيلم الليلة؟"} 🎬</h1>
     ${!state.profileName&&!state.namePromptDismissed?`<form class="notice name-prompt" id="namePromptForm"><label for="namePromptInput"><b>ما اسمك؟</b> <span class="dim">سيظهر في التحية والشريط العلوي، ويمكنك تغييره لاحقًا من الإعدادات.</span></label><div class="row" style="margin-top:8px"><input id="namePromptInput" maxlength="40" autocomplete="name" placeholder="اسمك"><button class="btn btn-accent" type="submit" style="flex:0 0 auto">حفظ الاسم</button><button class="btn" type="button" id="namePromptDismiss" style="flex:0 0 auto">لاحقًا</button></div></form>`:""}
-    <div class="stats">
-      <div class="stat"><b>${watchedCount()}</b><span>شاهدته</span></div>
-      <div class="stat"><b>${state.movies.length-watched.length}</b><span>في القائمة</span></div>
-      <div class="stat"><b>${avg}</b><span>متوسط تقييمي</span></div>
-      <div class="stat"><b>${pending.length}</b><span>مزامنة معلّقة</span></div>
+    <div class="stats" role="group" aria-label="إحصائيات سريعة">
+      <button type="button" class="stat" data-stat-nav="watched" aria-label="شاهدته: ${watchedCount()} — انتقل إلى خانة شاهدته"><b>${watchedCount()}</b><span>شاهدته</span></button>
+      <button type="button" class="stat" data-stat-nav="want" aria-label="في القائمة: ${state.movies.length-watched.length} — انتقل إلى قائمة المشاهدة"><b>${state.movies.length-watched.length}</b><span>في القائمة</span></button>
+      <button type="button" class="stat" data-stat-nav="profile" aria-label="متوسط تقييمي: ${avg} — انتقل إلى ملفي الشخصي"><b>${avg}</b><span>متوسط تقييمي</span></button>
+      <button type="button" class="stat" data-stat-nav="sync" aria-label="مزامنة معلّقة: ${pending.length} — افتح المزامنة"><b>${pending.length}</b><span>مزامنة معلّقة</span></button>
     </div>
     <nav class="nav" aria-label="تنقل سريع">
       <a href="#add">+ أضف عنوانًا</a><a href="#discover">اكتشف</a><a href="#mood">🍿 ترشيحات الليلة</a><a href="#watched">👁 شاهدته (${watchedCount()})</a><a href="#calendar">تقويمي</a><a href="#updates">المستجدات</a><a href="#library">مكتبتي</a><a href="#profile">ملفي الشخصي</a>
     </nav>
-    ${state.notice?`<p class="notice" role="status">${esc(state.notice)}</p>`:""}
+
     ${(()=>{const ready=readySync(),waiting=pendingSync().filter(i=>i.target&&!i.action.startsWith("account"));
       if(ready.length&&!state.drawer) return `<div class="notice sync-banner" role="status"><span>⚡ ${ready.length} تغيير جاهز للتطبيق فورًا على ${esc(targetNames([...new Set(ready.map(i=>i.target))]))}</span><button class="btn btn-crimson" id="syncBannerBtn">طبّق الآن ⚡</button></div>`;
       if(!isOnline()&&waiting.length) return `<p class="notice" role="status">محفوظ — بانتظار الاتصال (${waiting.length})، وبمجرد أن يتصل سيُجهَّز تلقائيًا.</p>`;
@@ -616,44 +647,101 @@ function render(){
   </header>
   ${addSection()}${discoverySection()}${upNextSection()}${moodSection()}${watchedSection()}${calendarSection()}${updatesSection()}${librarySection()}${profileSection()}${tasteSection()}
   <div class="backdrop ${state.drawer?"open":""}" id="drawerBackdrop" ${state.drawer?"":"hidden"}></div>
-  <aside class="drawer ${state.drawer?"open":""}" id="drawer" role="dialog" aria-modal="true" aria-label="الإعدادات والحسابات والمزامنة" ${state.drawer?"":"hidden"}>
+  <aside class="drawer ${state.drawer?"open":""}" id="drawer" role="dialog" aria-modal="true" aria-label="الإعدادات والحسابات والمزامنة" style="padding-bottom:calc(20px + env(safe-area-inset-bottom) + ${state.kbPad||0}px)" ${state.drawer?"":"hidden"}>
     <div class="drawer-head">
       <b>⚙ الإعدادات والحسابات</b>
       <button class="btn drawer-close" id="drawerClose" aria-label="أغلق">✕</button>
     </div>
     ${syncSection(pending)}${diarySection()}${settingsSection()}${offlineSection()}${accountsSection()}
-  </aside>${whereSheet()}${showSheet()}`;
+  </aside>${whereSheet()}${showSheet()}
+  ${state.notice?`<div class="toast" role="status">${esc(state.notice)}</div>`:""}`;
   wire(); loadPosters();
-  if(state.drawer&&state.drawerTarget){
-    const t=document.getElementById(state.drawerTarget), d=$("#drawer");
-    if(t&&d) d.scrollTop=Math.max(0,t.offsetTop-64);
+  const d=$("#drawer");
+  if(d&&state.drawer){
+    /* Preserve drawer scroll across re-renders (root cause of the
+       «اربط حسابي» jump); scroll to a target only when the drawer was
+       just opened to it. */
+    d.scrollTop=prevDrawerScroll;
+    if(drawerScrollPending&&state.drawerTarget){
+      const t=document.getElementById(state.drawerTarget);
+      if(t) d.scrollTop=Math.max(0,d.scrollTop+t.getBoundingClientRect().top-d.getBoundingClientRect().top-64);
+      drawerScrollPending=false;
+    }
   }
 }
 
-let drawerPopping=false;
+let drawerPopping=false, drawerScrollPending=false, acctPopping=false;
 function openDrawer(target,opener){
+  const wasOpen=state.drawer;
   state.drawer=true; state.drawerTarget=target||null;
   state.drawerOpener=opener||null;
-  history.pushState({mmzDrawer:true},"");
+  if(!wasOpen){ history.pushState({mmzDrawer:true},""); drawerScrollPending=!!target; }
   render();
-  const c=$("#drawerClose"); if(c) c.focus();
+  const c=$("#drawerClose"); if(c) c.focus({preventScroll:true});
 }
 function closeDrawer(fromPop){
   if(!state.drawer) return;
-  state.drawer=false; state.drawerTarget=null;
+  state.drawer=false; state.drawerTarget=null; state.editingAccount=null;
   render();
-  if(state.drawerOpener){ const o=document.querySelector(`[data-open-drawer="${state.drawerOpener}"]`); if(o) o.focus(); }
+  if(state.drawerOpener){ const o=document.querySelector(`[data-open-drawer="${state.drawerOpener}"]`); if(o) o.focus({preventScroll:true}); }
   if(!fromPop){ drawerPopping=true; history.back(); }
 }
+/* Direct sign-in card, inline under its account card. One open at a
+   time; back closes the card first, then the drawer. Scrolling stays
+   inside the drawer container — the page never jumps. */
+function scrollDrawerToCard(key){
+  const d=$("#drawer"), card=document.getElementById("signin-"+key);
+  if(!d||!card) return;
+  const top=d.scrollTop+card.getBoundingClientRect().top-d.getBoundingClientRect().top-72;
+  d.scrollTo({top:Math.max(0,top),behavior:"smooth"});
+}
+function openAcctCard(key){
+  if(state.editingAccount===key){ closeAcctCard(false); return; }
+  const replacing=!!state.editingAccount;
+  state.editingAccount=key;
+  if(!state.drawer) openDrawer("accounts","accounts");
+  if(!replacing) history.pushState({mmzAcctCard:key},"");
+  render();
+  scrollDrawerToCard(key);
+  const input=document.querySelector(`[data-acct-form="${key}"] input[name="username"]`);
+  if(input) setTimeout(()=>input.focus({preventScroll:true}),260);
+}
+function closeAcctCard(fromPop){
+  if(!state.editingAccount) return;
+  const key=state.editingAccount;
+  state.editingAccount=null;
+  render();
+  const btn=document.querySelector(`[data-acct-edit="${key}"]`);
+  if(btn) btn.focus({preventScroll:true});
+  if(!fromPop){ acctPopping=true; history.back(); }
+}
+/* Keyboard must not squeeze the drawer: pad its bottom by the keyboard
+   height (visualViewport) and keep the sign-in card in view. */
+if(window.visualViewport){
+  const onVV=()=>{
+    const vv=window.visualViewport;
+    const kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));
+    if(kb===(state.kbPad||0)) return;
+    state.kbPad=kb;
+    const d=$("#drawer");
+    if(d) d.style.paddingBottom=`calc(20px + env(safe-area-inset-bottom) + ${kb}px)`;
+    if(kb>0&&state.editingAccount) scrollDrawerToCard(state.editingAccount);
+  };
+  window.visualViewport.addEventListener("resize",onVV);
+  window.visualViewport.addEventListener("scroll",onVV);
+}
 window.addEventListener("popstate",()=>{
+  if(acctPopping){ acctPopping=false; return; }
   if(drawerPopping){ drawerPopping=false; return; }
   if(state.show){ closeShow(true); return; }
   if(state.where){ closeWhere(true); return; }
+  if(state.editingAccount){ closeAcctCard(true); return; }
   if(state.drawer) closeDrawer(true);
 });
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&state.show) closeShow(false);
   else if(e.key==="Escape"&&state.where) closeWhere(false);
+  else if(e.key==="Escape"&&state.editingAccount) closeAcctCard(false);
   else if(e.key==="Escape"&&state.drawer) closeDrawer(false);
 });
 
@@ -707,7 +795,7 @@ function syncSection(pending){
           :svc?`<a class="chip" target="_blank" rel="noreferrer" data-apply-entry="${i.id}" href="${applyUrl}" aria-label="طبّق على ${esc(svc.name)}">${brandIcon(svc.key)}طبّق الآن على ${esc(svc.name)} ⚡</a>`
           :`<button class="btn btn-accent" data-link-service="imdb">${brandIcon("imdb")}اربط حسابًا أولًا</button>`}
         ${i.status==="failed"?`<button class="btn" data-requeue="${i.id}">حاول مرة أخرى</button>`:""}`
-      :`<button class="btn" data-requeue="${i.id}">تراجع — أعده إلى الانتظار</button>`}
+      :`<button class="btn" data-requeue="${i.id}">تراجع ↩</button>`}
     </span>
   </li>`;};
   const targetToggles=linked.length?`<div class="sync-row" style="margin-top:12px">
@@ -808,6 +896,8 @@ const TITLE_META={
  "Frieren: Beyond Journey's End":{imdb:8.9,wiki:"Frieren"},
  "Manchester by the Sea":{imdb:7.8,wiki:"Manchester by the Sea (film)"},
  "Kotch":{imdb:6.6,wiki:"Kotch"},
+ "Looking for Mr. Goodbar":{imdb:6.7,wiki:"Looking for Mr. Goodbar (film)"},
+ "Last Embrace":{imdb:6.0,wiki:"Last Embrace"},
  "Dark":{imdb:8.7,wiki:"Dark (TV series)"},
  "Arrival":{imdb:7.9,wiki:"Arrival (film)"},
  "Steins;Gate":{imdb:8.8,wiki:"Steins;Gate"},
@@ -868,6 +958,7 @@ const POSTERS={
  "Frieren: Beyond Journey's End": "https://upload.wikimedia.org/wikipedia/en/6/60/Frieren_Beyond_Journey%27s_End.jpg",
  "Manchester by the Sea": "https://upload.wikimedia.org/wikipedia/en/d/de/Manchester_by_the_Sea.jpg",
  "Kotch": "https://upload.wikimedia.org/wikipedia/en/1/13/Kotchposter.jpg",
+ "Looking for Mr. Goodbar": "https://upload.wikimedia.org/wikipedia/en/9/9a/Looking_for_Mr._Goodbar_%281977_film%29_poster.jpg",
  "Arrival": "https://upload.wikimedia.org/wikipedia/en/d/df/Arrival%2C_Movie_Poster.jpg",
  "Steins;Gate": "https://upload.wikimedia.org/wikipedia/en/e/e4/Steins%3BGate_cover_art.jpg",
  "Amélie": "https://upload.wikimedia.org/wikipedia/en/5/53/Amelie_poster.jpg",
@@ -959,7 +1050,7 @@ function moodSection(){
       if(isWatchedTitle(r.title,r.year)) return "";
       const meta=metaFor(r.title,r.wiki);
       return posterCard({title:r.title,year:r.year,type:r.type,imdb:r.imdb??meta.imdb,score:r.strong?null:r.score,strong:r.strong,why:r.why,wiki:meta.wiki,
-        actions:`<button class="btn btn-accent" data-rec-add="${i}">+ أضفه إلى قائمتي</button>${watchedBtn(r.title,r.year,r.type)}${showBtn(r.title,r.year,r.type)}${whereBtn(r.title,r.year,r.type)}<button class="btn" data-rec-dismiss="${i}">ليس الآن</button><button class="btn" data-not-for-me="${esc(r.title)}">ليس لي 🚫</button>`});
+        actions:`<button class="btn btn-accent" data-rec-add="${i}">+ أضفه لقائمتي</button>${watchedBtn(r.title,r.year,r.type)}${showBtn(r.title,r.year,r.type)}${whereBtn(r.title,r.year,r.type)}<button class="btn" data-rec-dismiss="${i}">ليس الآن</button><button class="btn" data-not-for-me="${esc(r.title)}">ليس لي 🚫</button>`});
     }).join("")}</ul>`
     :`<p class="notice">لم تطلب ترشيحات بعد. اختر مزاجك واضغط «رشّح لي وفق ذوقي».</p>`}
   </section>`;
@@ -972,7 +1063,7 @@ function updatesSection(){
     const inLib=state.movies.some(m=>m.title.toLowerCase()===u[0].toLowerCase());
     return posterCard({title:u[0],year:u[4],type:"movie",dateLabel:u[1],imdb:null,why:u[3],wiki:u[5],
       actions:`${showBtn(u[0],u[4],"movie",u[1],venueOf(u))}${whereBtn(u[0],u[4],"movie")}${watchedBtn(u[0],u[4],"movie")}${
-        inLib?`<button class="btn" disabled>في قائمتك ✓</button>`:`<button class="btn btn-accent" data-upd-add="${i}">+ أضفه إلى قائمتي</button>`}`});
+        inLib?`<button class="btn" disabled>في قائمتك ✓</button>`:`<button class="btn btn-accent" data-upd-add="${i}">+ أضفه لقائمتي</button>`}`});
   }).join("")}</ul>`:"";};
   return `<section class="card" id="updates" aria-label="المستجدات"><h2>المستجدات</h2>
     <div class="filters" role="group" aria-label="فلتر المستجدات">${[["all","الكل"],["cinema","🎟️ سينما"],["streaming","📺 بثّ"]].map(([k,l])=>`<button class="chip ${state.updFilter===k?"on":""}" data-upd-filter="${k}" aria-pressed="${state.updFilter===k}">${l}</button>`).join("")}</div>
@@ -999,19 +1090,26 @@ function accountsSection(){
         </div>
         <div class="row" style="margin-top:10px">
           <a class="chip" style="justify-content:center" target="_blank" rel="noreferrer" href="${esc(open)}" aria-label="${isLinked?"صفحتك على":"افتح"} ${esc(s.name)}">${brandIcon(s.key)}${isLinked?"صفحتك على":"افتح"} ${esc(s.name)} ↗</a>
-          <button class="btn" data-acct-edit="${s.key}" aria-expanded="${editing}">${isLinked?"عدّل الربط":"اربط حسابي"}</button>
+          <button class="btn" data-acct-edit="${s.key}" aria-expanded="${editing}" aria-controls="signin-${s.key}">${isLinked?"عدّل الربط":"اربط حسابي"}</button>
         </div>
         ${s.kind==="rating"&&isLinked?`<div class="row" style="margin-top:8px">
-          <button class="chip${isSyncTarget(s.key)?" on":""}" data-sync-target="${s.key}" aria-pressed="${isSyncTarget(s.key)}" style="justify-content:center">${brandIcon(s.key)}${isSyncTarget(s.key)?"✓ تتم مزامنتها عليه لحظيًا":"فعّل المزامنة عليه"}</button>
-          <a class="chip" style="justify-content:center" target="_blank" rel="noreferrer" href="${esc(quickProfile(s.key))}" aria-label="افتح قائمتك وتقييماتك على ${esc(s.name)}">${brandIcon(s.key)}افتح قائمتك وتقييماتك هناك ↗</a>
+          <button class="chip${isSyncTarget(s.key)?" on":""}" data-sync-target="${s.key}" aria-pressed="${isSyncTarget(s.key)}" style="justify-content:center">${brandIcon(s.key)}${isSyncTarget(s.key)?"✓ مزامنة لحظية":"فعّل المزامنة"}</button>
+          <a class="chip" style="justify-content:center" target="_blank" rel="noreferrer" href="${esc(quickProfile(s.key))}" aria-label="افتح قائمتك وتقييماتك على ${esc(s.name)}">${brandIcon(s.key)}قائمتك هناك ↗</a>
         </div>
         ${["tmdb","trakt","anilist","mal"].includes(s.key)?`<p class="dim" style="margin:8px 0 0;font-size:12px">${esc(s.name)} لديه تفويض رسمي قد يتيح كتابة مباشرة في خطوة لاحقة — دون كلمة مرور أو رمز هنا أبدًا.</p>`:""}`:""}
-        ${editing?`<form data-acct-form="${s.key}" style="display:grid;gap:8px;margin-top:12px">
-          <input name="username" aria-label="اسم المستخدم على ${esc(s.name)}" dir="ltr" style="text-align:left;background:var(--surface)" placeholder="اسم المستخدم (دون كلمة مرور)" value="${esc(a?.username||"")}" maxlength="120" autocomplete="off">
-          <input name="profileUrl" aria-label="رابط الملف الشخصي على ${esc(s.name)}" dir="ltr" style="text-align:left;background:var(--surface)" placeholder="رابط الملف الشخصي https://… (اختياري)" value="${esc(a?.profileUrl||"")}" maxlength="500" autocomplete="off">
-          <div class="row"><button class="btn btn-accent" type="submit">احفظ الربط فورًا</button>
-          ${a?`<button class="btn" type="button" data-acct-unlink="${s.key}" style="color:var(--crimson)">فك الربط</button>`:""}</div>
-        </form>`:""}
+        ${editing?`<div class="signin-card" id="signin-${s.key}" role="group" aria-label="تسجيل الدخول في ${esc(s.name)}">
+          <div class="signin-head">${brandIcon(s.key)}<b>تسجيل الدخول في <span dir="ltr">${esc(s.name)}</span></b>
+            <button type="button" class="btn drawer-close signin-close" data-acct-close="${s.key}" aria-label="أغلق بطاقة تسجيل الدخول">✕</button></div>
+          <p class="dim signin-steps">١) سجّل الدخول في الموقع الرسمي. ٢) اكتب اسم المستخدم أو رابط ملفك هنا واحفظ الربط.</p>
+          <a class="btn btn-crimson signin-go" target="_blank" rel="noreferrer" href="${esc(signinUrl(s))}">${brandIcon(s.key)}سجّل الدخول في ${esc(s.name)} ↗</a>
+          <form data-acct-form="${s.key}" class="signin-form">
+            <label>اسم المستخدم<input name="username" aria-label="اسم المستخدم على ${esc(s.name)}" dir="ltr" placeholder="username" value="${esc(a?.username||"")}" maxlength="120" autocomplete="off"></label>
+            <label>رابط الملف الشخصي (اختياري)<input name="profileUrl" aria-label="رابط الملف الشخصي على ${esc(s.name)}" dir="ltr" placeholder="https://…" value="${esc(a?.profileUrl||"")}" maxlength="500" autocomplete="off"></label>
+            <div class="row"><button class="btn btn-accent" type="submit">حفظ الربط</button>
+            ${a?`<button class="btn" type="button" data-acct-unlink="${s.key}" style="color:var(--crimson)">فك الربط</button>`:`<button class="btn" type="button" data-acct-close="${s.key}">إلغاء</button>`}</div>
+          </form>
+          <p class="dim signin-note">🔒 لا نطلب كلمة مرور أبدًا — تسجيل الدخول يتم في موقع الخدمة الرسمي فقط، ويُحفظ الربط على جهازك.</p>
+        </div>`:""}
       </li>`;}).join("")}</ul>`).join("")}
   </section>`;
 }
@@ -1099,7 +1197,7 @@ function librarySection(){
           <span>${m.status==="watched"?(m.rating?`تقييمي <span dir="ltr">${m.rating}/10</span>` :"شاهدته"):"أريد مشاهدته"}</span>
           ${m.imdb?`<span dir="ltr" title="تقييم IMDb">★ ${m.imdb}</span>`:""}</span></span>
       </button>
-      <div class="row" style="margin-top:6px"><button class="btn" data-where data-where-title="${esc(m.title)}" data-where-year="${m.year||""}" data-where-type="${m.type}">قيّمه / أين أشاهده؟ 🎬</button>${showBtn(m.title,m.year,m.type)}</div>
+      <div class="row" style="margin-top:6px"><button class="btn" data-where data-where-title="${esc(m.title)}" data-where-year="${m.year||""}" data-where-type="${m.type}">أين أشاهده؟</button>${showBtn(m.title,m.year,m.type)}</div>
       ${quickChips(m.title,m.year,m.ext,m.type)}
     </li>`).join("")}</ul>`
     :`<div class="card" style="text-align:center"><b>${q?"لا يوجد عنوان مطابق لبحثك":"لا توجد عناوين هنا بعد"}</b>
@@ -1156,7 +1254,7 @@ function openDetail(m){
   </div>
   <p class="dim">يُطبَّق تقييمك هنا فورًا ويُسجَّل في طابور المزامنة في اللحظة نفسها.</p>
   <div class="row" style="margin-top:12px">
-    <button class="btn btn-accent" id="dStatus" aria-pressed="${m.status==="watched"}">${m.status==="watched"?"✓ شاهدته — أعده إلى قائمة المشاهدة":"👁 شاهدته"}</button>
+    <button class="btn btn-accent" id="dStatus" aria-pressed="${m.status==="watched"}">${m.status==="watched"?"✓ شاهدته — أعده لقائمتي":"👁 شاهدته"}</button>
     <button class="btn" id="dFav" aria-pressed="${m.fav}" ${m.fav?'style="background:var(--crimson);color:#fff"':""}>♥ مفضل</button>
   </div>
   ${m.type!=="movie"?`<h3>تقدمي — Up Next 📺</h3>
@@ -1372,8 +1470,8 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched}){
       ${imdb?`<span class="prate" dir="ltr">★ ${Number(imdb).toFixed(1)}</span>`:`<span class="prate none">غير مقيّم بعد</span>`}
     </div>
     <b class="mini-title" dir="ltr">${esc(title)}</b>
-    <span class="dim" style="font-size:12px">${year||""} · ${TYPE_AR[type]||""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
-    ${why?`<span class="mini-why">${esc(why)}</span>`:""}
+    <span class="mini-meta">${TYPE_AR[type]||""}${year?` · <span dir="ltr">${year}</span>`:""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
+    <span class="mini-why">${esc(why||"")}</span>
     <span class="mini-actions">
       ${inLib?`<button class="btn" disabled>في مكتبتك ✓</button>`:`<button class="btn btn-accent" data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}">+ أضفه</button>`}
       <button class="btn" data-where data-where-title="${esc(title)}" data-where-year="${year||""}" data-where-type="${type}">أين أشاهده؟</button>
@@ -1465,7 +1563,7 @@ function calendarSection(){
     <ul class="list">${list.map(x=>`<li class="sync-row" style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">
       <span><b class="font-display" dir="ltr" style="font-size:18px">${esc(x.title)}</b> <span class="dim">${x.year||""}</span></span>
       <span class="badge">${x.venue==="streaming"?"📺 بثّ":"🎟️ سينما"}</span><b style="color:var(--accent)">${esc(x.dateLabel)}</b>
-      <button class="btn" data-showtimes data-show-title="${esc(x.title)}" data-show-year="${x.year||""}" data-show-type="movie" data-show-date="${esc(x.dateLabel)}" data-show-venue="${x.venue||""}">مواعيد العرض 🎟️</button>
+      <button class="btn" data-showtimes data-show-title="${esc(x.title)}" data-show-year="${x.year||""}" data-show-type="movie" data-show-date="${esc(x.dateLabel)}" data-show-venue="${x.venue||""}">مواعيد العرض</button>
     </li>`).join("")}</ul>`).join("")}
   </section>`;
 }
@@ -1524,7 +1622,7 @@ function profileSection(){
       <option value="">— اختيار ${i+1} —</option>
       ${candidates.map(m=>`<option value="${esc(m.title)}" ${state.top4[i]===m.title?"selected":""}>${esc(m.title)}${m.year?` (${m.year})`:""}</option>`).join("")}
     </select>`).join("")}</div>
-  <button class="btn btn-accent" id="shareTop4" data-share="${esc(shareText)}" style="width:100%;margin-top:10px">شارك أقوى أربعة وإحصائياتي 📤</button>
+  <button class="btn btn-accent" id="shareTop4" data-share="${esc(shareText)}" style="width:100%;margin-top:10px">شارك أقوى أربعة 📤</button>
   <h3>إحصائيات ذوقي</h3>
   <div class="stats">
     <div class="stat"><b>${st.rated.length}</b><span>عناوين قيّمتها</span></div>
@@ -1682,6 +1780,12 @@ function wire(){
   const sb=$("#showBackdrop"); if(sb) sb.onclick=()=>closeShow(false);
   const wc=$("#whereClose"); if(wc) wc.onclick=()=>closeWhere(false);
   const wb=$("#whereBackdrop"); if(wb) wb.onclick=()=>closeWhere(false);
+  document.querySelectorAll("[data-stat-nav]").forEach(b=>b.onclick=()=>{
+    const go=id=>{const t=document.getElementById(id); if(t) t.scrollIntoView({behavior:"smooth",block:"start"});};
+    if(b.dataset.statNav==="sync") openDrawer("sync","sync");
+    else if(b.dataset.statNav==="want"){ state.filter="want"; render(); go("library"); }
+    else go(b.dataset.statNav);
+  });
   document.querySelectorAll("[data-open-drawer]").forEach(b=>b.onclick=()=>openDrawer(b.dataset.openDrawer,b.dataset.openDrawer));
   const dc=$("#drawerClose"); if(dc) dc.onclick=()=>closeDrawer(false);
   const db=$("#drawerBackdrop"); if(db) db.onclick=()=>closeDrawer(false);
@@ -1855,25 +1959,24 @@ function wire(){
     addMovie(u[0],u[4],"movie","want"); render();
   });
   /* Accounts */
-  document.querySelectorAll("[data-acct-edit]").forEach(b=>b.onclick=()=>{
-    state.editingAccount=state.editingAccount===b.dataset.acctEdit?null:b.dataset.acctEdit; render();
-  });
+  document.querySelectorAll("[data-acct-edit]").forEach(b=>b.onclick=()=>openAcctCard(b.dataset.acctEdit));
+  document.querySelectorAll("[data-acct-close]").forEach(b=>b.onclick=()=>closeAcctCard(false));
   document.querySelectorAll("[data-acct-form]").forEach(f=>f.addEventListener("submit",e=>{
     e.preventDefault();
     const key=f.dataset.acctForm, username=f.username.value.trim(), profileUrl=f.profileUrl.value.trim();
     if(!username&&!profileUrl){ notify("اكتب اسم المستخدم أو رابط الملف الشخصي، واحد منهما يكفي."); return; }
     if(profileUrl&&!/^https:\/\/\S+$/.test(profileUrl)){ notify("يجب أن يبدأ رابط الملف الشخصي بـ https://"); return; }
     state.accounts[key]={username,profileUrl,at:new Date().toISOString()};
-    state.editingAccount=null;
+    state.editingAccount=null; acctPopping=true; history.back();
     queueSync({id:"acct-"+key,title:SERVICES.find(x=>x.key===key)?.name||key,year:null},"account_link",null,key);
     expandPlaceholders();
     save(); render();
     const svc=SERVICES.find(s=>s.key===key);
-    notify(`رُبط حساب ${svc?.name||key} فورًا ✓${svc?.kind==="rating"&&isSyncTarget(key)?" وستتم مزامنة التقييم وقائمة المشاهدة عليه لحظيًا.":""}`);
+    notify(`رُبط حساب ${svc?.name||key}${username?" ("+username+")":""} فورًا ✓${svc?.kind==="rating"&&isSyncTarget(key)?" وستتم مزامنة التقييم وقائمة المشاهدة عليه لحظيًا.":""}`);
   }));
   document.querySelectorAll("[data-acct-unlink]").forEach(b=>b.onclick=()=>{
     const key=b.dataset.acctUnlink;
-    delete state.accounts[key]; state.editingAccount=null;
+    delete state.accounts[key]; state.editingAccount=null; acctPopping=true; history.back();
     queueSync({id:"acct-"+key,title:SERVICES.find(x=>x.key===key)?.name||key,year:null},"account_unlink",null,key);
     save(); render(); notify("فُكّ الربط فورًا — لن تتم مزامنة التغييرات الجديدة عليه، وما في الانتظار كما هو ⚡");
   });
