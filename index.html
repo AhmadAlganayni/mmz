@@ -23,13 +23,15 @@ window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();win
 window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=null;window.__mmzInstalled=true;});
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://www.google.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
-<link rel="preconnect" href="https://media.themoviedb.org" crossorigin>
-<link rel="preconnect" href="https://upload.wikimedia.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preconnect" href="https://mmz-proxy.vercel.app" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="script" href="app.js">
+<!-- v101: fonts must never block first paint (a friend's first open
+     hung on this stylesheet); system font shows instantly, IBM Plex
+     swaps in when it arrives. -->
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <style>
 /* v75: dark cinematic theme ALWAYS (Ahmad approved) — no light theme. */
 :root{color-scheme:dark;--bg:#0d0b12;--surface:#17141f;--surface2:#211b2e;--text:#f3efe6;--dim:#a79fb5;--border:#2a2438;--accent:#e8b34b;--on-accent:#241a05;--crimson:#e5484d;--radius:14px}
@@ -1435,10 +1437,23 @@ button.genre-chip-btn:active{transform:scale(.96)}
 /* v100 speed: off-screen vertical cards skip layout/paint until near */
 .lib-card,.watched-card{content-visibility:auto;contain-intrinsic-size:auto 400px}
 img.pimg,img.libimg{transform:translateZ(0)}
+/* v101: my-rating box on the panel + off-screen cards skip layout */
+.my-rating-box{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin-top:8px;padding:5px 10px;border:1px solid rgba(232,179,75,.65);border-radius:10px;background:rgba(232,179,75,.14);color:#ffd76a;font-size:12.5px;font-weight:800;line-height:1.2}
+.my-rating-box b{font-size:14px}
+.mini,.pcard{content-visibility:auto;contain-intrinsic-size:auto 340px}
+@keyframes mmzShellPulse{0%,100%{opacity:.45}50%{opacity:.9}}
 </style>
 </head>
 <body>
-<main id="app"></main>
+<main id="app"><!-- v101 instant shell: visible before app.js downloads/parses, replaced by the first render. Never a blank page. -->
+<div style="padding:28px 4px;text-align:center" role="status" aria-label="جارٍ تحميل MMZ">
+<div dir="ltr" style="font-family:Georgia,serif;font-size:44px;font-weight:900;letter-spacing:.06em;color:#e8b34b">MMZ</div>
+<div style="color:#a79fb5;font-size:14px;margin-top:6px">جارٍ التحميل… 🎬</div>
+<div style="max-width:420px;margin:26px auto 0;display:grid;gap:10px" aria-hidden="true">
+<div style="height:44px;border-radius:999px;background:#211b2e;animation:mmzShellPulse 1.2s ease-in-out infinite"></div>
+<div style="height:64px;border-radius:16px;background:#17141f;animation:mmzShellPulse 1.2s .15s ease-in-out infinite"></div>
+<div style="height:64px;border-radius:16px;background:#17141f;animation:mmzShellPulse 1.2s .3s ease-in-out infinite"></div>
+</div></div></main>
 <dialog id="detail"></dialog>
 <script src="app.js"></script>
 </body>

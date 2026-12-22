@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v100-2026-12-22";
+const VERSION = "v101-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -26,7 +26,10 @@ _cs.textContent=`html,body{touch-action:pan-x pan-y}
 header .stats-4{grid-template-columns:repeat(4,minmax(0,1fr))!important;margin-top:12px}
 header .stats-4 .stat{min-height:64px;min-width:0}
 header .stats-4 .stat span{white-space:nowrap;font-size:11.5px}
-@media(max-width:340px){.topbar{grid-template-columns:40px minmax(0,1fr) 40px!important;gap:6px}.top-gear{width:40px!important;height:40px;min-height:40px;flex-basis:40px}.top-greet{font-size:13.5px;height:40px}header .stats-4 .stat span{font-size:10.5px}}`;
+@media(max-width:340px){.topbar{grid-template-columns:40px minmax(0,1fr) 40px!important;gap:6px}.top-gear{width:40px!important;height:40px;min-height:40px;flex-basis:40px}.top-greet{font-size:13.5px;height:40px}header .stats-4 .stat span{font-size:10.5px}}
+.my-rating-box{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin-top:8px;padding:5px 10px;border:1px solid rgba(232,179,75,.65);border-radius:10px;background:rgba(232,179,75,.14);color:#ffd76a;font-size:12.5px;font-weight:800;line-height:1.2}
+.my-rating-box b{font-size:14px}
+.mini,.pcard{content-visibility:auto;contain-intrinsic-size:auto 340px}`;
 document.head.appendChild(_cs); }catch{}
 
 /* v47 export/import arrows (Ahmad): one symmetric icon set everywhere —
@@ -1212,6 +1215,36 @@ function stopTrailer(){
     f.remove();
   });
 }
+/* v101 (Ahmad 22:01-22:02): a friend's first open was slow, the page
+   would not load. Causes: blank page until 453KB of JS parsed, a
+   render-blocking Google Fonts stylesheet, then ONE synchronous
+   build of every section (discovery rows + coming + mood + watched
+   60 + library 60) plus poster/ratings/download background work all
+   competing at once. Now: instant shell in index.html, fonts load
+   without blocking, header+search paint first and the heavy
+   sections fill in one per frame, background work waits for idle. */
+let bootSectionsPending=true, bootFillScheduled=false;
+const BOOT_SECTIONS=[["discovery",()=>discoverySection()],["coming",()=>comingSoonSection()],
+  ["upnext",()=>upNextSection()],["mood",()=>moodSection()],
+  ["watched",()=>watchedSection()],["library",()=>librarySection()]];
+const bootPlaceholders=()=>BOOT_SECTIONS.map(([k])=>
+  `<div data-defer-section="${k}"${{discovery:' id="discover"',coming:' id="coming"',mood:' id="mood"',watched:' id="watched"',library:' id="library"'}[k]||""} aria-hidden="true"></div>`).join("");
+const idleLater=(fn,timeout)=>{ if(window.requestIdleCallback) requestIdleCallback(fn,{timeout:timeout||3000});
+  else setTimeout(fn,Math.min(timeout||3000,1200)); };
+function fillBootSections(){
+  if(bootFillScheduled||!bootSectionsPending) return;
+  bootFillScheduled=true;
+  const queue=[...BOOT_SECTIONS];
+  const step=()=>{
+    const next=queue.shift();
+    if(!next){ bootSectionsPending=false; bootFillScheduled=false;
+      idleLater(()=>loadPosters(),2500); return; }
+    const [key,fn]=next, slot=document.querySelector(`[data-defer-section="${key}"]`);
+    if(slot){ try{ slot.outerHTML=fn(); wire(); }catch{ slot.remove(); } }
+    requestAnimationFrame(()=>setTimeout(step,0)); // yield: paint + input between sections
+  };
+  requestAnimationFrame(()=>setTimeout(step,0));
+}
 function render(){
   watchedCache=null; titleIndex=null; libIndex=null; posterEagerBudget=8;
   /* v79: background renders (RT/LB fill, posters, toast) must never
@@ -1256,7 +1289,7 @@ function render(){
     </div>`:""}
 
   </header>
-  ${addSection()}${discoverySection()}${comingSoonSection()}${upNextSection()}${moodSection()}${watchedSection()}${librarySection()}${sideView()}
+  ${addSection()}${bootSectionsPending?bootPlaceholders():discoverySection()+comingSoonSection()+upNextSection()+moodSection()+watchedSection()+librarySection()}${sideView()}
   <div class="backdrop ${state.drawer?"open":""}" id="drawerBackdrop" ${state.drawer?"":"hidden"}></div>
   <aside class="drawer ${state.drawer?"open":""}" id="drawer" role="dialog" aria-modal="true" aria-label="الإعدادات والحسابات والمزامنة" style="padding-bottom:calc(20px + env(safe-area-inset-bottom) + ${state.kbPad||0}px)" ${state.drawer?"":"hidden"}>
     <div class="drawer-head">
@@ -1272,7 +1305,8 @@ function render(){
     ${state.drawer?{sync:()=>syncSection(pending),settings:settingsSection,offline:offlineSection,accounts:accountsSection}[state.drawerTab||"accounts"]():""}
   </aside>${whereSheet()}${showSheet()}
   <button type="button" id="toTopBtn" class="to-top" aria-label="العودة إلى الأعلى">↑</button>${onboardingHtml()}`;
-  wire(); loadPosters();
+  wire();
+  if(bootSectionsPending) fillBootSections(); else loadPosters();
   if(focusSave){ const n=document.getElementById(focusSave.id);
     if(n){ if(n.value!==focusSave.value) n.value=focusSave.value;
       n.focus({preventScroll:true});
@@ -2068,6 +2102,15 @@ function mergedRatings(title,year,src){
   const c=ratingsCache[ratingsKey(title,year)]||ratingsCache[ratingsKey(title,null)]||{};
   return {imdb:lib?.imdb??c.imdb??meta.imdb??null, rt:lib?.rt??c.rt??meta.rt??null, lb:lib?.lb??c.lb??meta.lb??null};
 }
+/* v101 (Ahmad 21:36-21:37): his own rating in a small box on the
+   title PANEL (not on the poster itself), wherever the title shows
+   outside its page — recommendations, discovery, library, watched,
+   coming soon, up next. Brainstorm was his; placement is ours. */
+function myRatingBox(title,year,src){
+  const r=src?.rating??libByTitle(title,year)?.rating??null;
+  if(!r) return "";
+  return `<span class="my-rating-box" role="note" aria-label="تقييمي ${r} من 10">⭐ تقييمي <b dir="ltr">${r}/10</b></span>`;
+}
 function ratingText(key,r){
   if(key==="imdb") return r.imdb?"★"+Number(r.imdb).toFixed(1)+"/10":"—";
   if(key==="rottentomatoes") return r.rt!=null?r.rt+"%":"—";
@@ -2354,6 +2397,7 @@ function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,s
       ${genreChips(title)}
       ${dateLabel?`<p class="pdate-line">📅 ${esc(dateLabel)}</p>`:""}
       ${ratingsRow(title,imdb,year)}
+      ${myRatingBox(title,year)}
       <p class="pwhy" dir="rtl"><b>${strong?"لماذا هو قوي؟ ":"لماذا يناسبك؟ "}</b>${whyHtml(why)}</p>
       <div class="row pactions">${actions}</div>
     </div>
@@ -2511,10 +2555,10 @@ function watchedSection(){
         <div class="pbody">
           <div class="ptitle"><span class="font-display" dir="ltr">${esc(it.title)}</span></div>
           <p class="pbadges"><span class="pmeta">${TYPE_AR[it.type]||""}${it.year?" · "+it.year:""}</span>
-          ${it.rating?`<span class="badge match">تقييمي <span dir="ltr">${it.rating}/10</span></span>`:""}
 </p>
           ${genreChips(it.title,state.movies.find(m=>m.id===it.movieId))}
           ${ratingsRow(it.title,it.imdb,it.year)}
+          ${myRatingBox(it.title,it.year,{rating:it.rating})}
           <p class="pwhy dim watched-date">${fmtDate(it.watchedAt)}</p>
           <div class="row pactions">
             ${it.movieId?actBtn(`data-detail="${it.movieId}"`,"⭐","التفاصيل<br>والتقييم","btn-accent"):whereBtn(it.title,it.year,it.type)}
@@ -2548,7 +2592,7 @@ function librarySection(){
         ${genreChips(m.title,m)}
         <p class="lib-ratings">
           ${ratingsRow(m.title,imdb,m.year,m)}
-          ${m.rating?`<span class="badge match">تقييمي <span dir="ltr">${m.rating}/10</span></span>`:""}
+          ${myRatingBox(m.title,m.year,m)}
         </p>
         <div class="lib-actions lib-actions-4">
           ${m.status==="watched"
@@ -3343,6 +3387,7 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer}){
     <span class="mini-meta">${TYPE_AR[type]||""}${year?` · <span dir="ltr">${year}</span>`:""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
     ${genreChips(title)}
     ${ratingsRow(title,imdb,year)}
+    ${myRatingBox(title,year)}
     <span class="mini-why" dir="rtl">${whyHtml(why||"")}</span>
     <span class="mini-actions">
       ${inLib?actBtn("disabled","✓","في<br>مكتبتك"):actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent")}
@@ -3466,6 +3511,7 @@ function comingSoonSection(){
       <span class="badge match" style="align-self:flex-start">${isNew?"🆕 صدر حديثًا":statusBadge(u)}</span>
       <span class="badge date-badge">📅 ${esc(u[1])}${isNew?"":" · "+countdownAr(iso)}</span>
       ${ratingsRow(u[0],null,u[4])}
+      ${myRatingBox(u[0],u[4])}
       <span class="mini-why" dir="rtl">${whyHtml(u[3])}</span>
       <span class="mini-actions">
         ${inLib?actBtn("disabled","✓","في قائمتك"):actBtn(`data-${isNew?"upd":"coming"}-add="${i}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(u[0])}`)}
@@ -3684,6 +3730,7 @@ function upNextSection(){
     </div>
     <b class="mini-title" dir="ltr">${esc(m.title)}</b>
     ${genreChips(m.title,m)}
+    ${myRatingBox(m.title,m.year,m)}
     <span class="dim" style="font-size:12px">موسم ${m.progress?.season||1} · حلقة ${m.progress?.episode||0} · ${ANI_STATUSES.find(([k])=>k===m.aniStatus)?.[1]||"أتابع"}</span>
     <span class="mini-actions">${actBtn(`data-next-ep="${m.id}"`,"➕","حلقة","btn-accent")}${actBtn(`data-detail="${m.id}"`,"⭐","التفاصيل")}</span></li>`).join("")}</ul></section>`;
 }
@@ -4227,7 +4274,7 @@ async function fillRtLb(){
 let rtLbTimer=null;
 function scheduleRtLb(ms){ clearTimeout(rtLbTimer);
   rtLbTimer=setTimeout(()=>{ if(document.visibilityState==="visible") fillRtLb(); else scheduleRtLb(30000); },ms); }
-setTimeout(fillRtLb,1500);
+idleLater(()=>fillRtLb(),4000); // v101: ratings fill after first paint settles
 
 async function fetchProxyImport(key,account){
   const url=proxyImportUrl(key,account); if(!url) return null;
@@ -4724,6 +4771,10 @@ function csvImportHtml(){
   </div>`;
 }
 
+/* v101: wire() runs again as each boot section lands; listeners on
+   elements that persist across those calls must bind only once. */
+const wireOnce=(el,ev,fn,opts)=>{ if(!el) return; const k="wired_"+ev;
+  if(el.dataset[k]) return; el.dataset[k]="1"; el.addEventListener(ev,fn,opts); };
 function wire(){
   /* v63 pagination: sentinel auto-loads the next 60 on scroll;
      the button inside is the no-observer fallback. */
@@ -5060,8 +5111,8 @@ function wire(){
     if(searchClear) searchClear.hidden=true;
     titleInput.blur(); /* keyboard closes, stand before the search bar */
     document.getElementById("add")?.scrollIntoView({behavior:"smooth",block:"start"}); };
-  if(searchClear) searchClear.addEventListener("mousedown",e=>{e.preventDefault();exitSearch();});
-  titleInput.addEventListener("input",()=>{
+  if(searchClear) wireOnce(searchClear,"mousedown",e=>{e.preventDefault();exitSearch();});
+  wireOnce(titleInput,"input",()=>{
     if(searchClear) searchClear.hidden=!titleInput.value;
     picked=null; selStatus="want";
     const q=titleInput.value.trim();
@@ -5095,7 +5146,7 @@ function wire(){
       }catch{ /* local suggestions already showing */ }
     },220);
   });
-  titleInput.addEventListener("keydown",e=>{
+  wireOnce(titleInput,"keydown",e=>{
     if(list.hidden||!suggestions.length) return;
     if(e.key==="ArrowDown"||e.key==="ArrowUp"){
       e.preventDefault();
@@ -5104,8 +5155,8 @@ function wire(){
     }else if(e.key==="Enter"&&active>=0){ e.preventDefault(); choose(suggestions[active]); }
     else if(e.key==="Escape"){ exitSearch(); }
   });
-  titleInput.addEventListener("blur",()=>setTimeout(()=>list.hidden=true,120));
-  $("#addForm").addEventListener("submit",e=>{
+  wireOnce(titleInput,"blur",()=>setTimeout(()=>list.hidden=true,120));
+  wireOnce($("#addForm"),"submit",e=>{
     e.preventDefault();
     const title=titleInput.value.trim(), err=$("#addError");
     if(!title){ err.hidden=false; err.textContent="اكتب اسم العنوان أولًا."; return; }
@@ -5140,7 +5191,7 @@ function wire(){
     const t=document.getElementById(b.dataset.scrollTo);
     if(t) t.scrollIntoView({behavior:"smooth",block:"start"});
   });
-  document.querySelectorAll("[data-apply-entry]").forEach(a=>a.addEventListener("click",()=>{
+  document.querySelectorAll("[data-apply-entry]").forEach(a=>wireOnce(a,"click",()=>{
     const i=state.sync.find(x=>String(x.id)===a.dataset.applyEntry);
     if(i&&i.status==="pending") markOpened(i); // opened, no confirmation question
   }));
@@ -5199,7 +5250,7 @@ function wire(){
   };
   /* Mood */
   document.querySelectorAll("[data-mood]").forEach(b=>b.onclick=()=>{ state.mood=b.dataset.mood; state.moodChosen=true; render(); });
-  $("#recommend").onclick=()=>{
+  const recBtn=$("#recommend"); if(recBtn) recBtn.onclick=()=>{
     state.recs=recommendForMood();
     save(); render();
     notify(state.recs.some(r=>r.strong)
@@ -5222,7 +5273,7 @@ function wire(){
     addMovie(u[0],u[4],"movie","want"); render();
   });
   /* Accounts */
-  document.querySelectorAll("[data-signin-go]").forEach(a=>a.addEventListener("click",()=>{
+  document.querySelectorAll("[data-signin-go]").forEach(a=>wireOnce(a,"click",()=>{
     /* Save pending BEFORE leaving; no re-render here so typed
        username/profile in the form is never wiped. Guidance is
        already written in the card above the button. */
@@ -5230,7 +5281,7 @@ function wire(){
   }));
   document.querySelectorAll("[data-acct-edit]").forEach(b=>b.onclick=()=>openAcctCard(b.dataset.acctEdit));
   document.querySelectorAll("[data-acct-close]").forEach(b=>b.onclick=()=>closeAcctCard(false));
-  document.querySelectorAll("[data-acct-form]").forEach(f=>f.addEventListener("submit",e=>{
+  document.querySelectorAll("[data-acct-form]").forEach(f=>wireOnce(f,"submit",e=>{
     e.preventDefault();
     const key=f.dataset.acctForm, username=f.username.value.trim(), profileUrl=f.profileUrl.value.trim();
     if(!username&&!profileUrl){ notify("اكتب اسم المستخدم أو رابط الملف الشخصي، واحد منهما يكفي."); return; }
@@ -5288,7 +5339,7 @@ function wire(){
   });
   /* v79 custom lists */
   const lcf=$("#listCreateForm");
-  if(lcf) lcf.addEventListener("submit",e=>{ e.preventDefault();
+  if(lcf) wireOnce(lcf,"submit",e=>{ e.preventDefault();
     const name=$("#listNameInput").value.trim().slice(0,60);
     if(!name){ notify("اكتب اسم القائمة أولًا."); return; }
     const l={id:Date.now(),name,desc:$("#listDescInput").value.trim().slice(0,200),items:[],at:new Date().toISOString()};
@@ -5318,7 +5369,7 @@ function wire(){
     catch{ try{ await navigator.clipboard.writeText(text); notify("نُسخ رابط القائمة ✓ الصقه لأي شخص وسيستوردها عنده."); }
       catch{ prompt("انسخ رابط القائمة:",url); } } });
   const laf=$("#listAddForm");
-  if(laf) laf.addEventListener("submit",e=>{ e.preventDefault();
+  if(laf) wireOnce(laf,"submit",e=>{ e.preventDefault();
     const l=listById(state.openListId); const m=state.movies.find(x=>String(x.id)===$("#listAddSelect").value);
     if(!l||!m) return;
     if(l.items.some(x=>normTitle(x.title)===normTitle(m.title))){ notify("في القائمة بالفعل."); return; }
@@ -5335,11 +5386,11 @@ function wire(){
   document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{ state.filter=b.dataset.filter; state.pageLimits.library=PAGE_SIZE; render(); });
   const ls=$("#libSearch");
   let searchTimer=null;
-  ls.addEventListener("input",()=>{ clearTimeout(searchTimer);
+  if(ls) wireOnce(ls,"input",()=>{ clearTimeout(searchTimer);
     searchTimer=setTimeout(()=>{ state.search=ls.value; state.pageLimits.library=PAGE_SIZE;
       const pos=ls.selectionStart; render();
       const n=$("#libSearch"); if(n){ n.focus(); n.setSelectionRange(pos,pos); } },180); });
-  $("#libSort").onchange=e=>{ state.sort=e.target.value; state.pageLimits.library=PAGE_SIZE; render(); };
+  const libSort=$("#libSort"); if(libSort) libSort.onchange=e=>{ state.sort=e.target.value; state.pageLimits.library=PAGE_SIZE; render(); };
   document.querySelectorAll("[data-detail]").forEach(b=>b.onclick=()=>{
     const m=state.movies.find(x=>String(x.id)===b.dataset.detail); if(m) openDetail(m);
   });
@@ -5456,7 +5507,7 @@ if(sessionStorage.getItem("mmz-updated-to")===VERSION){
 if(!store.get("backup",null)) save(); // first automatic snapshot on this device
 checkUpdate(false);
 if(navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
-if(state.dl.status!=="done"&&state.dl.status!=="paused") setTimeout(runDownload,800);
+if(state.dl.status!=="done"&&state.dl.status!=="paused") idleLater(runDownload,8000); // v101: offline shell download must not compete with first load
 if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
