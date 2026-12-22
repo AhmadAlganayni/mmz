@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v36-2026-12-22";
+const VERSION = "v37-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -1255,6 +1255,98 @@ const POSTERS={
  "Whiplash": "https://upload.wikimedia.org/wikipedia/en/0/01/Whiplash_poster.jpg",
  "Zodiac": "https://image.tmdb.org/t/p/w500/6YmeO4pB7XTh8P8F960O1uA14JO.jpg",
 };
+/* v37 instant Arabic synopses: professional Arabic, embedded for every pool title. */
+const SYNOPSIS_AR={
+ "The Grand Budapest Hotel": "يدير غوستاف، البواب الأسطوري لفندق فاخر بين الحربين، علاقته بالنزيلات الثريات ويرث لوحة ثمينة، فيتورط في صراع على الميراث وجريمة قتل، ويخوض مغامرة هروبية مع صبي الردهة زيرو.",
+ "Coco": "يسافر الفتى ميغيل، العاشق للموسيقى رغم حظر عائلته، إلى أرض الموتى في يوم الموتى المكسيكي ليكتشف سر جده الموسيقي ويعيد وصل عائلته بذكرياتها.",
+ "Spy x Family": "يكوّن الجاسوس لويد عائلة مزيفة لإنجاز مهمة، فيتبنى آنيا القارئة للأفكار ويتزوج يور القاتلة المحترفة، وكل منهم يخفي سره عن الآخرين.",
+ "Prisoners": "بعد اختفاء ابنته وصديقتها، يفقد الأب كيلر ثقته ببطء التحقيق فيخطف المشتبه الرئيس ويعذبه، بينما يتتبع المحقق لوكي خيوطًا أعمق وأخطر.",
+ "Monster": "ينقذ الطبيب الياباني تينما حياة صبي بدل عمدة المدينة، فيكبر الصبي ليصبح قاتلًا متسلسلًا، وينطلق تينما في رحلة عبر أوروبا لوقف الوحش الذي أنقذه.",
+ "Frieren: Beyond Journey's End": "بعد هزيمة ملك الشياطين، تعيش الساحرة الإلفة فريرين قرونًا أطول من رفاقها البشر، فتبدأ رحلة جديدة لتفهم مشاعرهم وقيمة الوقت القصير الذي قضته معهم.",
+ "Manchester by the Sea": "يعود لي تشاندلر إلى بلدته بعد وفاة شقيقه ليصبح وصيًا على ابن أخيه المراهق، فيواجه ماضيه المؤلم وحزنه الذي لم يبرأ.",
+ "Kotch": "يرفض الأرمل المسن جوزيف كوتشر الانتقال لدار رعاية، ويغادر بيت ابنه ليعيش بحرية ويرافق جليسة أطفال شابة حامل في رحلة إنسانية دافئة.",
+ "Looking for Mr. Goodbar": "تعيش المعلمة تيريزا حياة مزدوجة في نيويورك السبعينيات بين عملها نهارًا وبحثها المحفوف بالمخاطر عن الحب والحرية في الحانات ليلًا.",
+ "Arrival": "تستعين الحكومة باللغوية لويز بانكس للتواصل مع كائنات فضائية هبطت في اثنتي عشرة سفينة، فتغير لغتهم إدراكها للزمن وحياتها كلها.",
+ "Steins;Gate": "يكتشف الطالب أوكابي ورفاقه وسيلة لإرسال رسائل إلى الماضي، فيغيرون خطوط الزمن ويتورطون مع منظمة غامضة وسباق لإنقاذ من يحبون.",
+ "Amélie": "تقرر النادلة الخجولة أميلي في باريس إسعاد من حولها بتدخلات سرية صغيرة، بينما تبحث هي نفسها عن الحب والجرأة على العيش.",
+ "Soul": "يموت عازف الجاز جو غاردنر قبل تحقيق حلمه، فيصل إلى عالم الأرواح ويرافق روحًا رافضة للحياة ليتعلم معنى الشغف والعيش نفسه.",
+ "Laid-Back Camp": "تكتشف الفتاة الخجولة ناديشيكو متعة التخييم في الطبيعة اليابانية مع صديقاتها، في أجواء هادئة دافئة حول النار والمناظر الجبلية.",
+ "The Witch": "تُطرد عائلة متدينة من مستعمرتها في نيو إنجلاند القرن السابع عشر وتعيش قرب غابة مظلمة، حيث يتصاعد الخوف والشك وقوى شريرة غامضة.",
+ "True Detective": "يحقق محققان مختلفان تمامًا في جرائم قتل طقسية غامضة عبر سنوات طويلة، وتتشابك القضية مع حياتهما وفلسفتهما عن الشر والزمن.",
+ "Your Name": "يتبادل الفتى طوكيو تاكي والفتاة الريفية ميتسوها جسديهما في الأحلام، فيبحث كل منهما عن الآخر بينما يهدد مذنب بلدتها بكارثة.",
+ "La La Land": "يلتقي عازف الجاز سيباستيان والممثلة الطموحة ميا في لوس أنجلوس ويقعان في الحب، لكن طموحاتهما الفنية تختبر علاقتهما بقسوة.",
+ "Love Story": "يقع طالب الحقوق الثري أوليفر في حب جيني الفقيرة الذكية ويتزوجها رغم رفض والده، ثم يواجهان معًا مرضًا يغير حياتهما.",
+ "Mad Max: Fury Road": "تهرب الإمبراطورة فيوريوسا بنساء الطاغية إمورتان جو عبر الصحراء، ويرافقها ماكس الأسير سابقًا في مطاردة عنيفة لا تهدأ بحثًا عن الحرية.",
+ "Lawrence of Arabia": "يُرسل الضابط البريطاني تي. إي. لورانس إلى الجزيرة العربية إبان الحرب العالمية الأولى، فيقود القبائل العربية ضد العثمانيين ويتحول إلى أسطورة ممزقة الهوية.",
+ "Dune: Part Three": "تتواصل ملحمة بول أتريديس في عالم أراكيس الصحراوي بعد صعوده إلى السلطة، حيث تتصاعد الحروب والصراعات على التوابل ومصير الإمبراطورية.",
+ "Ink": "دراما تاريخية وسيرة من المخرج داني بويل تتناول عالم الصحافة وصناعة الأخبار وصراعات القوة داخلها.",
+ "In Waves": "دراما رومانسية متحركة دافئة عن الحب والفقد وركوب الأمواج، مستوحاة من قصة حقيقية مؤثرة.",
+ "King": "فيلم حركة وإثارة هندي يقوم فيه شاروخان بدور قاتل من العالم السفلي يواجه خصومًا خطرين في صراع دموي على النفوذ.",
+ "Werwulf": "رعب تاريخي من روبرت إيغرز في إنجلترا القرون الوسطى، حيث يرعب مخلوق مستذئب قرية معزولة ويوقظ مخاوفها الدينية والبدائية.",
+ "Look Back": "تتنافس طالبتان موهوبتان في رسم المانجا وتتقاربان عبر الفن، في قصة مؤثرة عن الصداقة والطموح والفقد.",
+ "Children of Blood and Bone": "في مملكة أوريشا الخيالية، تنطلق الشابة زيلي لإعادة السحر الذي قضى عليه الملك الظالم، وترافقها أميرة هاربة في رحلة ملحمية خطرة.",
+ "The Rescue": "دراما وإثارة عن مهمة إنقاذ محفوفة بالمخاطر تختبر شجاعة أبطالها وحدود تضحيتهم.",
+ "Ice Age: Boiling Point": "تعود حيوانات العصر الجليدي في مغامرة متحركة جديدة تواجه فيها تغيرات مناخية وبركانية تهدد عالمها المتجمد.",
+ "Vinland Saga": "يشهد الفتى ثورفين مقتل والده المحارب الأسطوري فيسعى للانتقام، ثم يكتشف عبر الحروب والمآسي معنى العنف والسلام الحقيقي.",
+ "Severance": "يخضع موظفو شركة لومون لعملية تفصل ذكريات العمل عن الحياة الشخصية، فيبدأ مارك وزملاؤه اكتشاف أسرار الشركة وهوياتهم الأخرى.",
+ "Dark": "يختفي طفل في بلدة فيندن الألمانية فينكشف سر كهوف تربط أربع عائلات عبر أجيال وسفر معقد عبر الزمن.",
+ "Artificial": "دراما كوميدية من لوكا غوادانينو تدور في عالم الذكاء الاصطناعي وشركات التقنية وطموحات صانعيها.",
+ "Behemoth!": "دراما موسيقية من توني غيلروي عن عازف تشيلو، يؤديه بيدرو باسكال، يعود إلى لوس أنجلوس لمواجهة ماضيه وعائلته.",
+ "Tender Loving Care": "دراما إنسانية هادئة من مايك لي عن أشخاص عاديين وعلاقاتهم اليومية بما فيها من حنان وصراعات صامتة.",
+ "Love & War": "دراما تاريخية فخمة من سانجاي ليلا بهنسالي عن مثلث حب وصراع في زمن الحرب، ببطولة رانبير كابور وعاليا بهات وفيكي كوشال.",
+ "Wife and Dog": "إثارة جريمة درامية بأنطوني هوبكنز وروزاموند بايك عن الزواج والخيانة والأسرار التي تنقلب إلى خطر.",
+ "12 Angry Men": "يتداول اثنا عشر محلفًا قضية شاب متهم بالقتل، ويقاوم أحدهم الإجماع المتسرع مطالبًا بفحص الأدلة والشك المعقول.",
+ "Alien": "تستجيب سفينة الشحن نوسترومو لنداء استغاثة من كوكب مهجور، فيصعد على متنها مخلوق قاتل يطارد الطاقم واحدًا تلو الآخر.",
+ "Amadeus": "يروي المؤلف سالييري، الغارق في الغيرة، قصة عبقرية موتسارت الصاخبة وصراعه مع موهبة لا يستطيع مجاراتها.",
+ "Attack on Titan": "تحتمي البشرية خلف أسوار عملاقة من عمالقة يلتهمون البشر، وينضم إيرين إلى فيلق الاستطلاع بعد تدمير بلدته لكشف سر العمالقة.",
+ "Better Call Saul": "يتحول المحامي الصغير جيمي ماكغيل تدريجيًا، عبر الخيبات والاختيارات الفاسدة، إلى المحامي الإجرامي سول غودمان.",
+ "Breaking Bad": "يُصاب مدرس الكيمياء والتر وايت بالسرطان فيصنع الميثامفيتامين لتأمين عائلته، وينحدر إلى عالم الجريمة حتى يصبح وحشًا.",
+ "Casablanca": "يدير ريك مقهى في الدار البيضاء إبان الحرب العالمية الثانية، وتعود حبيبته السابقة إلسا مع زوجها المقاوم طالبة مساعدته للهروب.",
+ "Chernobyl": "يعيد المسلسل بناء كارثة تشيرنوبيل النووية عام 1986 وتضحيات العلماء والعمال والجنود الذين احتووا آثارها رغم إنكار النظام.",
+ "Code Geass": "يحصل الأمير المنفي ليلوش على قوة الغياس التي تأمر أي شخص، فيقود تمردًا مقنعًا ضد إمبراطورية بريتانيا التي احتلت اليابان.",
+ "Cowboy Bebop": "يجوب صائدو الجوائز سبايك وجيت وفاي وإد وإين الفضاء على متن بيبوب، مطاردين المجرمين وهاربين من ماضي كل منهم.",
+ "Death Note": "يعثر الطالب لايت ياغامي على دفتر يقتل من يُكتب اسمه فيه، فيبدأ تطهير المجرمين ويطارده المحقق العبقري إل.",
+ "Fargo": "تتشابك جرائم عادية لأشخاص عاديين في مينيسوتا الثلجية مع عصابات محترفة، في قصص جريمة سوداء ساخرة مستقلة كل موسم.",
+ "Fight Club": "يؤسس موظف أرق وصديقه الغامض تايلر نادي قتال سريًا يتحول إلى حركة فوضوية تهدد النظام والمجتمع الاستهلاكي.",
+ "Forrest Gump": "يعيش فورست، الطيب محدود الذكاء، عقودًا من التاريخ الأمريكي ويؤثر دون قصد في أحداث كبرى، مدفوعًا بحبه لجيني.",
+ "Fullmetal Alchemist: Brotherhood": "يفقد الأخوان إدوارد وألفونس إلريك جسديهما في محاولة إحياء أمهما بالخيمياء، فيسافران بحثًا عن حجر الفلاسفة لاستعادة ما فقداه.",
+ "Game of Thrones": "تتصارع عائلات ويستروس النبيلة على العرش الحديدي بينما يقترب شتاء طويل وتهديد الموتى من الشمال وتصحو التنانين في الشرق.",
+ "Gladiator": "يُخان الجنرال الروماني ماكسيموس ويُستعبد ليصبح مصارعًا في الكولوسيوم، ساعيًا للانتقام من الإمبراطور كومودوس قاتل عائلته.",
+ "Gone Girl": "تختفي إيمي دن في عيد زواجها الخامس فيصبح زوجها نيك المشتبه الأول، وتنكشف طبقات من الخداع والتلاعب الإعلامي والزواجي.",
+ "GoodFellas": "ينضم هنري هيل منذ صغره إلى المافيا ويصعد في عالمها البراق العنيف، حتى ينهار كل شيء بالمخدرات والخيانة والمطاردة.",
+ "Hunter x Hunter": "ينطلق غون فريكس ليصبح صيادًا محترفًا مثل والده الغائب، ويرافق كيلوا وكورابيكا وليوريو في اختبارات ومغامرات تزداد ظلمة.",
+ "Inception": "يقود كوب فريقًا يسرق الأسرار من الأحلام، ويُكلف بمهمة أخيرة مستحيلة: زرع فكرة في عقل رجل أعمال دون أن يشعر.",
+ "Interstellar": "تسافر بعثة عبر ثقب دودي بحثًا عن كوكب صالح للبشرية المهددة بالمجاعة، ويترك كوبر أطفاله في رحلة يعبث فيها الزمن بكل شيء.",
+ "Last Embrace": "يخرج عميل الاستخبارات هاري هانان من مصحة نفسية بعد مقتل زوجته، فيتلقى تهديدات غامضة ويتورط مع امرأة غريبة ومؤامرة قاتلة.",
+ "Memories of Murder": "يحقق محققان متناقضان في سلسلة قتل نساء في كوريا الريفية الثمانينيات، وسط أدلة شحيحة وضغط سياسي واجتماعي خانق.",
+ "Mob Psycho 100": "يمتلك الفتى الخجول موب قوى نفسية هائلة يكبتها خوفًا من إيذاء الآخرين، ويعمل مع مدعٍ روحي بينما تنمو مشاعره وقوته.",
+ "Oldboy": "يُحتجز أوه داي سو خمسة عشر عامًا دون تفسير، ثم يُطلق سراحه ليبحث عن سجانه وينتقم، فيكتشف حقيقة أفظع من السجن.",
+ "Once Upon a Time in America": "يستعيد المجرم العجوز نودلز ذكريات صعوده مع أصدقائه في عصابات نيويورك منذ الطفولة حتى الخيانة والندم.",
+ "Parasite": "تتسلل عائلة فقيرة للعمل لدى عائلة ثرية بوثائق مزورة، فيتصاعد صراع طبقي خفي ينفجر بعنف غير متوقع.",
+ "Paris, Texas": "يظهر ترافيس صامتًا في صحراء تكساس بعد سنوات من الاختفاء، فيستعيد علاقته بابنه ويبحث عن زوجته السابقة جين.",
+ "Pulp Fiction": "تتشابك قصص قاتلين مأجورين وملاكم وزوجة زعيم عصابة في لوس أنجلوس، بسرد غير خطي وحوارات أيقونية وعنف مفاجئ.",
+ "Ran": "يقسم اللورد العجوز هيديتورا مملكته بين أبنائه الثلاثة فيتحولون إلى أعداء، في ملحمة كوروساوا عن السلطة والجنون والخراب.",
+ "Schindler's List": "ينقذ رجل الأعمال الألماني أوسكار شندلر أكثر من ألف يهودي من المحرقة بتوظيفهم في مصانعه، متحولًا من انتهازي إلى منقذ.",
+ "Seven Samurai": "يستأجر فلاحون فقراء سبعة ساموراي لحماية قريتهم من قطاع الطرق، في ملحمة كوروساوا عن الشرف والتضحية والطبقات.",
+ "Spirited Away": "تضل تشيهيرو طريقها إلى عالم أرواح وتعمل في حمام الساحرة يوبابا لإنقاذ والديها المتحولين إلى خنازير والعودة لعالمها.",
+ "The Dark Knight": "يواجه باتمان الجوكر، الفوضوي الذي يزرع الرعب في غوثام ويختبر حدود الأبطال والمدينة الأخلاقية، بينما يسقط المدعي هارفي دنت.",
+ "The Departed": "يتسلل شرطي سري إلى عصابة بوسطن بينما يتسلل رجل العصابة إلى الشرطة، ويطارد كل منهما الآخر دون أن يعرف هويته.",
+ "The Godfather": "يقود دون فيتو كورليوني عائلة مافيا قوية، ويتحول ابنه الأصغر مايكل من بطل حرب رافض للجريمة إلى وريثها البارد.",
+ "The Godfather Part II": "يصعد مايكل كورليوني في إمبراطوريته الإجرامية بينما نستعيد صعود والده فيتو الشاب من مهاجر فقير إلى دون مهيب.",
+ "The Lord of the Rings: The Fellowship of the Ring": "يحمل الهوبيت فرودو الخاتم الأوحد في رحلة لتدميره في موردور، برفقة رفقة من البشر والجان والأقزام والهوبيت.",
+ "The Lord of the Rings: The Return of the King": "تخوض جيوش البشر معركتها الأخيرة ضد ساورون بينما يقترب فرودو وسام من جبل الهلاك لتدمير الخاتم.",
+ "The Matrix": "يكتشف المبرمج نيو أن عالمه محاكاة حاسوبية تسيطر عليها الآلات، وينضم للمقاومة التي تراه المختار لتحرير البشرية.",
+ "The Prestige": "يتنافس ساحران في لندن الفيكتورية على خدعة النقل الآني، فيتحول التنافس إلى هوس مدمر وأسرار قاتلة.",
+ "The Shawshank Redemption": "يُسجن المصرفي آندي دوفرين ظلمًا لقتل زوجته، فيبني عبر عقود صداقة مع ريد وخطة صبورة للحرية والأمل.",
+ "Shawshank": "يُسجن المصرفي آندي دوفرين ظلمًا لقتل زوجته، فيبني عبر عقود صداقة مع ريد وخطة صبورة للحرية والأمل.",
+ "The Silence of the Lambs": "تستعين المتدربة كلاريس ستارلينغ بالقاتل العبقري هانيبال ليكتر المحبوس للقبض على قاتل متسلسل يسلخ ضحاياه.",
+ "The Sopranos": "يوازن زعيم المافيا توني سوبرانو بين إمبراطوريته الإجرامية وعائلته ونوبات هلعه، في جلسات علاج نفسي تكشف تناقضاته.",
+ "The Wire": "يرصد المسلسل مدينة بالتيمور من كل جوانبها: الشرطة وتجار المخدرات والميناء والمدارس والسياسة والصحافة، كنظام واحد متشابك.",
+ "Toy Story": "يغار راعي البقر وودي، لعبة آندي المفضلة، من رائد الفضاء باز لايتيير الجديد، فيضيعان معًا ويتعلمان الصداقة.",
+ "Up": "يربط الأرمل العجوز كارل آلاف البالونات ببيته ليطير إلى شلالات الجنة، فيرافقه الكشاف الصغير راسل في مغامرة مؤثرة.",
+ "Whiplash": "يتدرب عازف الطبول الشاب أندرو تحت قيادة المعلم القاسي فليتشر الذي يدفعه بعنف نفسي نحو الكمال أو الانهيار.",
+ "Zodiac": "يطارد رسام الكاريكاتير روبرت غرايسميث ومحققون وصحفيون قاتل زودياك الغامض في سان فرانسيسكو عبر سنوات من الأدلة المحبطة."
+};
 const LOGO_POSTERS=new Set([]); // v15: Dark/Severance now real key-art posters (TMDB, HEAD-verified)
 const metaFor=(title,wiki)=>({imdb:TITLE_META[title]?.imdb??null,rt:TITLE_META[title]?.rt??null,lb:TITLE_META[title]?.lb??null,wiki:wiki||TITLE_META[title]?.wiki||title});
 /* v26 symmetric 3-service rating row: IMDb /10, RT %, Letterboxd /5.
@@ -1636,10 +1728,20 @@ function wikiCandidateOk(m,pageTitle,extract,description){
   if(m.year&&y&&Math.abs(y-m.year)>1) return false;
   return true;
 }
+const trCache=store.get("tr-cache",{});
+async function translateAr(text){
+  const t=String(text||"").slice(0,900); if(!t) return null;
+  if(trCache[t]) return trCache[t];
+  const r=await fetch(`https://api.mymemory.translated.net/get?q=${enc(t)}&langpair=en|ar`);
+  if(!r.ok) return null; const j=await r.json();
+  const out=j.responseData?.translatedText;
+  if(out&&/[\u0600-\u06FF]/.test(out)){ trCache[t]=out; store.set("tr-cache",trCache); return out; }
+  return null;
+}
 async function fetchTitleInfo(m){
   const key=infoKey(m);
   if(titleInfoCache[key]) return titleInfoCache[key];
-  const info={trailer:trailerUrl(m),poster:posterFor(m.title,m)}; // cached persistently; video streams from YouTube
+  const info={trailer:trailerUrl(m),poster:posterFor(m.title,m)}; if(SYNOPSIS_AR[m.title]){info.synopsis=SYNOPSIS_AR[m.title];info.synopsisLang="ar";} // cached persistently; video streams from YouTube
   const wiki=metaFor(m.title).wiki;
   const wikiSummary=async(lang,page)=>{
     const r=await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${enc(page.replace(/ /g,"_"))}`);
@@ -1654,7 +1756,7 @@ async function fetchTitleInfo(m){
       if(ex&&/[\u0600-\u06FF]/.test(ex)){ info.synopsis=ex; info.synopsisLang="ar"; break; }
     }
   }catch{}
-  if(!info.synopsis){ try{ const ex=await wikiSummary("en",wiki); if(ex){ info.synopsis=ex; info.synopsisLang="en"; } }catch{} }
+  if(!info.synopsis){ try{ const ex=await wikiSummary("en",wiki); if(ex){ info.synopsisEn=ex; } }catch{} }
   try{
     if(m.type==="anime"){
       const r=await fetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},
@@ -1668,7 +1770,7 @@ async function fetchTitleInfo(m){
         if(cast.length) info.cast=cast;
         const dir=(md.staff?.edges||[]).find(e=>/director/i.test(e.role||""))?.node?.name?.full;
         if(dir) info.director=dir;
-        if(!info.synopsis&&md.description){ info.synopsis=md.description.replace(/<[^>]+>/g,""); info.synopsisLang="en"; } }
+        if(!info.synopsis&&md.description){ info.synopsisEn=md.description.replace(/<[^>]+>/g,""); } }
     }else if(m.type==="series"){
       const r=await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${enc(m.title)}&embed=cast`);
       if(r.ok){ const j=await r.json();
@@ -1678,7 +1780,7 @@ async function fetchTitleInfo(m){
         if(j.genres?.length) info.genres=j.genres;
         const cast=(j._embedded?.cast||[]).slice(0,6).map(c=>c.person?.name).filter(Boolean);
         if(cast.length) info.cast=cast;
-        if(!info.synopsis&&j.summary){ info.synopsis=j.summary.replace(/<[^>]+>/g,""); info.synopsisLang="en"; } } }
+        if(!info.synopsis&&j.summary){ info.synopsisEn=j.summary.replace(/<[^>]+>/g,""); } } }
     }else{
       const r=await fetch(`https://itunes.apple.com/search?term=${enc(m.title+" "+(m.year||""))}&media=movie&limit=10`);
       const res=(await r.json()).results||[];
@@ -1686,7 +1788,7 @@ async function fetchTitleInfo(m){
       if(hit){ if(hit.trackTimeMillis) info.runtimeMin=Math.round(hit.trackTimeMillis/60000);
         if(hit.primaryGenreName) info.genres=[hit.primaryGenreName];
         if(hit.artistName) info.director=hit.artistName;
-        if(!info.synopsis&&(hit.longDescription||hit.shortDescription)){ info.synopsis=hit.longDescription||hit.shortDescription; info.synopsisLang="en"; } }
+        if(!info.synopsis&&(hit.longDescription||hit.shortDescription)){ info.synopsisEn=hit.longDescription||hit.shortDescription; } }
     }
   }catch{}
   if(!info.trailerId){ // official trailer ID via public Piped/Invidious search, cached persistently
@@ -1700,6 +1802,8 @@ async function fetchTitleInfo(m){
       const id=hit?.videoId||(hit?.url||"").match(/[?&]v=([\w-]{6,})/)?.[1];
       if(id){ info.trailerId=id; info.trailerThumb=`https://i.ytimg.com/vi/${id}/hqdefault.jpg`; break; } }catch{} }
   }
+  if(!info.synopsis&&info.synopsisEn){ try{ const tr=await translateAr(info.synopsisEn); if(tr){info.synopsis=tr;info.synopsisLang="ar";} }catch{} }
+  delete info.synopsisEn;
   if(Object.keys(info).length){ titleInfoCache[key]=info; store.set("titleInfo",titleInfoCache); }
   return info;
 }
@@ -1739,7 +1843,7 @@ function openDetail(m){
     <div><b dir="ltr">${metaFor(m.title).lb!=null?"★ "+Number(metaFor(m.title).lb).toFixed(1):"—"}</b><span class="svc-badge">${brandIcon("letterboxd")}Letterboxd</span></div>
     <div><b dir="ltr">${m.rating?m.rating+"/10":"—"}</b><span>تقييمي</span></div>
   </div>
-  <div id="dInfo"><p class="dim">جارٍ جلب النبذة والتفاصيل…</p></div>
+  <div id="dInfo">${SYNOPSIS_AR[m.title]?`<h3>النبذة</h3><p>${esc(SYNOPSIS_AR[m.title])}</p>`:`<p class="dim">جارٍ جلب النبذة والتفاصيل…</p>`}</div>
   <h3>الإعلان الرسمي 🎬</h3>
   <div id="dTrailer" style="position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000">
     <button type="button" id="dTrailerPlay" aria-label="تشغيل الإعلان الرسمي داخل الصفحة" style="position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;cursor:pointer;background:linear-gradient(160deg,${hue(m.title)},#000 140%)">
@@ -1812,7 +1916,7 @@ function openDetail(m){
     if(info.director) bits.push(`المخرج: <b dir="ltr">${esc(info.director)}</b>`);
     if(info.trailerThumb){ const pb=$("#dTrailerPlay",d); if(pb&&!pb.querySelector("img[data-trailer-thumb]")) pb.insertAdjacentHTML("afterbegin",`<img data-trailer-thumb src="${esc(info.trailerThumb)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85">`); }
     box.innerHTML=`${bits.length?`<p class="dim" style="margin:12px 0 0">${bits.join(" — ")}</p>`:""}
-      ${info.synopsis?`<h3>النبذة${info.synopsisLang==="en"?" (بالإنجليزية)":""}</h3><p ${info.synopsisLang==="en"?'dir="ltr" style="text-align:left"':""}>${esc(info.synopsis)}</p>`:""}
+      ${info.synopsis&&info.synopsisLang!=="en"?`<h3>النبذة</h3><p>${esc(info.synopsis)}</p>`:(SYNOPSIS_AR[m.title]?`<h3>النبذة</h3><p>${esc(SYNOPSIS_AR[m.title])}</p>`:"")}
       ${info.cast?.length?`<h3>طاقم العمل</h3><p dir="ltr" style="text-align:left">${info.cast.map(esc).join(" · ")}</p>`:""}`;
   }).catch(()=>{ const box=$("#dInfo",d); if(box) box.innerHTML=""; });
   d.querySelectorAll("[data-open-title]").forEach(b=>b.onclick=()=>openTitleDetail(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie"));
@@ -3087,3 +3191,6 @@ if(!sessionStorage.getItem("mmz-cal-notice")){
     const days=(new Date(x.iso)-new Date())/86400000; return days>=-1&&days<=14; });
   if(soon.length) setTimeout(()=>notify(`📅 قريبًا في تقويمك: ${soon.slice(0,3).map(x=>x.title+" ("+x.dateLabel+")").join(" · ")}`),900);
 }
+
+/* v37 prefetch detail info when a card is hovered/focused/touched */
+document.addEventListener("pointerover",e=>{const b=e.target.closest?.("[data-open-title]");if(b)fetchTitleInfo({title:b.dataset.openTitle,year:b.dataset.openYear?Number(b.dataset.openYear):null,type:b.dataset.openType||"movie"}).catch(()=>{});},{passive:true});
