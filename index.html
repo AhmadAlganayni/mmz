@@ -1365,6 +1365,32 @@ body:has(dialog[open]) .rtlb-progress,body:has(.where-sheet) .rtlb-progress,body
 .watched-badge{position:absolute;top:6px;inset-inline-start:6px;z-index:3;background:rgba(10,8,20,.82);color:#ffd76a;border:1px solid rgba(255,215,106,.55);border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:700;line-height:1.5;pointer-events:none}
 .pwrap,.mini-poster{position:relative}
 .watched-meta{background:rgba(10,8,20,.55)!important;color:#ffd76a!important;border:1px solid rgba(255,215,106,.55)}
+
+/* ===== v95 (Ahmad 20:49-20:56): no Google tap-to-search on any
+   press; top bar = logo | time greeting + username | one gear;
+   profile avatar editor + avatar wherever a profile/list is shared. */
+html,body{touch-action:manipulation}
+body,body *:not(input):not(textarea):not(select):not([contenteditable]){user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important}
+input,textarea,select,[contenteditable]{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+img{-webkit-user-drag:none}
+.topbar{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;align-items:center;gap:8px}
+.top-greet{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;height:44px;padding:0 10px;border-radius:999px;background:var(--surface2);font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden}
+.top-greet-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-gear{position:relative;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:21px;display:inline-flex;align-items:center;justify-content:center;overflow:visible}
+.top-gear .pill-badge{position:absolute;top:-4px;inset-inline-end:-4px;margin:0;min-width:20px;height:20px;padding:0 5px;font-size:11px;line-height:20px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.avatar-img{border-radius:50%;object-fit:cover;flex:0 0 auto;display:inline-grid;place-items:center;line-height:1;border:2px solid color-mix(in srgb,var(--accent) 65%,transparent);box-sizing:border-box}
+.avatar-initial{background:var(--surface2);color:var(--accent);font-weight:800}
+.profile-head{display:flex;align-items:center;gap:14px;margin:6px 0 10px}
+.profile-head-meta{display:flex;flex-direction:column;gap:4px;min-width:0}
+.profile-head-name{font-size:20px}
+.profile-avatar-btns{margin-top:6px;flex-wrap:wrap}
+.profile-avatar-btns .btn{min-height:40px;display:inline-flex;align-items:center;cursor:pointer}
+.avatar-presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.avatar-preset-btn{width:44px;height:44px;border-radius:50%;border:2px solid transparent;font-size:22px;display:grid;place-items:center;cursor:pointer;padding:0}
+.avatar-preset-btn.on{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
+.person-title{display:flex;align-items:center;gap:10px;min-width:0}
+.shared-owner{display:flex;align-items:center;gap:10px}
+@media(max-width:340px){.topbar{grid-template-columns:40px minmax(0,1fr) 40px!important;gap:6px}.top-gear{width:40px;height:40px;min-height:40px}.top-greet{font-size:13.5px;height:40px}}
 </style>
 </head>
 <body>
