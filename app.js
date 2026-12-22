@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v118-2026-12-23";
+const VERSION = "v119-2026-12-23";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -4585,7 +4585,7 @@ function comingSoonSection(){
       </button>
       <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${esc(x.title)}</button>
       <span class="mini-meta">${TYPE_AR[x.type]||"فيلم"} · ${venueOf(x)==="streaming"?"📺 بثّ":"🎟️ سينما"}${x.year?` · <span dir="ltr">${x.year}</span>`:""}</span>
-      ${x.originalTitle&&x.originalTitle!==x.title?`<span class="mini-meta" dir="ltr">${esc(x.originalTitle)}</span>`:""}
+      ${x.originalTitle&&x.originalTitle!==x.title?`<span class="mini-meta mini-orig" dir="ltr">${esc(x.originalTitle)}</span>`:""}
       ${genreChips(x.title,x.genres?{genres:x.genres}:null)}
       <span class="badge match" style="align-self:flex-start">${isNew?"🆕 صدر حديثًا":statusBadge(x)}</span>
       <span class="badge date-badge">📅 ${esc(x.dateLabel||dateLabelAr(x.iso))}${isNew||!x.iso?"":" · "+countdownAr(x.iso)}</span>
