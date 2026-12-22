@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v27-2026-12-22";
+const VERSION = "v28-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -750,7 +750,7 @@ function render(){
   document.body.classList.toggle("drawer-open",!!state.drawer||!!state.view);
   $("#app").innerHTML=`
   <div class="topbar">
-    <span class="topbrand-wrap"><img class="top-logo" src="icon-192.png" alt="شعار MMZ" width="36" height="36"><span class="font-display topbrand" dir="ltr">MMZ <small>MY MOVIE ZONE</small></span>${state.profileName?`<span class="topname">👤 ${esc(state.profileName)}</span>`:""}</span>
+    <span class="topbrand-wrap"><img class="top-logo" src="icon-192.png" alt="شعار MMZ" width="36" height="36"><span class="font-display topbrand" dir="ltr">MMZ <small>MY MOVIE ZONE</small></span>${state.profileName?(state.profileName.length<=14?`<span class="topname" title="${esc(state.profileName)}">👤 <bdi>${esc(state.profileName)}</bdi></span>`:`<span class="topname topname-icon" title="${esc(state.profileName)}" aria-label="${esc(state.profileName)}">👤</span>`):""}</span>
     <span class="topscroll"><span class="topbtns">
       <button class="btn topbtn" data-open-drawer="offline" aria-haspopup="dialog">⚙ الإعدادات</button>
       <button class="btn topbtn" data-open-drawer="accounts" aria-haspopup="dialog">👤 حساباتي</button>
@@ -759,7 +759,7 @@ function render(){
     ${topShortcuts()}</span>
   </div>
   <header>
-    <div class="greeting-row"><img class="greeting-logo" src="icon-192.png" alt="شعار MMZ" width="72" height="72"><h1>${state.profileName?`ما فيلم الليلة يا ${esc(state.profileName)}؟`:"ما فيلم الليلة؟"} 🎬</h1></div>
+    <div class="greeting-row"><img class="greeting-logo" src="icon-192.png" alt="شعار MMZ" width="72" height="72"><h1>${state.profileName?`ما فيلم الليلة يا <span class="greet-tail"><bdi>${esc(state.profileName)}</bdi>؟ 🎬</span>`:`ما فيلم الليلة؟ <span class="greet-tail">🎬</span>`}</h1></div>
     ${!state.profileName&&!state.namePromptDismissed?`<form class="notice name-prompt" id="namePromptForm"><label for="namePromptInput"><b>ما اسمك؟</b> <span class="dim">سيظهر في التحية والشريط العلوي، ويمكنك تغييره لاحقًا من الإعدادات.</span></label><div class="name-row"><input id="namePromptInput" maxlength="40" autocomplete="name" placeholder="اسمك"><button class="btn btn-accent" type="submit">حفظ الاسم</button><button class="btn" type="button" id="namePromptDismiss">لاحقًا</button></div></form>`:""}
     <div class="stats" role="group" aria-label="إحصائيات سريعة">
       <button type="button" class="stat" data-stat-nav="watched" aria-label="شاهدته: ${watchedCount()} — انتقل إلى خانة شاهدته"><b>${watchedCount()}</b><span>شاهدته</span></button>
@@ -770,7 +770,7 @@ function render(){
     <nav class="nav" aria-label="تنقل سريع">
       <a href="#add">+ أضف عنوانًا</a><a href="#discover">اكتشف</a><a href="#mood">🍿 ترشيحات الليلة</a><a href="#watched">👁 شاهدته (${watchedCount()})</a><a href="#library">مكتبتي</a><button type="button" class="navchip" data-view="updates" aria-haspopup="dialog">المستجدات</button><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">تقويمي 📅</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">يومياتي 📔</button><button type="button" class="navchip" data-view="profile" aria-haspopup="dialog">ملفي الشخصي</button>
     </nav>
-    ${!isInstalled()&&!state.installBannerDismissed&&state.onboarded?`<div class="notice install-banner" role="status">
+    ${!isInstalled()&&!state.installBannerDismissed?`<div class="notice install-banner" role="status">
       <img class="top-logo" src="icon-192.png" alt="شعار MMZ" width="36" height="36">
       <span class="install-banner-text"><b>ثبّت MMZ تطبيقًا 📲</b><small>${installGuide()}</small></span>
       <button type="button" class="btn btn-accent" id="installBannerBtn">تثبيت</button>

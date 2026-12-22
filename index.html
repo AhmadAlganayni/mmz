@@ -557,6 +557,36 @@ section.card,section.plain{scroll-margin-top:76px}
 .to-top.show{opacity:1;pointer-events:auto;transform:none}
 section[id],header{scroll-margin-top:76px}
 @media(prefers-reduced-motion:reduce){.to-top{transition:none}html{scroll-behavior:auto}}
+
+/* ===== v28: screenshot symmetry — no truncation, bidi greeting, equal grids ===== */
+.topname{flex:0 0 auto;max-width:none;overflow:visible;text-overflow:clip;white-space:nowrap}
+.topname bdi{unicode-bidi:isolate}
+.topname-icon{padding-inline:10px}
+@media(max-width:430px){.topname{max-width:none;font-size:12.5px;padding:6px 10px}}
+@media(max-width:360px){.topname{display:inline-flex}}
+@media(max-width:340px){.topname{display:inline-flex;font-size:12px;padding:5px 8px}}
+.greeting-row{align-items:center}
+.greeting-row h1{flex:1 1 auto;text-wrap:balance}
+.greet-tail{white-space:nowrap}
+.greet-tail bdi{unicode-bidi:isolate}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:8px;align-items:stretch}
+.stats .stat{height:100%;min-height:76px}
+.stat b{line-height:1.15;white-space:nowrap}
+.stat span{white-space:nowrap;line-height:1.35}
+@media(max-width:430px){.stat span{font-size:11.5px}.stats .stat{min-height:72px;padding-inline:2px}}
+@media(max-width:340px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.stat span{font-size:10.5px}}
+.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.nav a,.nav .navchip{display:inline-flex;align-items:center;justify-content:center;width:100%;height:44px;min-height:44px;padding:0 4px;font-size:13.5px;line-height:1;white-space:nowrap;text-align:center}
+@media(max-width:430px){.nav a,.nav .navchip{font-size:12.5px}}
+@media(max-width:340px){.nav{gap:6px}.nav a,.nav .navchip{font-size:11.5px;height:42px;min-height:42px}}
+.install-banner{margin-top:14px;min-height:64px}
+#addForm .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
+#addForm .row:first-child{grid-template-columns:minmax(0,1fr)}
+#addForm .row .btn,#addForm .row .btn-crimson{width:100%;height:48px;min-height:48px;padding:8px 4px;white-space:nowrap;font-size:14px}
+@media(max-width:430px){#addForm .row .btn,#addForm .row .btn-crimson{font-size:13px}}
+@media(max-width:340px){#addForm .row{gap:6px}#addForm .row .btn,#addForm .row .btn-crimson{font-size:12px}}
+.topbtns .topbtn,.topshort .qchip{height:40px;min-height:40px;align-items:center}
+header .stats{margin-top:16px}
 </style>
 </head>
 <body>
