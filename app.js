@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v74-2026-12-22";
+const VERSION = "v75-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -919,7 +919,7 @@ function render(){
     <button type="button" class="top-home" id="topHomeBtn" aria-label="MMZ — العودة إلى الأعلى" title="MMZ"><img class="top-logo" src="icon-192.png" alt="" width="44" height="44"></button>
     ${state.profileName?(state.profileName.length<=14?`<span class="topname" title="${esc(state.profileName)}"><bdi>${esc(state.profileName)}</bdi></span>`:`<span class="topname topname-icon" title="${esc(state.profileName)}" aria-label="${esc(state.profileName)}">👤</span>`):""}
     <button class="btn topbtn" data-open-drawer="accounts" aria-haspopup="dialog">👤 حساباتي</button>
-    <button class="btn topbtn topbtn-sync" data-open-drawer="sync" aria-haspopup="dialog" aria-label="المزامنة${pending.length?` — ${pending.length} معلّقة`:""}">🔄 المزامنة${pending.length?`<span class="pill-badge" aria-hidden="true">${pending.length}</span>`:""}</button>
+    <button class="btn topbtn topbtn-sync" data-open-drawer="sync" aria-haspopup="dialog" aria-label="المزامنة">🔄 المزامنة</button>
   </div>
   <header>
     <div class="greeting-row"><img class="greeting-logo" src="icon-192.png" alt="شعار MMZ" width="64" height="64"><h1 dir="rtl">${state.profileName?`ما فيلم الليلة يا <bdi class="greet-name">${esc(state.profileName)}</bdi>؟ 🎬`:`ما فيلم الليلة؟ 🎬`}</h1></div>
@@ -932,7 +932,7 @@ function render(){
       <button type="button" class="stat" data-stat-nav="sync" aria-label="مزامنة معلّقة: ${pending.length} — افتح المزامنة"><b>${pending.length}</b><span>مزامنة معلّقة</span></button>
     </div>
     <nav class="nav" aria-label="تنقل سريع">
-      <a href="#add">+ أضف عنوانًا</a><a href="#discover">اكتشف</a><a href="#mood">🍿 ترشيحات الليلة</a><a href="#watched">👁 شاهدته (${watchedCount()})</a><a href="#library">مكتبتي</a><button type="button" class="navchip" data-view="updates" aria-haspopup="dialog">المستجدات</button><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">تقويمي 📅</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">يومياتي 📔</button><button type="button" class="navchip" data-view="profile" aria-haspopup="dialog">ملفي الشخصي</button><button type="button" class="navchip" data-view="follow" aria-haspopup="dialog">المتابعة 👥</button><a href="#coming">قادم قريبًا 🎬</a><button type="button" class="navchip" data-view="arabAsian" aria-haspopup="dialog">العربية والآسيوية 🌏</button><button type="button" class="navchip" data-view="animation" aria-haspopup="dialog">الأنيميشن 🎨</button>
+      <a href="#add">+ أضف عنوانًا</a><a href="#discover">اكتشف</a><a href="#mood">🍿 ترشيحات الليلة</a><a href="#watched">👁 شاهدته (${watchedCount()})</a><a href="#library">مكتبتي</a><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">تقويمي 📅</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">يومياتي 📔</button><button type="button" class="navchip" data-view="profile" aria-haspopup="dialog">ملفي الشخصي</button><button type="button" class="navchip" data-view="follow" aria-haspopup="dialog">المتابعة 👥</button><a href="#coming">جديد وقادم 🎬</a><button type="button" class="navchip" data-view="arabAsian" aria-haspopup="dialog">العربية والآسيوية 🌏</button><button type="button" class="navchip" data-view="animation" aria-haspopup="dialog">الأنيميشن 🎨</button>
     </nav>
     ${!isInstalled()&&!state.installBannerDismissed?`<div class="notice install-banner" role="status">
       <img class="top-logo" src="icon-192.png" alt="شعار MMZ" width="36" height="36">
@@ -977,7 +977,6 @@ let drawerPopping=false, drawerScrollPending=false, acctPopping=false, viewPoppi
    rendered on demand in a full-screen view. Back = one step to main. */
 const SIDE_VIEWS={
   calendar:{title:"تقويم إصداراتي 📅",body:()=>calendarSection()},
-  updates:{title:"المستجدات",body:()=>updatesSection()},
   diary:{title:"يومياتي 📔",body:()=>diarySection()},
   profile:{title:"ملفي الشخصي ⭐",body:()=>profileSection()+tasteSection()},
   follow:{title:"المتابعة 👥",body:()=>followSection()},
@@ -1856,21 +1855,6 @@ function moodSection(){
   </section>`;
 }
 
-function updatesSection(){
-  const venueOf=u=>u[6]||(String(u[1]).includes("Netflix")?"streaming":"cinema");
-  const grp=(kind,label)=>{const items=UPDATES.map((u,i)=>({u,i})).filter(x=>x.u[2]===kind&&(state.updFilter==="all"||venueOf(x.u)===state.updFilter)&&!isWatchedTitle(x.u[0],x.u[4]));
-    return items.length?`<h3>${label}</h3><ul class="list list2">${items.map(({u,i})=>{
-    const inLib=state.movies.some(m=>m.title.toLowerCase()===u[0].toLowerCase());
-    return posterCard({title:u[0],year:u[4],type:"movie",dateLabel:u[1],imdb:null,why:u[3],wiki:u[5],
-      actions:`${showBtn(u[0],u[4],"movie",u[1],venueOf(u))}${whereBtn(u[0],u[4],"movie")}${watchedBtn(u[0],u[4],"movie")}${
-        inLib?`<button class="btn" disabled>في قائمتك ✓</button>`:`<button class="btn btn-accent" data-upd-add="${i}">+ أضفه لقائمتي</button>`}`});
-  }).join("")}</ul>`:"";};
-  return `<section class="card" id="updates" aria-label="المستجدات"><h2>المستجدات</h2>
-    <div class="filters" role="group" aria-label="فلتر المستجدات">${[["all","الكل"],["cinema","🎟️ سينما"],["streaming","📺 بثّ"]].map(([k,l])=>`<button class="chip ${state.updFilter===k?"on":""}" data-upd-filter="${k}" aria-pressed="${state.updFilter===k}">${l}</button>`).join("")}</div>
-    <p class="dim">أحدث الإصدارات والقادم (لقطة 22 ديسمبر 2026، وقد تتغير التواريخ). اضغط «أين أشاهده؟» وابحث عنه في أي خدمة تعجبك. وما هو غير مقيّم بعد مُعلَّم هكذا بصراحة.</p>
-    ${grp("recent","صدرت حديثًا")}${grp("upcoming","قادمة قريبًا")}</section>`;
-}
-
 function accountsSection(){
   const groups=[["rating","حسابات التقييم"],["streaming","منصات عالمية"],["arabic","منصات عربية"]];
   const linked=Object.keys(state.accounts).length;
@@ -2016,8 +2000,9 @@ function librarySection(){
   let list=state.movies.filter(m=>state.filter==="all"||(state.filter==="fav"?m.fav:state.filter==="want"||state.filter==="watched"?m.status===state.filter:m.type===state.filter));
   const q=state.search.trim().toLowerCase();
   if(q) list=list.filter(m=>m.title.toLowerCase().includes(q));
-  if(state.sort==="mine") list=[...list].sort((a,b)=>(b.rating||0)-(a.rating||0));
-  if(state.sort==="year") list=[...list].sort((a,b)=>(b.year||0)-(a.year||0));
+  if(state.sort==="alpha") list=[...list].sort((a,b)=>a.title.localeCompare(b.title,"ar",{sensitivity:"base"})||(b.year||0)-(a.year||0));
+  if(state.sort==="mine") list=[...list].sort((a,b)=>(b.rating||0)-(a.rating||0)||a.title.localeCompare(b.title,"ar",{sensitivity:"base"}));
+  if(state.sort==="year") list=[...list].sort((a,b)=>(b.year||0)-(a.year||0)||a.title.localeCompare(b.title,"ar",{sensitivity:"base"}));
   const filters=[["all",`الكل (${counts.all})`],["want",`أريد مشاهدته (${counts.want})`],["watched",`شاهدته (${counts.watched})`],["fav",`المفضلة ♥ (${counts.fav})`],["movie",`أفلام (${counts.movie})`],["series",`مسلسلات (${counts.series})`],["anime",`أنمي (${counts.anime})`]];
   const card=m=>{
     const poster=posterFor(m.title,m);
@@ -2055,8 +2040,9 @@ function librarySection(){
       <input id="libSearch" aria-label="ابحث في مكتبتك" placeholder="ابحث باسم العنوان…" value="${esc(state.search)}" style="background:var(--surface)">
       <select id="libSort" aria-label="رتّب حسب" style="flex:0 0 140px;background:var(--surface)">
         <option value="added" ${state.sort==="added"?"selected":""}>الأحدث إضافة</option>
-        <option value="mine" ${state.sort==="mine"?"selected":""}>تقييمي</option>
+        <option value="alpha" ${state.sort==="alpha"?"selected":""}>أبجديًا</option>
         <option value="year" ${state.sort==="year"?"selected":""}>سنة الإصدار</option>
+        <option value="mine" ${state.sort==="mine"?"selected":""}>تقييمي</option>
       </select>
     </div>
     ${list.length?`<ul class="grid lib-grid">${list.slice(0,state.pageLimits.library).map(card).join("")}</ul>${loadMoreHtml("library",Math.min(state.pageLimits.library,list.length),list.length)}`
@@ -2691,34 +2677,48 @@ async function addComingSoon(u){
   notify(`🔔 أُضيف «${title}» لقائمتك، وسننبّهك عند صدوره (${dateLabel}) — تنبيه داخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وإشعار على جهازك":""}.`);
 }
 function comingSoonSection(){
-  const items=UPDATES.map((u,i)=>({u,i,iso:RELEASE_ISO[u[0]]}))
-    .filter(x=>x.u[2]==="upcoming"&&!isWatchedTitle(x.u[0],x.u[4]))
+  /* v75: «المستجدات» merged here (Ahmad approved). One section, two
+     clearly-badged groups: 🆕 جديد نزل (release date reached) and
+     ⏳ قادم قريبًا — لم ينزل بعد. Classification is by the actual
+     release date vs today, so a title moves groups by itself. */
+  const venueOf=u=>u[6]||(String(u[1]).includes("Netflix")?"streaming":"cinema");
+  const all=UPDATES.map((u,i)=>({u,i,iso:RELEASE_ISO[u[0]]}))
+    .filter(x=>!isWatchedTitle(x.u[0],x.u[4]))
+    .filter(x=>state.updFilter==="all"||venueOf(x.u)===state.updFilter);
+  const released=all.filter(x=>{const n=daysUntil(x.iso);return n!==null?n<=0:x.u[2]==="recent";})
+    .sort((a,b)=>String(b.iso||"").localeCompare(String(a.iso||"")));
+  const upcoming=all.filter(x=>!released.includes(x))
     .sort((a,b)=>String(a.iso||"9999").localeCompare(String(b.iso||"9999")));
-  if(!items.length) return "";
+  if(!released.length&&!upcoming.length) return "";
   const due=dueReminders();
-  return `<section class="plain" id="coming" aria-label="قادم قريبًا">
-    <h2>قادم قريبًا 🎬 <span dir="ltr" style="font-size:14px;color:var(--dim)">Coming Soon</span>${(state.reminders||[]).length?` <span class="badge match">🔔 ${(state.reminders||[]).length} تذكير</span>`:""}${due.length?` <span class="badge match">🎉 ${due.length} صدر الآن</span>`:""}</h2>
-    <p class="dim">إصدارات قادمة بتواريخها وعدّادها. اضغط البوستر لصفحة العنوان والتريلر، وأضفه لقائمتك وسننبّهك عند صدوره.</p>
-    ${due.length?`<p class="notice" role="status">🎉 صدر الآن من قائمتك: ${due.map(r=>`<b dir="ltr">${esc(r.title)}</b>`).join(" · ")}</p>`:""}
-    <ul class="hrow">${items.map(({u,i,iso})=>{
-      const inLib=inLibraryTitle(u[0]);
-      const rem=reminderFor(u[0]);
-      return `<li class="mini">
+  const card=({u,i,iso},isNew)=>{
+    const inLib=inLibraryTitle(u[0]);
+    const rem=reminderFor(u[0]);
+    return `<li class="mini">
       <button type="button" class="mini-poster" data-open-title="${esc(u[0])}" data-open-year="${u[4]}" data-open-type="movie" aria-label="صفحة ${esc(u[0])} والتريلر" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(u[0])},#120e1a 135%)">
         <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${esc(u[0])}</span>
         ${posterImg(u[0],"pimg")}
       </button>
       <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(u[0])}" data-open-year="${u[4]}" data-open-type="movie" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${esc(u[0])}</button>
-      <span class="mini-meta">🎟️ سينما · <span dir="ltr">${u[4]}</span></span>
+      <span class="mini-meta">${venueOf(u)==="streaming"?"📺 بثّ":"🎟️ سينما"} · <span dir="ltr">${u[4]}</span></span>
       ${genreChips(u[0])}
-      <span class="badge match" style="align-self:flex-start">📅 ${esc(u[1])} · ${countdownAr(iso)}</span>
+      <span class="badge match" style="align-self:flex-start">${isNew?"🆕 جديد نزل":"⏳ قادم قريبًا — لم ينزل بعد"}</span>
+      <span class="badge" style="align-self:flex-start">📅 ${esc(u[1])}${isNew?"":" · "+countdownAr(iso)}</span>
       ${ratingsRow(u[0],null)}
       <span class="mini-why" dir="rtl">${whyHtml(u[3])}</span>
       <span class="mini-actions">
-        ${inLib?`<button class="btn" disabled>في قائمتك ✓</button>`:`<button class="btn btn-accent" data-coming-add="${i}">+ أضفه لقائمتي</button>`}
-        <button class="btn" data-coming-remind="${i}" aria-pressed="${!!rem}">${rem?"🔔 سننبّهك عند الصدور ✓":"🔔 ذكّرني عند الصدور"}</button>
+        ${inLib?`<button class="btn" disabled>في قائمتك ✓</button>`:`<button class="btn btn-accent" data-${isNew?"upd":"coming"}-add="${i}">+ أضفه لقائمتي</button>`}
+        ${isNew?watchedBtn(u[0],u[4],"movie"):`<button class="btn" data-coming-remind="${i}" aria-pressed="${!!rem}">${rem?"🔔 سننبّهك عند الصدور ✓":"🔔 ذكّرني عند الصدور"}</button>`}
         <button class="btn" data-open-title="${esc(u[0])}" data-open-year="${u[4]}" data-open-type="movie">▶ التريلر والتفاصيل</button>
-      </span></li>`;}).join("")}</ul>
+      </span></li>`;};
+  const grp=(items,isNew,title)=>items.length?`<h3 class="row-title">${title} (${items.length})</h3><ul class="hrow">${items.map(x=>card(x,isNew)).join("")}</ul>`:"";
+  return `<section class="plain" id="coming" aria-label="جديد وقادم قريبًا">
+    <h2>جديد وقادم قريبًا 🎬 <span dir="ltr" style="font-size:14px;color:var(--dim)">Coming Soon</span>${(state.reminders||[]).length?` <span class="badge match">🔔 ${(state.reminders||[]).length} تذكير</span>`:""}${due.length?` <span class="badge match">🎉 ${due.length} صدر الآن</span>`:""}</h2>
+    <div class="filters" role="group" aria-label="فلتر الجديد والقادم">${[["all","الكل"],["cinema","🎟️ سينما"],["streaming","📺 بثّ"]].map(([k,l])=>`<button class="chip ${state.updFilter===k?"on":""}" data-upd-filter="${k}" aria-pressed="${state.updFilter===k}">${l}</button>`).join("")}</div>
+    <p class="dim">🆕 «جديد نزل» صدر فعلًا، و⏳ «قادم قريبًا» لم ينزل بعد وله عدّاد وتذكير عند الصدور (لقطة 22 ديسمبر 2026، وقد تتغير التواريخ).</p>
+    ${due.length?`<p class="notice" role="status">🎉 صدر الآن من قائمتك: ${due.map(r=>`<b dir="ltr">${esc(r.title)}</b>`).join(" · ")}</p>`:""}
+    ${grp(released,true,"🆕 جديد نزل")}
+    ${grp(upcoming,false,"⏳ قادم قريبًا — لم ينزل بعد")}
   </section>`;
 }
 function discoverySection(){
@@ -2918,7 +2918,7 @@ function calendarSection(){
   items.forEach(x=>{ const k=x.iso.slice(0,7); (groups[k]=groups[k]||[]).push(x); });
   const monthLabel=k=>{try{return new Date(k+"-15T12:00:00").toLocaleDateString("ar-EG",{month:"long",year:"numeric"});}catch{return k;}};
   return `<section class="card" id="calendar" aria-label="تقويم إصداراتي"><h2>تقويم إصداراتي 📅</h2>
-  <p class="dim">القادم من قائمة مشاهدتك في حساباتك المرتبطة (IMDb وغيره) والمستجدات وتذكيراتك، مرتّبًا بالشهر. قد تتغير التواريخ.</p>
+  <p class="dim">القادم من قائمة مشاهدتك في حساباتك المرتبطة (IMDb وغيره) و«جديد وقادم قريبًا» وتذكيراتك، مرتّبًا بالشهر. قد تتغير التواريخ.</p>
   ${allItems.length?"":`<p class="notice">لا إصدارات قادمة في تقويمك بعد — اربط IMDb واستورد قائمتك، أو أضف عنوانًا قادمًا، وسيظهر هنا بتاريخ صدوره.</p>`}
   ${Object.entries(groups).map(([k,list])=>`<h3>${monthLabel(k)}</h3>
     <ul class="list">${list.map(x=>`<li class="sync-row" style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">
@@ -3747,10 +3747,13 @@ async function importWatchlist(key){
 function csvImportHtml(){
   const pv=state.csvPreview;
   return `<div class="sync-row" style="margin-top:12px">
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b class="io-title">${ICON_IMPORT}<span>استيراد ملف CSV</span></b><span class="dim" style="font-size:12px;display:inline-flex;align-items:center;gap:6px">من <bdi dir="ltr">IMDb</bdi> أو <bdi dir="ltr">Letterboxd</bdi></span></div>
-    <p class="dim" style="margin:4px 0">صدّر تقييماتك أو قائمة مشاهدتك من حسابك، وارفع الملف هنا — معاينة أولًا ثم دمج دون تكرار.</p>
-    <label class="btn io-btn" style="cursor:pointer">${ICON_IMPORT}<span>اختر ملف CSV</span>
-      <input type="file" id="csvFile" accept=".csv,text/csv" hidden aria-label="استيراد CSV"></label>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b class="io-title">${ICON_IMPORT}<span>استيراد وتصدير CSV</span></b><span class="dim" style="font-size:12px;display:inline-flex;align-items:center;gap:6px">من <bdi dir="ltr">IMDb</bdi> أو <bdi dir="ltr">Letterboxd</bdi></span></div>
+    <p class="dim" style="margin:4px 0">استورد تقييماتك أو قائمة مشاهدتك من حسابك (معاينة أولًا ثم دمج دون تكرار)، أو صدّر قائمتك من MMZ ملف CSV للمشاركة والنقل — ويمكن إعادة استيراده هنا.</p>
+    <div class="row">
+      <button type="button" class="btn btn-accent io-btn" id="exportCsvBtn">${ICON_EXPORT}<span>صدّر قائمتي CSV</span></button>
+      <label class="btn io-btn" style="cursor:pointer">${ICON_IMPORT}<span>اختر ملف CSV</span>
+        <input type="file" id="csvFile" accept=".csv,text/csv" hidden aria-label="استيراد CSV"></label>
+    </div>
     ${pv?`<p class="notice" role="status">معاينة: ${pv.total} عنوان — ${pv.newCount} جديد، ${pv.mergeCount} سيُدمج مع موجود.
       <span dir="ltr">${esc(pv.sample)}</span></p>
       <div class="row"><button class="btn btn-accent" id="csvConfirm">ادمج الآن ✓</button>
@@ -4121,6 +4124,22 @@ function wire(){
     a.click(); URL.revokeObjectURL(a.href);
     store.set("last-export",new Date().toISOString());
     notify("صُدِّرت نسختك الاحتياطية ✓ احفظ الملف في مكان آمن.");
+  };
+  const ecsv=$("#exportCsvBtn"); if(ecsv) ecsv.onclick=()=>{
+    if(!state.movies.length){ notify("قائمتك فارغة — أضف عنوانًا أولًا ثم صدّرها."); return; }
+    const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+    const head=["Title","Year","Title Type","Status","Your Rating","IMDb Rating","Rotten Tomatoes","Letterboxd","Watched Date","Release Date","Favorite","Genres","Source","Review"];
+    const lines=state.movies.map(m=>[m.title,m.year||"",m.type==="series"?"TV Series":m.type==="anime"?"Anime":"Movie",
+      m.status==="watched"?"watched":"want",m.rating||"",m.imdb??metaFor(m.title).imdb??"",
+      m.rt??metaFor(m.title).rt??"",metaFor(m.title).lb??"",
+      (m.watchedAt||"").slice(0,10),m.releaseDate||"",m.fav?"yes":"",
+      (m.genres||[]).join("; "),m.source||"",m.note||""].map(q).join(","));
+    const blob=new Blob(["\ufeff"+[head.map(q).join(","),...lines].join("\r\n")],{type:"text/csv;charset=utf-8"});
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download=`mmz-list-${new Date().toISOString().slice(0,10)}.csv`;
+    a.click(); URL.revokeObjectURL(a.href);
+    notify(`صُدِّرت قائمتك CSV ✓ (${state.movies.length} عنوان)`);
   };
   const imp=$("#importFile"); if(imp) imp.onchange=async()=>{
     const file=imp.files[0]; if(!file) return;

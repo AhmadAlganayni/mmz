@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#020f29">
+<meta name="color-scheme" content="dark">
 <meta name="description" content="MMZ — My Movie Zone: أفلام ومسلسلات وأنمي، قائمة مشاهدة وتقييمات وترشيحات وفق ذوقك وحسابات مرتبطة.">
 <title>MMZ — My Movie Zone</title>
 <link rel="icon" href="icon-192.png" type="image/png">
@@ -28,8 +29,8 @@ window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=nu
 <link rel="preconnect" href="https://upload.wikimedia.org" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f4efe6;--surface:#fffaf0;--surface2:#ece3d2;--text:#241b2e;--dim:#6f6379;--border:#ddd0ba;--accent:#b97e14;--on-accent:#fff8ea;--crimson:#c22e3a;--radius:14px}
-@media(prefers-color-scheme:dark){:root{--bg:#0d0b12;--surface:#17141f;--surface2:#211b2e;--text:#f3efe6;--dim:#a79fb5;--border:#2a2438;--accent:#e8b34b;--on-accent:#241a05;--crimson:#e5484d}}
+/* v75: dark cinematic theme ALWAYS (Ahmad approved) — no light theme. */
+:root{color-scheme:dark;--bg:#0d0b12;--surface:#17141f;--surface2:#211b2e;--text:#f3efe6;--dim:#a79fb5;--border:#2a2438;--accent:#e8b34b;--on-accent:#241a05;--crimson:#e5484d;--radius:14px}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;min-height:100dvh}
 main{max-width:1024px;margin:0 auto;padding:8px 16px 64px}
@@ -1101,7 +1102,6 @@ html{background:#020f29}
 .pcard .pactions{margin-top:auto;padding-top:8px}.pcard .qrow{margin-top:8px}
 /* v73: year/type meta above genre chips on all cards (Ahmad). */
 .pcard .pbadges{margin-top:2px}
-.nav>*:last-child{grid-column:2}
 </style>
 </head>
 <body>
