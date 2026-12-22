@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v29-2026-12-22";
+const VERSION = "v30-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -749,16 +749,15 @@ function render(){
   const pending=state.sync.filter(i=>i.status==="pending");
   document.body.classList.toggle("drawer-open",!!state.drawer||!!state.view);
   $("#app").innerHTML=`
-  <div class="topbar">
-    <span class="topbrand-wrap"><img class="top-logo" src="icon-192.png" alt="شعار MMZ" width="36" height="36"><span class="font-display topbrand" dir="ltr">MMZ <small>MY MOVIE ZONE</small></span>${state.profileName?(state.profileName.length<=14?`<span class="topname" title="${esc(state.profileName)}">👤 <bdi>${esc(state.profileName)}</bdi></span>`:`<span class="topname topname-icon" title="${esc(state.profileName)}" aria-label="${esc(state.profileName)}">👤</span>`):""}</span>
-    <span class="topscroll"><span class="topbtns">
-      <button class="btn topbtn" data-open-drawer="accounts" aria-haspopup="dialog">👤 حساباتي</button>
-      <button class="btn topbtn" data-open-drawer="sync" aria-haspopup="dialog">🔄 المزامنة${pending.length?`<span class="pill-badge">${pending.length}</span>`:""}</button>
-    </span>
-    ${topShortcuts()}</span>
+  <div class="topbar${state.profileName?"":" topbar-noname"}">
+    <button type="button" class="top-home" id="topHomeBtn" aria-label="MMZ — العودة إلى الأعلى" title="MMZ"><img class="top-logo" src="icon-192.png" alt="" width="44" height="44"></button>
+    ${state.profileName?(state.profileName.length<=14?`<span class="topname" title="${esc(state.profileName)}"><bdi>${esc(state.profileName)}</bdi></span>`:`<span class="topname topname-icon" title="${esc(state.profileName)}" aria-label="${esc(state.profileName)}">👤</span>`):""}
+    <button class="btn topbtn" data-open-drawer="accounts" aria-haspopup="dialog">👤 حساباتي</button>
+    <button class="btn topbtn topbtn-sync" data-open-drawer="sync" aria-haspopup="dialog">🔄 المزامنة${pending.length?`<span class="pill-badge">${pending.length}</span>`:""}</button>
   </div>
   <header>
-    <div class="greeting-row"><img class="greeting-logo" src="icon-192.png" alt="شعار MMZ" width="72" height="72"><h1>${state.profileName?`ما فيلم الليلة يا <span class="greet-tail"><bdi>${esc(state.profileName)}</bdi>؟ 🎬</span>`:`ما فيلم الليلة؟ <span class="greet-tail">🎬</span>`}</h1></div>
+    <div class="greeting-row"><img class="greeting-logo" src="icon-192.png" alt="شعار MMZ" width="72" height="72"><h1>${state.profileName?`<span class="greet-line">ما فيلم الليلة</span><span class="greet-line">يا <span class="greet-name" dir="auto"><bdi>${esc(state.profileName)}</bdi>؟</span> 🎬</span>`:`<span class="greet-line">ما فيلم الليلة؟ 🎬</span>`}</h1></div>
+    <div class="quick-row">${topShortcuts()}</div>
     ${!state.profileName&&!state.namePromptDismissed?`<form class="notice name-prompt" id="namePromptForm"><label for="namePromptInput"><b>ما اسمك؟</b> <span class="dim">سيظهر في التحية والشريط العلوي، ويمكنك تغييره لاحقًا من الإعدادات.</span></label><div class="name-row"><input id="namePromptInput" maxlength="40" autocomplete="name" placeholder="اسمك"><button class="btn btn-accent" type="submit">حفظ الاسم</button><button class="btn" type="button" id="namePromptDismiss">لاحقًا</button></div></form>`:""}
     <div class="stats" role="group" aria-label="إحصائيات سريعة">
       <button type="button" class="stat" data-stat-nav="watched" aria-label="شاهدته: ${watchedCount()} — انتقل إلى خانة شاهدته"><b>${watchedCount()}</b><span>شاهدته</span></button>
@@ -771,7 +770,7 @@ function render(){
     </nav>
     ${!isInstalled()&&!state.installBannerDismissed?`<div class="notice install-banner" role="status">
       <img class="top-logo" src="icon-192.png" alt="شعار MMZ" width="36" height="36">
-      <span class="install-banner-text"><b>ثبّت MMZ تطبيقًا 📲</b><small>${installGuide()}</small></span>
+      <span class="install-banner-text"><b>ثبّت <bdi dir="ltr">MMZ</bdi> تطبيقًا على هاتفك</b><small>${installGuide()}</small></span>
       <button type="button" class="btn btn-accent" id="installBannerBtn">تثبيت</button>
       <button type="button" class="btn drawer-close" id="installBannerDismiss" aria-label="أخفِ شريط التثبيت">✕</button>
     </div>`:""}
@@ -830,7 +829,7 @@ function sideView(){
   return `<div class="sideview" id="sideView" role="dialog" aria-modal="true" aria-label="${esc(v.title)}">
     <div class="sideview-head">
       <button class="btn sideview-back" id="viewBack" aria-label="رجوع إلى الرئيسية">رجوع →</button>
-      <span class="sideview-brand"><img class="top-logo" src="icon-192.png" alt="شعار MMZ" width="36" height="36"><span class="font-display sideview-mmz" dir="ltr">MMZ</span></span>
+      <span class="sideview-brand"><img class="top-logo" src="icon-192.png" alt="شعار MMZ" width="40" height="40"></span>
       <b>${esc(v.title)}</b>
     </div>
     <div class="sideview-body" id="sideViewBody">${v.body()}</div>
@@ -1024,9 +1023,9 @@ window.addEventListener("appinstalled",()=>render());
 function installGuide(){
   const ua=navigator.userAgent;
   if(isInstalled()) return "MMZ مثبّت لديك تطبيقًا ✓";
-  if(/iphone|ipad/i.test(ua)) return "على آيفون: اضغط زر المشاركة ⬆ ثم «إضافة إلى الشاشة الرئيسية».";
-  if(/android/i.test(ua)) return "على أندرويد: اضغط ⋮ ثم «تثبيت التطبيق» — أو زر التثبيت أدناه.";
-  return "من المتصفح: اضغط أيقونة التثبيت في شريط العنوان أو ⋮ ← «تثبيت التطبيق».";
+  if(/iphone|ipad/i.test(ua)) return "على آيفون اضغط زر المشاركة، ثم اختر إضافة إلى الشاشة الرئيسية.";
+  if(/android/i.test(ua)) return "على أندرويد اضغط زر القائمة في المتصفح، ثم اختر تثبيت التطبيق.";
+  return "من المتصفح اضغط أيقونة التثبيت في شريط العنوان، ثم اختر تثبيت التطبيق.";
 }
 function backupInfo(){
   const b=store.get("backup",null);
@@ -2252,6 +2251,7 @@ function wire(){
     const t=document.getElementById(id); if(!t) return;
     e.preventDefault(); t.scrollIntoView({behavior:"smooth",block:"start"});
   });
+  const topHome=$("#topHomeBtn"); if(topHome) topHome.onclick=()=>window.scrollTo({top:0,behavior:"smooth"});
   const toTop=$("#toTopBtn");
   if(toTop){
     const paint=()=>{ const y=state.view?($("#sideViewBody")?.scrollTop||0):(window.scrollY||0);
