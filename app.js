@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v34-2026-12-22";
+const VERSION = "v35-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -1262,7 +1262,7 @@ const metaFor=(title,wiki)=>({imdb:TITLE_META[title]?.imdb??null,rt:TITLE_META[t
 function ratingsRow(title,imdb){
   const m=metaFor(title);
   const cell=(key,val,label)=>`<span class="rate-cell" dir="ltr" title="${label}">${brandIcon(key)}<b>${val}</b></span>`;
-  return `<span class="ratings-row" role="group" aria-label="تقييمات ${esc(title)} على IMDb وRotten Tomatoes وLetterboxd">${cell("imdb",(imdb??m.imdb)?"★ "+Number(imdb??m.imdb).toFixed(1):"—","IMDb")}${cell("rottentomatoes",m.rt!=null?m.rt+"%":"—","Rotten Tomatoes")}${cell("letterboxd",m.lb!=null?"★ "+Number(m.lb).toFixed(1):"—","Letterboxd")}</span>`;
+  return `<span class="ratings-row" role="group" aria-label="تقييمات ${esc(title)} على IMDb وRotten Tomatoes وLetterboxd">${cell("imdb",(imdb??m.imdb)?"★"+Number(imdb??m.imdb).toFixed(1):"—","IMDb")}${cell("rottentomatoes",m.rt!=null?m.rt+"%":"—","Rotten Tomatoes")}${cell("letterboxd",m.lb!=null?"★"+Number(m.lb).toFixed(1):"—","Letterboxd")}</span>`;
 }
 
 /* Posters: real poster art from Wikipedia pageimages (stable
@@ -1369,7 +1369,7 @@ function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,s
       ${posterImg(title,"pimg")}
     </button>
     <div class="pbody">
-      <div class="ptitle"><button type="button" class="font-display" dir="ltr" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:left">${esc(title)}</button><span class="dim">${year||""}</span></div>
+      <div class="ptitle"><button type="button" class="font-display" dir="ltr" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:left">${esc(title)}</button></div>
       ${dateLabel?`<p class="pdate-line">📅 ${esc(dateLabel)}</p>`:""}
       <p class="pbadges">${type||year?`<span class="pmeta">${type?TYPE_AR[type]||esc(type):""}${type&&year?" · ":""}${year?`<span dir="ltr">${year}</span>`:""}</span>`:""}${score?`<span class="badge match">مطابقة ذوقك <span dir="ltr">${score}%</span></span>`:""}${strong?`<span class="badge match">⭐ ترشيحات قوية</span>`:""}</p>
       ${ratingsRow(title,imdb)}
