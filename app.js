@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v90-2026-12-22";
+const VERSION = "v91-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -773,7 +773,7 @@ const topShortcuts=()=>`<span class="qrow topshort" role="group" aria-label="ا�
    No offer = said honestly + nearby-cinema links, never a wall of
    every service pretending availability. */
 const PROVIDER_KEY={"netflix":"netflix","disney plus":"disneyplus","disney+":"disneyplus",
- "amazon prime video":"primevideo","prime video":"primevideo","apple tv+":"appletv","apple tv plus":"appletv",
+ "amazon prime video":"primevideo","prime video":"primevideo","amazon prime video with ads":"primevideo","apple tv+":"appletv","apple tv plus":"appletv",
  "apple tv store":"appletv","max":"max","hbo max":"max","hulu":"hulu","paramount+":"paramountplus",
  "paramount plus":"paramountplus","peacock":"peacock","peacock premium":"peacock","youtube":"youtube",
  "crunchyroll":"crunchyroll","shahid":"shahid","shahid vip":"shahid","watch it":"watchit","osn+":"osnplus",
@@ -787,8 +787,18 @@ function availabilityHtml(j,title,year,type){
   const offers=(j?.offers||[]).slice().sort((a,b)=>{
     const ka=PROVIDER_KEY[String(a.provider||"").toLowerCase()],kb=PROVIDER_KEY[String(b.provider||"").toLowerCase()];
     return Number(!!(kb&&state.accounts[kb]))-Number(!!(ka&&state.accounts[ka]));});
+  if(j?.error){
+    return `<p class="notice" role="status">تعذّر التحقق من التوفر الآن — هذا لا يعني أنه غير متاح.</p>
+      <button type="button" class="btn" data-avail-retry>أعد المحاولة</button>`;
+  }
   if(!offers.length){
     const upd=UPDATES.find(u=>normTitle(u[0])===normTitle(title));
+    const knownPlat=upd&&String(upd[1]).match(/Prime Video|Netflix|Disney\+|Max|Shahid|Watch It|OSN\+|TOD|StarzPlay|Crunchyroll/i)?.[0];
+    if(knownPlat&&upd[6]==="streaming"){
+      const key=PROVIDER_KEY[knownPlat.toLowerCase()], svc=SERVICES.find(x=>x.key===key);
+      return `<h3>📺 بثّ باشتراك</h3><div class="svc-grid"><a class="chip svc" target="_blank" rel="noreferrer" href="${esc(svc?svc[4](title):"#")}">${key?brandIcon(key):""}<bdi dir="ltr">${esc(knownPlat)}</bdi> ↗</a></div>
+        <p class="dim" style="margin:8px 0 0;font-size:12px">حسب بيانات إصداره (${esc(upd[1])}) — لم تؤكده بيانات التوفر في ${esc(locLabel())} بعد.</p>`;
+    }
     const cinemaSoon=upd&&(upd[6]==="cinema");
     return `<p class="notice" role="status">لا عروض مؤكدة في ${esc(locLabel())} الآن${j?.matched?"":" — ولم نعثر على العنوان في بيانات التوفر"}.
       ${cinemaSoon?"إن كان يعرض في السينما قربك فهذه أقرب السينمات ومواعيدها:":"جرّب تغيير البلد، أو ابحث بنفسك في الخدمات أسفل الصفحة."}</p>
@@ -810,13 +820,14 @@ async function loadAvailability(boxId,title,year,type){
   const country=(state.location?.country||"EG").toUpperCase();
   const ck=normTitle(title)+"|"+(year||"")+"|"+country;
   const paint=j=>{ const b=document.getElementById(boxId); if(!b) return;
-    b.innerHTML=availabilityHtml(j,title,year,type); bindLocPickers(b); };
+    b.innerHTML=availabilityHtml(j,title,year,type); bindLocPickers(b);
+    const rb=b.querySelector("[data-avail-retry]"); if(rb) rb.onclick=()=>{ delete availCache[ck]; b.innerHTML=`<p class="dim" role="status" style="margin:8px 0 0">جارٍ التحقق من التوفر الفعلي في ${esc(locLabel())}…</p>`; loadAvailability(boxId,title,year,type); }; };
   if(availCache[ck]){ paint(availCache[ck]); return; }
   try{
     const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
     const j=await fetchProxyJson(`${base}/where?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&country=${country}`,20000);
     availCache[ck]=j; paint(j);
-  }catch{ paint(null); }
+  }catch{ paint({error:true}); }
 }
 function bindLocPickers(root){
   (root||document).querySelectorAll("[data-use-location]").forEach(b=>b.onclick=useMyLocation);
@@ -2422,7 +2433,23 @@ async function fetchTitleInfoInner(m){
       } }catch{} return null; })();
   const enPlotP=(async()=>{ try{ const plot=await wikiPlotSection("en",wiki,m);
       if(plot) return plot;
-      const ex=await wikiSummary("en",wiki); return ex?plotOnly(ex):null;
+      const ex=await wikiSummary("en",wiki); const own=ex?plotOnly(ex):null; if(own) return own;
+      /* v91: foreign titles live on English Wikipedia under their
+         English name (Les chansons d'amour -> Love Songs (2007 film));
+         searching only the original title left the synopsis missing.
+         Accept a hit only when its snippet names the original title
+         and the year matches. */
+      const q=enc(m.title+" "+(m.year||"")+" "+(m.type==="series"?"tv series":m.type==="anime"?"anime":"film"));
+      const r=await fetchT(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${q}&srlimit=5&format=json&origin=*`);
+      for(const hit of ((await r.json()).query?.search||[])){
+        const snip=String(hit.snippet||"").replace(/<[^>]+>/g," ").replace(/&#0?39;|&apos;/g,"'");
+        if(!normTitle(snip).includes(normTitle(m.title))) continue;
+        const y=yearOfText(hit.title+" "+snip);
+        if(m.year&&y&&Math.abs(y-m.year)>1) continue;
+        const p2=await wikiPlotSection("en",hit.title,m); if(p2) return p2;
+        const s2=await fetchT(`https://en.wikipedia.org/api/rest_v1/page/summary/${enc(hit.title.replace(/ /g,"_"))}`);
+        if(s2.ok){ const j2=await s2.json(); const c2=j2.extract?plotOnly(j2.extract):null; if(c2) return c2; }
+      }
     }catch{ return null; } })();
   try{
     if(m.type==="anime"){
@@ -2621,7 +2648,7 @@ function openDetail(m){
     if(info.director) bits.push(`المخرج: <b dir="ltr">${esc(info.director)}</b>`);
     if(info.trailerThumb){ const pb=$("#dTrailerPlay",d); if(pb&&!pb.querySelector("img[data-trailer-thumb]")) pb.insertAdjacentHTML("afterbegin",`<img data-trailer-thumb src="${esc(info.trailerThumb)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85">`); }
     box.innerHTML=`${bits.length?`<p class="dim" style="margin:12px 0 0">${bits.join(" — ")}</p>`:""}
-      ${info.synopsis&&info.synopsisLang!=="en"?`<h3>النبذة</h3><p>${esc(info.synopsis)}</p>`:(SYNOPSIS_AR[m.title]?`<h3>النبذة</h3><p>${esc(SYNOPSIS_AR[m.title])}</p>`:"")}
+      ${info.synopsis&&info.synopsisLang!=="en"?`<h3>النبذة</h3><p>${esc(info.synopsis)}</p>`:(SYNOPSIS_AR[m.title]?`<h3>النبذة</h3><p>${esc(SYNOPSIS_AR[m.title])}</p>`:`<h3>النبذة</h3><p class="dim">النبذة غير متاحة بعد لهذا العنوان.</p>`)}
       ${info.cast?.length?`<h3>طاقم العمل</h3><p dir="ltr" style="text-align:left">${info.cast.map(esc).join(" · ")}</p>`:""}`;
   }).catch(()=>{ const box=$("#dInfo",d); if(box) box.innerHTML=""; });
   loadAvailability("detailAvail",m.title,m.year,m.type);
@@ -2854,7 +2881,7 @@ function runDownload(){
   store.set("download",state.dl); render();
   const finish=ok=>{ state.dl={status:ok?"done":"error",done:ok?RESOURCES.length:0,total:RESOURCES.length,at:ok?new Date().toISOString():state.dl.at}; store.set("download",state.dl); render(); };
   if(!("caches" in window)){ finish(false); return; }
-  caches.open("mmz-shell-v90").then(c=>c.addAll(RESOURCES)).then(()=>finish(true)).catch(()=>finish(false));
+  caches.open("mmz-shell-v91").then(c=>c.addAll(RESOURCES)).then(()=>finish(true)).catch(()=>finish(false));
 }
 
 /* ===== v12: discovery rows, diary, up next, calendar, CSV, profile ===== */
@@ -3700,7 +3727,7 @@ function proxyImportUrl(key,account){
    (workers.dev did; Vercel may too). Try hosts in order and name the
    failing host in the error so diagnosis is never guesswork. */
 const PROXY_HOSTS=[DEFAULT_PROXY_URL,LEGACY_PROXY_URL];
-const PROXY_ENDPOINTS=new Set(["/health","/resolve","/watchlist","/ratings","/list","/letterboxd","/rottentomatoes","/tmdb","/trakt","/anilist","/mal","/ratings-lookup","/resolve-user"]);
+const PROXY_ENDPOINTS=new Set(["/health","/resolve","/watchlist","/ratings","/list","/letterboxd","/rottentomatoes","/tmdb","/trakt","/anilist","/mal","/ratings-lookup","/resolve-user","/where"]);
 function proxyHostChain(url){
   let origin=""; try{origin=normalizeProxyUrl(new URL(url).origin)}catch{}
   const hosts=[origin,...PROXY_HOSTS].filter(Boolean);
@@ -3779,8 +3806,8 @@ async function fillRtLb(){
      return !c||!c.checked||now-c.checked>30*864e5; }
    const c=ratingsCache[ratingsKey(x.title,x.year)];
    const lib=state.movies.find(m=>normTitle(m.title)===normTitle(x.title)&&(!x.year||!m.year||m.year===x.year));
-   const checked=Math.max(c?.checked||0,(lib?.rtLbV>=82&&lib?.rtLbChecked)||0);
-   return !checked||now-checked>864e5; };
+   const checked=Math.max(c?.checked||0,(lib?.rtLbV>=91&&lib?.rtLbChecked)||0);
+   return !checked||c?.v<91||now-checked>864e5; };
  const all=ratingsUniverse().filter(need);
  if(!all.length){rtLbProgress(0,0);return;}
  const visible=new Set([...document.querySelectorAll(".lib-title,.mini-title,.ptitle")].map(e=>normTitle(e.textContent)));
@@ -3799,12 +3826,12 @@ async function fillRtLb(){
     const c=ratingsCache[k]||{};
     if(j.imdb!=null)c.imdb=j.imdb; if(j.rt!=null)c.rt=j.rt; if(j.lb!=null)c.lb=j.lb;
     if(j.ext)c.ext={...(c.ext||{}),...j.ext};
-    c.checked=now; ratingsCache[k]=c;
+    c.checked=now; c.v=91; ratingsCache[k]=c;
     const lib=state.movies.find(m=>normTitle(m.title)===normTitle(x.title)&&(!x.year||!m.year||m.year===x.year));
     if(lib){ if(j.imdb!=null&&lib.imdb==null)lib.imdb=j.imdb;
       if(j.rt!=null)lib.rt=j.rt; if(j.lb!=null)lib.lb=j.lb;
       if(j.ext)lib.ext={...(lib.ext||{}),...j.ext};
-      lib.rtLbChecked=now; lib.rtLbV=83; }
+      lib.rtLbChecked=now; lib.rtLbV=91; }
     changed=true;
     paintRatings(x.title,x.year); // v83: in place, per title, as it lands
    }catch{ failed=true; }

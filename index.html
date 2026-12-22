@@ -1340,6 +1340,8 @@ body:has(dialog[open]) .rtlb-progress,body:has(.where-sheet) .rtlb-progress,body
 .detail-close{width:40px;height:40px;min-width:40px}
 #detail .hero>p{margin:8px 0 0}
 @media(max-width:380px){.detail-head{grid-template-columns:76px minmax(0,1fr) 38px;gap:9px}.pimg-detail{width:76px;height:114px}.detail-close{width:38px;height:38px;min-width:38px}}
+/* v91: detail title never breaks mid-word (Les chanson/s) */
+.detail-title{overflow-wrap:normal;word-break:normal;hyphens:none;text-wrap:balance;font-size:clamp(18px,5.2vw,26px)}
 </style>
 </head>
 <body>
