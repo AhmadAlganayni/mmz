@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v28-2026-12-22";
+const VERSION = "v29-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc = encodeURIComponent;
@@ -752,7 +752,6 @@ function render(){
   <div class="topbar">
     <span class="topbrand-wrap"><img class="top-logo" src="icon-192.png" alt="شعار MMZ" width="36" height="36"><span class="font-display topbrand" dir="ltr">MMZ <small>MY MOVIE ZONE</small></span>${state.profileName?(state.profileName.length<=14?`<span class="topname" title="${esc(state.profileName)}">👤 <bdi>${esc(state.profileName)}</bdi></span>`:`<span class="topname topname-icon" title="${esc(state.profileName)}" aria-label="${esc(state.profileName)}">👤</span>`):""}</span>
     <span class="topscroll"><span class="topbtns">
-      <button class="btn topbtn" data-open-drawer="offline" aria-haspopup="dialog">⚙ الإعدادات</button>
       <button class="btn topbtn" data-open-drawer="accounts" aria-haspopup="dialog">👤 حساباتي</button>
       <button class="btn topbtn" data-open-drawer="sync" aria-haspopup="dialog">🔄 المزامنة${pending.length?`<span class="pill-badge">${pending.length}</span>`:""}</button>
     </span>
@@ -790,6 +789,12 @@ function render(){
       <b>⚙ الإعدادات والحسابات</b>
       <button class="btn drawer-close" id="drawerClose" aria-label="أغلق">✕</button>
     </div>
+    <nav class="drawer-nav" aria-label="أقسام الإعدادات والحسابات">
+      <button type="button" class="chip" data-drawer-go="sync">🔄 المزامنة</button>
+      <button type="button" class="chip" data-drawer-go="settings">⚙ الإعدادات</button>
+      <button type="button" class="chip" data-drawer-go="offline">📥 دون اتصال</button>
+      <button type="button" class="chip" data-drawer-go="accounts">👤 حساباتي</button>
+    </nav>
     ${syncSection(pending)}${settingsSection()}${offlineSection()}${accountsSection()}
   </aside>${whereSheet()}${showSheet()}
   ${state.notice?`<div class="toast" role="status">${esc(state.notice)}</div>`:""}<button type="button" id="toTopBtn" class="to-top" aria-label="العودة إلى الأعلى">↑</button>${onboardingHtml()}`;
@@ -937,14 +942,11 @@ function addSection(){ return `
         <ul class="suggest" id="suggestList" role="listbox" aria-label="اقتراحات" hidden></ul>
       </div>
     </div>
-    <div class="row" role="group" aria-label="النوع" style="margin-top:8px">
-      ${[["movie","🎬 فيلم"],["series","📺 مسلسل"],["anime","🌸 أنمي"]].map(([v,l])=>`<button type="button" class="btn btn-type" data-type="${v}" aria-pressed="${v==="movie"}">${l}</button>`).join("")}
+    <div class="row add-actions" role="group" aria-label="أضفه إلى" style="margin-top:8px">
+      <button type="submit" class="btn btn-accent" data-status="want">+ أريد مشاهدته</button>
+      <button type="submit" class="btn" data-status="watched">👁 شاهدته</button>
     </div>
-    <div class="row" style="margin-top:8px">
-      <button type="button" class="btn" data-status="want" aria-pressed="true">أريد مشاهدته</button>
-      <button type="button" class="btn" data-status="watched" aria-pressed="false">شاهدته</button>
-      <button type="submit" class="btn-crimson">أضف الآن</button>
-    </div>
+    <p class="dim" style="margin:8px 0 0;font-size:12px">يأتي النوع والسنة تلقائيًا من الاقتراح الذي تختاره، ويمكنك تعديل النوع لاحقًا من مكتبتك.</p>
     <p class="notice" id="addError" role="alert" hidden></p>
   </form>
 </section>`;}
@@ -1497,6 +1499,10 @@ function openDetail(m){
   ${(m.anilist||m.mal)?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
     ${m.anilist?`<span class="badge" style="font-size:13px;padding:8px 12px">AniList <span dir="ltr">${m.anilist}%</span></span>`:""}
     ${m.mal?`<span class="badge" style="font-size:13px;padding:8px 12px">MyAnimeList <span dir="ltr">${m.mal}/10</span></span>`:""}</div>`:""}
+  <h3>النوع</h3>
+  <div class="row type-edit" role="group" aria-label="عدّل النوع">
+    ${[["movie","🎬 فيلم"],["series","📺 مسلسل"],["anime","🌸 أنمي"]].map(([v,l])=>`<button type="button" class="btn${m.type===v?" btn-accent":""}" data-edit-type="${v}" aria-pressed="${m.type===v}">${l}</button>`).join("")}
+  </div>
   <h3>مواعيد العرض 🎟️ — سينما أو بثّ</h3>
   ${showtimesBody(m.title,m.year,m.type,"","")}
   <h3>أين أشاهده؟ / أين أقيّمه؟ 🎬</h3>
@@ -1536,6 +1542,7 @@ function openDetail(m){
     if(cityIn) cityIn.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); apply(); } };
   });
   $("#dClose",d).onclick=()=>d.close();
+  d.querySelectorAll("[data-edit-type]").forEach(b=>b.onclick=()=>{ if(m.type!==b.dataset.editType){ updateMovie(m,{type:b.dataset.editType}); openDetail(m); } });
   d.querySelectorAll("[data-star]").forEach(b=>b.onclick=()=>{
     const n=+b.dataset.star, next=stars===n?null:n*2;
     updateMovie(m,{rating:next}); openDetail(m);
@@ -2389,20 +2396,17 @@ function wire(){
     else go(b.dataset.statNav);
   });
   document.querySelectorAll("[data-open-drawer]").forEach(b=>b.onclick=()=>openDrawer(b.dataset.openDrawer,b.dataset.openDrawer));
+  document.querySelectorAll("[data-drawer-go]").forEach(b=>b.onclick=()=>{
+    const d=$("#drawer"), t=document.getElementById(b.dataset.drawerGo);
+    if(d&&t) d.scrollTo({top:Math.max(0,d.scrollTop+t.getBoundingClientRect().top-d.getBoundingClientRect().top-64),behavior:"smooth"});
+  });
   const dc=$("#drawerClose"); if(dc) dc.onclick=()=>closeDrawer(false);
   const db=$("#drawerBackdrop"); if(db) db.onclick=()=>closeDrawer(false);
   const undoBtn=$("#undoBtn"); if(undoBtn) undoBtn.onclick=()=>{ const r=state.undo.run; state.undo=null; r(); };
   /* Add form + autocomplete */
-  let picked=null, selType="movie", selStatus="want", active=-1, suggestions=[];
+  let picked=null, selStatus="want", active=-1, suggestions=[];
   const titleInput=$("#titleInput"), list=$("#suggestList");
-  document.querySelectorAll("[data-type]").forEach(b=>b.onclick=()=>{
-    selType=b.dataset.type;
-    document.querySelectorAll("[data-type]").forEach(x=>x.setAttribute("aria-pressed",x===b));
-  });
-  document.querySelectorAll("[data-status]").forEach(b=>b.onclick=()=>{
-    selStatus=b.dataset.status;
-    document.querySelectorAll("[data-status]").forEach(x=>x.setAttribute("aria-pressed",x===b));
-  });
+  document.querySelectorAll("[data-status]").forEach(b=>b.onclick=()=>{ selStatus=b.dataset.status; });
   function showSuggestions(items){
     suggestions=items; active=-1;
     if(!items.length){ list.hidden=true; titleInput.setAttribute("aria-expanded","false"); return; }
@@ -2418,13 +2422,11 @@ function wire(){
   }
   function choose(s){
     picked=s; titleInput.value=s.title;
-    selType=s.type||"movie";
-    document.querySelectorAll("[data-type]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.type===selType));
     list.hidden=true; titleInput.setAttribute("aria-expanded","false"); titleInput.focus();
   }
   let debounce=null, seq=0;
   titleInput.addEventListener("input",()=>{
-    picked=null;
+    picked=null; selStatus="want";
     const q=titleInput.value.trim();
     if(q.length<2){ list.hidden=true; return; }
     const ql=q.toLowerCase();
@@ -2462,7 +2464,7 @@ function wire(){
     if(!title){ err.hidden=false; err.textContent="اكتب اسم العنوان أولًا."; return; }
     const year=(picked&&picked.title.toLowerCase()===title.toLowerCase()&&picked.year)?Number(picked.year):null;
     err.hidden=true;
-    addMovie(title,year,picked?.type||selType,selStatus);
+    addMovie(title,year,(picked&&picked.title.toLowerCase()===title.toLowerCase()&&picked.type)||"movie",selStatus);
     titleInput.value=""; picked=null;
   });
   /* Sync */
