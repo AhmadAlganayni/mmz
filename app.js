@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v103-2026-12-22";
+const VERSION = "v104-2026-12-22";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -43,7 +43,12 @@ header .stats-4 .stat span{white-space:nowrap;font-size:11.5px}
 @media(max-width:340px){.topbar{grid-template-columns:40px minmax(0,1fr) 40px!important;gap:6px}.top-gear{width:40px!important;height:40px;min-height:40px;flex-basis:40px}.top-greet{font-size:13.5px;height:40px}header .stats-4 .stat span{font-size:10.5px}}
 .my-rating-box{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin-top:8px;padding:5px 10px;border:1px solid rgba(232,179,75,.65);border-radius:10px;background:rgba(232,179,75,.14);color:#ffd76a;font-size:12.5px;font-weight:800;line-height:1.2}
 .my-rating-box b{font-size:14px}
-.mini,.pcard{content-visibility:auto;contain-intrinsic-size:auto 340px}`;
+html{scroll-behavior:auto!important}body{overflow-anchor:none}
+.mini,.pcard{content-visibility:visible}
+.lib-card,.watched-card{content-visibility:auto;contain-intrinsic-size:auto 540px}
+.card-leaving{overflow:hidden!important}
+.card-collapse{transition:width .24s ease,min-width .24s ease,max-width .24s ease,height .24s ease,padding .24s ease,margin .24s ease,opacity .2s ease!important}
+@media(prefers-reduced-motion:reduce){.card-collapse{transition:none!important}}`;
 document.head.appendChild(_cs); }catch{}
 
 /* v47 export/import arrows (Ahmad): one symmetric icon set everywhere —
@@ -308,11 +313,17 @@ function backupData(light){ return {app:"MMZ — My Movie Zone",version:VERSION,
 const TAB_ID=Math.random().toString(36).slice(2);
 let dataRevN=+(store.get("rev",{})?.n||0);
 let lastBackupAt=0, saveWarnAt=0;
+/* v104: every persisted mutation bumps this; title/watched/library
+   indexes key on it, so a same-size swap (remove+add, want->watched
+   with equal counts) can never serve a stale exclusion index and
+   resurrect a watched title in recommendations. */
+let dataVersion=0;
 function pruneCachesForQuota(){
   for(const k of ["backup","posters","titleInfo","ratings-cache"])
     try{ localStorage.removeItem("mmz-"+k); }catch{}
 }
 function saveNow(){
+  dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
   state.proxyUrl=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
   const entries=[
     ["movies",state.movies],["watched-set",state.watchedSet],["diary",state.diary],
@@ -416,11 +427,11 @@ const titleKey=t=>canonTitle(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"")
   .toLowerCase().replace(/&/g," and ").replace(/['’]/g,"")
   .replace(/[^a-z0-9\u0600-\u06ff]+/g," ").replace(/^(the|a|an)\s+/,"")
   .replace(/\s+/g," ").trim();
-let titleIndex=null;
+var titleIndex=null;
 function getTitleIndex(){
   let watchedCount=0,ratedCount=0;
   state.movies.forEach(m=>{ if(m.status==="watched")watchedCount++; if(m.rating)ratedCount++; });
-  const n=[state.movies.length,state.watchedSet.length,(state.diary||[]).length,watchedCount,ratedCount].join("|");
+  const n=[dataVersion,state.movies.length,state.watchedSet.length,(state.diary||[]).length,watchedCount,ratedCount].join("|");
   if(titleIndex&&titleIndex.n===n) return titleIndex;
   const watchedYears=new Map(), libraryTitles=new Set();
   const addWatched=(title,year)=>{ const t=titleKey(title); if(!t)return;
@@ -1041,6 +1052,82 @@ function updateMovie(m,patch){
   else if(queued) afterQueue(queued,ok?"طُبّق وحُفظ لديك فورًا ✓":"⚠ لم يُحفظ على الجهاز.");
 }
 
+/* v104 (Ahmad 22:57, repeating 21:29): «لسا في حاجات بضيفها لقايمة
+   شاهدته وبتظهر ولما بضيفها الصفحه بتتزل لتحت مش بتختفي بسلاسه
+   ويدخل مكانها فيلم». ROOT CAUSES of the page sliding down, found
+   in code: (1) html{scroll-behavior:smooth} turned render()'s
+   scroll-restore window.scrollTo into an ANIMATED slide; (2) every
+   card action rebuilt all of #app (innerHTML), so document height
+   collapsed/re-grew (deferred boot placeholders, content-visibility
+   340px guesses for ~560px cards, poster re-layout) and the browser
+   clamped/anchored scroll before the restore ran; (3) horizontal
+   row scrollLeft was restored by INDEX, wrong when rows changed.
+   Fix at the root: card actions now run IN PLACE — the acted card
+   collapses where it stands, the next title slides into its place,
+   duplicates vanish from other rows, counters and the watched/
+   library sections update targetedly, and #app is never rebuilt,
+   so scrollY / side-view scroll / row scrollLeft cannot move.
+   render() remains for navigation/settings, with instant restore. */
+let inPlaceDepth=0;
+const inPlaceAction=()=>inPlaceDepth>0;
+function updateStatsInPlace(){
+  const watched=state.movies.filter(m=>m.status==="watched");
+  const rated=state.movies.filter(m=>m.rating);
+  const avg=rated.length?(rated.reduce((a,m)=>a+m.rating,0)/rated.length).toFixed(1):"—";
+  const set=(nav,val,label)=>{ const b=document.querySelector(`[data-stat-nav="${nav}"]`);
+    if(!b) return; const v=b.querySelector("b"); if(v) v.textContent=val;
+    if(label) b.setAttribute("aria-label",label); };
+  set("watched",watchedCount(),`شاهدته: ${watchedCount()} — انتقل إلى خانة شاهدته`);
+  set("want",state.movies.length-watched.length,`في القائمة: ${state.movies.length-watched.length} — انتقل إلى قائمة المشاهدة`);
+  document.querySelectorAll('[data-stat-nav="profile"]').forEach((b,i)=>{
+    const v=b.querySelector("b"); if(!v) return;
+    v.textContent=i===0?avg:rated.length; });
+  const pending=state.sync.filter(i=>i.status==="pending").length;
+  const gear=document.querySelector(".top-gear");
+  if(gear){ let badge=gear.querySelector(".pill-badge");
+    if(pending&&!badge){ badge=document.createElement("span"); badge.className="pill-badge"; gear.appendChild(badge); }
+    if(badge){ if(pending){ badge.textContent=pending;
+      badge.setAttribute("aria-label",`${pending} مزامنة معلّقة`); } else badge.remove(); } }
+  const wc=document.querySelector("#watched .card-head-count, #watched h2 + b");
+  if(wc) wc.textContent=`${watchedCount()} عنوان`;
+}
+/* Refresh ONE home section (watched/library) in place. If it sits
+   above the viewport, compensate scroll by its height delta in the
+   same frame, so the user's visual position never moves. */
+function refreshSectionInPlace(id,htmlFn,actedCard){
+  const el=document.getElementById(id);
+  if(!el||(actedCard&&el.contains(actedCard))) return false;
+  if(el.hasAttribute("data-defer-section")) return false; // boot fill will paint fresh state
+  const beforeH=el.offsetHeight, beforeTop=el.getBoundingClientRect().top;
+  const tmp=document.createElement("div"); tmp.innerHTML=htmlFn();
+  const fresh=tmp.firstElementChild; if(!fresh) return false;
+  el.replaceWith(fresh);
+  const delta=fresh.offsetHeight-beforeH;
+  if(delta&&beforeTop<0) window.scrollBy({top:delta,behavior:"instant"});
+  return true;
+}
+function refreshHomesInPlace(actedCard){
+  let changed=false;
+  changed=refreshSectionInPlace("watched",watchedSection,actedCard)||changed;
+  changed=refreshSectionInPlace("library",librarySection,actedCard)||changed;
+  if(changed) wire();
+  updateStatsInPlace();
+  loadPosters();
+}
+/* Remove every OTHER copy of an acted title from recommendation
+   surfaces (discovery/mood/genre/sections/similar) in place — a
+   watched/added/hidden title must not linger in another row. Its
+   home sections (watched/library) and the open detail keep theirs. */
+function removeTitleCardsInPlace(title,exceptCard){
+  const k=titleKey(title);
+  document.querySelectorAll("[data-card-title]").forEach(c=>{
+    if(c===exceptCard) return;
+    if(titleKey(c.dataset.cardTitle)!==k) return;
+    if(c.closest("#watched,#library")) return;
+    c.remove();
+  });
+}
+
 /* One tap «شاهدته» on any card: library watched + diary today + sync
    queue entry + explicit exclusion set; card vanishes (recs filtered,
    discovery/updates exclude watched) and undo restores everything. */
@@ -1062,9 +1149,9 @@ function markWatched(title,year,type){
   logDiary(m,m.rating); diaryId=state.diary[0]?.id;
   const queued=queueSync(m,"watched")||[];
   const queuedIds=queued.map(i=>i.id);
-  state.recs=state.recs.filter(r=>normTitle(r.title)!==normTitle(title));
+  state.recs=state.recs.filter(r=>titleKey(r.title)!==titleKey(title));
   const ok=commitSave()&&verifyPersisted(ms=>ms.some(x=>sameTitle(x.title,title)&&x.status==="watched"));
-  render(); enrichExt(m); enrichPoster(m);
+  if(!inPlaceAction()) render(); enrichExt(m); enrichPoster(m);
   offerUndo(ok?`👁 «${title}» في خانة «شاهدته» وحُفظ ✓ ولن يُرشَّح لك مجددًا.`
     :`⚠ «${title}» لم يُحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح.`,()=>{
     state.diary=state.diary.filter(d=>d.id!==diaryId);
@@ -1073,7 +1160,7 @@ function markWatched(title,year,type){
     if(created) state.movies=state.movies.filter(x=>x.id!==m.id);
     else { const cur=state.movies.find(x=>x.id===m.id); if(cur) Object.assign(cur,movieBefore); }
     state.recs=recsBefore;
-    commitSave(); render(); notify(`عاد «${title}» كما كان ✓`);
+    commitSave(); if(!inPlaceAction()) render(); notify(`عاد «${title}» كما كان ✓`);
   });
   return m; // v88: undo bar above is the confirmation — no second toast
 }
@@ -1083,7 +1170,7 @@ function unmarkWatched(title,year){
   let queued=null;
   if(m&&m.status==="watched"){ m.status="want"; delete m.watchedAt; queued=queueSync(m,"watchlist_add"); }
   const ok=commitSave()&&verifyPersisted(ms=>!ms.some(x=>sameTitle(x.title,title)&&x.status==="watched"));
-  render();
+  if(!inPlaceAction()) render();
   afterQueue(queued,ok?`«${title}» عاد إلى قائمة مشاهدتك وحُفظ ✓`
     :`⚠ لم يُحفظ التغيير على الجهاز — مساحة التخزين ممتلئة على الأرجح.`);
 }
@@ -1100,14 +1187,14 @@ function removeFromLibrary(id){
   const queued=queueSync(snap,snap.status==="want"?"watchlist_remove":"library_remove")||[];
   const queuedIds=queued.map(i=>i.id);
   const ok=commitSave()&&verifyPersisted(ms=>!ms.some(x=>String(x.id)===String(snap.id)));
-  render();
+  if(!inPlaceAction()) render();
   offerUndo(ok?`أُزيل «${snap.title}» من قائمتك وحُفظ ✓`
     :`⚠ إزالة «${snap.title}» لم تُحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح.`,()=>{
     state.sync=state.sync.filter(i=>!queuedIds.includes(i.id));
     if(!state.movies.some(x=>x.id===snap.id))
       state.movies.splice(Math.min(idx,state.movies.length),0,snap);
     state.top4=top4Before;
-    commitSave(); render(); notify(`عاد «${snap.title}» كما كان ✓`);
+    commitSave(); if(!inPlaceAction()) render(); notify(`عاد «${snap.title}» كما كان ✓`);
   });
   return true; // v88: undo bar is the confirmation
 }
@@ -1216,12 +1303,111 @@ function timeGreeting(d){
    Now the card leaves smoothly in place, then render() restores
    window + side-view + every horizontal row exactly where they
    were, so he stays standing in his place. */
-function smoothCardAction(btn,fn){
+function smoothCardAction(btn,fn,opts={}){
   const card=btn?.closest?.("[data-card-title]");
-  if(!card||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){ fn(); return; }
+  if(!card){ fn(); return; }
   if(card.classList.contains("card-leaving")) return;
+  const title=card.dataset.cardTitle;
+  const container=card.parentElement;
+  const index=container?[...container.children].indexOf(card):-1;
+  const containerSectionId=card.closest("section")?.id||"";
+  const containerHead=container?.previousElementSibling;
+  const containerHeadText=containerHead&&/^H[23]$/.test(containerHead.tagName)
+    ?containerHead.textContent.trim():"";
+  const containerClass=container?container.className:"";
+  const cardHtml=card.outerHTML;
+  const scrollY0=window.scrollY||0;
+  const side0=document.querySelector("#sideViewBody");
+  const sideScroll0=side0?side0.scrollTop:0;
+  const row=card.closest(".hrow,.list2");
+  const rowLeft0=row?row.scrollLeft:0;
+  let userScrolled=false;
+  const markUser=()=>{ userScrolled=true; };
+  window.addEventListener("wheel",markUser,{passive:true,once:true});
+  window.addEventListener("touchmove",markUser,{passive:true,once:true});
+  const restoreScroll=()=>{
+    if(userScrolled) return;
+    if(Math.abs((window.scrollY||0)-scrollY0)>1)
+      window.scrollTo({top:scrollY0,behavior:"instant"});
+    const side=document.querySelector("#sideViewBody");
+    if(side&&Math.abs(side.scrollTop-sideScroll0)>1) side.scrollTop=sideScroll0;
+    if(row&&row.isConnected&&Math.abs(row.scrollLeft-rowLeft0)>1)
+      row.scrollLeft=rowLeft0;
+  };
+  const finish=()=>{
+    /* FLIP: siblings slide into the freed place, never jump. */
+    const siblings=container&&container.isConnected
+      ?[...container.children].filter(c=>c!==card&&c.hasAttribute&&c.hasAttribute("data-card-title")):[];
+    const before=new Map(siblings.map(c=>[c,c.getBoundingClientRect().left]));
+    card.remove();
+    siblings.forEach(c=>{
+      if(!c.isConnected) return;
+      const dx=(before.get(c)||0)-c.getBoundingClientRect().left;
+      if(Math.abs(dx)>2&&!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){
+        c.style.transition="none"; c.style.transform=`translateX(${dx}px)`;
+        requestAnimationFrame(()=>{ c.style.transition="transform .26s ease";
+          c.style.transform=""; setTimeout(()=>{ c.style.transition=""; },300); });
+      }
+    });
+    if(opts.removeDuplicates!==false) removeTitleCardsInPlace(title,card);
+    refreshHomesInPlace(card);
+    restoreScroll();
+    requestAnimationFrame(restoreScroll);
+    setTimeout(restoreScroll,320);
+    /* Undo restores the very card, in its very place, no jump. */
+    if(state.undo&&typeof state.undo.run==="function"&&!state.undo._inPlaceWrapped){
+      const origRun=state.undo.run;
+      state.undo._inPlaceWrapped=true;
+      state.undo.run=()=>{
+        inPlaceDepth++;
+        try{ origRun(); }finally{ inPlaceDepth--; }
+        /* A background render may have rebuilt the row during the
+           undo window: re-find the same row (section + heading)
+           instead of dropping the restored card on the floor. */
+        let home=(container&&container.isConnected)?container:null;
+        if(!home&&containerClass){
+          const scope=containerSectionId?document.getElementById(containerSectionId):document;
+          home=[...(scope||document).querySelectorAll("."+containerClass.trim().split(/\s+/).join("."))]
+            .find(el=>!containerHeadText||el.previousElementSibling?.textContent.trim()===containerHeadText)||null;
+        }
+        if(home&&index>=0){
+          const tmp=document.createElement("div"); tmp.innerHTML=cardHtml;
+          const back=tmp.firstElementChild;
+          if(back){ back.classList.remove("card-leaving","card-collapse");
+            back.removeAttribute("style");
+            home.insertBefore(back,home.children[index]||null);
+            wire(); loadPosters(); }
+        }
+        refreshHomesInPlace(null);
+        restoreScroll();
+      };
+    }
+    const next=container&&container.isConnected
+      ?container.children[Math.min(index,container.children.length-1)]:null;
+    next?.querySelector?.("button")?.focus?.({preventScroll:true});
+  };
+  const runAction=()=>{
+    inPlaceDepth++;
+    try{ fn(); }finally{ inPlaceDepth--; }
+    finish();
+  };
+  if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){ runAction(); return; }
   card.classList.add("card-leaving");
-  setTimeout(fn,190);
+  setTimeout(()=>{
+    if(!card.isConnected){ runAction(); return; }
+    const r=card.getBoundingClientRect();
+    card.style.width=r.width+"px"; card.style.minWidth=r.width+"px";
+    card.style.maxWidth=r.width+"px"; card.style.flex="0 0 auto";
+    card.style.height=r.height+"px";
+    requestAnimationFrame(()=>{
+      card.classList.add("card-collapse");
+      card.style.width="0px"; card.style.minWidth="0px"; card.style.maxWidth="0px";
+      card.style.paddingLeft="0px"; card.style.paddingRight="0px";
+      card.style.marginLeft="0px"; card.style.marginRight="0px";
+      if(!row) card.style.height="0px";
+      setTimeout(runAction,250);
+    });
+  },150);
 }
 /* v99 (Ahmad 21:27): trailer sound kept playing in the background
    after back/exit. Closing a <dialog> only hides it — the YouTube
@@ -1266,6 +1452,7 @@ function fillBootSections(){
       const left=BOOT_SECTIONS.filter(([k])=>document.querySelector(`[data-defer-section="${k}"]`));
       if(left.length&&sweeps++<6){ queue.push(...left); requestAnimationFrame(()=>setTimeout(step,0)); return; }
       bootSectionsPending=false; bootFillScheduled=false;
+      const appEl2=document.querySelector("#app"); if(appEl2) appEl2.style.minHeight="";
       idleLater(()=>loadPosters(),2500); return; }
     const [key,fn]=next, slot=document.querySelector(`[data-defer-section="${key}"]`);
     if(slot){ try{ slot.outerHTML=fn(); wire(); }catch{ slot.remove(); } }
@@ -1274,6 +1461,12 @@ function fillBootSections(){
   requestAnimationFrame(()=>setTimeout(step,0));
 }
 function render(){
+  /* v104: a render during the v101 deferred boot fill used to throw
+     away already-filled sections and recreate empty placeholders —
+     height collapse + scroll jump + flicker. Any render after the
+     first finishes the boot synchronously instead. */
+  if(bootSectionsPending&&document.querySelector("#app .topbar"))
+    bootSectionsPending=false;
   watchedCache=null; titleIndex=null; libIndex=null; posterEagerBudget=8;
   /* v79: background renders (RT/LB fill, posters, toast) must never
      steal focus / close the keyboard while typing. Capture the
@@ -1284,12 +1477,18 @@ function render(){
   const prevScrollY=window.scrollY||0;
   const prevDrawer=$("#drawer"), prevDrawerScroll=prevDrawer?prevDrawer.scrollTop:0;
   const prevSide=$("#sideViewBody"), prevSideScroll=prevSide?prevSide.scrollTop:0;
-  const prevRows=[...document.querySelectorAll(".hrow")].map(r=>r.scrollLeft);
+  const rowKey=r=>{ const sec=r.closest("section"); const head=r.previousElementSibling;
+    return (sec?.id||"")+"|"+(head&&/^H[23]$/.test(head.tagName)?head.textContent.trim().slice(0,60):""); };
+  const prevRows=new Map([...document.querySelectorAll(".hrow")].map(r=>[rowKey(r),r.scrollLeft]));
+  const appEl=$("#app"), prevAppH=appEl?appEl.offsetHeight:0;
   const watched=state.movies.filter(m=>m.status==="watched");
   const rated=state.movies.filter(m=>m.rating);
   const avg=rated.length?(rated.reduce((a,m)=>a+m.rating,0)/rated.length).toFixed(1):"—";
   const pending=state.sync.filter(i=>i.status==="pending");
   document.body.classList.toggle("drawer-open",!!state.drawer||!!state.view);
+  /* v104: hold document height across the rebuild so scroll can
+     never clamp while deferred sections/posters settle. */
+  if(appEl&&prevAppH) appEl.style.minHeight=prevAppH+"px";
   $("#app").innerHTML=`
   <div class="topbar">
     <button type="button" class="top-home" id="topHomeBtn" aria-label="MMZ — العودة إلى الأعلى" title="MMZ"><img class="top-logo" src="icon-192.png?v=92" alt="" width="44" height="44"></button>
@@ -1340,12 +1539,21 @@ function render(){
       n.focus({preventScroll:true});
       try{n.setSelectionRange(focusSave.start,focusSave.end);}catch{} } } if(!window.__mmzRemindersChecked){ window.__mmzRemindersChecked=true; setTimeout(checkReleaseReminders,600); }
   /* Option/chip taps re-render in place: never jump to page bottom. */
-  if(Math.abs((window.scrollY||0)-prevScrollY)>2) window.scrollTo(0,prevScrollY);
-  const sideBody=$("#sideViewBody");
-  if(sideBody&&state.view&&prevSideScroll) sideBody.scrollTop=prevSideScroll;
-  document.querySelectorAll(".hrow").forEach((r,i)=>{
-    if(prevRows[i]) r.scrollLeft=prevRows[i];
-  });
+  const restoreScrollNow=()=>{
+    if(Math.abs((window.scrollY||0)-prevScrollY)>1)
+      window.scrollTo({top:prevScrollY,behavior:"instant"});
+    const sideBody=$("#sideViewBody");
+    if(sideBody&&state.view&&prevSideScroll&&Math.abs(sideBody.scrollTop-prevSideScroll)>1)
+      sideBody.scrollTop=prevSideScroll;
+    document.querySelectorAll(".hrow").forEach(r=>{
+      const v=prevRows.get(rowKey(r));
+      if(v&&Math.abs(r.scrollLeft-v)>1) r.scrollLeft=v;
+    });
+  };
+  restoreScrollNow();
+  requestAnimationFrame(()=>{ restoreScrollNow();
+    if(!bootSectionsPending&&appEl) appEl.style.minHeight=""; });
+  setTimeout(()=>{ if(!bootSectionsPending&&appEl) appEl.style.minHeight=""; },900);
   const d=$("#drawer");
   if(d&&state.drawer){
     /* Preserve drawer scroll across re-renders (root cause of the
@@ -2112,13 +2320,13 @@ const metaFor=(title,wiki)=>({imdb:TITLE_META[title]?.imdb??null,rt:TITLE_META[t
 const ratingsCache=store.get("ratings-cache",{});
 /* v100: mergedRatings/fillRtLb scanned the whole library per title
    (1500 x 1125 normTitle every 10s = visible jank). One index. */
-let libIndex=null;
+var libIndex=null;
 function libByTitle(title,year){
-  if(!libIndex||libIndex.n!==state.movies.length){
+  if(!libIndex||libIndex.n!==dataVersion+"|"+state.movies.length){
     const map=new Map();
     for(const m of state.movies){ const k=titleKey(m.title);
       if(!map.has(k)) map.set(k,[]); map.get(k).push(m); }
-    libIndex={n:state.movies.length,map};
+    libIndex={n:dataVersion+"|"+state.movies.length,map};
   }
   const arr=libIndex.map.get(titleKey(title))||[];
   return arr.find(m=>!year||!m.year||Math.abs(m.year-Number(year))<=1)||null;
@@ -2568,7 +2776,7 @@ function accountsSection(){
 }
 
 /* «شاهدته» خانة: library watched + explicit set-only titles. */
-let watchedCache=null;
+var watchedCache=null;
 function watchedItems(){
   if(watchedCache) return watchedCache;
   const diaryByTitle=new Map(), setByTitle=new Map();
@@ -3087,7 +3295,9 @@ function openDetail(m){
   d.querySelectorAll("[data-mini-add]").forEach(b=>b.onclick=()=>{ addMovie(b.dataset.miniAdd,b.dataset.miniYear?Number(b.dataset.miniYear):null,b.dataset.miniType,"want"); openDetail(m); });
   d.querySelectorAll("[data-where]").forEach(b=>b.onclick=()=>openWhere(b.dataset.whereTitle,b.dataset.whereYear?Number(b.dataset.whereYear):null,b.dataset.whereType));
   d.querySelectorAll("[data-not-for-me]").forEach(b=>b.onclick=()=>{ const t=b.dataset.notForMe.toLowerCase(); if(!state.notForMe.includes(t)) state.notForMe.push(t); save(); openDetail(m); });
-  d.querySelectorAll("[data-mark-watched]").forEach(b=>b.onclick=()=>{ markWatched(b.dataset.markWatched,b.dataset.watchedYear?Number(b.dataset.watchedYear):null,b.dataset.watchedType); openDetail(m); });
+  d.querySelectorAll("[data-mark-watched]").forEach(b=>b.onclick=()=>{
+    if(b.closest("[data-card-title]")) smoothCardAction(b,()=>markWatched(b.dataset.markWatched,b.dataset.watchedYear?Number(b.dataset.watchedYear):null,b.dataset.watchedType));
+    else { markWatched(b.dataset.markWatched,b.dataset.watchedYear?Number(b.dataset.watchedYear):null,b.dataset.watchedType); openDetail(m); } });
   d.querySelectorAll("[data-use-location]").forEach(b=>b.onclick=useMyLocation);
   d.querySelectorAll(".loc-picker").forEach(pk=>{
     const sel=pk.querySelector("[data-loc-country]"), cityIn=pk.querySelector("[data-loc-city]"), saveBtn=pk.querySelector("[data-loc-save]");
@@ -3521,13 +3731,14 @@ function setReminder(title,year,type,iso,dateLabel){
   save(); return r;
 }
 async function addComingSoon(u){
+  const wasInPlace=inPlaceAction();
   const [title,dateLabel,,why,year]=u;
   const iso=RELEASE_ISO[title];
   const m=addMovie(title,year,"movie","want");
   if(m&&iso&&!m.releaseDate){ m.releaseDate=iso; }
   setReminder(title,year,"movie",iso,dateLabel);
   await requestNotifyPermission();
-  save(); render();
+  commitSave(); if(!wasInPlace) render(); else updateStatsInPlace();
   notify(`🔔 أُضيف «${title}» لقائمتك، وسننبّهك عند صدوره (${dateLabel}) — تنبيه داخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وإشعار على جهازك":""}.`);
 }
 function comingSoonSection(){
@@ -4600,8 +4811,13 @@ function mergeImportedWatchlist(key,titles){
       if(!existing.source) existing.source=svc?.name||key;
       continue;
     }
+    /* v104: a title already watched/rated/check-in (watchedSet,
+       diary, rating) must never re-enter as «want» via watchlist
+       import — that resurrected it in «من قائمة مشاهدتك». */
+    const alreadyWatched=isWatchedTitle(title,year);
+    if(alreadyWatched) rememberWatched(title,year,item.type||"movie");
     state.movies.push({id:Date.now()+Math.random(),title,year,type:item.type||"movie",
-      status:"want",rating:null,fav:false,note:"",ext:item.ext||null,
+      status:alreadyWatched?"watched":"want",rating:null,fav:false,note:"",ext:item.ext||null,
       poster:item.poster||null,genres:item.genres||[],imdb:item.imdb??null,releaseDate:item.releaseDate||null,
       source:svc?.name||key,sources:[key],importedAt:new Date().toISOString()});
     added++;
@@ -4966,15 +5182,16 @@ function wire(){
   /* v12 handlers */
   document.querySelectorAll("[data-mini-add]").forEach(b=>b.onclick=()=>
     smoothCardAction(b,()=>{
-      addMovie(b.dataset.miniAdd,b.dataset.miniYear?Number(b.dataset.miniYear):null,b.dataset.miniType,"want"); render(); }));
+      addMovie(b.dataset.miniAdd,b.dataset.miniYear?Number(b.dataset.miniYear):null,b.dataset.miniType,"want"); }));
   document.querySelectorAll("[data-not-for-me]").forEach(b=>b.onclick=()=>
     smoothCardAction(b,()=>{
       const t=b.dataset.notForMe.toLowerCase();
       if(!state.notForMe.includes(t)) state.notForMe.push(t);
-      state.recs=state.recs.filter(r=>r.title.toLowerCase()!==t);
-      save(); render();
+      state.recs=state.recs.filter(r=>titleKey(r.title)!==titleKey(b.dataset.notForMe));
+      commitSave();
       offerUndo(`«${b.dataset.notForMe}» أصبح «ليس لي» ولن يظهر في الترشيحات.`,()=>{
-        state.notForMe=state.notForMe.filter(x=>x!==t); save(); render(); }); }));
+        state.notForMe=state.notForMe.filter(x=>x!==t); commitSave();
+        if(!inPlaceAction()) render(); }); }));
   document.querySelectorAll("[data-unhide]").forEach(b=>b.onclick=()=>{
     state.notForMe=state.notForMe.filter(x=>x!==b.dataset.unhide); save(); render(); });
   document.querySelectorAll("[data-arab-asian-filter]").forEach(b=>b.onclick=()=>{ state.arabAsianFilter=b.dataset.arabAsianFilter; render(); });
@@ -5033,7 +5250,7 @@ function wire(){
   });
   document.querySelectorAll("[data-showtimes]").forEach(b=>b.onclick=()=>
     openShow(b.dataset.showTitle,b.dataset.showYear?Number(b.dataset.showYear):null,b.dataset.showType,b.dataset.showDate,b.dataset.showVenue));
-  document.querySelectorAll("[data-coming-add]").forEach(b=>b.onclick=()=>addComingSoon(UPDATES[+b.dataset.comingAdd]));
+  document.querySelectorAll("[data-coming-add]").forEach(b=>b.onclick=()=>smoothCardAction(b,()=>addComingSoon(UPDATES[+b.dataset.comingAdd])));
   document.querySelectorAll("[data-coming-remind]").forEach(b=>b.onclick=async()=>{
     const u=UPDATES[+b.dataset.comingRemind];
     if(reminderFor(u[0])){ state.reminders=state.reminders.filter(r=>normTitle(r.title)!==normTitle(u[0])); save(); render(); notify(`أُلغي تذكير «${u[0]}».`); return; }
@@ -5322,16 +5539,20 @@ function wire(){
     const r=state.recs[+b.dataset.recAdd]; if(!r) return;
     smoothCardAction(b,()=>{
       addMovie(r.title,r.year,r.type,"want");
-      state.recs=state.recs.filter(x=>x!==r); save(); render();
+      state.recs=state.recs.filter(x=>x!==r); commitSave();
     });
   });
   document.querySelectorAll("[data-rec-dismiss]").forEach(b=>b.onclick=()=>{
-    const [r]=state.recs.splice(+b.dataset.recDismiss,1); save(); render();
-    if(r) offerUndo(`أزلت «${r.title}» من الترشيحات.`,()=>{ state.recs.unshift(r); save(); render(); });
+    const r=state.recs[+b.dataset.recDismiss]; if(!r) return;
+    smoothCardAction(b,()=>{
+      state.recs=state.recs.filter(x=>x!==r); commitSave();
+      offerUndo(`أزلت «${r.title}» من الترشيحات.`,()=>{
+        state.recs.unshift(r); commitSave(); if(!inPlaceAction()) render(); });
+    },{removeDuplicates:false});
   });
   document.querySelectorAll("[data-upd-add]").forEach(b=>b.onclick=()=>{
     const u=UPDATES[+b.dataset.updAdd]; if(!u) return;
-    addMovie(u[0],u[4],"movie","want"); render();
+    smoothCardAction(b,()=>addMovie(u[0],u[4],"movie","want"));
   });
   /* Accounts */
   document.querySelectorAll("[data-signin-go]").forEach(a=>wireOnce(a,"click",()=>{

@@ -28,7 +28,7 @@ window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=nu
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js">
+<link rel="preload" as="script" href="app.js?v=104">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -37,7 +37,7 @@ window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=nu
 <style>
 /* v75: dark cinematic theme ALWAYS (Ahmad approved) — no light theme. */
 :root{color-scheme:dark;--bg:#0d0b12;--surface:#17141f;--surface2:#211b2e;--text:#f3efe6;--dim:#a79fb5;--border:#2a2438;--accent:#e8b34b;--on-accent:#241a05;--crimson:#e5484d;--radius:14px}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
+*{box-sizing:border-box}html{scroll-behavior:auto}body{overflow-anchor:none}
 body{margin:0;background:var(--bg);color:var(--text);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;min-height:100dvh}
 main{max-width:1024px;margin:0 auto;padding:8px 16px 64px}
 button,input,select,textarea{font:inherit;min-height:44px;border:0;border-radius:12px}
@@ -1437,12 +1437,12 @@ button.genre-chip-btn:active{transform:scale(.96)}
 .card-leaving{opacity:0!important;transform:scale(.96);transition:opacity .18s ease,transform .18s ease;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.card-leaving{transition:none}}
 /* v100 speed: off-screen vertical cards skip layout/paint until near */
-.lib-card,.watched-card{content-visibility:auto;contain-intrinsic-size:auto 400px}
+.lib-card,.watched-card{content-visibility:auto;contain-intrinsic-size:auto 540px}
 img.pimg,img.libimg{transform:translateZ(0)}
 /* v101: my-rating box on the panel + off-screen cards skip layout */
 .my-rating-box{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin-top:8px;padding:5px 10px;border:1px solid rgba(232,179,75,.65);border-radius:10px;background:rgba(232,179,75,.14);color:#ffd76a;font-size:12.5px;font-weight:800;line-height:1.2}
 .my-rating-box b{font-size:14px}
-.mini,.pcard{content-visibility:auto;contain-intrinsic-size:auto 340px}
+.mini,.pcard{content-visibility:visible}
 
 /* ===== v103 all-devices audit (Ahmad 22:13: every device/OS) =====
    vh fallbacks before dvh (older Safari/WebView), safe-area on the
@@ -1515,7 +1515,7 @@ dialog{max-height:92vh;max-height:92dvh}
     var b=document.getElementById("mmzRepair");
     if(b) b.addEventListener("click",function(){
       b.disabled=true; b.textContent="جارٍ الإصلاح…";
-      var done=function(){ location.reload(); };
+      var done=function(){ location.replace(location.pathname+"?repair="+Date.now()); };
       var jobs=[];
       try{ if("serviceWorker" in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));})); }catch(e){}
       try{ if(window.caches) jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));})); }catch(e){}
@@ -1523,10 +1523,10 @@ dialog{max-height:92vh;max-height:92dvh}
     });
   }
   window.__mmzBootFail=function(){ setTimeout(fail,800); };
-  setTimeout(fail,10000);
+  setTimeout(fail,20000);
   window.addEventListener("error",function(){ if(!window.__mmzBooted) setTimeout(fail,1500); });
 })();
 </script>
-<script src="app.js" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=104" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
