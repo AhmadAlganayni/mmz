@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v185-2026-12-23";
+const VERSION = "v186-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1280,8 +1280,8 @@ _idbOpen().then(db=>{ if(!db) return;
 
 const SERVICES = [
   ["imdb","IMDb","rating","https://www.imdb.com/",q=>`https://www.imdb.com/find/?q=${enc(q)}`],
-  ["letterboxd","Letterboxd","rating","https://letterboxd.com/",q=>`https://letterboxd.com/search/${enc(q)}/`,u=>`https://letterboxd.com/${enc(u)}/`],
   ["rottentomatoes","Rotten Tomatoes","rating","https://www.rottentomatoes.com/",q=>`https://www.rottentomatoes.com/search?search=${enc(q)}`],
+  ["letterboxd","Letterboxd","rating","https://letterboxd.com/",q=>`https://letterboxd.com/search/${enc(q)}/`,u=>`https://letterboxd.com/${enc(u)}/`],
   ["tmdb","TMDB","rating","https://www.themoviedb.org/",q=>`https://www.themoviedb.org/search?query=${enc(q)}`,u=>`https://www.themoviedb.org/u/${enc(u)}`],
   ["trakt","Trakt","rating","https://trakt.tv/",q=>`https://trakt.tv/search?query=${enc(q)}`,u=>`https://trakt.tv/users/${enc(u)}`],
   ["anilist","AniList","rating","https://anilist.co/",q=>`https://anilist.co/search/anime?search=${enc(q)}`,u=>`https://anilist.co/user/${enc(u)}/`],
@@ -3243,7 +3243,9 @@ function closeShow(fromPop){
 }
 /* Quick shortcuts: full service names, never abbreviated (Ahmad
    2026-12-22: «وليه كاتب اسمائهم مختصره خليهم زي IMDb كده»). */
-const QUICK=[["imdb","IMDb"],["letterboxd","Letterboxd"],["rottentomatoes","Rotten Tomatoes"]];
+/* v186 (Ahmad 22:01): same order as the ratings row on every card —
+   IMDb right, Rotten Tomatoes middle, Letterboxd left (RTL DOM order). */
+const QUICK=[["imdb","IMDb"],["rottentomatoes","Rotten Tomatoes"],["letterboxd","Letterboxd"]];
 function quickProfile(key){ return profileUrl(key)||SERVICES.find(x=>x.key===key).home; }
 /* One press -> execution: direct title page when an external ID/slug is
    known (captured + persisted on the movie), else exact title+year search
@@ -3808,7 +3810,7 @@ function onboardingHtml(){
     <label class="onb-label">ما اسمك؟<input id="onbName" maxlength="40" autocomplete="name" placeholder="اسمك (اختياري)" value="${esc(state.profileName||"")}"></label>
     ${nav("ابدأ")}`;
   else if(step===1) body=`<h2>اربط حساباتك&nbsp;🔗</h2>
-    <p class="dim">اربط IMDb أو Letterboxd أو Rotten Tomatoes باسم المستخدم أو رابط الملف فقط — <b>دون كلمة مرور أبدًا</b> — وسنستورد قائمة مشاهدتك العامة ونزيل المكرر. بقية المنصات (Netflix وشاهد وغيرها) في «حساباتي» لاحقًا.</p>
+    <p class="dim">اربط IMDb أو Rotten Tomatoes أو Letterboxd باسم المستخدم أو رابط الملف فقط — <b>دون كلمة مرور أبدًا</b> — وسنستورد قائمة مشاهدتك العامة ونزيل المكرر. بقية المنصات (Netflix وشاهد وغيرها) في «حساباتي» لاحقًا.</p>
     ${QUICK.map(([k,l])=>{const svc=SERVICES.find(x=>x.key===k);const a=state.accounts[k];
       return `<div class="onb-acct"><span class="onb-acct-head">${svcRef(k)}${a?`<span class="badge">مرتبط ✓</span>`:""}</span>
       <div class="row"><a class="btn" data-signin-go="${k}" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(signinUrl(svc)))}">سجّل الدخول في ${esc(svc.name)} ↗</a></div>
@@ -4719,7 +4721,7 @@ function syncSection(pending){
   const progressPct=totalTracked?Math.round(settled/totalTracked*100):100;
   return `<section class="card" id="sync" role="tabpanel" aria-labelledby="drawer-tab-sync" aria-label="المزامنة">
     <div class="sync-head"><h2>المزامنة</h2><b>${status}</b></div>
-    <p class="notice sync-explain">الرقم على الترس هو عدد تغييراتك هنا بانتظار تطبيقها على حسابك. لا يمنح IMDb وLetterboxd وRotten Tomatoes أي موقع صلاحية كتابة مباشرة، ولن نطلب كلمة مرورك أو نتصرّف داخل حسابك. أسرع طريق صادق: اضغط «طبّق التالي» فيفتح صفحة العنوان نفسه هناك، طبّق التغيير، ثم ارجع واضغط «تم تطبيقه» أو «طبّق التالي».</p>
+    <p class="notice sync-explain">الرقم على الترس هو عدد تغييراتك هنا بانتظار تطبيقها على حسابك. لا يمنح IMDb وRotten Tomatoes وLetterboxd أي موقع صلاحية كتابة مباشرة، ولن نطلب كلمة مرورك أو نتصرّف داخل حسابك. أسرع طريق صادق: اضغط «طبّق التالي» فيفتح صفحة العنوان نفسه هناك، طبّق التغيير، ثم ارجع واضغط «تم تطبيقه» أو «طبّق التالي».</p>
     ${targetChips}
     <div class="sync-progress" role="status" aria-label="تقدّم المزامنة: أُنجز ${settled} من ${totalTracked}، وتبقّى ${pending.length}">
       <span>أُنجز <b dir="ltr">${settled}/${totalTracked}</b> · تبقّى <b>${pending.length}</b></span>
@@ -9476,7 +9478,7 @@ function trendingCard(x){
     <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" aria-label="صفحة ${esc(x.title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${titleHtml(x.title)}</span>
       ${posterImg(x.title,"pimg",{year:x.year,type:x.type,poster:x.poster||null})}
-      <span class="trend-rank" aria-label="المركز ${x.rank}">#${x.rank}</span>
+      <span class="trend-rank" dir="ltr" aria-label="المركز ${x.rank}">#${x.rank}</span>
     </button>
     <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
     <span class="mini-meta">${TYPE_AR[x.type]||"فيلم"}${x.year?` · <span dir="ltr">${x.year}</span>`:""} · ${x.chart==="anime"?"AniList":"IMDb"}</span>
@@ -9484,7 +9486,7 @@ function trendingCard(x){
     <span class="trend-evidence card-flex-zone">${trendMoveBadge(x)}
     ${x.buzzNews?(x.buzzNewsLink?`<a class="badge match badge-link" href="${esc(safeHref(x.buzzNewsLink))}" target="_blank" rel="noopener noreferrer" aria-label="افتح الخبر عن ${esc(x.title)}${x.buzzNewsHeadline?`: ${esc(x.buzzNewsHeadline)}`:""}">💬 في أخبار اليوم${x.buzzNews>1?` (${x.buzzNews})`:""} ↗</a>`:`<button type="button" class="badge match badge-link" data-view-all="newsAll" data-view-all-title="نبض الشاشة" aria-label="افتح أخبار اليوم عن ${esc(x.title)}">💬 في أخبار اليوم${x.buzzNews>1?` (${x.buzzNews})`:""}</button>`):""}
     ${x.buzzAwards?(x.buzzAwardsLink?`<a class="badge match badge-link" href="${esc(safeHref(x.buzzAwardsLink))}" target="_blank" rel="noopener noreferrer" aria-label="افتح خبر الجوائز عن ${esc(x.title)}">🏆 في حديث الجوائز ↗</a>`:`<button type="button" class="badge match badge-link" data-view-all="awards-headlines" data-view-all-title="حديث الجوائز" aria-label="افتح حديث الجوائز">🏆 في حديث الجوائز</button>`):""}
-    ${x.buzzBox?`<button type="button" class="badge match badge-link" data-view-all="boxoffice-race" data-view-all-title="سباق نهاية الأسبوع" aria-label="افتح شباك التذاكر — ${esc(x.title)} في المركز ${x.buzzBox}">🎟️ في شباك التذاكر #${x.buzzBox}</button>`:""}
+    ${x.buzzBox?`<button type="button" class="badge match badge-link" data-view-all="boxoffice-race" data-view-all-title="سباق نهاية الأسبوع" aria-label="افتح شباك التذاكر — ${esc(x.title)} في المركز ${x.buzzBox}">🎟️ في شباك التذاكر <bdi dir="ltr">#${x.buzzBox}</bdi></button>`:""}
     ${x.buzzRelease?`<button type="button" class="badge match badge-link" data-view-all="${x.buzzRelease==="recent"?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">${x.buzzRelease==="recent"?"🆕 صدر حديثًا":"📅 يصدر قريبًا"}</button>`:""}
     ${x.taste?`<span class="badge match">⭐ من أنواعك المفضلة</span>`:""}</span>
     ${ratingsRow(x.title,x.imdbRating??null,x.year)}
@@ -9786,7 +9788,7 @@ function boxOfficeCard(x){
     <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="movie" aria-label="صفحة ${esc(x.title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${titleHtml(x.title)}</span>
       ${posterImg(x.title,"pimg",{year:x.year,type:x.type,poster:x.poster||null})}
-      <span class="trend-rank" aria-label="المركز ${x.rank}">#${x.rank}</span>
+      <span class="trend-rank" dir="ltr" aria-label="المركز ${x.rank}">#${x.rank}</span>
       ${watched?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
     </button>
     <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="movie" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
