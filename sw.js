@@ -8,14 +8,14 @@
 //   stale-while-revalidate keeps it fresh, version check reloads.
 // - posters: cache-first, capped so they cannot eat the quota.
 // - version.json / non-GET / range / other cross-origin: untouched.
-const CACHE = "mmz-v169-2026-12-23";
+const CACHE = "mmz-v170-2026-12-23";
 const POSTER_CACHE = "mmz-posters-v3"; /* v139: v2 could hold poisoned opaque errors */
 const ASSET_CACHE = "mmz-assets-v1"; /* v140: icons live here, updates NEVER delete it */
 /* v137: precache the SHELL ONLY. icon-192+512 = 198KB used to
    compete with index+app on Ahmad's weak 4G during every update
    install, delaying takeover (stuck splash). Icons are runtime
    stale-while-revalidate below + fetched by Chrome for install. */
-const ASSETS = ["./", "index.html", "app.js?v=169", "icon.svg", "icon-192.png?v=92", "manifest.webmanifest"];
+const ASSETS = ["./", "index.html", "app.js?v=170", "icon.svg", "icon-192.png?v=92", "manifest.webmanifest"];
 const POSTER_HOSTS = ["upload.wikimedia.org","thumb.wikimedia.org","media.themoviedb.org","image.tmdb.org","is1-ssl.mzstatic.com","is2-ssl.mzstatic.com","is3-ssl.mzstatic.com","is4-ssl.mzstatic.com","is5-ssl.mzstatic.com","static.tvmaze.com","s4.anilist.co","m.media-amazon.com","images-na.ssl-images-amazon.com","ia.media-imdb.com"];
 const settled = p => Promise.resolve(p).catch(() => null);
 self.addEventListener("install", e => {
