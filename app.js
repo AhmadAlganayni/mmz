@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v147-2026-12-23";
+const VERSION = "v148-2026-12-23";
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -2657,11 +2657,7 @@ function addSection(){ return `
         <button type="button" id="searchClear" class="search-clear" aria-label="خروج من البحث" hidden>✕</button><ul class="suggest" id="suggestList" role="listbox" aria-label="اقتراحات" hidden></ul>
       </div>
     </div>
-    <div class="row add-actions" role="group" aria-label="أضفه إلى" style="margin-top:8px">
-      <button type="submit" class="btn btn-accent" data-status="want">+ أريد مشاهدته</button>
-      <button type="submit" class="btn" data-status="watched">👁 شاهدته</button>
-    </div>
-    <p class="dim" style="margin:8px 0 0;font-size:12px">يأتي النوع والسنة تلقائيًا من الاقتراح الذي تختاره، ويمكنك تعديل النوع لاحقًا من مكتبتك.</p>
+    <p class="dim search-hint">اضغط العنوان لفتح صفحته، أو اضغط + بجانبه لإضافته إلى قائمتك مباشرة.</p>
     <p class="notice" id="addError" role="alert" hidden></p>
   </form>
 </section>`;}
@@ -7712,9 +7708,8 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
   const dc=$("#drawerClose"); if(dc) dc.onclick=()=>closeDrawer(false);
   backdropTap($("#drawerBackdrop"),()=>closeDrawer(false));
   /* Add form + autocomplete */
-  let picked=null, selStatus="want", active=-1, suggestions=[];
+  let picked=null, active=-1, suggestions=[];
   const titleInput=$("#titleInput"), list=$("#suggestList");
-  root.querySelectorAll("[data-status]").forEach(b=>b.onclick=()=>{ selStatus=b.dataset.status; });
   function showSuggestions(items,emptyMsg){
     suggestions=items; active=-1;
     if(!items.length){
@@ -7776,7 +7771,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
   if(searchClear) wireOnce(searchClear,"mousedown",e=>{e.preventDefault();exitSearch();});
   wireOnce(titleInput,"input",()=>{
     if(searchClear) searchClear.hidden=!titleInput.value;
-    picked=null; selStatus="want";
+    picked=null;
     const q=titleInput.value.trim();
     if(q.length<2){ list.hidden=true; return; }
     const ql=q.toLowerCase();
@@ -7862,21 +7857,20 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
   });
   wireOnce(titleInput,"blur",()=>setTimeout(()=>list.hidden=true,120));
   wireOnce($("#addForm"),"submit",e=>{
+    /* v148 (Ahmad 12:52): clean search — no «أريد مشاهدته/شاهدته»
+       buttons under the bar. Enter opens the picked/first suggestion
+       page; adding stays on the suggestion + and inside the page. */
     e.preventDefault();
     const title=titleInput.value.trim(), err=$("#addError");
     if(!title){ err.hidden=false; err.textContent="اكتب اسم العنوان أولًا."; return; }
-    const year=(picked&&picked.title.toLowerCase()===title.toLowerCase()&&picked.year)?Number(picked.year):null;
+    const sg=(picked&&picked.title.toLowerCase()===title.toLowerCase())?picked:suggestions[0];
+    if(!sg){ err.hidden=false; err.textContent="اختر عنوانًا من الاقتراحات، أو تحقق من الاسم."; return; }
     err.hidden=true;
-    const iso=(picked&&picked.title.toLowerCase()===title.toLowerCase()&&picked.releaseDate)||RELEASE_ISO[title]||releaseIsoFor(title);
-    const unreleased=iso&&daysUntil(iso)>0;
-    const created=addMovie(title,year,(picked&&picked.title.toLowerCase()===title.toLowerCase()&&picked.type)||"movie",
-      unreleased?"want":selStatus,null,(picked&&picked.title.toLowerCase()===title.toLowerCase())?picked.poster||posterFor(title):posterFor(title));
-    if(created&&unreleased){ created.releaseDate=iso;
-      setReminder(title,year,created.type,iso,dateLabelAr(iso)); commitSave();
-      notify(`«${title}» لم يصدر بعد (${dateLabelAr(iso)}) — أُضيف لقائمتك وسننبّهك عند صدوره 🔔`); }
     titleInput.value=""; picked=null; suggestions=[];
     list.hidden=true; titleInput.setAttribute("aria-expanded","false");
     if(searchClear) searchClear.hidden=true;
+    titleInput.blur();
+    openTitleDetail(sg.title,sg.year||null,sg.type||"movie",sg);
   });
   /* Sync — v70: manual apply from the drawer only. */
   const openFirstReady=()=>{

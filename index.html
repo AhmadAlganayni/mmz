@@ -43,7 +43,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=147" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=148" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2409,6 +2409,23 @@ html,body{overscroll-behavior-y:none}
 .film-meta{height:18px;min-height:18px;flex:0 0 18px;display:flex;align-items:center;justify-content:center;gap:4px}
 .film-rate,.film-upcoming{height:20px;min-height:20px;flex:0 0 20px;display:flex!important;align-items:center;justify-content:center;gap:4px}
 .film-upcoming{font-size:10.5px;font-weight:700;color:#ffd76a;background:rgba(255,215,106,.12);border:1px solid rgba(255,215,106,.35);border-radius:99px;padding:0 6px;white-space:normal;line-height:1.25;text-align:center}
+
+/* v148 (Ahmad 12:50-12:52): service-tile NAME centered alone —
+   the chain is absolutely placed beside it and never counted in
+   the centering. One font size for all three names, sized so the
+   longest («Rotten Tomatoes») fits its equal box whole; equal
+   grid columns + one fixed height = no box bigger than another.
+   Clean search: no status buttons, one quiet hint line. */
+.quick-row .topshort,.link-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.quick-row .qchip,.link-grid .link-chip{position:relative!important;width:100%!important;min-width:0!important;box-sizing:border-box}
+.quick-row .qchip{height:50px!important;min-height:50px!important}
+.link-grid .link-chip{height:64px!important;min-height:64px!important}
+.quick-row .qname,.link-grid .qname{position:relative!important;display:block!important;width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;text-align:center!important;white-space:nowrap!important;overflow:visible!important;font-size:clamp(9.5px,2.8vw,11.5px)!important;font-weight:800;line-height:1.15!important;letter-spacing:-.02em}
+.quick-row .qname bdi,.link-grid .qname bdi{display:block;width:100%;text-align:center;white-space:nowrap}
+.quick-row .qchain{position:absolute;inset-inline-start:1px;top:50%;transform:translateY(-50%);font-size:10px}
+.link-grid .qchain{position:absolute;inset-inline-start:5px;bottom:7px;font-size:10px}
+.search-hint{margin:8px 0 0!important;font-size:12px;text-align:center}
+@media(max-width:340px){.quick-row .qchip{height:47px!important;min-height:47px!important}.link-grid .link-chip{height:60px!important;min-height:60px!important}}
 </style>
 
 </head>
@@ -2495,7 +2512,7 @@ html,body{overscroll-behavior-y:none}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=147&retry="+Date.now();
+      s.src="app.js?v=148&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -2503,6 +2520,6 @@ html,body{overscroll-behavior-y:none}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=147" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=148" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
