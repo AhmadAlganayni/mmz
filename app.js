@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v183-2026-12-23";
+const VERSION = "v184-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -772,21 +772,94 @@ dialog#detail::backdrop{background:#05040a!important}
 @media(max-width:360px){.pactions.act-count-4,.mini-actions.act-count-4,.lib-actions.act-count-4,.pactions:has(>button:nth-child(4):last-child),.mini-actions:has(>button:nth-child(4):last-child),.lib-actions:has(>button:nth-child(4):last-child){gap:3px!important}.pactions.act-count-4>.btn,.mini-actions.act-count-4>.btn,.lib-actions.act-count-4>.btn,.pactions:has(>button:nth-child(4):last-child)>.btn,.mini-actions:has(>button:nth-child(4):last-child)>.btn,.lib-actions:has(>button:nth-child(4):last-child)>.btn{height:42px!important;min-height:42px!important}.pactions.act-count-4 .card-act-lb,.mini-actions.act-count-4 .card-act-lb,.lib-actions.act-count-4 .lib-act-lb,.pactions:has(>button:nth-child(4):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(4):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(4):last-child) .card-act-lb{font-size:8.5px!important}}
 @media(max-width:340px){.pactions.act-count-4 .card-act-lb,.mini-actions.act-count-4 .card-act-lb,.lib-actions.act-count-4 .lib-act-lb,.pactions:has(>button:nth-child(4):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(4):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(4):last-child) .card-act-lb{font-size:8px!important}.pactions.act-count-4 .card-act-ic svg,.mini-actions.act-count-4 .card-act-ic svg,.lib-actions.act-count-4 .lib-act-ic svg,.pactions:has(>button:nth-child(4):last-child) .card-act-ic svg,.mini-actions:has(>button:nth-child(4):last-child) .card-act-ic svg,.lib-actions:has(>button:nth-child(4):last-child) .lib-act-ic svg{width:15px!important;height:15px!important}}
 @media(max-width:320px){.pactions.act-count-4,.mini-actions.act-count-4,.lib-actions.act-count-4,.pactions:has(>button:nth-child(4):last-child),.mini-actions:has(>button:nth-child(4):last-child),.lib-actions:has(>button:nth-child(4):last-child){gap:2px!important}.pactions.act-count-4 .card-act-lb,.mini-actions.act-count-4 .card-act-lb,.lib-actions.act-count-4 .lib-act-lb,.pactions:has(>button:nth-child(4):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(4):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(4):last-child) .lib-act-lb{font-size:7.5px!important}.pactions.act-count-4 .card-act-ic svg,.mini-actions.act-count-4 .card-act-ic svg,.lib-actions.act-count-4 .lib-act-ic svg,.pactions:has(>button:nth-child(4):last-child) .card-act-ic svg,.mini-actions:has(>button:nth-child(4):last-child) .card-act-ic svg,.lib-actions:has(>button:nth-child(4):last-child) .lib-act-ic svg{width:14px!important;height:14px!important}}
-/* v183 (Ahmad 21:40-21:42): «لأنك منحت Once Upon a Time in
-   America 9» wrapped to two lines beside «عرض الكل» and read
-   plain. The because-heading is now ONE line opposite the pill —
-   gold lead, anchor title, rating chip — in a themed gradient
-   capsule with a gold start bar. The anchor alone ellipsizes on
-   narrow screens; lead, chip and «عرض الكل» never wrap or shrink,
-   so no width can break the line. */
-.row-head:has(.because-head){flex-wrap:nowrap!important}
+/* v184 (Ahmad 21:54): the one-line because-capsule truncated the
+   anchor («Once Upon a Ti…») — a heading must never hide the very
+   title it names. The capsule is now a small two-row plaque beside
+   «عرض الكل»: gold lead + rating chip on the first row, the FULL
+   anchor title on its own row beneath (balanced wrap only for a
+   genuinely long title, never ellipsis), themed gradient with a
+   gold start bar so it is never plain. */
+.row-head:has(.because-head){flex-wrap:nowrap!important;align-items:center!important}
 .row-head .row-title:has(.because-head){flex:1 1 auto!important;min-width:0!important}
-.because-head{display:flex!important;align-items:center!important;gap:7px!important;min-width:0!important;max-width:100%!important;white-space:nowrap!important;padding:6px 10px!important;border:1px solid rgba(232,179,75,.32)!important;border-inline-start:3px solid var(--accent,#e8b34b)!important;border-radius:13px!important;background:linear-gradient(165deg,rgba(232,179,75,.15),rgba(232,179,75,.04) 60%,rgba(224,35,46,.07))!important;box-shadow:inset 0 1px 0 rgba(255,225,160,.12)}
-.because-lead{flex:0 0 auto!important;color:var(--accent,#e8b34b)!important;font-size:13px!important;font-weight:900!important}
-.because-anchor{flex:0 1 auto!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;color:#ffe9bb!important;font-size:clamp(12.5px,3.7vw,15.5px)!important;font-weight:900!important;letter-spacing:.1px}
-.because-rate{flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;gap:3px!important;padding:2px 8px!important;border-radius:999px!important;background:linear-gradient(165deg,#f5c86b,#e8b34b)!important;color:#241a05!important;font-size:12.5px!important;font-weight:900!important;line-height:1.5!important}
-.because-rate svg{width:13px!important;height:13px!important;color:#241a05!important}
-@media(max-width:360px){.because-head{gap:5px!important;padding:5px 8px!important}.because-lead{font-size:12px!important}.because-rate{padding:1px 7px!important;font-size:12px!important}}
+.row-head:has(.because-head) .view-all-btn{align-self:center!important}
+.because-head{display:grid!important;grid-template-areas:"lead rate" "anchor anchor"!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;column-gap:8px!important;row-gap:1px!important;min-width:0!important;max-width:100%!important;padding:7px 11px 8px!important;border:1px solid rgba(232,179,75,.34)!important;border-inline-start:3px solid var(--accent,#e8b34b)!important;border-radius:15px!important;background:linear-gradient(165deg,rgba(232,179,75,.16),rgba(232,179,75,.04) 58%,rgba(224,35,46,.07))!important;box-shadow:inset 0 1px 0 rgba(255,225,160,.13),0 4px 14px rgba(0,0,0,.22)}
+.because-lead{grid-area:lead!important;color:var(--accent,#e8b34b)!important;font-size:12.5px!important;font-weight:900!important;line-height:1.35!important;white-space:nowrap!important}
+.because-anchor{grid-area:anchor!important;min-width:0!important;overflow:visible!important;text-overflow:clip!important;white-space:normal!important;text-wrap:balance!important;overflow-wrap:anywhere!important;color:#ffe9bb!important;font-size:clamp(13.5px,4vw,16px)!important;font-weight:900!important;line-height:1.3!important;letter-spacing:.1px}
+.because-rate{grid-area:rate!important;display:inline-flex!important;align-items:center!important;gap:3px!important;padding:1px 8px!important;border-radius:999px!important;background:linear-gradient(165deg,#f5c86b,#e8b34b)!important;color:#241a05!important;font-size:12px!important;font-weight:900!important;line-height:1.5!important;white-space:nowrap!important}
+.because-rate svg{width:12px!important;height:12px!important;color:#241a05!important}
+@media(max-width:360px){.because-head{padding:6px 9px 7px!important;column-gap:6px!important}.because-lead{font-size:12px!important}.because-anchor{font-size:13px!important}.because-rate{padding:1px 7px!important;font-size:11.5px!important}}
+
+/* v184 (Ahmad 21:49-21:51): «ايه القرف ده» — evidence badges
+   («في أخبار اليوم»/«في شباك التذاكر #1»/«صدر حديثًا») ballooned
+   into huge red slabs and neighbour cards ended at different
+   heights. ROOT CAUSES, general: (1) .badge-link{font:inherit}
+   silently overrode the 11px badge size with the card's ~17px,
+   so every badge wrapped to two fat lines; (2) direct-child
+   cards in a horizontal row carried height:100%, which defeats
+   align-self:stretch (percentage of an indefinite row height =
+   auto), so a card with one more badge grew taller than its
+   neighbour instead of the flex zone absorbing it. FIX: badges
+   back to small one-line pills everywhere (11px, 22px tall,
+   nowrap), direct row cards stretch with height:auto, nested
+   grid cards keep height:100%. */
+.badge,.badge-link{font-size:11px!important;font-weight:800!important;line-height:1.3!important;min-height:22px!important;padding:2px 9px!important;white-space:nowrap!important;max-width:100%!important}
+.badge-link{font-family:inherit!important}
+.badge svg,.badge-link svg,.badge .mmz-ic svg,.badge-link .mmz-ic svg{width:12px!important;height:12px!important}
+.trend-evidence{min-height:0!important;gap:3px!important}
+.hrow>.mini,.hrow>.pcard{align-self:stretch!important;height:auto!important}
+.sec-grid>li>.mini,.list2>li>.pcard,.lib-grid>li>.lib-card{height:100%!important}
+/* v184 compact seasons (Ahmad 21:51, inspired by Letterboxd/
+   IMDb/RT season pickers): season count beside the heading,
+   season badges as a compact picker row — tap a badge and only
+   that season's episodes drop open (accordion); episode rows
+   are slim one-glance rows, heatmap cells a touch smaller. */
+.ep-head{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important}
+.ep-season-count{display:inline-flex!important;align-items:center!important;padding:2px 10px!important;border-radius:999px!important;background:linear-gradient(165deg,rgba(232,179,75,.22),rgba(232,179,75,.08))!important;border:1px solid rgba(232,179,75,.4)!important;color:#ffe9bb!important;font-size:12px!important;font-weight:900!important}
+.season-chips{display:flex!important;gap:6px!important;flex-wrap:wrap!important;margin:8px 0 2px!important}
+.season-chip{display:inline-flex!important;align-items:center!important;gap:5px!important;min-height:34px!important;padding:4px 12px!important;border-radius:999px!important;border:1px solid rgba(232,179,75,.35)!important;background:rgba(232,179,75,.07)!important;color:#f3efe6!important;font:inherit!important;font-size:13px!important;font-weight:800!important;cursor:pointer!important}
+.season-chip small{color:var(--dim,#a79fb5)!important;font-size:11px!important;font-weight:700!important}
+.season-chip.on{background:linear-gradient(165deg,#f5c86b,#e8b34b)!important;color:#241a05!important;border-color:transparent!important}
+.season-chip.on small{color:#5a430f!important}
+.season-box{margin-top:6px!important}
+.season-box summary{height:44px!important;min-height:44px!important;padding:0 12px!important}
+.ep-list{gap:5px!important;padding:6px!important}
+.ep-row{min-height:48px!important;padding:5px 8px!important;gap:8px!important;border-radius:11px!important}
+.ep-check{width:36px!important;height:36px!important;min-height:36px!important;flex:0 0 36px!important;font-size:15px!important}
+.ep-main{gap:1px!important;min-width:0!important}
+.ep-title{font-size:14.5px!important;line-height:1.25!important}
+.ep-meta{font-size:12px!important;line-height:1.3!important}
+.ep-syn-btn{font-size:12px!important;padding:1px 0!important}
+.ep-row{cursor:pointer!important}
+.ep-open{display:flex!important;flex-direction:column!important;gap:1px!important;width:100%!important;background:none!important;border:0!important;color:inherit!important;font:inherit!important;text-align:start!important;padding:2px 0!important;cursor:pointer!important;min-height:40px!important;justify-content:center!important}
+.ep-num{color:#ffd76a!important;font-weight:800!important}
+.ep-panel{display:block!important;margin-top:4px!important;padding-top:6px!important;border-top:1px solid rgba(232,179,75,.22)!important}
+.ep-panel[hidden]{display:none!important}
+.ep-row.open{border-color:rgba(232,179,75,.55)!important}
+.ep-heat{padding:10px!important}
+.ep-cell{min-height:30px!important;font-size:11.5px!important}
+@media(max-width:360px){.season-chip{min-height:32px!important;padding:3px 10px!important;font-size:12.5px!important}.ep-title{font-size:13.5px!important}}
+/* v184 (Ahmad 21:54): search face felt dumb — duplicate solid
+   lenses, a tall empty card, and the input lens parked on the
+   pill's edge. One focal point now: the lens sits in a gold
+   medallion INSIDE the pill (7px inset, mirrored by the clear
+   x at the opposite end), the head icon steps back to a quiet
+   outline, the card is tighter, and the placeholder starts
+   beside the lens instead of floating mid-pill. */
+.search-card{padding:16px!important;border-radius:22px!important}
+.search-head{gap:10px!important;margin-bottom:12px!important}
+.search-head-icon{flex:0 0 40px!important;width:40px!important;height:40px!important;border-radius:13px!important;background:rgba(232,179,75,.10)!important;border:1px solid rgba(232,179,75,.35)!important;color:var(--accent,#e8b34b)!important;box-shadow:none!important}
+.search-head-icon svg{width:19px!important;height:19px!important}
+.search-head h2{font-size:19px!important;line-height:1.3!important;margin:0!important}
+.search-head p{font-size:12.5px!important;line-height:1.55!important;margin-top:1px!important}
+.suggest-wrap{position:relative!important;width:100%!important;max-width:100%!important;min-width:0!important}
+#titleInput{box-sizing:border-box!important;width:100%!important;max-width:100%!important;height:54px!important;min-height:54px!important;border-radius:999px!important;padding-right:56px!important;padding-left:52px!important;text-align:start!important}
+#titleInput::placeholder{text-align:right!important}
+.search-icon{position:absolute!important;right:7px!important;left:auto!important;top:50%!important;transform:translateY(-50%)!important;width:40px!important;height:40px!important;border-radius:50%!important;display:grid!important;place-items:center!important;background:linear-gradient(145deg,#f5c86b,#d99a2b)!important;color:#241a05!important;box-shadow:0 6px 16px rgba(232,179,75,.30),inset 0 1px 0 rgba(255,255,255,.35)!important;z-index:3!important;pointer-events:none!important}
+.search-icon svg{width:19px!important;height:19px!important;fill:none!important;stroke:currentColor!important;stroke-width:2.4!important;stroke-linecap:round!important}
+.search-clear{left:7px!important;right:auto!important;width:40px!important;height:40px!important;min-height:40px!important}
+.search-hint{margin-top:8px!important;font-size:12px!important}
+@media(max-width:380px){.search-card{padding:14px!important}.search-head-icon{flex-basis:36px!important;width:36px!important;height:36px!important;border-radius:12px!important}.search-head h2{font-size:17.5px!important}#titleInput{height:52px!important;min-height:52px!important;padding-right:52px!important;padding-left:48px!important}.search-icon{right:6px!important;width:36px!important;height:36px!important}.search-clear{left:6px!important;width:36px!important;height:36px!important;min-height:36px!important}}
+
 
 `;
 document.head.appendChild(_cs); }catch{}
@@ -5061,7 +5134,6 @@ const POSTERS={
  "Ethos": "https://image.tmdb.org/t/p/w500/9MzukREEyaCqW197buBrJr2LcTI.jpg",
  "Persona": "https://image.tmdb.org/t/p/w500/OjvNOeB55tVymgybfWZOD7yXAF.jpg",
  "Magnificent Century": "https://image.tmdb.org/t/p/w500/UDvmQWnmIr9U6ZRB1k9ULXBow3.jpg",
- "Resurrection Ertugrul": "https://image.tmdb.org/t/p/w500/xTwCPMFshsjtA0firQMe3GapQz9.jpg",
  "Spider-Man: Into the Spider-Verse": "https://upload.wikimedia.org/wikipedia/en/f/fa/Spider-Man_Into_the_Spider-Verse_poster.png",
  "Inside Out": "https://upload.wikimedia.org/wikipedia/en/0/0a/Inside_Out_%282015_film%29_poster.jpg",
  "WALL-E": "https://upload.wikimedia.org/wikipedia/en/4/4c/WALL-E_poster.jpg",
@@ -5947,6 +6019,13 @@ try{ if(!store.get("poster-v179-identity",false)){
   store.set("poster-v179-identity",true); } }catch{}
 const TITLE_EN={"المومياء":"The Night of Counting the Years","باب الحديد":"Cairo Station","الأرض":"The Land","الكيت كات":"Kit Kat","عمارة يعقوبيان":"The Yacoubian Building","الفيل الأزرق":"The Blue Elephant","تراب الماس":"Diamond Dust","كفرناحوم":"Capernaum","ذيب":"Theeb","عمر":"Omar","الجنة الآن":"Paradise Now","على كف عفريت":"Beauty and the Dogs","يد إلهية":"Divine Intervention","بحب السيما":"I Love Cinema","سهر الليالي":"Sleepless Nights","أسماء":"Asmaa"};
 const titleEn=t=>TITLE_EN[canonTitle(t)]||metaFor(t).wiki||t;
+/* v184 (Ahmad 21:48): «مش المفروض يبقى اسمه قيامة أرطغرل» —
+   works famous in Arabic under an Arabic name DISPLAY in Arabic
+   (identity/data keys stay canonical, search/aliases unchanged).
+   General map, display-only. */
+const DISPLAY_AR={"Resurrection Ertugrul":"قيامة أرطغرل"};
+const displayTitle=t=>DISPLAY_AR[canonTitle(t)]||t;
+const displayDir=t=>/[\u0600-\u06FF]/.test(displayTitle(t))?"rtl":"ltr";
 /* v108 ROOT CAUSE of still-missing posters: lookup used ONE name —
    the English release title — but IMDb indexes many films under
    their ORIGINAL/transliterated title (سهر الليالي = "Sahar El
@@ -5999,6 +6078,15 @@ try{ if(!store.get("poster-v180-famous",false)){ let changed=false;
    (Diriliş: Ertuğrul for Resurrection Ertugrul; "Ethos (TV series)"
    stripped to Ethos) — without it TVMaze/IMDb exact-name checks
    could never prove the Turkish series and same-name art stayed. */
+/* v184 one-time heal: the embedded Ertugrul art was a landscape
+   backdrop (TRT banner), cached/library copies keep showing it.
+   Drop that exact URL wherever stored; guarded chain refetches
+   portrait key art (TVMaze first for non-English series). */
+try{ if(!store.get("poster-v184-landscape",false)){ const bad="xTwCPMFshsjtA0firQMe3GapQz9"; let ch=false;
+  for(const k of Object.keys(posterCache)) if(String(posterCache[k]).includes(bad)){ delete posterCache[k]; posterVerified.delete(k); ch=true; }
+  state.movies.forEach(m=>{ if(m.poster&&String(m.poster).includes(bad)){ delete m.poster; ch=true; } });
+  if(ch){ store.set("posters",posterCache); store.set("poster-verified-v179",[...posterVerified].slice(-4000)); save(); }
+  store.set("poster-v184-landscape",true); } }catch{}
 const titleAliases=t=>[...new Set([canonTitle(t),...(LOOKUP_ALIASES[canonTitle(t)]||[]),
   String(titleEn(t)||"").replace(/\s*\([^)]*\)\s*$/,"").trim()])].filter(Boolean);
 /* v33 speed: cards load w342 (never original), detail w500; lazy below
@@ -6110,7 +6198,7 @@ async function fetchPoster(title,year,type,opts={}){
           &&yearOk(x.seasonYear||x.startDate?.year));
         if(!md) return null;
         const c=md.coverImage, cover=c?.extraLarge||c?.large;
-        return cover&&!/\/default\.(?:jpg|png)/i.test(cover)?cover:null; },
+        return cover&&!/\/default\.(?:jpg|png)/i.test(cover)&&!bypass.has(posterCanon(cover))?cover:null; },
       async()=>{ // TVMaze (series/animation key art), exact name+year+animation-ness
         if(type==="movie"&&!anim) return null;
         for(const n of names){
@@ -6121,7 +6209,7 @@ async function fetchPoster(title,year,type,opts={}){
           if(anim!==isAnim&&(anim||(typeof GENRE_OF!=="undefined"&&GENRE_OF[canonTitle(title)]))) continue;
           const y=Number(String(j.premiered||"").slice(0,4))||null;
           if(!yearOk(y)) continue;
-          if(j.image?.original||j.image?.medium) return j.image.original||j.image.medium;
+          const _u=j.image?.original||j.image?.medium; if(_u&&!bypass.has(posterCanon(_u))) return _u;
         }
         return null; },
       async()=>{ // iTunes US artwork: title written in English, strict identity
@@ -6161,7 +6249,7 @@ async function fetchPoster(title,year,type,opts={}){
           const y=Number((hint.match(/\b(19|20)\d{2}\b/)||[])[0])||null;
           if(!yearOk(y)) return false;
           return true;};
-        return pages.find(ok)?.thumbnail.source; },
+        const _w=pages.find(ok)?.thumbnail.source; return _w&&!bypass.has(posterCanon(_w))?_w:null; },
     ];
     /* Priority: Japanese anime -> AniList authority first (live-
        action adaptation can never win). Global/animation-series ->
@@ -6459,12 +6547,16 @@ async function loadPosters(){
         ||posterWikiUnproven(before)||posterPrintCover(before)
         ||/:/.test(t)||canonTitle(t).length<=9;
       if(!suspect){ markPosterVerified(t,y,ty); return; }
-      queue.push([t,y,ty,img.classList.contains("loaded")?1:0]); });
+      queue.push([t,y,ty,img.classList.contains("loaded")?1:0,landscape?before:null]); });
     queue.sort((a,b)=>a[3]-b[3]);
     if(queue.length){ window.__mmzPosterVerify=true;
-      (async()=>{ let _vi=0; const _vw=async()=>{ while(_vi<Math.min(queue.length,6)){ const [t,y,ty]=queue[_vi++];
+      (async()=>{ let _vi=0; const _vw=async()=>{ while(_vi<Math.min(queue.length,6)){ const [t,y,ty,,landArt]=queue[_vi++];
           const before=posterFor(t,{year:y,type:ty});
-          const u=await fetchPoster(t,y,ty,{verify:true}).catch(()=>null);
+          /* v184: landscape art in a portrait card must be REPLACED,
+             not re-proven as itself — bypass the showing URL so the
+             guarded chain returns different (portrait) art or fails
+             honestly and retries later, never marks it verified. */
+          const u=await fetchPoster(t,y,ty,{verify:true,bypass:landArt||undefined}).catch(()=>null);
           if(u&&posterCanon(u)!==posterCanon(before)){ paintPoster(t,u,y,ty);
             const m=libByTitle(t,y); if(m&&posterCanon(m.poster)!==posterCanon(u)){ m.poster=u; save(); } } } };
         await Promise.all([_vw(),_vw()]);
@@ -6499,7 +6591,7 @@ function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,s
       ${posterImg(title,"pimg",{year,type})}${isWatchedTitle(title,year)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
     </button>
     <div class="pbody">
-      <div class="ptitle"><button type="button" class="font-display" dir="ltr" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:left">${titleHtml(title)}</button></div>
+      <div class="ptitle"><button type="button" class="font-display" dir="${displayDir(title)}" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:left">${titleHtml(displayTitle(title))}</button></div>
       <p class="pbadges">${type||year?`<span class="pmeta">${type?TYPE_AR[type]||esc(type):""}${type&&year?" · ":""}${year?`<span dir="ltr">${year}</span>`:""}</span>`:""}${score?`<span class="badge match">توافق <span dir="ltr">${score}%</span></span>`:""}${strong?`<span class="badge match">⭐ ترشيحات قوية</span>`:""}</p>
       ${genreChips(title,{year,type})}
       ${dateLabel?`<p class="pdate-line">📅 ${esc(dateLabel)}</p>`:""}
@@ -7559,8 +7651,14 @@ function episodesHtml(m,data){
   const set=watchedEpSet(m,data);
   const total=data.totalEpisodes||data.seasons.reduce((a,x)=>a+x.episodes.length,0);
   const openSeason=m.progress?.season||data.seasons[0].season;
+  const chips=data.seasons.map(sn=>{
+    const rs=sn.episodes.filter(e=>e.imdbRating!=null);
+    const avg=rs.length?(rs.reduce((a,e)=>a+e.imdbRating,0)/rs.length):null;
+    const done=sn.episodes.filter(e=>set.has(epKey(sn.season,e.episode))).length;
+    return `<button type="button" class="season-chip${sn.season===openSeason?" on":""}" data-season-chip="${sn.season}" aria-expanded="${sn.season===openSeason}" aria-label="الموسم ${sn.season} — ${sn.episodes.length} حلقة، شاهدت ${done}">الموسم ${sn.season}<small>${sn.episodes.length} حلقة${avg!=null?` · ★ ${avg.toFixed(1)}`:""}${done?` · شاهدت ${done}`:""}</small></button>`;}).join("");
   return `<p class="dim ep-summary">شاهدت <b dir="ltr" data-ep-total>${set.size}/${total}</b> حلقة · التقييمات من IMDb لكل حلقة.</p>`
    +episodeHeatmapHtml(data,set)
+   +`<div class="season-chips" role="group" aria-label="اختر الموسم">${chips}</div>`
    +data.seasons.map(sn=>{
     const done=sn.episodes.filter(e=>set.has(epKey(sn.season,e.episode))).length;
     return `<details class="season-box" data-season="${sn.season}"${sn.season===openSeason?" open":""}>
@@ -7569,9 +7667,10 @@ function episodesHtml(m,data){
       const on=set.has(epKey(sn.season,e.episode));
       return `<li class="ep-row${on?" on":""}" data-ep-row="${sn.season}-${e.episode}">
       <button type="button" class="ep-check" data-ep-toggle="${sn.season}-${e.episode}" aria-pressed="${on}" aria-label="${on?"ألغِ مشاهدة":"علّم بأنني شاهدت"} الحلقة ${e.episode} من الموسم ${sn.season}">${on?"✓":"○"}</button>
-      <span class="ep-main"><span class="ep-title"><b dir="ltr">${e.episode}.</b> <bdi dir="ltr">${esc(e.title)}</bdi></span>
-      <span class="ep-meta">${e.airDate?dateLabelAr(e.airDate):"موعد غير معلن"}${e.runtimeMin?` · ${e.runtimeMin} دقيقة`:""} · <span dir="ltr">★ ${e.imdbRating!=null?Number(e.imdbRating).toFixed(1)+"/10":"—"}</span></span>
-      ${e.synopsis?`<button type="button" class="ep-syn-btn" data-ep-syn="${sn.season}-${e.episode}" aria-expanded="false">نبذة قصيرة</button><span class="ep-syn" hidden></span>`:""}
+      <span class="ep-main"><button type="button" class="ep-open" data-ep-open="${sn.season}-${e.episode}" aria-expanded="false" aria-label="افتح الحلقة ${e.episode} من الموسم ${sn.season}${e.title?": "+esc(e.title):""}">
+      <span class="ep-title"><span class="ep-num">الحلقة ${e.episode}</span> · <bdi dir="ltr">${esc(e.title)}</bdi></span>
+      <span class="ep-meta">${e.airDate?dateLabelAr(e.airDate):"موعد غير معلن"}${e.runtimeMin?` · ${e.runtimeMin} دقيقة`:""} · <span dir="ltr">★ ${e.imdbRating!=null?Number(e.imdbRating).toFixed(1)+"/10":"—"}</span> · نبذة الحلقة ▾</span>
+      </button><span class="ep-panel" hidden><span class="ep-syn"></span></span>
       </span></li>`; }).join("")}</ul></details>`; }).join("");
 }
 async function fetchEpisodes(m){
@@ -7605,23 +7704,42 @@ function wireEpisodes(d,m,ensureLib){
   if(!box._epWired){ box._epWired=true;
     box.addEventListener("click",e=>{
       const ctx=box._epCtx, data=box._epData; if(!ctx||!data?.seasons) return;
+      const chip=e.target.closest?.("[data-season-chip]");
+      if(chip){ e.preventDefault(); e.stopPropagation();
+        const sn=chip.dataset.seasonChip;
+        box.querySelectorAll("details.season-box").forEach(x=>{ x.open=x.dataset.season===sn; });
+        box.querySelectorAll("[data-season-chip]").forEach(c=>{ const on=c.dataset.seasonChip===sn;
+          c.classList.toggle("on",on); c.setAttribute("aria-expanded",String(on)); });
+        box.querySelector(`details.season-box[data-season="${sn}"]`)?.scrollIntoView({behavior:"smooth",block:"nearest"});
+        return; }
       const jump=e.target.closest?.("[data-ep-jump]");
       if(jump){ e.preventDefault(); e.stopPropagation();
         const [sn,ep]=jump.dataset.epJump.split("-");
         const boxEl=box.querySelector(`details.season-box[data-season="${sn}"]`);
         if(boxEl) boxEl.open=true;
+        box.querySelectorAll("[data-season-chip]").forEach(c=>{ const on=c.dataset.seasonChip===sn;
+          c.classList.toggle("on",on); c.setAttribute("aria-expanded",String(on)); });
         const row=box.querySelector(`[data-ep-row="${sn}-${ep}"]`);
         if(row){ row.scrollIntoView({behavior:"smooth",block:"center"});
-          row.classList.remove("flash"); void row.offsetWidth; row.classList.add("flash"); }
+          row.classList.remove("flash"); void row.offsetWidth; row.classList.add("flash");
+          const openBtn=row.querySelector("[data-ep-open]");
+          if(openBtn&&openBtn.getAttribute("aria-expanded")!=="true") toggleEpOpen(box,ctx,data,openBtn); }
         return; }
-      const synBtn=e.target.closest?.("[data-ep-syn]");
-      if(synBtn){ toggleEpSyn(box,ctx,data,synBtn); return; }
-      const b=e.target.closest?.("[data-ep-toggle]"); if(!b) return;
-      e.preventDefault(); e.stopPropagation();
-      toggleEpisode(box,ctx,data,b);
+      const b=e.target.closest?.("[data-ep-toggle]");
+      if(b){ e.preventDefault(); e.stopPropagation();
+        toggleEpisode(box,ctx,data,b); return; }
+      /* v184 (Ahmad 21:52): tapping the episode itself opens it —
+         its panel (synopsis) drops open in place, one at a time;
+         only the circle marks watched. */
+      const openBtn=e.target.closest?.("[data-ep-open]")||e.target.closest?.("[data-ep-row]")?.querySelector("[data-ep-open]");
+      if(openBtn){ e.preventDefault(); e.stopPropagation();
+        toggleEpOpen(box,ctx,data,openBtn); }
     });
   }
   const paint=data=>{
+    const sc=$("#dSeasonCount",d);
+    if(sc&&data?.seasons?.length){ sc.hidden=false;
+      sc.textContent=data.seasons.length===1?"موسم واحد":data.seasons.length===2?"موسمان":data.seasons.length+" مواسم"; }
     if(!data?.seasons?.length){ box.innerHTML=episodesHtml(m,data); box._epData=data; return; }
     const sig=data.seasons.map(sn=>sn.season+":"+sn.episodes.length+":"+sn.episodes.reduce((a,e)=>a+(e.imdbRating||0),0).toFixed(1)).join(",")+"|"+(data.totalEpisodes||"");
     if(box._epData&&box._epSig===sig&&box.querySelector("[data-ep-toggle]")){ box._epData=data; return; }
@@ -7641,21 +7759,38 @@ function wireEpisodes(d,m,ensureLib){
     const r=$("#dEpRetry",d); if(r) r.onclick=()=>wireEpisodes(d,m,ensureLib); } });
 }
 function paintEpState(box,data,set){
+  /* v184: touch ONLY rows/cells whose state actually changed.
+     Rewriting every check button (45+ rows) on each tap fired the
+     icon MutationObserver per row and made the mark itself crawl. */
   box.querySelectorAll("[data-ep-row]").forEach(row=>{
-    const on=set.has(row.dataset.epRow), btn=row.querySelector("[data-ep-toggle]");
+    const on=set.has(row.dataset.epRow);
+    if(row.classList.contains("on")===on) return;
+    const btn=row.querySelector("[data-ep-toggle]");
     row.classList.toggle("on",on);
     if(btn){ btn.textContent=on?"✓":"○"; btn.setAttribute("aria-pressed",String(on));
       const [sn,ep]=row.dataset.epRow.split("-");
       btn.setAttribute("aria-label",`${on?"ألغِ مشاهدة":"علّم بأنني شاهدت"} الحلقة ${ep} من الموسم ${sn}`); } });
   box.querySelectorAll("details.season-box").forEach(x=>{
     const sn=data.seasons.find(y=>String(y.season)===x.dataset.season), el=x.querySelector("[data-season-count]");
-    if(sn&&el) el.textContent=`${sn.episodes.length} حلقة · شاهدت ${sn.episodes.filter(e=>set.has(epKey(sn.season,e.episode))).length}`; });
-  box.querySelectorAll("[data-ep-jump]").forEach(c=>c.classList.toggle("on",set.has(c.dataset.epJump)));
+    if(sn&&el){ const t=`${sn.episodes.length} حلقة · شاهدت ${sn.episodes.filter(e=>set.has(epKey(sn.season,e.episode))).length}`;
+      if(el.textContent!==t) el.textContent=t; } });
+  box.querySelectorAll("[data-season-chip]").forEach(c=>{
+    const sn=data.seasons.find(y=>String(y.season)===c.dataset.seasonChip), sm=c.querySelector("small");
+    if(!sn||!sm) return;
+    const rs=sn.episodes.filter(e=>e.imdbRating!=null);
+    const avg=rs.length?(rs.reduce((a,e)=>a+e.imdbRating,0)/rs.length):null;
+    const done=sn.episodes.filter(e=>set.has(epKey(sn.season,e.episode))).length;
+    const t=`${sn.episodes.length} حلقة${avg!=null?` · ★ ${avg.toFixed(1)}`:""}${done?` · شاهدت ${done}`:""}`;
+    if(sm.textContent!==t) sm.textContent=t; });
+  box.querySelectorAll("[data-ep-jump]").forEach(c=>{
+    const on=set.has(c.dataset.epJump);
+    if(c.classList.contains("on")!==on) c.classList.toggle("on",on); });
   const totalEl=box.querySelector("[data-ep-total]");
-  if(totalEl) totalEl.textContent=`${set.size}/${data.seasons.reduce((a,x)=>a+x.episodes.length,0)}`;
+  if(totalEl){ const t=`${set.size}/${data.seasons.reduce((a,x)=>a+x.episodes.length,0)}`;
+    if(totalEl.textContent!==t) totalEl.textContent=t; }
 }
 function toggleEpisode(box,ctx,data,b){
-  const t0=performance.now(), {d,m,ensureLib}=ctx;
+  const t0=performance.now(), {d,m}=ctx;
   const [season,episode]=b.dataset.epToggle.split("-").map(Number);
   const ordered=data.seasons.flatMap(sn=>sn.episodes.map(e=>[sn.season,e.episode]));
   const orderIdx=new Map(ordered.map(([sn,ep],i)=>[epKey(sn,ep),i]));
@@ -7664,15 +7799,41 @@ function toggleEpisode(box,ctx,data,b){
   ordered.forEach(([sn,ep],i)=>{ const kk=epKey(sn,ep);
     if(turningOn&&i<=at&&!set.has(kk)){ set.add(kk); changed.push(kk); }
     else if(!turningOn&&i>=at&&set.has(kk)){ set.delete(kk); changed.push(kk); } });
-  /* instant: paint this frame, before any library/save work */
-  paintEpState(box,data,set);
-  const prog=$("#dProgressBadge",d);
   const lastIdx=set.size?Math.max(...[...set].map(x=>orderIdx.get(x)??-1)):-1;
   const last=lastIdx>=0?ordered[lastIdx]:null;
+  /* v184 ROOT CAUSE of «التحديد بيغيب»: the optimistic paint was
+     followed by requestAnimationFrame(heavy save) — but a rAF
+     callback runs BEFORE the browser paints, so ensureLib +
+     merge-before-save (parsing the whole 1000+ library/diary) +
+     serialising it all blocked the very first frame showing the
+     check. The mark only appeared after the save finished.
+     Fix generally: (1) in-memory progress updates NOW so rapid
+     taps compose correctly; (2) paint only changed rows;
+     (3) persistence waits for two frames + a task turn, so the
+     check is on screen first; (4) rapid taps coalesce into ONE
+     save of the latest state instead of one full save per tap. */
+  m.watchedEpisodes=[...set]; m.progressAt=Date.now();
+  m.progress=last?{season:last[0],episode:last[1]}:{season:1,episode:0};
+  paintEpState(box,data,set);
+  const prog=$("#dProgressBadge",d);
   if(prog) prog.textContent=`موسم ${last?last[0]:1} · حلقة ${last?last[1]:0}`;
-  requestAnimationFrame(()=>{ try{
+  window.__mmzEpPaintMs=Math.round(performance.now()-t0);
+  box._epPending={ctx,data,set,before,season,episode,turningOn,changed,last,ordered,t0};
+  if(box._epSaveScheduled) return;
+  box._epSaveScheduled=true;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
+    box._epSaveScheduled=false;
+    const pend=box._epPending; box._epPending=null;
+    if(pend) persistEpisodeMark(box,pend);
+  },0)));
+}
+function persistEpisodeMark(box,pend){
+  const {ctx,data,set,before,season,episode,turningOn,changed,last,ordered,t0}=pend;
+  const {m,ensureLib}=ctx;
+  try{
     const target=ensureLib("want"); if(!target) throw new Error("no target");
-    target.watchedEpisodes=[...set]; target.progressAt=Date.now();
+    const wasWatched=target.status==="watched";
+    target.watchedEpisodes=[...set]; target.progressAt=m.progressAt||Date.now();
     target.progress=last?{season:last[0],episode:last[1]}:{season:1,episode:0};
     target.seasons=data.seasons.length; target.episodes=data.totalEpisodes||ordered.length;
     const all=ordered.length>0&&set.size>=ordered.length;
@@ -7688,21 +7849,32 @@ function toggleEpisode(box,ctx,data,b){
     const ok=saveKeys({movies:state.movies,diary:state.diary,sync:state.sync,
       "watched-set":state.watchedSet,"known-titles":state.knownTitles});
     Object.assign(m,target); delete m._temp;
-    updateStatsInPlace(); saveNavSoon();
+    /* stats only move when the whole work flips watched/unwatched */
+    if(wasWatched!==(target.status==="watched")||queued) updateStatsInPlace();
+    saveNavSoon();
     window.__mmzEpMarkMs=Math.round(performance.now()-t0);
     notify(ok?(turningOn?`✓ شاهدت حتى الحلقة ${episode} من الموسم ${season} (${set.size}/${ordered.length}) — حُفظ تقدّمك${queued?" وينتظر في المزامنة":""}.`
       :`أُلغيت مشاهدة الحلقة ${episode} من الموسم ${season} وما بعدها وحُفظ ✓`)
       :"⚠ لم يُحفظ التقدّم على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.");
-  }catch(err){ console.error(err); paintEpState(box,data,before);
-    notify("⚠ تعذّر تعليم الحلقة الآن — أعد المحاولة."); } });
+  }catch(err){ console.error(err);
+    m.watchedEpisodes=[...before];
+    paintEpState(box,data,before);
+    notify("⚠ تعذّر تعليم الحلقة الآن — أعد المحاولة."); }
 }
-async function toggleEpSyn(box,ctx,data,b){
-  const [season,episode]=b.dataset.epSyn.split("-").map(Number);
+async function toggleEpOpen(box,ctx,data,b){
+  const [season,episode]=b.dataset.epOpen.split("-").map(Number);
   const ep=data.seasons.find(x=>x.season===season)?.episodes.find(x=>x.episode===episode);
-  const span=b.parentElement.querySelector(".ep-syn"); if(!ep||!span) return;
-  if(!span.hidden){ span.hidden=true; b.setAttribute("aria-expanded","false"); return; }
-  span.hidden=false; b.setAttribute("aria-expanded","true");
-  if(span.textContent) return;
+  const row=b.closest("[data-ep-row]"), panel=row?.querySelector(".ep-panel");
+  const span=panel?.querySelector(".ep-syn"); if(!ep||!panel||!span) return;
+  const opening=panel.hidden;
+  /* one episode open at a time — the list stays compact */
+  box.querySelectorAll(".ep-panel:not([hidden])").forEach(x=>{ if(x!==panel) x.hidden=true; });
+  box.querySelectorAll("[data-ep-open][aria-expanded='true']").forEach(x=>{ if(x!==b) x.setAttribute("aria-expanded","false"); });
+  box.querySelectorAll(".ep-row.open").forEach(x=>{ if(x!==row) x.classList.remove("open"); });
+  panel.hidden=!opening; b.setAttribute("aria-expanded",String(opening));
+  row.classList.toggle("open",opening);
+  if(!opening||span.textContent) return;
+  if(!ep.synopsis){ span.textContent="نبذة هذه الحلقة غير متاحة بعد."; return; }
   span.textContent="جارٍ جلب النبذة…";
   const ar=ep.synopsisAr||await translateAr(ep.synopsis.slice(0,500)).catch(()=>null);
   if(ar){ ep.synopsisAr=ar; episodesCache[ctx.key]={at:Date.now(),data}; capCacheObj(episodesCache,300); store.set("episodes127",episodesCache); }
@@ -7728,8 +7900,8 @@ function openDetail(m,restoring){
   <div class="hero detail-hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
     <button type="button" class="btn detail-close" id="dClose" aria-label="أغلق التفاصيل">×</button>
     ${posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),500))}"${posterSrcset(posterFor(m.title,m)).replace('46vw, 180px','92vw, 420px')} decoding="async" fetchpriority="high" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" data-poster-year="${m.year||""}" data-poster-type="${m.type||""}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:`<span class="pimg-detail detail-noposter" role="img" aria-label="جارٍ جلب ملصق ${esc(m.title)}"><span aria-hidden="true">🎬</span><small>جارٍ جلب الملصق…</small></span>`}
-    <span class="font-display detail-title" dir="ltr">${titleHtml(m.title)}</span>
-    ${m.originalTitle&&m.originalTitle!==m.title?`<span class="detail-orig" dir="ltr">${esc(m.originalTitle)}</span>`:""}
+    <span class="font-display detail-title" dir="${displayDir(m.title)}">${titleHtml(displayTitle(m.title))}</span>
+    ${displayTitle(m.title)!==m.title?`<span class="detail-orig" dir="ltr">${esc(m.title)}</span>`:m.originalTitle&&m.originalTitle!==m.title?`<span class="detail-orig" dir="ltr">${esc(m.originalTitle)}</span>`:""}
     ${genreChips(m.title,m)}
     ${versionIdentity(m.title,m.year)?.formAr?`<p class="detail-meta"><span class="badge match">${esc(versionIdentity(m.title,m.year).formAr)}</span></p>`:""}
     <p class="detail-meta"><span class="badge" style="background:rgba(0,0,0,.35);color:#f3efe6">${TYPE_AR[m.type]}</span>
@@ -7755,7 +7927,7 @@ function openDetail(m,restoring){
   </div>
   <div id="dInfo">${cardSynopsisText(m.title,m.year,m.type)?`<h3>النبذة</h3><p>${esc(cardSynopsisText(m.title,m.year,m.type))}</p>`:`<p class="dim">جارٍ جلب النبذة والتفاصيل…</p>`}</div>
   <div id="dPeople"><p class="dim" role="status">جارٍ جلب الطاقم والتصنيف العمري…</p></div>
-  ${m.type!=="movie"?`<h3>المواسم والحلقات 📺</h3><div id="dEpisodes"><p class="dim" role="status">جارٍ جلب المواسم والحلقات…</p></div>`:""}
+  ${m.type!=="movie"?`<h3 class="ep-head">المواسم والحلقات 📺<span class="ep-season-count" id="dSeasonCount" hidden></span></h3><div id="dEpisodes"><p class="dim" role="status">جارٍ جلب المواسم والحلقات…</p></div>`:""}
   <h3>الإعلان 🎬</h3>
   <div id="dTrailer" style="position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000">
     <button type="button" id="dTrailerPlay" aria-label="تشغيل الإعلان داخل الصفحة" style="position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;cursor:pointer;background:linear-gradient(160deg,${hue(m.title)},#000 140%)">
@@ -8522,7 +8694,7 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer,context}){
      paint a watched/library title, whatever cache built the row.
      His own want row (context own) and Top4 are intentional. */
   if(context!=="own"&&context!=="top4"&&isExcludedTitle(title,year,type)) return "";
-  const tdir=/[\u0600-\u06FF]/.test(title)?"rtl":"ltr";
+  const tdir=displayDir(title);
   const lib=libByTitle(title,year);
   const inLib=!!lib||inLibraryTitle(title,null,year);
   const watched=isWatchedTitle(title,year);
@@ -8555,10 +8727,10 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer,context}){
   }
   return `<li class="mini" data-rec-context="${context||"rec"}" data-card-title="${esc(title)}" data-card-year="${year||""}" data-card-type="${type||"movie"}">
     <button type="button" class="mini-poster" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(title)},#120e1a 135%)">
-      <span class="mini-fall font-display" dir="${tdir}" style="font-size:14px">${titleHtml(title)}</span>
+      <span class="mini-fall font-display" dir="${tdir}" style="font-size:14px">${titleHtml(displayTitle(title))}</span>
       ${posterImg(title,"pimg",{...(lib||{}),year,type,poster:lib?.poster||null})}${isWatchedTitle(title,year)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
     </button>
-    <button type="button" class="mini-title" dir="${tdir}" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(title)}</button>
+    <button type="button" class="mini-title" dir="${tdir}" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(displayTitle(title))}</button>
     <span class="mini-meta">${TYPE_AR[type]||""}${year?` · <span dir="ltr">${year}</span>`:""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
     ${genreChips(title,{year,type})}
     ${ratingsRow(title,imdb,year)}
@@ -9911,7 +10083,7 @@ function discoverySection(){
      v163: every row carries «عرض الكل» — endless taste recs in a
      side page, back to this exact place. */
   const rowsHtml=[
-    topRated?row("because",`<span class="because-head"><span class="because-lead">لأنك منحت</span><bdi class="because-anchor" dir="ltr" title="${esc(anchor)}">${esc(anchor)}</bdi><span class="because-rate" dir="ltr">${anchorRating}&nbsp;⭐</span></span>`,`لأنك منحت ${anchor} ${anchorRating} ⭐`,because):row("strong","⭐ ترشيحات قوية","ترشيحات قوية ⭐",strongRow),
+    topRated?row("because",`<span class="because-head"><span class="because-lead">لأنك منحت</span><bdi class="because-anchor" dir="auto" title="${esc(anchor)}">${esc(anchor)}</bdi><span class="because-rate" dir="ltr">${anchorRating}&nbsp;⭐</span></span>`,`لأنك منحت ${anchor} ${anchorRating} ⭐`,because):row("strong","⭐ ترشيحات قوية","ترشيحات قوية ⭐",strongRow),
     genreRow.length?row("genre",`من أنواعك المفضلة: ${esc(genreLabelAr||"")} ♥`,`من أنواعك المفضلة: ${genreLabelAr||""} ♥`,genreRow):"",
     row("want","من قائمة مشاهدتك 🍿","من قائمة مشاهدتك 🍿",want,"own"),
     row("fresh","صدر حديثًا 📺","صدر حديثًا 📺",fresh),
