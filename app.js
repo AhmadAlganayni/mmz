@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v221-2026-12-24";
+const VERSION = "v222-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1162,6 +1162,10 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 /* v220 (Ahmad 01:31): award box sized to its text, never stretched. */
 .award-card .award-cats{flex:0 0 auto!important}
 .award-card .award-cat-line{flex:0 0 auto!important;justify-content:flex-start!important}
+/* v222 (Ahmad 01:37): rating beside its logo, vote count under. */
+.scoregrid>div{gap:3px!important;min-height:0!important;padding:10px 4px!important}
+.scoregrid .rate-line{display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important}
+.scoregrid .rate-votes{font-size:11px!important;color:var(--dim,#a79fb5)!important;white-space:nowrap!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -5998,7 +6002,7 @@ function persistRatingsCache(){
   try{ const stored=store.get("ratings-cache",{})||{};
     for(const [k,v] of Object.entries(stored)){ if(!v||typeof v!=="object") continue;
       const c=ratingsCache[k]||(ratingsCache[k]={});
-      for(const f of ["imdb","rt","lb","rtKind","v"]) if(c[f]==null&&v[f]!=null) c[f]=v[f];
+      for(const f of ["imdb","rt","lb","rtKind","imdbVotes","rtVotes","lbVotes","v"]) if(c[f]==null&&v[f]!=null) c[f]=v[f];
       if(v.ext) c.ext={...(v.ext||{}),...(c.ext||{})};
       c.checked=Math.max(c.checked||0,v.checked||0)||undefined; }
   }catch{}
@@ -6012,7 +6016,7 @@ async function fetchRatingsFor(title,year,type){
   const altName=lib0?.originalTitle||(primary!==title?title:null); const altQ=altName&&altName!==primary?`&alt=${enc(altName)}`:"";
   const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(primary)}&year=${year||""}&type=${type||"movie"}${altQ}&id=${enc(imdbIdOf(lib0)||"")}`,12000);
   const k=ratingsKey(title,year), c=ratingsCache[k]||{};
-  if(j.imdb!=null)c.imdb=j.imdb; if(j.rt!=null){c.rt=j.rt;c.rtKind=j.rtKind||"critics";} if(j.lb!=null)c.lb=j.lb;
+  if(j.imdb!=null)c.imdb=j.imdb; if(j.imdbVotes!=null)c.imdbVotes=j.imdbVotes; if(j.rt!=null){c.rt=j.rt;c.rtKind=j.rtKind||"critics";} if(j.rtVotes!=null)c.rtVotes=j.rtVotes; if(j.lb!=null)c.lb=j.lb; if(j.lbVotes!=null)c.lbVotes=j.lbVotes;
   if(j.ext)c.ext={...(c.ext||{}),...j.ext};
   c.checked=Date.now(); c.v=153; ratingsCache[k]=c;
   const lib=libByTitle(title,year);
@@ -6036,11 +6040,12 @@ function libByTitle(title,year){
   return arr.find(m=>!year||!m.year||Math.abs(m.year-Number(year))<=1)||null;
 }
 const ratingsKey=(title,year)=>normTitle(canonTitle(title))+"|"+(year||"");
+const votesAr=n=>n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,"")+" مليون":n>=1e3?(n/1e3).toFixed(1).replace(/\.0$/,"")+" ألف":String(n);
 function mergedRatings(title,year,src){
   const meta=metaFor(title,null,year);
   const lib=src||libByTitle(title,year);
   const c=ratingsCache[ratingsKey(title,year)]||(versionIdentity(title,year)?{}:ratingsCache[ratingsKey(title,null)]||{});
-  return {imdb:lib?.imdb??c.imdb??meta.imdb??null, rt:lib?.rt??c.rt??meta.rt??null, rtKind:lib?.rtKind??c.rtKind??meta.rtKind??null, lb:lib?.lb??c.lb??meta.lb??null};
+  return {imdb:lib?.imdb??c.imdb??meta.imdb??null, imdbVotes:c.imdbVotes??meta.imdbVotes??null, rt:lib?.rt??c.rt??meta.rt??null, rtKind:lib?.rtKind??c.rtKind??meta.rtKind??null, rtVotes:c.rtVotes??meta.rtVotes??null, lb:lib?.lb??c.lb??meta.lb??null, lbVotes:c.lbVotes??meta.lbVotes??null};
 }
 /* v101 (Ahmad 21:36-21:37): his own rating in a small box on the
    title PANEL (not on the poster itself), wherever the title shows
@@ -8522,9 +8527,9 @@ function openDetail(m,restoring){
     <button type="button" class="btn detail-state" id="dWhere" aria-label="أين أشاهده؟ ${esc(m.title)}"><span class="card-act-ic" aria-hidden="true">${actIcon("tv")}</span><span>أين أشاهده؟</span></button>
   </div>
   <div class="scoregrid" data-detail-ratings-title="${esc(normTitle(canonTitle(m.title)))}" data-detail-ratings-year="${m.year||""}">
-    <div data-rate-service="imdb"><b dir="ltr" data-rate-value>${_mr.imdb?"★ "+Number(_mr.imdb).toFixed(1)+"/10":_unreleased?"غير مقيّم بعد":"—"}</b><span class="svc-badge">${brandIcon("imdb")}IMDb</span></div>
-    <div data-rate-service="rottentomatoes"><b dir="ltr" data-rate-value>${_mr.rt!=null?_mr.rt+"%":_unreleased?"غير مقيّم بعد":"—"}</b><span class="svc-badge">${brandIcon("rottentomatoes")}Rotten Tomatoes</span></div>
-    <div data-rate-service="letterboxd"><b dir="ltr" data-rate-value>${_mr.lb!=null?"★ "+Number(_mr.lb).toFixed(1)+"/5":_unreleased?"غير مقيّم بعد":"—"}</b><span class="svc-badge">${brandIcon("letterboxd")}Letterboxd</span></div>
+    <div data-rate-service="imdb"><span class="rate-line">${brandIcon("imdb")}<b dir="ltr" data-rate-value>${_mr.imdb?"★ "+Number(_mr.imdb).toFixed(1)+"/10":_unreleased?"غير مقيّم بعد":"—"}</b></span><span>IMDb</span>${_mr.imdbVotes?`<span class="rate-votes">${votesAr(_mr.imdbVotes)} مقيّم</span>`:""}</div>
+    <div data-rate-service="rottentomatoes"><span class="rate-line">${brandIcon("rottentomatoes")}<b dir="ltr" data-rate-value>${_mr.rt!=null?_mr.rt+"%":_unreleased?"غير مقيّم بعد":"—"}</b></span><span>Rotten Tomatoes</span>${_mr.rtVotes?`<span class="rate-votes">${votesAr(_mr.rtVotes)} مقيّم</span>`:""}</div>
+    <div data-rate-service="letterboxd"><span class="rate-line">${brandIcon("letterboxd")}<b dir="ltr" data-rate-value>${_mr.lb!=null?"★ "+Number(_mr.lb).toFixed(1)+"/5":_unreleased?"غير مقيّم بعد":"—"}</b></span><span>Letterboxd</span>${_mr.lbVotes?`<span class="rate-votes">${votesAr(_mr.lbVotes)} مقيّم</span>`:""}</div>
     <div><b dir="ltr">${m.rating?m.rating+"/10":_unreleased?"غير مقيّم بعد":"—"}</b><span>تقييمي</span></div>
   </div>
   <div id="dInfo">${cardSynopsisText(m.title,m.year,m.type)?`<h3>النبذة</h3><p>${bidiHtml(cardSynopsisText(m.title,m.year,m.type))}</p>`:`<p class="dim">جارٍ جلب النبذة والتفاصيل…</p>`}</div>
@@ -12209,7 +12214,7 @@ async function fillRtLb(){
     const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(primary)}&year=${x.year||""}&type=${x.type||"movie"}${altQ}&id=${enc(imdbIdOf(lib0)||"")}`,30000);
     const k=ratingsKey(x.title,x.year);
     const c=ratingsCache[k]||{};
-    if(j.imdb!=null)c.imdb=j.imdb; if(j.rt!=null){c.rt=j.rt;c.rtKind=j.rtKind||"critics";} if(j.lb!=null)c.lb=j.lb;
+    if(j.imdb!=null)c.imdb=j.imdb; if(j.imdbVotes!=null)c.imdbVotes=j.imdbVotes; if(j.rt!=null){c.rt=j.rt;c.rtKind=j.rtKind||"critics";} if(j.rtVotes!=null)c.rtVotes=j.rtVotes; if(j.lb!=null)c.lb=j.lb; if(j.lbVotes!=null)c.lbVotes=j.lbVotes;
     if(j.ext)c.ext={...(c.ext||{}),...j.ext};
     c.checked=(j.imdb==null&&j.rt==null&&j.lb==null)?now-(6*3600e3-30*60e3):now; c.v=153; ratingsCache[k]=c;
     const lib=libByTitle(x.title,x.year);
