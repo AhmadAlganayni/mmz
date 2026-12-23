@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v143-2026-12-23";
+const VERSION = "v144-2026-12-23";
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -1387,7 +1387,11 @@ const brandIconUrl=key=>BRAND_DOMAIN[key]
    are now inline SVG: zero network, always visible, same box. */
 const PLATFORM_LOGO={
  imdb:`<svg viewBox="0 0 34 18" aria-hidden="true" focusable="false"><rect width="34" height="18" rx="4" fill="#f5c518"/><text x="17" y="13" text-anchor="middle" font-family="Arial,sans-serif" font-size="9.5" font-weight="900" fill="#111">IMDb</text></svg>`,
- rottentomatoes:`<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 3.2c.5-1.4 1.8-2.3 3.4-2.4-.4 1-.9 1.7-1.7 2.2 1.2-.1 2.3.3 3.2 1.1-.9.3-1.9.3-2.8 0C16.9 5.6 19 8.5 19 11.4 19 16 15 19.4 10 19.4S1 16 1 11.4C1 8.5 3.1 5.6 6.9 4.1c-.9.3-1.9.3-2.8 0 .9-.8 2-1.2 3.2-1.1C6.5 2.5 6 1.8 5.6.8c1.6.1 2.9 1 3.4 2.4z" fill="#fa320a"/><path d="M10 3.4c.4-1.2 1.5-2 2.8-2.1-.7.8-1.5 1.3-2.8 1.5-1.3-.2-2.1-.7-2.8-1.5 1.3.1 2.4.9 2.8 2.1z" fill="#2e9e44"/></svg>`,
+ /* v144 (Ahmad 12:28): the old green stem was a hairline sliver
+    over a red stem silhouette, so at 16px it vanished and the
+    tomato read all-red. Body first, then ONE thick green stem +
+    calyx drawn over it — ~3px of green stem even at 16px. */
+ rottentomatoes:`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="14.6" rx="9.6" ry="8.2" fill="#fa320a"/><path d="M2.8 6.2C5.6 4.7 8.3 5.1 10.1 6.7c.4-2.5 1.9-4.6 4.5-5.6l1.2 1.8c-1.6.9-2.4 2.1-2.6 3.8 2-1.6 5-1.9 8-.5-1.6 2.6-4.3 3.7-6.9 3.1L12 11.4 9.7 9.3C7.1 9.9 4.4 8.8 2.8 6.2z" fill="#27ae45" stroke="#0b6b2a" stroke-width=".65" stroke-linejoin="round"/></svg>`,
  letterboxd:`<svg viewBox="0 0 30 18" aria-hidden="true" focusable="false"><rect width="30" height="18" rx="4" fill="#14181c"/><circle cx="9" cy="9" r="4.6" fill="#ff8000"/><circle cx="15" cy="9" r="4.6" fill="#00e054" fill-opacity=".92"/><circle cx="21" cy="9" r="4.6" fill="#40bcf4" fill-opacity=".92"/></svg>`};
 function brandIcon(key){
   if(PLATFORM_LOGO[key]) return `<span class="brand-ic brand-logo brand-${key}" aria-hidden="true">${PLATFORM_LOGO[key]}</span>`;

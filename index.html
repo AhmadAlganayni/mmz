@@ -43,7 +43,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=143" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=144" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2375,6 +2375,12 @@ html,body{overscroll-behavior-y:none}
 .nav a,.nav .navchip{gap:6px}
 .nav-ic{display:inline-flex;align-items:center;justify-content:center;width:20px;flex:0 0 20px;font-size:15px;line-height:1}
 @media(max-width:340px){.quick-row .qchip{height:47px!important;min-height:47px!important}.nav-ic{width:17px;flex-basis:17px;font-size:13px}}
+
+/* ===== v144 (Ahmad 12:28): RT tomato green stem visible =====
+   The inline SVG carries its own colours; the old favicon-era
+   black disc + circular clip must not swallow its green top. */
+.brand-logo.brand-rottentomatoes{background:transparent!important;border-radius:0!important;overflow:visible!important}
+.brand-logo.brand-rottentomatoes svg{overflow:visible}
 </style>
 
 </head>
@@ -2461,7 +2467,7 @@ html,body{overscroll-behavior-y:none}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=143&retry="+Date.now();
+      s.src="app.js?v=144&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -2469,6 +2475,6 @@ html,body{overscroll-behavior-y:none}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=143" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=144" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
