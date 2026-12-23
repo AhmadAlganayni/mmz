@@ -8,7 +8,7 @@
 //   stale-while-revalidate keeps it fresh, version check reloads.
 // - posters: cache-first, capped so they cannot eat the quota.
 // - version.json / non-GET / range / other cross-origin: untouched.
-const CACHE = "mmz-v159-2026-12-23";
+const CACHE = "mmz-v160-2026-12-23";
 const POSTER_CACHE = "mmz-posters-v3"; /* v139: v2 could hold poisoned opaque errors */
 const ASSET_CACHE = "mmz-assets-v1"; /* v140: icons live here, updates NEVER delete it */
 /* v137: precache the SHELL ONLY. icon-192+512 = 198KB used to
