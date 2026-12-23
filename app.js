@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v206-2026-12-24";
+const VERSION = "v207-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1115,6 +1115,9 @@ button.toast{gap:8px!important}
 .topbar{border-bottom:1px solid rgba(232,179,75,.32)!important;box-shadow:0 10px 28px rgba(0,0,0,.38)!important}
 .top-home{overflow:hidden!important}
 .top-home .top-logo{object-fit:contain!important}
+/* v207: card exit is transform/opacity only (compositor), never
+   width — no layout thrash, no hang while the next card enters. */
+.card-leaving{transition:opacity .13s ease,transform .13s ease!important;opacity:0!important;transform:scale(.96)!important;pointer-events:none!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -4310,7 +4313,7 @@ function smoothCardAction(btn,fn,opts={}){
       const dx=b0.x-r1.left, dy=b0.y-r1.top;
       if((Math.abs(dx)>2||Math.abs(dy)>2)&&!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){
         c.style.transition="none"; c.style.transform=`translate(${dx}px,${dy}px)`;
-        requestAnimationFrame(()=>{ c.style.transition="transform .26s ease";
+        requestAnimationFrame(()=>{ c.style.transition="transform .22s ease";
           c.style.transform=""; setTimeout(()=>{ c.style.transition=""; },300); });
       }
     });
@@ -4370,22 +4373,12 @@ function smoothCardAction(btn,fn,opts={}){
     finish();
   };
   if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){ runAction(); return; }
+  /* v207 (Ahmad 00:56): removal felt like a hang — the card's
+     WIDTH was animated, forcing layout/reflow every frame, then
+     a second slide. Now transform/opacity only: quick fade-scale
+     in place, remove, siblings FLIP-slide with transform. */
   card.classList.add("card-leaving");
-  setTimeout(()=>{
-    if(!card.isConnected){ runAction(); return; }
-    if(!row){ setTimeout(runAction,70); return; } /* grid: fade only, FLIP does the slide */
-    const r=card.getBoundingClientRect();
-    card.style.width=r.width+"px"; card.style.minWidth=r.width+"px";
-    card.style.maxWidth=r.width+"px"; card.style.flex="0 0 auto";
-    card.style.height=r.height+"px";
-    requestAnimationFrame(()=>{
-      card.classList.add("card-collapse");
-      card.style.width="0px"; card.style.minWidth="0px"; card.style.maxWidth="0px";
-      card.style.paddingLeft="0px"; card.style.paddingRight="0px";
-      card.style.marginLeft="0px"; card.style.marginRight="0px";
-      setTimeout(runAction,170);
-    });
-  },60);
+  setTimeout(runAction,130);
 }
 /* v99 (Ahmad 21:27): trailer sound kept playing in the background
    after back/exit. Closing a <dialog> only hides it — the YouTube
@@ -10972,7 +10965,7 @@ function discoverySection(){
   const anchorSize=`min(${Math.min(17.5,440/anchorLen).toFixed(1)}px,${(96/anchorLen).toFixed(2)}vw)`;
   const rowsHtml=[
     topRated?row("because",`<span class="because-wrap"><span class="because-lead">لأنك منحت</span><span class="because-head"><bdi class="because-anchor" dir="auto" style="--because-anchor-size:${anchorSize}" title="${esc(anchor)}">${esc(anchor)}</bdi><span class="because-rate" dir="ltr">${anchorRating}&nbsp;⭐</span></span></span>`,`لأنك منحت ${anchor} ${anchorRating} ⭐`,because):row("strong","⭐ ترشيحات قوية","ترشيحات قوية ⭐",strongRow),
-    genreRow.length?row("genre",`من أنواعك المفضلة: ${esc(genreLabelAr||"")} ${setIcon("heartFill")}`,`من أنواعك المفضلة: ${genreLabelAr||""}`,genreRow):"",
+    genreRow.length?row("genre",`أنواعك المفضلة: ${esc(genreLabelAr||"")} ${setIcon("heartFill")}`,`من أنواعك المفضلة: ${genreLabelAr||""}`,genreRow):"",
     row("want","من قائمة مشاهدتك 🍿","من قائمة مشاهدتك 🍿",want,"own"),
     row("fresh","صدر حديثًا 📺","صدر حديثًا 📺",fresh),
     row("new","اكتشاف جديد لك 🧭","اكتشاف جديد لك 🧭",newRow),
