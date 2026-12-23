@@ -43,7 +43,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=151" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=152" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2589,6 +2589,19 @@ textarea{min-height:88px;line-height:1.6}
 /* v151: episode circle = big instant tap target */
 .ep-check{width:48px!important;height:48px!important;min-height:48px!important;flex:0 0 48px!important;touch-action:manipulation;position:relative;z-index:2;-webkit-tap-highlight-color:transparent}
 .ep-check:active{transform:scale(.92)}
+/* v152 (Ahmad 13:04): service names ONE horizontal baseline;
+   chain fixed in the same corner of all three tiles, clear of
+   the final S in Rotten Tomatoes. The name row is a fixed-height
+   flex line (not inline text whose baseline shifts with the icon
+   above it), the two grid rows are centered as one block, and the
+   chain anchors to the TILE (qname is static) at identical
+   coordinates in every tile — never beside the name text. */
+.quick-row .qchip,.link-grid .link-chip{position:relative!important;align-content:center!important;padding-block:0!important}
+.quick-row .qchip{grid-template-rows:16px 14px!important}
+.link-grid .link-chip{grid-template-rows:20px 14px!important}
+.quick-row .qname,.link-grid .qname{position:static!important;display:flex!important;align-items:center!important;justify-content:center!important;height:14px!important;min-height:14px!important;line-height:14px!important}
+.quick-row .qname bdi,.link-grid .qname bdi{display:block;height:14px;line-height:14px}
+.quick-row .qchain,.link-grid .qchain{position:absolute!important;inset-inline-end:6px!important;inset-inline-start:auto!important;top:6px!important;bottom:auto!important;transform:none!important;font-size:9px!important;line-height:1!important}
 </style>
 
 </head>
@@ -2675,7 +2688,7 @@ textarea{min-height:88px;line-height:1.6}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=151&retry="+Date.now();
+      s.src="app.js?v=152&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -2683,6 +2696,6 @@ textarea{min-height:88px;line-height:1.6}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=151" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=152" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
