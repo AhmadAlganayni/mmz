@@ -65,7 +65,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=210" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=211" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3676,6 +3676,13 @@ button.toast{gap:8px!important}
    moment he scrolls up or reaches the top. */
 .topbar{transition:transform .25s ease!important}
 .topbar.bar-hidden{transform:translate(-50%,-115%)!important}
+/* v211 (Ahmad 01:07): sticky + left:50% shifted the bar half
+   off-screen in RTL. Definitive: fixed to the viewport edges,
+   content padded by the bar height. Hide-on-scroll-down keeps
+   working with a plain vertical slide. */
+.topbar{position:fixed!important;top:0!important;left:0!important;right:0!important;transform:none!important;width:100%!important;max-width:none!important;margin:0!important;z-index:80!important}
+.topbar.bar-hidden{transform:translateY(-115%)!important}
+main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 
 </style>
 
@@ -3768,7 +3775,7 @@ button.toast{gap:8px!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=210&retry="+Date.now();
+      s.src="app.js?v=211&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3776,6 +3783,6 @@ button.toast{gap:8px!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=210" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=211" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

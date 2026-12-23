@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v210-2026-12-24";
+const VERSION = "v211-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1132,6 +1132,13 @@ button.toast{gap:8px!important}
    moment he scrolls up or reaches the top. */
 .topbar{transition:transform .25s ease!important}
 .topbar.bar-hidden{transform:translate(-50%,-115%)!important}
+/* v211 (Ahmad 01:07): sticky + left:50% shifted the bar half
+   off-screen in RTL. Definitive: fixed to the viewport edges,
+   content padded by the bar height. Hide-on-scroll-down keeps
+   working with a plain vertical slide. */
+.topbar{position:fixed!important;top:0!important;left:0!important;right:0!important;transform:none!important;width:100%!important;max-width:none!important;margin:0!important;z-index:80!important}
+.topbar.bar-hidden{transform:translateY(-115%)!important}
+main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
