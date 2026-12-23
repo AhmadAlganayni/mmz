@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v140-2026-12-23";
+const VERSION = "v142-2026-12-23";
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -280,7 +280,7 @@ let state={
   notForMe: store.get("not-for-me", []), genrePrefs: store.get("genre-prefs", {liked:[],disliked:[]}),
   location: store.get("location", {country:"EG",city:"",label:"مصر"}),
   profileName: store.get("profile-name", ""), profileAvatar: store.get("profile-avatar", null), namePromptDismissed: store.get("name-prompt-dismissed", false),
-  releasesCache: store.get("releases-cache", null), watchedSet: store.get("watched-set", []), removedTitles: store.get("removed-titles", []), knownTitles: store.get("known-titles", []), watchedSort:"recent", reminders: store.get("reminders", []),
+  releasesCache: store.get("releases-cache", null), watchedSet: store.get("watched-set", []), removedTitles: store.get("removed-titles", []), knownTitles: store.get("known-titles", []), watchedRegistry: store.get("watched-registry", []), unwatchedTitles: store.get("unwatched-titles", []), watchedSort:"recent", reminders: store.get("reminders", []),
   libraryMigrationV21: store.get("library-migration-v21", false),
   watchlistImports: store.get("watchlist-imports", {}), pendingLink: store.get("pending-link", null), proxyUrl: normalizeProxyUrl(store.get("proxy-url", ""))||DEFAULT_PROXY_URL, proxyHealth: store.get("proxy-health", null),
   onboarded: store.get("onboarded", null), onboardStep:0, onboardFavs:[], installBannerDismissed: store.get("install-banner-dismissed", false),
@@ -290,7 +290,7 @@ let state={
   following: store.get("following", []), customLists: store.get("custom-lists", []), openListId:null, sharedList:null, sharePublic: store.get("share-public", true), shareList: store.get("share-list", "watchlist"), followView:null,
   pageLimits:{library:30,watched:30,diary:30,calendar:30,stats:30}, statsList:null, /* v106: lighter first DOM, sentinel grows */
 };
-for(const k of ["sync","recs","diary","top4","notForMe","watchedSet","removedTitles","knownTitles","reminders","following","customLists"]) if(!Array.isArray(state[k])) state[k]=[];
+for(const k of ["sync","recs","diary","top4","notForMe","watchedSet","removedTitles","knownTitles","watchedRegistry","unwatchedTitles","reminders","following","customLists"]) if(!Array.isArray(state[k])) state[k]=[];
 for(const k of ["accounts","watchlistImports"]) if(!state[k]||typeof state[k]!=="object"||Array.isArray(state[k])) state[k]={};
 if(!state.genrePrefs||typeof state.genrePrefs!=="object") state.genrePrefs={liked:[],disliked:[]};
 if(!Array.isArray(state.genrePrefs.liked)) state.genrePrefs.liked=[]; if(!Array.isArray(state.genrePrefs.disliked)) state.genrePrefs.disliked=[];
@@ -322,6 +322,8 @@ mmzGuard("sanitize",()=>{
   state.watchedSet=state.watchedSet.filter(t=>t&&(typeof t==="string"||typeof t==="object"));
   state.removedTitles=state.removedTitles.filter(t=>t&&(typeof t==="string"||typeof t==="object"));
   state.knownTitles=state.knownTitles.filter(t=>t&&typeof t==="object"&&t.title);
+  state.watchedRegistry=state.watchedRegistry.filter(t=>t&&typeof t==="object"&&t.title);
+  state.unwatchedTitles=state.unwatchedTitles.filter(t=>t&&typeof t==="object"&&t.title);
   for(const k of Object.keys(state.accounts)) if(typeof state.accounts[k]!=="string") delete state.accounts[k];
   if(typeof state.profileName!=="string") state.profileName="";
   if(state.profileAvatar&&typeof state.profileAvatar!=="string") state.profileAvatar=null;
@@ -363,7 +365,7 @@ for(const k of Object.keys(state.watchlistImports||{})){
 }
 function backupData(light){ return {app:"MMZ — My Movie Zone",version:VERSION,exportedAt:new Date().toISOString(),
   movies:state.movies,sync:state.sync,accounts:state.accounts,recs:state.recs,syncTargets:state.syncTargets,autoApply:state.autoApply,
-  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,profileAvatar:state.profileAvatar,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,removedTitles:state.removedTitles,knownTitles:state.knownTitles,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,pendingLink:state.pendingLink,proxyUrl:normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL,onboarded:state.onboarded,reminders:state.reminders,following:state.following,customLists:state.customLists,sharePublic:state.sharePublic,shareList:state.shareList,openedSync:state.openedSync,installBannerDismissed:state.installBannerDismissed,dl:state.dl,titleInfo:light?{}:store.get("titleInfo",{}),posters:light?{}:store.get("posters",{}),ratingsCache:light?{}:store.get("ratings-cache",{})}; }
+  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,profileAvatar:state.profileAvatar,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,removedTitles:state.removedTitles,knownTitles:state.knownTitles,watchedRegistry:state.watchedRegistry,unwatchedTitles:state.unwatchedTitles,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,pendingLink:state.pendingLink,proxyUrl:normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL,onboarded:state.onboarded,reminders:state.reminders,following:state.following,customLists:state.customLists,sharePublic:state.sharePublic,shareList:state.shareList,openedSync:state.openedSync,installBannerDismissed:state.installBannerDismissed,dl:state.dl,titleInfo:light?{}:store.get("titleInfo",{}),posters:light?{}:store.get("posters",{}),ratingsCache:light?{}:store.get("ratings-cache",{})}; }
 /* v100 (Ahmad 21:35): every press must REALLY persist — watched,
    add-to-watchlist, remove, rate — and the app must stay fast and
    smooth, no hang, no delay. Root causes fixed here:
@@ -381,6 +383,7 @@ function backupData(light){ return {app:"MMZ — My Movie Zone",version:VERSION,
    another open copy reload instead of overwriting. */
 const TAB_ID=Math.random().toString(36).slice(2);
 let dataRevN=+(store.get("rev",{})?.n||0);
+let baseRevN=dataRevN; /* v141: revision this copy last merged from */
 let lastBackupAt=0, saveWarnAt=0;
 /* v104: every persisted mutation bumps this; title/watched/library
    indexes key on it, so a same-size swap (remove+add, want->watched
@@ -395,20 +398,35 @@ let dataVersion=0;
    "backup" — the user's own snapshot — now removed. Repair in
    index.html touches only Cache Storage + SW registration, a
    different storage area from localStorage user data. */
-const MMZ_CACHE_KEYS=["posters","titleInfo","ratings-cache","releases-cache","tr-cache","personPages126","titlePeople125","episodes127","poster-v94","platform-refresh-at-v98","proxy-health"];
-const MMZ_USER_KEYS=["movies","diary","sync","custom-lists","accounts","not-for-me","top4","reminders","following","profile-name","profile-avatar","genre-prefs","watched-set","removed-titles","known-titles","backup","recs","sync-targets","location","share-public","share-list","onboarded","proxy-url"];
-function pruneCachesForQuota(){
+/* v141: ratings-cache + titleInfo are PROTECTED fetched data —
+   pruning them wholesale made every rating «—» and synopses
+   «غير متاحة» after an update/quota squeeze (Pluto/Brooklyn).
+   Only truly rebuildable caches prune; protected ones only trim. */
+const MMZ_CACHE_KEYS=["posters","releases-cache","tr-cache","personPages126","titlePeople125","episodes127","poster-v94","platform-refresh-at-v98","proxy-health"];
+const MMZ_USER_KEYS=["movies","diary","sync","custom-lists","accounts","not-for-me","top4","reminders","following","profile-name","profile-avatar","genre-prefs","watched-set","removed-titles","known-titles","watched-registry","unwatched-titles","backup","recs","sync-targets","location","share-public","share-list","onboarded","proxy-url","ratings-cache","titleInfo"];
+function trimProtectedCaches(){
+  /* Last resort only: keep the newest/complete entries, never wipe. */
+  try{ const rc=store.get("ratings-cache",{});
+    const ks=Object.keys(rc||{}).sort((a,b)=>(rc[b]?.checked||0)-(rc[a]?.checked||0));
+    if(ks.length>900){ const keep={}; ks.slice(0,900).forEach(k=>keep[k]=rc[k]); store.set("ratings-cache",keep); } }catch{}
+  try{ const ti=store.get("titleInfo",{});
+    const ks=Object.keys(ti||{}).filter(k=>ti[k]?.synopsis)
+      .sort((a,b)=>(ti[b]?.synTriedAt||0)-(ti[a]?.synTriedAt||0));
+    if(ks.length>300){ const keep={}; ks.slice(0,300).forEach(k=>keep[k]=ti[k]); store.set("titleInfo",keep); } }catch{}
+}
+function pruneCachesForQuota(aggressive){
   for(const k of MMZ_CACHE_KEYS){
     if(MMZ_USER_KEYS.includes(k)) continue; /* hard guard, belt+braces */
     try{ localStorage.removeItem("mmz-"+k); }catch{}
   }
+  if(aggressive) trimProtectedCaches();
 }
 function saveNow(){
   mergeStoredBeforeSave();
   dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
   state.proxyUrl=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
   const entries=[
-    ["movies",state.movies],["watched-set",state.watchedSet],["removed-titles",state.removedTitles],["known-titles",state.knownTitles],["diary",state.diary],
+    ["movies",state.movies],["watched-set",state.watchedSet],["removed-titles",state.removedTitles],["known-titles",state.knownTitles],["watched-registry",state.watchedRegistry],["unwatched-titles",state.unwatchedTitles],["diary",state.diary],
     ["sync",state.sync],["custom-lists",state.customLists],["accounts",state.accounts],
     ["not-for-me",state.notForMe],["top4",state.top4],["reminders",state.reminders],
     ["following",state.following],["profile-name",state.profileName],
@@ -429,10 +447,12 @@ function saveNow(){
     if(lastRawCache.get(k)===raw) continue; /* v106: unchanged key, no write */
     if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; }
     if(!pruned){ pruned=true; pruneCachesForQuota();
+      if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; }
+      pruneCachesForQuota(true);
       if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; } }
     ok=false;
   }
-  if(ok){ dataRevN=Math.max(dataRevN,+(store.get("rev",{})?.n||0))+1;
+  if(ok){ dataRevN=Math.max(dataRevN,+(store.get("rev",{})?.n||0))+1; baseRevN=dataRevN;
     store.set("rev",{tab:TAB_ID,n:dataRevN,at:Date.now()}); }
   else if(Date.now()-saveWarnAt>60000){ saveWarnAt=Date.now();
     try{ notify("⚠ تعذّر الحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح. صدّر نسخة احتياطية من الإعدادات ثم أعد المحاولة."); }catch{} }
@@ -479,6 +499,20 @@ function scheduleBackup(){
 window.addEventListener("pagehide",()=>{ try{writeBackupNow();}catch{} });
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) try{writeBackupNow();}catch{} });
 function saveKeys(obj){
+  /* v141 ROOT CAUSE (Pluto watched -> recommended again): saveKeys
+     wrote WITHOUT merging a newer copy first. The ratings batch in
+     a stale tab/PWA saveKeys({movies}) overwrote the newer library
+     (Pluto watched -> want), bumped rev past it, and the next full
+     save then saw its OWN rev and skipped merging — watched
+     identity was lost everywhere. Merge first, always, and persist
+     the merged critical keys, never the stale snapshot. */
+  mergeStoredBeforeSave();
+  obj={...obj};
+  for(const [k,v] of [["movies",state.movies],["watched-set",state.watchedSet],
+      ["known-titles",state.knownTitles],["watched-registry",state.watchedRegistry],
+      ["unwatched-titles",state.unwatchedTitles],["diary",state.diary],
+      ["removed-titles",state.removedTitles],["recs",state.recs]])
+    if(k in obj||["movies","watched-registry"].includes(k)) obj[k]=v;
   /* v138: saveKeys never bumped dataVersion, so title/personalize
      indexes could serve stale exclusion after a same-size change. */
   dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
@@ -488,10 +522,12 @@ function saveKeys(obj){
     if(lastRawCache.get(k)===raw) continue;
     if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; }
     if(!pruned){ pruned=true; pruneCachesForQuota();
+      if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; }
+      pruneCachesForQuota(true);
       if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; } }
     ok=false;
   }
-  if(ok){ dataRevN=Math.max(dataRevN,+(store.get("rev",{})?.n||0))+1;
+  if(ok){ dataRevN=Math.max(dataRevN,+(store.get("rev",{})?.n||0))+1; baseRevN=dataRevN;
     store.set("rev",{tab:TAB_ID,n:dataRevN,at:Date.now()}); scheduleBackup(); }
   return ok;
 }
@@ -695,8 +731,67 @@ function rememberKnown(title,year,type,opts={}){
   k.at=new Date().toISOString();
   return k;
 }
+
+/* v141 PERMANENT watched registry: watched identity lives in its
+   own append-only union key, separate from movies/watched-set/
+   known-titles. A stale copy overwriting those keys (the Pluto
+   recurrence) cannot erase it: every write unions with the stored
+   registry first. Explicit «لم أشاهده» writes a dated tombstone so
+   old evidence (diary/import) cannot resurrect it either. */
+const _regSame=(a,b)=>!!a&&!!b&&(((a.imdbId||a.ext?.imdb)&&(a.imdbId||a.ext?.imdb)===(b.imdbId||b.ext?.imdb))
+  ||(identityKeys(a.title,a.originalTitle).some(k=>identityKeys(b.title,b.originalTitle).includes(k))
+    &&(!a.year||!b.year||Math.abs(Number(a.year)-Number(b.year))<=1)));
+const _regAt=e=>Date.parse(e?.at||e?.watchedAt||e?.date||"")||0;
+function unionWatchedRegistry(extra){
+  const stored=store.get("watched-registry",[])||[];
+  const storedUn=store.get("unwatched-titles",[])||[];
+  const un=[...(state.unwatchedTitles||[])];
+  for(const u of storedUn) if(u?.title&&!un.some(x=>_regSame(x,u)&&_regAt(x)>=_regAt(u))) un.push(u);
+  state.unwatchedTitles=un;
+  const out=[];
+  for(const e of [...stored,...(state.watchedRegistry||[]),...(extra||[])]) {
+    if(!e?.title) continue;
+    if(un.some(u=>_regSame(u,e)&&_regAt(u)>=_regAt(e))) continue; /* explicit unwatch wins over old evidence */
+    const hit=out.find(x=>_regSame(x,e));
+    if(!hit){ out.push({title:e.title,year:e.year||null,type:e.type||"movie",
+      originalTitle:e.originalTitle||null,imdbId:e.imdbId||e.ext?.imdb||null,
+      at:e.at||e.watchedAt||e.date||"1970-01-01T00:00:00.000Z"}); continue; }
+    if(_regAt(e)>_regAt(hit)) hit.at=e.at||e.watchedAt||e.date||hit.at;
+    hit.year=hit.year||e.year||null; hit.originalTitle=hit.originalTitle||e.originalTitle||null;
+    hit.imdbId=hit.imdbId||e.imdbId||e.ext?.imdb||null;
+  }
+  state.watchedRegistry=out;
+  /* persist the union at once: the registry must survive even if
+     this copy closes before any other save */
+  try{ if(JSON.stringify(stored)!==JSON.stringify(out)) store.set("watched-registry",out);
+    if(JSON.stringify(storedUn)!==JSON.stringify(un)) store.set("unwatched-titles",un); }catch{}
+  return out;
+}
+function registryAdd(title,year,type,opts={}){
+  if(!title) return;
+  const e={title,year:year||null,type:type||"movie",originalTitle:opts.originalTitle||null,
+    imdbId:opts.imdbId||opts.ext?.imdb||null,at:opts.at||"1970-01-01T00:00:00.000Z"}; /* undated evidence is old: explicit unwatch wins */
+  if((state.unwatchedTitles||[]).some(u=>_regSame(u,e)&&_regAt(u)>=_regAt(e))) return;
+  const hit=(state.watchedRegistry||[]).find(x=>_regSame(x,e));
+  if(hit){ if(_regAt(e)>_regAt(hit)) hit.at=e.at;
+    hit.year=hit.year||e.year; hit.originalTitle=hit.originalTitle||e.originalTitle;
+    hit.imdbId=hit.imdbId||e.imdbId; }
+  else state.watchedRegistry.unshift(e);
+}
+function applyWatchedRegistryToLibrary(){
+  let changed=false;
+  for(const m of state.movies||[]){
+    if(m.status==="watched") continue;
+    const e=(state.watchedRegistry||[]).find(x=>_regSame(x,m));
+    if(e&&!(state.unwatchedTitles||[]).some(u=>_regSame(u,m)&&_regAt(u)>=_regAt(e))){
+      m.status="watched"; if(!m.watchedAt&&_regAt(e)>0) m.watchedAt=e.at; changed=true; }
+  }
+  if(changed){ dataVersion++; titleIndex=null; libIndex=null; }
+  return changed;
+}
 function harvestKnown(){
   let changed=true;
+  unionWatchedRegistry(); /* stored registry can never be lost here */
   for(const m of state.movies||[])
     rememberKnown(m.title,m.year,m.type,{originalTitle:m.originalTitle,ext:m.ext,
       inLibrary:true,watched:m.status==="watched"||!!m.rating||m.aniStatus==="completed"||undefined});
@@ -704,6 +799,31 @@ function harvestKnown(){
     rememberKnown(x.title,x.year,x.type,{originalTitle:x.originalTitle,ext:x.ext,watched:true});
   for(const d of state.diary||[])
     rememberKnown(d.title,d.year,d.type,{originalTitle:d.originalTitle,watched:true});
+  /* v141: harvest every watched evidence into the permanent
+     registry, dated by the evidence itself (so an explicit later
+     unwatch tombstone still wins), incl. the automatic backup
+     snapshot — if a stale overwrite already lost Pluto from the
+     library, the snapshot evidence restores his exclusion. */
+  for(const m of state.movies||[])
+    if(m.status==="watched"||m.rating||m.aniStatus==="completed")
+      registryAdd(m.title,m.year,m.type,{originalTitle:m.originalTitle,ext:m.ext,at:m.watchedAt||undefined});
+  for(const x of state.watchedSet||[])
+    registryAdd(x.title,x.year,x.type,{originalTitle:x.originalTitle,ext:x.ext,at:x.at||undefined});
+  for(const d of state.diary||[])
+    registryAdd(d.title,d.year,d.type,{originalTitle:d.originalTitle,at:d.date||d.at||undefined});
+  for(const k of state.knownTitles||[]) if(k.watched)
+    registryAdd(k.title,k.year,k.type,{originalTitle:k.originalTitle,imdbId:k.imdbId,at:k.at||undefined});
+  for(const i of state.sync||[]) if(i.title&&/watched|rating/.test(i.action||""))
+    registryAdd(i.title,i.year,i.type,{ext:i.ext,at:i.at||undefined});
+  try{ const snap=store.get("backup",null)?.data;
+    if(snap){ for(const m of snap.movies||[])
+        if(m.status==="watched"||m.rating) registryAdd(m.title,m.year,m.type,{originalTitle:m.originalTitle,ext:m.ext,at:m.watchedAt||undefined});
+      for(const x of snap.watchedSet||[]) registryAdd(x.title,x.year,x.type,{at:x.at||undefined});
+      for(const k of snap.knownTitles||[]) if(k.watched) registryAdd(k.title,k.year,k.type,{imdbId:k.imdbId,at:k.at||undefined});
+      for(const e of snap.watchedRegistry||[]) registryAdd(e.title,e.year,e.type,{originalTitle:e.originalTitle,imdbId:e.imdbId,at:e.at||undefined});
+    } }catch{}
+  unionWatchedRegistry();
+  applyWatchedRegistryToLibrary();
   return changed;
 }
 /* A stale copy must never delete newer work: before writing, union
@@ -717,8 +837,11 @@ function mergeStoredBeforeSave(){
      EVERY save — ratings batches alone froze the page repeatedly.
      Only a NEWER stored revision (another copy saved) needs union. */
   try{ const rev=store.get("rev",null);
-    if(rev&&rev.tab===TAB_ID) return;
-    if(rev&&(+rev.n||0)<=dataRevN) return; }catch{}
+    /* v141: compare against the revision last MERGED, not our own
+       bumped counter — a stale copy that already saveKeys-bumped
+       rev past the newer copy must still merge it, never skip. */
+    if(!rev||rev.tab===TAB_ID||(+rev.n||0)<=baseRevN) return;
+    baseRevN=+rev.n||baseRevN; }catch{}
   mergingStored=true;
   try{
     harvestKnown();
@@ -755,13 +878,14 @@ function mergeStoredBeforeSave(){
     for(const k of store.get("known-titles",[])||[])
       rememberKnown(k.title,k.year,k.type,{originalTitle:k.originalTitle,
         imdbId:k.imdbId,inLibrary:k.inLibrary||undefined,watched:k.watched||undefined});
+    unionWatchedRegistry(store.get("watched-registry",[])||[]);
     harvestKnown();
     /* saved recommendations can never outlive exclusion */
     state.recs=(state.recs||[]).filter(r=>!isExcludedTitle(r.title,r.year,r.type,r));
   }catch{}finally{ mergingStored=false; }
 }
 function getTitleIndex(){
-  const n=[dataVersion,state.movies.length,state.watchedSet.length,(state.diary||[]).length,(state.knownTitles||[]).length].join("|");
+  const n=[dataVersion,state.movies.length,state.watchedSet.length,(state.diary||[]).length,(state.knownTitles||[]).length,(state.watchedRegistry||[]).length,(state.unwatchedTitles||[]).length].join("|");
   if(titleIndex&&titleIndex.n===n) return titleIndex;
   const watchedYears=new Map(), libraryTitles=new Set(), libraryIds=new Set(), watchedIds=new Set();
   const addWatched=(title,year,originalTitle)=>{ for(const t of identityKeys(title,originalTitle)){
@@ -778,6 +902,12 @@ function getTitleIndex(){
       if(k.imdbId) libraryIds.add(k.imdbId); }
     if(k.watched){ addWatched(k.title,k.year,k.originalTitle);
       if(k.imdbId) watchedIds.add(k.imdbId); } });
+  /* v141: permanent registry is consulted by the one gate, minus
+     explicit unwatch tombstones newer than the evidence. */
+  (state.watchedRegistry||[]).forEach(e=>{
+    if((state.unwatchedTitles||[]).some(u=>_regSame(u,e)&&_regAt(u)>=_regAt(e))) return;
+    addWatched(e.title,e.year,e.originalTitle);
+    if(e.imdbId) watchedIds.add(e.imdbId); });
   /* v138: a queued watched/rating action is proof of watching even
      before any import confirms it — never recommend it meanwhile. */
   (state.sync||[]).forEach(i=>{ if(i.title&&/watched|rating/.test(i.action||""))
@@ -805,6 +935,10 @@ const isExcludedTitle=(title,year,type,src)=>
   isWatchedTitle(title,year,src)||inLibraryTitle(title,src)
   ||state.notForMe.includes(String(title||"").toLowerCase());
 function rememberWatched(title,year,type){
+  /* v141: explicit watched clears any unwatch tombstone + enters
+     the permanent registry (persisted by the caller's save). */
+  state.unwatchedTitles=(state.unwatchedTitles||[]).filter(u=>!_regSame(u,{title,year}));
+  registryAdd(title,year,type,{at:new Date().toISOString()});
   const k=watchedKey(title,year);
   if(state.watchedSet.some(x=>x.key===k)) return false;
   state.watchedSet.unshift({key:k,title,year:year||null,type:type||"movie",at:new Date().toISOString()});
@@ -812,6 +946,11 @@ function rememberWatched(title,year,type){
   return true;
 }
 function forgetWatched(title,year){
+  /* v141: explicit unwatch = dated tombstone; registry entry goes,
+     and old diary/import evidence cannot resurrect it. */
+  const tomb={title,year:year||null,at:new Date().toISOString()};
+  state.unwatchedTitles=[tomb,...(state.unwatchedTitles||[]).filter(u=>!_regSame(u,tomb))];
+  state.watchedRegistry=(state.watchedRegistry||[]).filter(e=>!_regSame(e,tomb));
   const kk=knownEntryFor(title,year); if(kk&&kk.watched){ kk.watched=false; dataVersion++; titleIndex=null; }
   const before=state.watchedSet.length;
   state.watchedSet=state.watchedSet.filter(x=>!(titleKey(x.title)===titleKey(title)&&(!year||!x.year||Math.abs(x.year-year)<=1)));
@@ -1225,7 +1364,16 @@ const BRAND_DOMAIN={imdb:"imdb.com",letterboxd:"letterboxd.com",rottentomatoes:"
  osnplus:"osnplus.com",tod:"tod.tv",starzplay:"starzplay.com",jawwytv:"jawwy.sa",viu:"viu.com"};
 const brandIconUrl=key=>BRAND_DOMAIN[key]
   ?`https://www.google.com/s2/favicons?domain=${BRAND_DOMAIN[key]}&sz=64`:"";
+/* v142 (Ahmad 12:21): IMDb/RT/Letterboxd logos were Google favicon
+   <img>s — on his weak network they vanished leaving bare I/R/L
+   letters, and ratings looked sourceless. The three rating logos
+   are now inline SVG: zero network, always visible, same box. */
+const PLATFORM_LOGO={
+ imdb:`<svg viewBox="0 0 34 18" aria-hidden="true" focusable="false"><rect width="34" height="18" rx="4" fill="#f5c518"/><text x="17" y="13" text-anchor="middle" font-family="Arial,sans-serif" font-size="9.5" font-weight="900" fill="#111">IMDb</text></svg>`,
+ rottentomatoes:`<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 3.2c.5-1.4 1.8-2.3 3.4-2.4-.4 1-.9 1.7-1.7 2.2 1.2-.1 2.3.3 3.2 1.1-.9.3-1.9.3-2.8 0C16.9 5.6 19 8.5 19 11.4 19 16 15 19.4 10 19.4S1 16 1 11.4C1 8.5 3.1 5.6 6.9 4.1c-.9.3-1.9.3-2.8 0 .9-.8 2-1.2 3.2-1.1C6.5 2.5 6 1.8 5.6.8c1.6.1 2.9 1 3.4 2.4z" fill="#fa320a"/><path d="M10 3.4c.4-1.2 1.5-2 2.8-2.1-.7.8-1.5 1.3-2.8 1.5-1.3-.2-2.1-.7-2.8-1.5 1.3.1 2.4.9 2.8 2.1z" fill="#2e9e44"/></svg>`,
+ letterboxd:`<svg viewBox="0 0 30 18" aria-hidden="true" focusable="false"><rect width="30" height="18" rx="4" fill="#14181c"/><circle cx="9" cy="9" r="4.6" fill="#ff8000"/><circle cx="15" cy="9" r="4.6" fill="#00e054" fill-opacity=".92"/><circle cx="21" cy="9" r="4.6" fill="#40bcf4" fill-opacity=".92"/></svg>`};
 function brandIcon(key){
+  if(PLATFORM_LOGO[key]) return `<span class="brand-ic brand-logo brand-${key}" aria-hidden="true">${PLATFORM_LOGO[key]}</span>`;
   const svc=SERVICES.find(x=>x.key===key);
   const letter=esc((svc?.name||key||"?").replace(/[^A-Za-z]/g,"")[0]||"?");
   const url=brandIconUrl(key);
@@ -1544,6 +1692,7 @@ function closeWhere(fromPop){
 function addMovie(title,year,type,status,ext=null,poster=null){
   title=canonTitle(title);
   forgetRemoved(title,year); /* explicit add is the only resurrection */
+  if(status==="want") forgetWatched(title,year); /* v141: explicit want beats old watched evidence */
   const dup=findMovie(title,year);
   if(dup){
     /* v100: pressing «شاهدته» on a title already in the watchlist
@@ -2594,6 +2743,12 @@ function offlineSection(){
    against IMDb-listing aggregators) + Wikipedia page for the poster.
    Titles absent here show «غير مقيّم بعد» — never an invented number. */
 const TITLE_META={
+ /* v141 verified on Ahmad's cards 2026-12-23 — embedded so a wiped
+    cache can never turn these «—» again */
+ "Pluto":{imdb:8.1,rt:100,lb:4.4,wiki:"Pluto (manga)"},
+ "Brooklyn Nine-Nine":{imdb:8.4,rt:95,wiki:"Brooklyn Nine-Nine"},
+ "Catch-22":{imdb:7.7,rt:84,lb:3.8,wiki:"Catch-22 (miniseries)"},
+ "Defending Jacob":{imdb:7.7,rt:70,lb:3.8,wiki:"Defending Jacob (miniseries)"},
  "The Secret of Kells":{imdb:7.5,rt:90,lb:3.9},"Little Women":{imdb:7.7,rt:95,lb:4.2},
  "The Grand Budapest Hotel":{rt:92,lb:4.2,imdb:8.1,wiki:"The Grand Budapest Hotel"},
  "Coco":{rt:97,lb:4.1,imdb:8.4,wiki:"Coco (2017 film)"},
@@ -3021,6 +3176,10 @@ const POSTERS={
 };
 /* v37 instant Arabic synopses: professional Arabic, embedded for every pool title. */
 const SYNOPSIS_AR={
+ "Catch-22": "في الحرب العالمية الثانية، يحاول قاذف القنابل يوساريان النجاة من مهمات قتالية لا تنتهي فوق إيطاليا، لكن بيروقراطية الجيش تحبسه في منطق عبثي: من يطلب الإعفاء لجنونه عاقل بما يكفي للطيران.",
+ "Defending Jacob": "يُتهم ابن مساعد مدعي عام مراهق بقتل زميله في المدرسة، فيتحول الأب من رجل قانون إلى مدافع يائس عن أسرته، بينما تتكشف أسرار تهدد براءة ابنه وزواجه معًا.",
+ "Pluto": "في عالم يعيش فيه البشر والروبوتات معًا، يحقق المحقق الآلي غيزخت في سلسلة قتل تستهدف أقوى روبوتات العالم ومناصريهم، فيكتشف مؤامرة وحزنًا يهددان السلام كله.",
+ "Brooklyn Nine-Nine": "يقود نقيب صارم مركز شرطة بروكلين 99 المليء بمحققين غريبي الأطوار، في مقدمتهم المحقق الموهوب المستهتر جايك بيرالتا، بين قضايا يومية وصداقات دافئة.",
  "Howl's Moving Castle": "تتحول صانعة قبعات شابة إلى عجوز بلعنة ساحرة، فتلجأ إلى قلعة متحركة يسكنها ساحر غامض، وتكتشف معه معنى الشجاعة والحب وسط حرب مدمرة.",
  "My Neighbor Totoro": "تنتقل أختان إلى بيت ريفي قرب مستشفى أمهما المريضة، فتكتشفان أرواح غابة لطيفة يقودها توتورو العملاق، وتمنحهما الطبيعة عزاءً ودهشة.",
  "A Silent Voice": "بعد سنوات من تنمره على زميلة صماء في طفولته، يبحث شاب مثقل بالذنب عنها ليطلب الصفح، في رحلة مؤلمة نحو الغفران وقبول الذات.",
@@ -3228,6 +3387,35 @@ const metaFor=(title,wiki)=>({imdb:TITLE_META[title]?.imdb??null,rt:TITLE_META[t
    invisible. Scales are explicit: IMDb ★/10, Rotten Tomatoes %,
    Letterboxd ★/5. «—» only when truly no rating exists yet. */
 const ratingsCache=store.get("ratings-cache",{});
+/* v141: a stale copy must never overwrite newer fetched ratings
+   with its older cache object — every persist unions with stored,
+   non-null values win, newest check stamp kept. */
+function persistRatingsCache(){
+  try{ const stored=store.get("ratings-cache",{})||{};
+    for(const [k,v] of Object.entries(stored)){ if(!v||typeof v!=="object") continue;
+      const c=ratingsCache[k]||(ratingsCache[k]={});
+      for(const f of ["imdb","rt","lb","rtKind","v"]) if(c[f]==null&&v[f]!=null) c[f]=v[f];
+      if(v.ext) c.ext={...(v.ext||{}),...(c.ext||{})};
+      c.checked=Math.max(c.checked||0,v.checked||0)||undefined; }
+  }catch{}
+  return store.set("ratings-cache",ratingsCache);
+}
+async function fetchRatingsFor(title,year,type){
+  const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+  const lib0=libByTitle(title,year);
+  const altName=lib0?.originalTitle; const altQ=altName&&altName!==title?`&alt=${enc(altName)}`:"";
+  const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(titleAliases(title)[1]||title)}&year=${year||""}&type=${type||"movie"}${altQ}`,12000);
+  const k=ratingsKey(title,year), c=ratingsCache[k]||{};
+  if(j.imdb!=null)c.imdb=j.imdb; if(j.rt!=null){c.rt=j.rt;c.rtKind=j.rtKind||"critics";} if(j.lb!=null)c.lb=j.lb;
+  if(j.ext)c.ext={...(c.ext||{}),...j.ext};
+  c.checked=Date.now(); c.v=123; ratingsCache[k]=c;
+  const lib=libByTitle(title,year);
+  if(lib){ if(j.imdb!=null&&lib.imdb==null)lib.imdb=j.imdb;
+    if(j.rt!=null){lib.rt=j.rt;lib.rtKind=j.rtKind||"critics";} if(j.lb!=null)lib.lb=j.lb;
+    if(j.ext)lib.ext={...(lib.ext||{}),...j.ext}; lib.rtLbChecked=Date.now(); lib.rtLbV=123; }
+  persistRatingsCache(); paintRatings(title,year);
+  return mergedRatings(title,year);
+}
 /* v100: mergedRatings/fillRtLb scanned the whole library per title
    (1500 x 1125 normTitle every 10s = visible jank). One index. */
 var libIndex=null;
@@ -4194,7 +4382,10 @@ async function fetchTitleInfoInner(m,opts){
   m={...m,title:canonTitle(m.title)};
   const key=infoKey(m);
   const cached=titleInfoCache[key];
-  if(cached&&(SYNOPSIS_AR[m.title]||(cached.synopsis&&plotOnly(cached.synopsis)===cached.synopsis)||(!cached.synopsis&&!cached.synopsisEn&&Date.now()-(cached.synTriedAt||0)<6*3600*1000))) return cached;
+  /* v141: a cached EMPTY synopsis (weak-network failure) blocked
+     retry for 6h — «غير متاحة» for Catch-22/Defending Jacob. The
+     dice/detail force path bypasses the negative cache. */
+  if(cached&&!opts?.forceSynopsis&&(SYNOPSIS_AR[m.title]||(cached.synopsis&&plotOnly(cached.synopsis)===cached.synopsis)||(!cached.synopsis&&!cached.synopsisEn&&Date.now()-(cached.synTriedAt||0)<6*3600*1000))) return cached;
   const info=cached?{...cached}:{trailer:trailerUrl(m),poster:posterFor(m.title,m)};
   delete info.synopsis; delete info.synopsisLang; // v89: purge cached production synopsis, refetch story (synopsisEn kept for v127 translation retry)
   if(SYNOPSIS_AR[m.title]){info.synopsis=SYNOPSIS_AR[m.title];info.synopsisLang="ar";}
@@ -4448,7 +4639,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
   const filmCard=t=>`<button type="button" class="film-card" data-film-title="${esc(t.title)}" data-film-year="${t.year||""}" data-film-type="${t.type||"movie"}" aria-label="صفحة ${esc(t.title)}">
     ${t.poster?`<img src="${esc(posterSized(t.poster,342))}" alt="ملصق ${esc(t.title)}" loading="lazy" decoding="async">`:`<span class="film-fall">🎬</span>`}
     <span class="film-title" dir="ltr">${esc(t.title)}</span>
-    <span class="film-meta">${TYPE_AR[t.type]||""}${t.year?` · <span dir="ltr">${t.year}</span>`:""}${t.imdbRating?` · <span class="film-rate">★ <span dir="ltr">${Number(t.imdbRating).toFixed(1)}/10</span></span>`:""}</span></button>`;
+    <span class="film-meta">${TYPE_AR[t.type]||""}${t.year?` · <span dir="ltr">${t.year}</span>`:""}${t.imdbRating?`</span><span class="film-rate" dir="ltr" title="تقييم IMDb" aria-label="تقييم IMDb ${Number(t.imdbRating).toFixed(1)} من 10">${brandIcon("imdb")}<b>★ ${Number(t.imdbRating).toFixed(1)}/10</b>`:""}</span></button>`;
   const knownIds=new Set((data.knownFor||[]).map(t=>t.imdbId));
   const rest=(data.filmography||[]).filter(t=>!knownIds.has(t.imdbId));
   d.innerHTML=`<button class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
@@ -6385,7 +6576,7 @@ async function fillRtLb(){
  /* v83 (Ahmad): NEVER re-render for fetched ratings — values were
     already painted in place above; persist silently only. Scroll,
     focus, keyboard and open dialogs are untouched. */
- if(changed){ store.set("ratings-cache",ratingsCache); saveKeys({movies:state.movies}); } /* v138: no full save/merge per batch */
+ if(changed){ persistRatingsCache(); saveKeys({movies:state.movies}); } /* v138: no full save/merge per batch */
  setTimeout(()=>{if(!rtLbRunning)rtLbProgress(0,0);},2500);
  scheduleRtLb(all.length>todo.length?4000:60000);
 }
@@ -6648,6 +6839,9 @@ function mergeImportedWatchlist(key,titles){
     const existing=findMovie(title,year,item); /* v128: identity incl. original/AKA/IMDb id */
     if(existing){
       duplicates++;
+      /* v141: watchlist import must never leave a watched-registry
+         title as «want» (stale-overwrite residue) */
+      if(existing.status!=="watched"&&isWatchedTitle(title,year,item)){ existing.status="watched"; rememberWatched(title,year,item.type||existing.type); }
       if(year&&!existing.year) existing.year=year;
       if(item.poster&&!existing.poster) existing.poster=item.poster;
       if(item.genres?.length&&!(existing.genres||[]).length) existing.genres=item.genres;
@@ -6988,20 +7182,65 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     e.preventDefault(); t.scrollIntoView({behavior:"smooth",block:"start"});
   });
   const rp=$("#randomPickBtn");
-  if(rp) rp.onclick=()=>{
-    /* v87: the duplicate greeting logo became «اختر لي» — one tap
-       picks from the user's own want-list + taste recommendations
-       (never watched / not-for-me, never the same pick twice). */
-    const want=state.movies.filter(m=>m.status==="want"&&!isWatchedTitle(m.title,m.year)&&isReleasedTitle(m.title,m.year,m))
-      .map(m=>({title:m.title,year:m.year,type:m.type}));
-    const recs=recommendForMood().slice(0,18).map(r=>({title:r.title,year:r.year,type:r.type}));
-    let pool=[...want,...recs].filter(x=>x.title&&x.title!==window.__mmzLastPick&&!isWatchedTitle(x.title,x.year)); /* v139 dice gate */
-    if(!pool.length) pool=recs;
+  if(rp) rp.onclick=async()=>{
+    /* v141 (Ahmad dice test): Catch-22 opened with NO poster and
+       «النبذة غير متاحة». The dice pool was want+recs with no
+       completeness check. Now: only a COMPLETE title opens —
+       poster + Arabic synopsis + ratings (IMDb+RT, LB when it
+       exists) — preferring already-complete candidates, fetching
+       the missing pieces BEFORE opening for the rest, and falling
+       back to complete strong recommendations rather than ever
+       opening an incomplete page. */
+    if(rp.dataset.rolling) return;
+    const want=state.movies.filter(m=>m.status==="want"&&!isWatchedTitle(m.title,m.year,m)&&isReleasedTitle(m.title,m.year,m))
+      .map(m=>({title:m.title,year:m.year,type:m.type,own:true}));
+    const recs=recommendForMood().slice(0,24).map(r=>({title:r.title,year:r.year,type:r.type}));
+    const seen=new Set(); let pool=[];
+    for(const x of [...want,...recs]){
+      const k=titleKey(x.title); if(!x.title||seen.has(k)) continue; seen.add(k);
+      if(x.title===window.__mmzLastPick) continue;
+      if(!x.own&&isExcludedTitle(x.title,x.year,x.type,x)) continue;
+      if(isWatchedTitle(x.title,x.year,x)) continue;
+      if(!isReleasedTitle(x.title,x.year)) continue;
+      pool.push(x);
+    }
     if(!pool.length){ notify("أضف عنوانًا أولًا وسأختار لك منه 🎲"); return; }
-    const pick=pool[Math.floor(Math.random()*pool.length)];
-    window.__mmzLastPick=pick.title;
-    rp.classList.add("rolling");
-    setTimeout(()=>{ rp.classList.remove("rolling"); openTitleDetail(pick.title,pick.year,pick.type); },420);
+    const complete=x=>{
+      const lib=findMovie(x.title,x.year,x);
+      const r=mergedRatings(x.title,x.year,lib);
+      return !!(posterFor(x.title,lib)&&cardSynopsisText(x.title,x.year,x.type)
+        &&r.imdb!=null&&r.rt!=null);
+    };
+    const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+    pool=shuffle(pool);
+    rp.dataset.rolling="1"; rp.classList.add("rolling");
+    try{
+      let pick=pool.find(complete);
+      if(!pick){
+        /* fetch-before-open for a few shuffled candidates */
+        for(const x of pool.slice(0,6)){
+          const lib=findMovie(x.title,x.year,x);
+          await Promise.allSettled([
+            posterFor(x.title,lib)?Promise.resolve():fetchPoster(x.title,x.year,x.type),
+            cardSynopsisText(x.title,x.year,x.type)?Promise.resolve()
+              :fetchTitleInfo({title:x.title,year:x.year,type:x.type,originalTitle:lib?.originalTitle,ext:lib?.ext},{forceSynopsis:true,noTrailer:true}),
+            (mergedRatings(x.title,x.year,lib).imdb!=null&&mergedRatings(x.title,x.year,lib).rt!=null)
+              ?Promise.resolve():fetchRatingsFor(x.title,x.year,x.type),
+          ]);
+          if(complete(x)){ pick=x; break; }
+        }
+      }
+      if(!pick){
+        /* complete strong fallback — never an incomplete page */
+        const strong=shuffle(CATALOG.map(([t,y,ty])=>({title:t,year:y,type:ty}))
+          .filter(x=>x.title!==window.__mmzLastPick&&!isExcludedTitle(x.title,x.year,x.type,x)
+            &&isReleasedTitle(x.title,x.year)));
+        pick=strong.find(complete);
+      }
+      if(!pick){ notify("تعذّر تجهيز عنوان كامل الآن — تحقق من الاتصال وحاول مجددًا 🎲"); return; }
+      window.__mmzLastPick=pick.title;
+      openTitleDetail(pick.title,pick.year,pick.type);
+    }finally{ delete rp.dataset.rolling; rp.classList.remove("rolling"); }
   };
   const topHome=$("#topHomeBtn"); if(topHome) topHome.onclick=()=>window.scrollTo({top:0,behavior:"smooth"});
   const toTop=$("#toTopBtn");
@@ -7615,7 +7854,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       const data=JSON.parse(await file.text());
       if(!Array.isArray(data.movies)||data.movies.some(m=>!m||typeof m!=="object"||!m.title)) throw new Error("bad backup"); for(const k of ["sync","recs","diary","top4","notForMe","watchedSet","customLists","reminders","following"]) if(data[k]!==undefined&&!Array.isArray(data[k])) throw new Error("bad backup");
       const before=backupData();
-      state.movies=data.movies; state.sync=data.sync||[]; state.accounts=data.accounts||{}; state.recs=data.recs||[]; state.knownTitles=data.knownTitles||state.knownTitles||[]; state.watchedSet=data.watchedSet||state.watchedSet||[]; state.removedTitles=data.removedTitles||state.removedTitles||[]; state.syncTargets=data.syncTargets??null; state.autoApply=false;
+      state.movies=data.movies; state.sync=data.sync||[]; state.accounts=data.accounts||{}; state.recs=data.recs||[]; state.knownTitles=data.knownTitles||state.knownTitles||[]; state.watchedSet=data.watchedSet||state.watchedSet||[]; unionWatchedRegistry(data.watchedRegistry||[]); harvestKnown(); state.removedTitles=data.removedTitles||state.removedTitles||[]; state.syncTargets=data.syncTargets??null; state.autoApply=false;
       state.diary=data.diary||[]; state.top4=data.top4||[]; state.customLists=data.customLists||state.customLists||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.profileAvatar=validAvatar(data.profileAvatar)?data.profileAvatar:null; state.namePromptDismissed=!!data.namePromptDismissed; state.watchedSet=data.watchedSet||[]; state.libraryMigrationV21=true; state.watchlistImports=data.watchlistImports||{}; state.pendingLink=data.pendingLink||null; state.proxyUrl=normalizeProxyUrl(data.proxyUrl)||normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL; if(normalizeProxyUrl(data.proxyUrl)!==String(data.proxyUrl||"").trim().replace(/\/+$/,"")) state.proxyHealth=null; state.onboarded=data.onboarded??true; state.reminders=data.reminders||[]; state.following=data.following||[]; state.sharePublic=data.sharePublic??true; state.shareList=data.shareList||"watchlist"; state.openedSync=data.openedSync||null; state.installBannerDismissed=!!data.installBannerDismissed; if(data.titleInfo&&typeof data.titleInfo==="object") store.set("titleInfo",data.titleInfo); if(data.posters&&typeof data.posters==="object") store.set("posters",data.posters); if(data.ratingsCache&&typeof data.ratingsCache==="object"&&!Array.isArray(data.ratingsCache)){ Object.assign(ratingsCache,data.ratingsCache); store.set("ratings-cache",ratingsCache); } migrateSync(); repairPersonTitleEntries(); migrateEnglishTitles();
       save(); render();
       offerUndo("استرجعت النسخة الاحتياطية. ليست هذه التي تقصدها؟",()=>{
@@ -7914,6 +8153,8 @@ window.addEventListener("storage",e=>{
   state.diary=store.get("diary",state.diary);
   state.watchedSet=store.get("watched-set",state.watchedSet);
   state.knownTitles=store.get("known-titles",state.knownTitles);
+  unionWatchedRegistry(store.get("watched-registry",[])||[]); /* v141 union, never replace */
+  harvestKnown();
   state.removedTitles=store.get("removed-titles",state.removedTitles);
   state.accounts=store.get("accounts",state.accounts);
   state.customLists=store.get("custom-lists",state.customLists);
@@ -8000,6 +8241,7 @@ mmzGuard("auto-restore",()=>{
   state.watchedSet=d.watchedSet||state.watchedSet;
   state.removedTitles=d.removedTitles||state.removedTitles;
   state.knownTitles=d.knownTitles||state.knownTitles;
+  unionWatchedRegistry(d.watchedRegistry||[]); harvestKnown();
   state.recs=d.recs||state.recs; state.onboarded=true;
   mmzDiag("auto-restore","restored "+saved.length+" titles from snapshot");
   setTimeout(()=>{ try{commitSave(); notify("استُعيدت بياناتك تلقائيًا من النسخة المحفوظة على جهازك ✓ ("+saved.length+" عنوانًا)");}catch{} },800);
@@ -8021,7 +8263,7 @@ idleLater(()=>mmzGuard("cache-caps",()=>{
   const cap=(key,max)=>{ const o=store.get(key,null);
     if(o&&typeof o==="object"&&!Array.isArray(o)){ const ks=Object.keys(o);
       if(ks.length>max){ ks.slice(0,ks.length-max).forEach(k=>delete o[k]); store.set(key,o); } } };
-  cap("posters",900); cap("titleInfo",400); cap("ratings-cache",1200);
+  cap("posters",900); /* v141: titleInfo/ratings-cache protected — no destructive cap */
   cap("tr-cache",600); cap("titlePeople125",200); cap("personPages126",120); cap("episodes127",120);
   let bytes=0; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i);
     if(k&&k.startsWith("mmz-")) bytes+=(localStorage.getItem(k)||"").length; } }catch{}

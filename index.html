@@ -43,7 +43,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=140" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=142" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2332,6 +2332,31 @@ html,body{overscroll-behavior-y:none}
 /* No-poster detail box: real 2/3 frame with label, never empty */
 .detail-hero .detail-noposter{display:flex!important;flex-direction:column;gap:8px;align-items:center;justify-content:center;width:min(100%,360px);aspect-ratio:2/3;margin:0 auto;border-radius:14px;background:rgba(0,0,0,.3);font-size:56px}
 .detail-hero .detail-noposter small{font-size:13px;color:#cfc8dd}
+
+/* ===== v142 (Ahmad 12:21): platform logos inline + ratings level =====
+   Logos are inline SVG in a fixed box; every rating cell on cards
+   and detail shares height, icon box and value baseline. */
+.brand-logo{display:inline-flex;align-items:center;justify-content:center;width:30px;height:18px;flex:0 0 30px;margin:0;line-height:0}
+.brand-logo svg{display:block;width:30px;height:18px}
+.brand-logo.brand-rottentomatoes{width:18px;flex-basis:18px}
+.brand-logo.brand-rottentomatoes svg{width:18px;height:18px}
+.ratings-row{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;width:100%!important;align-items:stretch!important}
+.rate-cell{display:flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;height:30px!important;min-height:30px!important;padding:2px 2px!important;overflow:hidden!important;font-size:11px!important;line-height:1!important;font-variant-numeric:tabular-nums}
+.rate-cell .brand-logo{width:26px;flex-basis:26px;height:16px}
+.rate-cell .brand-logo svg{width:26px;height:16px}
+.rate-cell .brand-logo.brand-rottentomatoes{width:16px;flex-basis:16px}
+.rate-cell .brand-logo.brand-rottentomatoes svg{width:16px;height:16px}
+.rate-cell b{display:inline-flex;align-items:center;height:16px;line-height:16px;white-space:nowrap}
+.scoregrid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;align-items:stretch!important}
+.scoregrid>div{display:grid!important;grid-template-rows:22px 46px!important;align-items:center!important;justify-items:center!important;min-height:76px!important;padding:7px 3px!important;overflow:hidden}
+.scoregrid>div>b{display:flex;align-items:center;height:22px;line-height:22px;font-size:13.5px!important;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scoregrid .svc-badge{display:grid!important;grid-template-rows:18px 26px!important;align-items:center!important;justify-items:center!important;gap:2px!important;height:46px;white-space:normal!important;font-size:9.5px!important;line-height:1.15!important;text-align:center}
+.scoregrid>div>span:not(.svc-badge){display:flex;align-items:center;height:46px;font-size:11px;color:var(--dim)}
+.film-card .film-meta{display:block;min-height:18px;line-height:18px}
+.film-card .film-rate{display:flex;align-items:center;justify-content:center;gap:5px;height:22px;line-height:22px;color:var(--accent);font-size:12.5px;font-variant-numeric:tabular-nums}
+.film-card .film-rate .brand-logo{width:28px;flex-basis:28px;height:16px}
+.film-card .film-rate .brand-logo svg{width:28px;height:16px}
+@media(max-width:380px){.rate-cell{font-size:10px!important;gap:3px!important}.rate-cell .brand-logo{width:23px;flex-basis:23px}.rate-cell .brand-logo svg{width:23px}.scoregrid .svc-badge{font-size:8.5px!important}.scoregrid>div>b{font-size:12.5px!important}}
 </style>
 
 </head>
@@ -2418,7 +2443,7 @@ html,body{overscroll-behavior-y:none}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=140&retry="+Date.now();
+      s.src="app.js?v=142&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -2426,6 +2451,6 @@ html,body{overscroll-behavior-y:none}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=140" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=142" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
