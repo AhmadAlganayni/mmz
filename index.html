@@ -28,7 +28,7 @@ window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=nu
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=128">
+<link rel="preload" as="script" href="app.js?v=129">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2258,6 +2258,16 @@ dialog#detail.person-mode.dialog-fallback{width:100vw!important;height:100dvh;ma
 .ep-syn-btn{align-self:flex-start;background:none;border:0;color:#ffd76a;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;padding:4px 0;min-height:32px}
 .ep-syn{font-size:13px;line-height:1.7;color:var(--dim)}
 .card-syn[data-syn-pending]{display:grid!important;place-items:center;text-align:center}
+
+/* v129 (Ahmad 02:53): drawn cover note overlapped the fallback title
+   (Happy Jack). No-poster cover is now ONE clean centred block —
+   icon + note, no title text underneath — on every placeholder. */
+.mini-noposter-cover{position:absolute;inset:0;z-index:2;display:flex;
+  flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  padding:16px;text-align:center;color:rgba(255,255,255,.9);
+  font-size:12px;font-weight:700;line-height:1.5;pointer-events:none}
+.mini-noposter-cover>span:first-child{font-size:34px;line-height:1;opacity:.85}
+.mini-poster:has(.mini-noposter-cover) .mini-fall{display:none!important}
 </style>
 
 </head>
@@ -2300,6 +2310,6 @@ dialog#detail.person-mode.dialog-fallback{width:100vw!important;height:100dvh;ma
   window.addEventListener("error",function(){ if(!window.__mmzBooted) setTimeout(fail,1500); });
 })();
 </script>
-<script src="app.js?v=128" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=129" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

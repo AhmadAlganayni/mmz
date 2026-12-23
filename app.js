@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v128-2026-12-23";
+const VERSION = "v129-2026-12-23";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -1030,7 +1030,7 @@ function collapseSyncQueue(){
   if(changed){ state.sync=out; save(); }
   return changed;
 }
-function queueSync(movie, action, rating=null, onlyTarget=null, extra=null){
+function queueSync(movie, action, rating=null, onlyTarget=null, extra=null, opts=null){
   const personFix=PERSON_TITLE_REPAIRS[normTitle(movie.title)];
   if(personFix){ movie.title=personFix.title; movie.year=personFix.year;
     movie.type=personFix.type; movie.releaseDate=personFix.releaseDate;
@@ -1046,7 +1046,7 @@ function queueSync(movie, action, rating=null, onlyTarget=null, extra=null){
     created.push(entry);
   }
   if(!created.length) return null;
-  state.sync.unshift(...created); save(); return created;
+  state.sync.unshift(...created); if(!opts?.deferSave) save(); return created;
 }
 /* Old queue (pre-v9, no per-target entries) -> expand pending/failed
    rating/watchlist entries to current targets; applied history kept. */
@@ -4212,14 +4212,14 @@ function episodesHtml(m,data){
   const set=watchedEpSet(m,data);
   const total=data.totalEpisodes||data.seasons.reduce((a,x)=>a+x.episodes.length,0);
   const openSeason=m.progress?.season||data.seasons[0].season;
-  return `<p class="dim ep-summary">شاهدت <b dir="ltr">${set.size}/${total}</b> حلقة · التقييمات من IMDb لكل حلقة.</p>`
+  return `<p class="dim ep-summary">شاهدت <b dir="ltr" data-ep-total>${set.size}/${total}</b> حلقة · التقييمات من IMDb لكل حلقة.</p>`
    +data.seasons.map(sn=>{
     const done=sn.episodes.filter(e=>set.has(epKey(sn.season,e.episode))).length;
     return `<details class="season-box" data-season="${sn.season}"${sn.season===openSeason?" open":""}>
-    <summary><span>الموسم ${sn.season}</span><span class="dim">${sn.episodes.length} حلقة · شاهدت ${done}</span></summary>
+    <summary><span>الموسم ${sn.season}</span><span class="dim" data-season-count>${sn.episodes.length} حلقة · شاهدت ${done}</span></summary>
     <ul class="ep-list">${sn.episodes.map(e=>{
       const on=set.has(epKey(sn.season,e.episode));
-      return `<li class="ep-row${on?" on":""}">
+      return `<li class="ep-row${on?" on":""}" data-ep-row="${sn.season}-${e.episode}">
       <button type="button" class="ep-check" data-ep-toggle="${sn.season}-${e.episode}" aria-pressed="${on}" aria-label="${on?"ألغِ مشاهدة":"علّم بأنني شاهدت"} الحلقة ${e.episode} من الموسم ${sn.season}">${on?"✓":"○"}</button>
       <span class="ep-main"><span class="ep-title"><b dir="ltr">${e.episode}.</b> <bdi dir="ltr">${esc(e.title)}</bdi></span>
       <span class="ep-meta">${e.airDate?dateLabelAr(e.airDate):"موعد غير معلن"}${e.runtimeMin?` · ${e.runtimeMin} دقيقة`:""} · <span dir="ltr">★ ${e.imdbRating!=null?Number(e.imdbRating).toFixed(1)+"/10":"—"}</span></span>
@@ -4245,15 +4245,28 @@ function wireEpisodes(d,m,ensureLib){
     const open=new Set([...box.querySelectorAll("details.season-box[open]")].map(x=>x.dataset.season));
     box.innerHTML=episodesHtml(m,data);
     if(open.size) box.querySelectorAll("details.season-box").forEach(x=>{ x.open=open.has(x.dataset.season); });
+    /* v129 (Ahmad 02:51-02:52): marking an episode means every
+       earlier episode/season is watched too; unmarking clears it and
+       everything after. Paint ONLY changed rows in place (no list
+       rebuild, no home-section rebuild behind the dialog) and write
+       the changed keys in ONE light save — marking was slow. */
+    const ordered=data.seasons.flatMap(sn=>sn.episodes.map(e=>[sn.season,e.episode]));
+    const orderIdx=new Map(ordered.map(([sn,ep],i)=>[epKey(sn,ep),i]));
+    const rowByKey=new Map([...box.querySelectorAll("[data-ep-row]")].map(r=>[r.dataset.epRow,r]));
+    const seasonCountEl=new Map([...box.querySelectorAll("details.season-box")].map(x=>[Number(x.dataset.season),x.querySelector("[data-season-count]")]));
+    const totalEl=box.querySelector("[data-ep-total]");
     box.querySelectorAll("[data-ep-toggle]").forEach(b=>b.onclick=()=>{
+      const t0=performance.now();
       const [season,episode]=b.dataset.epToggle.split("-").map(Number);
       const target=ensureLib("want"); if(!target) return;
       const set=watchedEpSet(target,data), k=epKey(season,episode), turningOn=!set.has(k);
-      if(turningOn) set.add(k); else set.delete(k);
+      const at=orderIdx.get(k)??0, changed=[];
+      ordered.forEach(([sn,ep],i)=>{ const kk=epKey(sn,ep);
+        if(turningOn&&i<=at&&!set.has(kk)){ set.add(kk); changed.push(kk); }
+        else if(!turningOn&&i>=at&&set.has(kk)){ set.delete(kk); changed.push(kk); } });
       target.watchedEpisodes=[...set];
-      const ordered=data.seasons.flatMap(sn=>sn.episodes.map(e=>[sn.season,e.episode]));
-      const watchedOrdered=ordered.filter(([sn,ep])=>set.has(epKey(sn,ep)));
-      const last=watchedOrdered[watchedOrdered.length-1];
+      const lastIdx=set.size?Math.max(...[...set].map(x=>orderIdx.get(x)??-1)):-1;
+      const last=lastIdx>=0?ordered[lastIdx]:null;
       target.progress=last?{season:last[0],episode:last[1]}:{season:1,episode:0};
       target.seasons=data.seasons.length; target.episodes=data.totalEpisodes||ordered.length;
       const all=ordered.length>0&&set.size>=ordered.length;
@@ -4262,15 +4275,29 @@ function wireEpisodes(d,m,ensureLib){
         if(target.status==="watched"){ target.status="want"; delete target.watchedAt; forgetWatched(target.title,target.year); } }
       else { target.aniStatus="planning"; if(target.status==="watched"){ target.status="want"; delete target.watchedAt; forgetWatched(target.title,target.year); } }
       if(turningOn) logDiary(target,target.rating);
-      const queued=all?queueSync(target,"watched")
-        :turningOn?queueSync(target,"episode_watched",null,null,{season,episode}):null;
-      const ok=commitSave();
-      Object.assign(m,target); delete m._temp; paint(data);
+      const queued=all?queueSync(target,"watched",null,null,null,{deferSave:true})
+        :turningOn?queueSync(target,"episode_watched",null,null,{season,episode},{deferSave:true}):null;
+      if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}
+      dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
+      const ok=saveKeys({movies:state.movies,diary:state.diary,sync:state.sync,
+        "watched-set":state.watchedSet,"known-titles":state.knownTitles});
+      Object.assign(m,target); delete m._temp;
+      for(const kk of changed){ const row=rowByKey.get(kk); if(!row) continue;
+        const on=set.has(kk), btn=row.querySelector("[data-ep-toggle]");
+        row.classList.toggle("on",on);
+        if(btn){ btn.textContent=on?"✓":"○"; btn.setAttribute("aria-pressed",String(on));
+          const [sn,ep]=kk.split("-");
+          btn.setAttribute("aria-label",`${on?"ألغِ مشاهدة":"علّم بأنني شاهدت"} الحلقة ${ep} من الموسم ${sn}`); } }
+      for(const sn of data.seasons){ const el=seasonCountEl.get(sn.season); if(!el) continue;
+        const done=sn.episodes.filter(e=>set.has(epKey(sn.season,e.episode))).length;
+        el.textContent=`${sn.episodes.length} حلقة · شاهدت ${done}`; }
+      if(totalEl) totalEl.textContent=`${set.size}/${ordered.length}`;
       const prog=$("#dProgressBadge",d);
       if(prog) prog.textContent=`موسم ${target.progress.season} · حلقة ${target.progress.episode}`;
-      refreshHomesInPlace(null); updateStatsInPlace();
-      notify(ok?(turningOn?`✓ شاهدت الحلقة ${episode} من الموسم ${season} — حُفظ تقدّمك${queued?" وينتظر في المزامنة":""}.`
-        :`أُلغيت مشاهدة الحلقة ${episode} من الموسم ${season} وحُفظ ✓`)
+      updateStatsInPlace();
+      window.__mmzEpMarkMs=Math.round(performance.now()-t0);
+      notify(ok?(turningOn?`✓ شاهدت حتى الحلقة ${episode} من الموسم ${season} (${set.size}/${ordered.length}) — حُفظ تقدّمك${queued?" وينتظر في المزامنة":""}.`
+        :`أُلغيت مشاهدة الحلقة ${episode} من الموسم ${season} وما بعدها وحُفظ ✓`)
         :"⚠ لم يُحفظ التقدّم على الجهاز — مساحة التخزين ممتلئة على الأرجح.");
     });
     box.querySelectorAll("[data-ep-syn]").forEach(b=>b.onclick=async()=>{
@@ -5080,8 +5107,7 @@ function comingSoonSection(){
     const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${x.year||""}" data-rel-type="${x.type||"movie"}" data-rel-iso="${x.iso||""}" data-rel-label="${esc(x.dateLabel||"")}"`;
     return `<li class="mini" data-card-title="${esc(x.title)}" data-card-year="${x.year||""}" data-card-type="${x.type||"movie"}">
       <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" aria-label="صفحة ${esc(x.title)} والإعلان" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
-        <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${esc(x.title)}</span>
-        ${x.poster||posterFor(x.title)?"":'<span class="mini-noposter-note">لم يُنشر ملصق رسمي بعد</span>'}
+        ${x.poster||posterFor(x.title)?`<span class="mini-fall font-display" dir="ltr" style="font-size:14px">${esc(x.title)}</span>`:'<span class="mini-noposter-cover"><span aria-hidden="true">🎬</span><span>لم يُنشر ملصق رسمي بعد</span></span>'}
         ${posterImg(x.title,"pimg",x.poster?{poster:x.poster}:null)}
       </button>
       <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${esc(x.title)}</button>
