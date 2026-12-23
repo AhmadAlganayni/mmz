@@ -47,7 +47,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=170" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=171" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -57,7 +57,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 /* v75: dark cinematic theme ALWAYS (Ahmad approved) — no light theme. */
 :root{color-scheme:dark;--bg:#0d0b12;--surface:#17141f;--surface2:#211b2e;--text:#f3efe6;--dim:#a79fb5;--border:#2a2438;--accent:#e8b34b;--on-accent:#241a05;--crimson:#e5484d;--radius:14px}
 *{box-sizing:border-box}html{scroll-behavior:auto}body{overflow-anchor:none}
-body{margin:0;background:var(--bg);color:var(--text);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;min-height:100dvh}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;min-height:100vh;min-height:100dvh}
 main{max-width:1024px;margin:0 auto;padding:8px 16px 64px}
 button,input,select,textarea{font:inherit;min-height:44px;border:0;border-radius:12px}
 button{cursor:pointer;font-weight:700}button:disabled{opacity:.5;cursor:default}
@@ -103,7 +103,7 @@ textarea{padding:12px}
 .list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 @media(min-width:640px){.list2{grid-template-columns:repeat(2,1fr)}}
 progress{width:100%;height:12px;accent-color:var(--accent)}
-dialog{border:0;border-radius:24px;background:var(--surface);color:var(--text);width:min(94vw,560px);max-height:92dvh;overflow:auto;overscroll-contain;padding:20px}
+dialog{border:0;border-radius:24px;background:var(--surface);color:var(--text);width:min(94vw,560px);max-height:92vh;max-height:92dvh;overflow:auto;overscroll-contain;padding:20px}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 .stars button{background:none;font-size:32px;min-width:44px;color:var(--border);padding:0}
 .stars button.on{color:var(--accent)}
@@ -159,7 +159,7 @@ body.drawer-open{overflow:hidden}
 .svc-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip.svc{font-size:13px;padding:0 12px}
 .chip.svc.linked{background:var(--accent);color:var(--on-accent)}
-.where-sheet{position:fixed;inset-inline:0;bottom:0;z-index:80;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);color:var(--text);border-start-start-radius:24px;border-start-end-radius:24px;padding:14px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -12px 44px rgba(0,0,0,.45);animation:whereUp .25s ease}
+.where-sheet{position:fixed;inset-inline:0;bottom:0;z-index:80;max-height:88vh;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);color:var(--text);border-start-start-radius:24px;border-start-end-radius:24px;padding:14px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -12px 44px rgba(0,0,0,.45);animation:whereUp .25s ease}
 @keyframes whereUp{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
 @media(min-width:640px){.where-sheet{inset-inline:auto;left:50%;transform:translateX(-50%);width:min(92vw,560px);bottom:24px;border-radius:24px;animation:none}}
 @media(prefers-reduced-motion:reduce){.where-sheet{animation:none}}
@@ -451,8 +451,8 @@ dialog{width:min(94vw,560px);max-width:94vw}
   .topbar{padding-block:6px}
   .topbrand{font-size:20px}
   h1{font-size:clamp(20px,4vw,26px);margin-top:8px}
-  .where-sheet{max-height:96dvh}
-  dialog{max-height:96dvh}
+  .where-sheet{max-height:96vh;max-height:96dvh}
+  dialog{max-height:96vh;max-height:96dvh}
   .drawer{padding-top:8px}
   section.card,section.plain{margin-top:16px}
 }
@@ -2913,18 +2913,91 @@ img.poster-full{object-fit:contain!important;object-position:center!important;z-
 .condensed-actions .card-act-ic svg{width:15px;height:15px}
 @media(max-width:430px){.list-controls{grid-template-columns:minmax(0,1fr) auto}.list-view-toggle{grid-column:1/-1}.list-view-toggle button{min-height:38px}}
 @media(max-width:360px){.condensed-row{grid-template-columns:48px minmax(0,1fr) 64px;gap:8px;padding:7px}.condensed-poster{width:48px;min-height:72px}.condensed-title{font-size:14.5px}.condensed-actions .btn{font-size:10.5px}}
+/* v171 (Ahmad 18:22 settings screenshots «الحاجات دي تتعدل وتترسم»):
+   settings symmetry + drawn icons everywhere in the drawer — one
+   17px line set (gear/sync/user/heart/ban/pin/camera/share/film/tv/
+   flower/popcorn/star), no emoji glyphs mixing sizes/colours.
+   Bars get a visible track + one fixed label|track|count grid so
+   every row starts/ends on the same lines; chips are equal boxes
+   with the last row centred (never a lonely «غربي»); decades are
+   stacked decade-over-count, never a wrapped dot. Critical rules
+   travel in app.js, mirrored in index.html (cache-mismatch proof). */
+.set-ic{display:inline-grid;place-items:center;line-height:0;flex:0 0 auto;vertical-align:-3px}
+.set-ic svg{width:17px;height:17px;display:block}
+h2 .set-ic svg,h3 .set-ic svg,.drawer-head .set-ic svg{width:19px;height:19px}
+.drawer-head>b{display:inline-flex;align-items:center;gap:8px}
+.drawer section.card h2,.drawer section.card h3{display:flex;align-items:center;gap:7px}
+.drawer-nav{padding-top:14px!important}
+.drawer-tab{position:relative;overflow:visible!important}
+.drawer-tab .tab-badge{top:-8px!important;inset-inline-end:4px!important}
+.top-gear .set-ic svg{width:21px;height:21px}
+.taste-chips{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.taste-chips .chip{width:100%;height:56px;min-height:56px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;white-space:nowrap;line-height:1.25}
+.taste-chips .chip b{font-size:15px;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:5px}
+.taste-chips .chip small{font-size:11px;color:var(--dim,#a79fb5);font-weight:700}
+.stat-bar-row{display:grid!important;grid-template-columns:72px minmax(0,1fr) 72px!important;align-items:center;gap:10px;min-height:44px;padding:6px 8px!important;margin-top:4px;border-radius:12px}
+.stat-bar-label{font-weight:800;text-align:start;white-space:nowrap}
+.stat-bar-count{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stat-bar-count small{color:var(--dim,#a79fb5);font-weight:700;font-size:11px}
+.stat-bar-row .bar{height:14px;min-width:0;background:rgba(255,255,255,.07);border:1px solid rgba(232,179,75,.20);border-radius:999px;overflow:hidden}
+.stat-bar-row .bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#b97f22,#ffd76a)}
+.stat-bar-row .bar-rate i{background:linear-gradient(90deg,#8e2434,#e5484d)}
+.top-rated-grid{grid-auto-rows:1fr;align-items:stretch}
+.top-rated-chip{min-height:64px;height:100%}
+.top-rated-title{text-wrap:balance}
+.top-rated-score{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border:1px solid rgba(232,179,75,.4);background:rgba(232,179,75,.10);border-radius:999px;font-variant-numeric:tabular-nums}
+.top-rated-score .set-ic svg{width:14px;height:14px}
+.genre-prefs{display:flex!important;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+.genre-prefs .chip{flex:0 0 calc((100% - 16px)/3);width:auto;height:48px;min-height:48px;padding:0 4px;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;font-size:13.5px}
+.genre-prefs .chip .set-ic svg{width:15px;height:15px}
+.genre-prefs .chip:not(.on):not(.disliked) .set-ic{color:var(--dim,#a79fb5);opacity:.75}
+.genre-prefs .chip.disliked{background:var(--crimson,#c81e2b);color:#fff;border-color:transparent}
+.decade-chips{display:flex!important;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+.decade-chips .chip{flex:0 0 calc((100% - 24px)/4);width:auto;height:58px;min-height:58px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;white-space:nowrap;line-height:1.25}
+.decade-chips .chip b{font-size:14.5px;font-variant-numeric:tabular-nums}
+.decade-chips .chip small{font-size:11px;color:var(--dim,#a79fb5);font-weight:700;font-variant-numeric:tabular-nums}
+.loc-head{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+.loc-head .loc-label{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:6px 8px;border:1px solid var(--border,rgba(232,179,75,.22));background:var(--surface2,rgba(255,255,255,.05));border-radius:14px;text-align:center;line-height:1.35}
+.loc-head .btn{min-height:48px;height:100%;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.loc-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px;margin-top:8px}
+.loc-row select,.loc-row input{min-width:0;height:48px;min-height:48px;box-sizing:border-box}
+.loc-row [data-loc-save]{grid-column:1/-1;min-height:48px}
+.profile-type-chips .chip .set-ic svg,.share-top4 .set-ic svg{width:16px;height:16px}
+@media(max-width:360px){.stat-bar-row{grid-template-columns:60px minmax(0,1fr) 62px!important;gap:8px}.genre-prefs .chip{font-size:12.5px}.decade-chips .chip{flex-basis:calc((100% - 16px)/3)}.taste-chips .chip b{font-size:14px}}
+
 @media(min-width:900px){.condensed-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+
+/* v171 (Ahmad 18:23 «راجع على اي حاجه عايزه تترسم»): every UI
+   emoji/glyph sitewide becomes one drawn SVG set — same 1.12em box,
+   same baseline, currentColor — headings, cards, buttons, toasts,
+   detail, drawer, avatar presets. Critical CSS travels in app.js,
+   mirrored in index.html. */
+.mmz-ic{display:inline-grid;place-items:center;width:1.12em;height:1.12em;flex:0 0 auto;line-height:0;vertical-align:-.18em;color:inherit}
+.mmz-ic svg{width:100%;height:100%;display:block}
+.mmz-ic-gold{color:#f5b93f}.mmz-ic-warn{color:#fbbf24}.mmz-ic-ok{color:#4ade80}
+.avatar-preset .mmz-ic,.avatar-preset-btn .mmz-ic{width:.95em;height:.95em;color:#fff;vertical-align:0}
+.qchain .mmz-ic{width:1em;height:1em}
+.rate-pop-star .rp-glyph .mmz-ic{width:.92em;height:.92em;vertical-align:0}
+.ptr-spin .mmz-ic{vertical-align:0}
+/* v171 full audit: [hidden] beats every display utility (the search
+   clear button's display:grid!important kept it visible on an empty
+   box); undefined helper classes get their symmetry rules. */
+[hidden]{display:none!important}
+.stat-bar-btn{width:100%;background:none;border:0;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.sync-apply{text-decoration:none}
+.watchlist-import{margin-top:10px}
+.film-rate-empty{min-height:16px}
 </style>
 
 
 </head>
 <body>
-<div id="mmzPtr" role="status" aria-live="polite"><span class="ptr-spin" aria-hidden="true">↻</span><span id="mmzPtrText">اسحب للتحديث</span></div>
+<div id="mmzPtr" role="status" aria-live="polite"><span class="ptr-spin" aria-hidden="true"><span class="mmz-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20.5 3.5v4h-4"/></svg></span></span><span id="mmzPtrText">اسحب للتحديث</span></div>
 <main id="app"><!-- v101 instant shell: visible before app.js downloads/parses, replaced by the first render. Never a blank page. -->
 <div id="mmzShell" style="padding:28px 4px;text-align:center" role="status" aria-label="جارٍ تحميل MMZ">
 <div dir="ltr" style="font-family:Georgia,serif;font-size:44px;font-weight:900;letter-spacing:.06em;color:#e8b34b">MMZ</div>
-<div id="mmzShellMsg" style="color:#a79fb5;font-size:14px;margin-top:6px">جارٍ التحميل… 🎬</div>
+<div id="mmzShellMsg" style="color:#a79fb5;font-size:14px;margin-top:6px">جارٍ التحميل… <span class="mmz-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5h17V19a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 19Z"/><path d="m4 4.5 16-1.2.4 4.2-16 1.2Z"/><path d="m8 4.2 2.6 3.9M13 3.8l2.6 3.9M18 3.4l2.4 3.6"/></svg></span></div>
 <div style="max-width:420px;margin:26px auto 0;display:grid;gap:10px" aria-hidden="true">
 <div style="height:44px;border-radius:999px;background:#211b2e;animation:mmzShellPulse 1.2s ease-in-out infinite"></div>
 <div style="height:64px;border-radius:16px;background:#17141f;animation:mmzShellPulse 1.2s .15s ease-in-out infinite"></div>
@@ -3002,7 +3075,7 @@ img.poster-full{object-fit:contain!important;object-position:center!important;z-
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=170&retry="+Date.now();
+      s.src="app.js?v=171&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3010,6 +3083,6 @@ img.poster-full{object-fit:contain!important;object-position:center!important;z-
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=170" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=171" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

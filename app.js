@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v170-2026-12-23";
+const VERSION = "v171-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -22,6 +22,10 @@ const mmzDiag=(where,e)=>{ try{ (window.__mmzErrors=window.__mmzErrors||[]).push
 const mmzGuard=(where,fn,fb)=>{ try{ return fn(); }catch(e){ mmzDiag(where,e); return fb; } };
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* v171 full audit: external URLs come from feeds/proxy/user paste —
+   esc() stops quote-breakout but not a javascript:/data: scheme.
+   Only http(s) (and bare #) may ever reach an href, everywhere. */
+const safeHref=u=>{const s=String(u??"").trim();return /^(https?:\/\/|#)/i.test(s)?s:"#";};
 /* v164 title wrap (Ahmad 14:36): a title must break elegantly —
    «DAN DA DAN Season / 3» left the number orphaned alone. Keep
    Season/Part/Chapter/Episode/Vol. glued to its number (NBSP) so
@@ -52,7 +56,8 @@ function closeDetailDialog(d){
 /* v97 critical layout, injected by app.js itself so it always matches
    the markup even if a cached index.html is one version behind. */
 try{ const _cs=document.createElement("style"); _cs.id="mmz-critical";
-_cs.textContent=`html,body{touch-action:pan-x pan-y}
+_cs.textContent=`[hidden]{display:none!important}.stat-bar-btn{width:100%;background:none;border:0;color:inherit;font:inherit;text-align:start;cursor:pointer}.sync-apply{text-decoration:none}.watchlist-import{margin-top:10px}.film-rate-empty{min-height:16px}
+html,body{touch-action:pan-x pan-y}
 .topbar{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;align-items:center;gap:8px;flex-wrap:nowrap!important;overflow:visible}
 .top-greet{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;height:44px;padding:0 10px;border-radius:999px;background:var(--surface2,#1d1a2e);font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden}
 .top-greet-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -369,7 +374,71 @@ img.poster-full{object-fit:contain!important;object-position:center!important;z-
 .condensed-actions .card-act-ic svg{width:15px;height:15px}
 @media(max-width:430px){.list-controls{grid-template-columns:minmax(0,1fr) auto}.list-view-toggle{grid-column:1/-1}.list-view-toggle button{min-height:38px}}
 @media(max-width:360px){.condensed-row{grid-template-columns:48px minmax(0,1fr) 64px;gap:8px;padding:7px}.condensed-poster{width:48px;min-height:72px}.condensed-title{font-size:14.5px}.condensed-actions .btn{font-size:10.5px}}
+/* v171 (Ahmad 18:22 settings screenshots «الحاجات دي تتعدل وتترسم»):
+   settings symmetry + drawn icons everywhere in the drawer — one
+   17px line set (gear/sync/user/heart/ban/pin/camera/share/film/tv/
+   flower/popcorn/star), no emoji glyphs mixing sizes/colours.
+   Bars get a visible track + one fixed label|track|count grid so
+   every row starts/ends on the same lines; chips are equal boxes
+   with the last row centred (never a lonely «غربي»); decades are
+   stacked decade-over-count, never a wrapped dot. Critical rules
+   travel in app.js, mirrored in index.html (cache-mismatch proof). */
+.set-ic{display:inline-grid;place-items:center;line-height:0;flex:0 0 auto;vertical-align:-3px}
+.set-ic svg{width:17px;height:17px;display:block}
+h2 .set-ic svg,h3 .set-ic svg,.drawer-head .set-ic svg{width:19px;height:19px}
+.drawer-head>b{display:inline-flex;align-items:center;gap:8px}
+.drawer section.card h2,.drawer section.card h3{display:flex;align-items:center;gap:7px}
+.drawer-nav{padding-top:14px!important}
+.drawer-tab{position:relative;overflow:visible!important}
+.drawer-tab .tab-badge{top:-8px!important;inset-inline-end:4px!important}
+.top-gear .set-ic svg{width:21px;height:21px}
+.taste-chips{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.taste-chips .chip{width:100%;height:56px;min-height:56px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;white-space:nowrap;line-height:1.25}
+.taste-chips .chip b{font-size:15px;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:5px}
+.taste-chips .chip small{font-size:11px;color:var(--dim,#a79fb5);font-weight:700}
+.stat-bar-row{display:grid!important;grid-template-columns:72px minmax(0,1fr) 72px!important;align-items:center;gap:10px;min-height:44px;padding:6px 8px!important;margin-top:4px;border-radius:12px}
+.stat-bar-label{font-weight:800;text-align:start;white-space:nowrap}
+.stat-bar-count{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stat-bar-count small{color:var(--dim,#a79fb5);font-weight:700;font-size:11px}
+.stat-bar-row .bar{height:14px;min-width:0;background:rgba(255,255,255,.07);border:1px solid rgba(232,179,75,.20);border-radius:999px;overflow:hidden}
+.stat-bar-row .bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#b97f22,#ffd76a)}
+.stat-bar-row .bar-rate i{background:linear-gradient(90deg,#8e2434,#e5484d)}
+.top-rated-grid{grid-auto-rows:1fr;align-items:stretch}
+.top-rated-chip{min-height:64px;height:100%}
+.top-rated-title{text-wrap:balance}
+.top-rated-score{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border:1px solid rgba(232,179,75,.4);background:rgba(232,179,75,.10);border-radius:999px;font-variant-numeric:tabular-nums}
+.top-rated-score .set-ic svg{width:14px;height:14px}
+.genre-prefs{display:flex!important;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+.genre-prefs .chip{flex:0 0 calc((100% - 16px)/3);width:auto;height:48px;min-height:48px;padding:0 4px;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;font-size:13.5px}
+.genre-prefs .chip .set-ic svg{width:15px;height:15px}
+.genre-prefs .chip:not(.on):not(.disliked) .set-ic{color:var(--dim,#a79fb5);opacity:.75}
+.genre-prefs .chip.disliked{background:var(--crimson,#c81e2b);color:#fff;border-color:transparent}
+.decade-chips{display:flex!important;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+.decade-chips .chip{flex:0 0 calc((100% - 24px)/4);width:auto;height:58px;min-height:58px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;white-space:nowrap;line-height:1.25}
+.decade-chips .chip b{font-size:14.5px;font-variant-numeric:tabular-nums}
+.decade-chips .chip small{font-size:11px;color:var(--dim,#a79fb5);font-weight:700;font-variant-numeric:tabular-nums}
+.loc-head{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+.loc-head .loc-label{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:6px 8px;border:1px solid var(--border,rgba(232,179,75,.22));background:var(--surface2,rgba(255,255,255,.05));border-radius:14px;text-align:center;line-height:1.35}
+.loc-head .btn{min-height:48px;height:100%;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.loc-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px;margin-top:8px}
+.loc-row select,.loc-row input{min-width:0;height:48px;min-height:48px;box-sizing:border-box}
+.loc-row [data-loc-save]{grid-column:1/-1;min-height:48px}
+.profile-type-chips .chip .set-ic svg,.share-top4 .set-ic svg{width:16px;height:16px}
+@media(max-width:360px){.stat-bar-row{grid-template-columns:60px minmax(0,1fr) 62px!important;gap:8px}.genre-prefs .chip{font-size:12.5px}.decade-chips .chip{flex-basis:calc((100% - 16px)/3)}.taste-chips .chip b{font-size:14px}}
+
 @media(min-width:900px){.condensed-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* v171 (Ahmad 18:23 «راجع على اي حاجه عايزه تترسم»): every UI
+   emoji/glyph sitewide becomes one drawn SVG set — same 1.12em box,
+   same baseline, currentColor — headings, cards, buttons, toasts,
+   detail, drawer, avatar presets. Critical CSS travels in app.js,
+   mirrored in index.html. */
+.mmz-ic{display:inline-grid;place-items:center;width:1.12em;height:1.12em;flex:0 0 auto;line-height:0;vertical-align:-.18em;color:inherit}
+.mmz-ic svg{width:100%;height:100%;display:block}
+.mmz-ic-gold{color:#f5b93f}.mmz-ic-warn{color:#fbbf24}.mmz-ic-ok{color:#4ade80}
+.avatar-preset .mmz-ic,.avatar-preset-btn .mmz-ic{width:.95em;height:.95em;color:#fff;vertical-align:0}
+.qchain .mmz-ic{width:1em;height:1em}
+.rate-pop-star .rp-glyph .mmz-ic{width:.92em;height:.92em;vertical-align:0}
+.ptr-spin .mmz-ic{vertical-align:0}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -399,7 +468,9 @@ try{
  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",scanPosters);
  else scanPosters();
  let _fitT=0;
- new MutationObserver(()=>{ clearTimeout(_fitT); _fitT=setTimeout(scanPosters,120); })
+ new MutationObserver(muts=>{ /* v171 audit: toast/icon churn must not rescan every poster */
+   const hit=muts.some(mu=>[...mu.addedNodes].some(n=>n.nodeType===1&&(n.tagName==="IMG"||n.querySelector?.("img"))));
+   if(!hit) return; clearTimeout(_fitT); _fitT=setTimeout(scanPosters,120); })
    .observe(document.documentElement,{childList:true,subtree:true});
 }catch{}
 
@@ -452,6 +523,163 @@ const NAV_ICONS={
 const flameIcon=()=>`<span class="flame-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5c.8 3.2-.6 5-2 6.6C8.7 10.6 7.5 12 7.5 14a4.6 4.6 0 0 0 9.2 0c0-1.5-.7-2.7-1.5-3.9-.4 1-1 1.7-1.9 2.2.5-3.4-.1-6.8-1.3-9.8Z" fill="#f97316"/><path d="M12 21.5a6.8 6.8 0 0 1-6.8-6.8c0-2.9 1.8-5 3.4-6.9C10.3 5.8 11.8 4 12 1.8c2.9 2.4 4 5.2 3.7 8 .8-.6 1.4-1.4 1.8-2.4 1.6 2 3.3 4.1 3.3 7.3A6.8 6.8 0 0 1 12 21.5Z" fill="none" stroke="#fb923c" stroke-width="1.4" stroke-linejoin="round"/></svg></span>`;
 const diceIcon=()=>`<span class="rp-dice" aria-hidden="true"><svg viewBox="0 0 48 48"><defs><linearGradient id="mmzDice" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="1" stop-color="#e8d9b0"/></linearGradient></defs><rect x="5" y="5" width="38" height="38" rx="10" fill="url(#mmzDice)" stroke="#b97f22" stroke-width="2"/><circle cx="15" cy="15" r="3.6" fill="#241a05"/><circle cx="33" cy="15" r="3.6" fill="#c81e2b"/><circle cx="24" cy="24" r="3.8" fill="#241a05"/><circle cx="15" cy="33" r="3.6" fill="#241a05"/><circle cx="33" cy="33" r="3.6" fill="#241a05"/></svg></span>`;
 const navIcon=k=>`<span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${NAV_ICONS[k]}</svg></span>`;
+/* v171: one drawn icon set for the whole settings drawer (Ahmad
+   18:22 «تتعدل وتترسم») — same 17px line weight as nav/stats,
+   currentColor so gold-on-dark and black-on-gold both read. */
+const SET_ICONS={
+ gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
+ sync:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20.5 3.5v4h-4"/>',
+ user:'<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+ heart:'<path d="M12 20.3 4.6 13a4.9 4.9 0 0 1 0-6.9 5 5 0 0 1 7.4.7 5 5 0 0 1 7.4-.7 4.9 4.9 0 0 1 0 6.9Z"/>',
+ heartFill:'<path d="M12 20.3 4.6 13a4.9 4.9 0 0 1 0-6.9 5 5 0 0 1 7.4.7 5 5 0 0 1 7.4-.7 4.9 4.9 0 0 1 0 6.9Z" fill="currentColor" stroke="none"/>',
+ ban:'<circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/>',
+ pin:'<path d="M12 21s-6.5-5.4-6.5-10.4A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.6C18.5 15.6 12 21 12 21Z"/><circle cx="12" cy="10.6" r="2.3"/>',
+ camera:'<path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.4"/>',
+ share:'<path d="M12 15V4"/><path d="m7.5 8 4.5-4.5L16.5 8"/><path d="M5 13v6a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6"/>',
+ film:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M7.5 5v14M16.5 5v14M3.5 9.5h4M3.5 14.5h4M16.5 9.5h4M16.5 14.5h4"/>',
+ tv:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="m8 3.5 4 3.5 4-3.5"/>',
+ flower:'<circle cx="12" cy="7.5" r="2.8"/><circle cx="16.3" cy="10.6" r="2.8"/><circle cx="14.6" cy="15.7" r="2.8"/><circle cx="9.4" cy="15.7" r="2.8"/><circle cx="7.7" cy="10.6" r="2.8"/><circle cx="12" cy="11.8" r="1.4" fill="currentColor" stroke="none"/>',
+ popcorn:'<path d="M6 9.5 7.4 20a1.5 1.5 0 0 0 1.5 1.3h6.2A1.5 1.5 0 0 0 16.6 20L18 9.5"/><path d="M5 9.5h14M9.5 9.5 10.3 21M14.5 9.5 13.7 21"/><path d="M7 9.5a2.6 2.6 0 0 1 .6-5.1A3 3 0 0 1 12 3a3 3 0 0 1 4.4 1.4A2.6 2.6 0 0 1 17 9.5"/>',
+ x:'<path d="m6 6 12 12M18 6 6 18"/>'
+};
+const setIcon=k=>`<span class="set-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${SET_ICONS[k]||""}</svg></span>`;
+
+/* v171 sitewide drawn icons (Ahmad 18:23): templates/toasts written
+   over 170 versions carry emoji glyphs (🎬⭐🔔🎟️📺…) that render in
+   mixed sizes/colours per phone. One general layer instead of 500
+   spot edits: every emoji text node in the live DOM is swapped for
+   the same drawn SVG set (nav/stats/settings line weight), including
+   dynamically rendered surfaces and toasts. Plain-text contexts are
+   untouched: share/clipboard text, attributes, inputs/options, and
+   work/person titles + user names (a title's own glyph is data). */
+const MMZ_ICON_PATHS={
+"🎬":'<path d="M3.5 9.5h17V19a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 19Z"/><path d="m4 4.5 16-1.2.4 4.2-16 1.2Z"/><path d="m8 4.2 2.6 3.9M13 3.8l2.6 3.9M18 3.4l2.4 3.6"/>',
+"🎞":SET_ICONS.film,"⭐":STAT_ICONS.starFill,"★":STAT_ICONS.starFill,"☆":STAT_ICONS.star,
+"🔔":'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>',
+"🎟":NAV_ICONS.ticket,"📺":SET_ICONS.tv,"📅":NAV_ICONS.calendar,"🗓":NAV_ICONS.calendar,
+"♥":SET_ICONS.heartFill,"👁":STAT_ICONS.eye,
+"📚":'<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5Z"/><path d="M5 19.5V4.5M19 18v3H6.5"/><path d="M9 7.5h6"/>',
+"🔗":'<path d="M10 14a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 5.9"/><path d="M14 10a5 5 0 0 0-7.1 0L4.5 12.4a5 5 0 0 0 7.1 7.1L13 18.1"/>',
+"🏆":NAV_ICONS.trophy,"🍿":SET_ICONS.popcorn,
+"⏳":'<path d="M6 3h12M6 21h12M7.5 3c0 5 4.5 5.5 4.5 9S7.5 16 7.5 21M16.5 3c0 5-4.5 5.5-4.5 9s4.5 4 4.5 9"/>',
+"🎭":'<path d="M4 5c2.7-1 5.3-1 8 0v6c0 4-1.8 7-4 8.5C5.8 18 4 15 4 11Z"/><path d="M12 5c2.7-1 5.3-1 8 0v6c0 4-1.8 7-4 8.5C13.8 18 12 15 12 11"/><circle cx="7" cy="10" r=".9" fill="currentColor" stroke="none"/><circle cx="17" cy="10" r=".9" fill="currentColor" stroke="none"/>',
+"🗞":NAV_ICONS.news,"🚫":SET_ICONS.ban,
+"🗑":'<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/>',
+"🎉":'<path d="m5 19 3.5-9.5L18 6l-3.5 9.5Z"/><path d="M8.5 9.5 18 6M5 19l4.5-3.5"/><path d="M17 3v2M20.5 6.5h-2M19.5 3.5l-1.4 1.4"/>',
+"🌍":NAV_ICONS.globe,"🌏":NAV_ICONS.globe,
+"👋":'<path d="M8 12V5.5a1.6 1.6 0 0 1 3.2 0V11M11.2 11V4.8a1.6 1.6 0 0 1 3.2 0V11M14.4 11V6a1.6 1.6 0 0 1 3.2 0v7.5c0 4-2.6 7-6.3 7S6 17.8 4.7 14l-1-3.2c-.3-1 .8-1.8 1.7-1.2L8 11.5"/>',
+"🌙":NAV_ICONS.tonight,
+"⚡":'<path d="M13 2.5 4.5 13.5H11L9.5 21.5 19 10h-6.5Z"/>',
+"▶":'<path d="m7 4.5 12 7.5-12 7.5Z" fill="currentColor" stroke="none"/>',
+"🔥":'<path d="M12 21.5a6.8 6.8 0 0 1-6.8-6.8c0-2.9 1.8-5 3.4-6.9C10.3 5.8 11.8 4 12 1.8c2.9 2.4 4 5.2 3.7 8 .8-.6 1.4-1.4 1.8-2.4 1.6 2 3.3 4.1 3.3 7.3A6.8 6.8 0 0 1 12 21.5Z" fill="#f97316" stroke="#fb923c"/>',
+"🆕":'<rect x="3" y="7" width="18" height="10" rx="3"/><path d="M7 15V9.5L11 15V9.5M14.5 15V9.5l3.5 5.5V9.5"/>',
+"🗺":'<path d="m3.5 6 5-2 7 2 5-2v14l-5 2-7-2-5 2Z"/><path d="M8.5 4v14M15.5 6v14"/>',
+"📲":'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+"⚙":SET_ICONS.gear,"📔":NAV_ICONS.diary,"🎨":NAV_ICONS.palette,
+"💬":'<path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9.5h8M8 12.5h5"/>',
+"🎂":'<path d="M4 21h16M5 21v-6h14v6M5 15c2 1.6 4-1.6 7 0s5-1.6 7 0"/><path d="M12 11V8"/><path d="M12 5.2c.9-1 .9-2.2 0-3.2-.9 1-.9 2.2 0 3.2Z"/>',
+"🧭":'<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/>',
+"📤":'<path d="M12 15V4"/><path d="m7.5 8 4.5-4.5L16.5 8"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+"📥":'<path d="M12 4v11"/><path d="m7 10.5 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+"🎲":'<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/>',
+"🔄":SET_ICONS.sync,"🔁":SET_ICONS.sync,"↻":SET_ICONS.sync,
+"🔎":NAV_ICONS.discover,
+"🆓":'<rect x="3" y="7" width="18" height="10" rx="3"/><path d="M7 15V9.5h4M7 12h3.5M14.5 15V9.5h3.5M14.5 12h3"/>',
+"🛒":'<path d="M3 4h2.5l2.2 11h10.6l2-8H7"/><circle cx="9.5" cy="20" r="1.4"/><circle cx="17.5" cy="20" r="1.4"/>',
+"🦉":'<path d="M6 4.5C4.8 6 4.2 8 4.2 10.4c0 5.4 3.4 9.6 7.8 9.6s7.8-4.2 7.8-9.6c0-2.4-.6-4.4-1.8-5.9-1.6 1-3.6 1.5-6 1.5s-4.4-.5-6-1.5Z"/><circle cx="8.8" cy="11" r="2.1"/><circle cx="15.2" cy="11" r="2.1"/><circle cx="8.8" cy="11" r=".7" fill="currentColor" stroke="none"/><circle cx="15.2" cy="11" r=".7" fill="currentColor" stroke="none"/><path d="m10.8 14.5 1.2 1.4 1.2-1.4"/>',
+"🐺":'<path d="m5 4 3.5 3h7L19 4l-1 7c-.6 4.4-2.9 7.6-6 9-3.1-1.4-5.4-4.6-6-9Z"/><circle cx="9" cy="11" r=".8" fill="currentColor" stroke="none"/><circle cx="15" cy="11" r=".8" fill="currentColor" stroke="none"/><path d="M10.5 16.5h3l-1.5 1.8Z"/>',
+"🚀":'<path d="M12 2.8c3 2 4.8 5.6 4.8 10l-4.8 4.8L7.2 12.8c0-4.4 1.8-8 4.8-10Z"/><circle cx="12" cy="9.5" r="2"/><path d="M7.2 13 4 16.5l3.8.5M16.8 13 20 16.5l-3.8.5M10 19c.6 1 .6 1.8 2 2.8 1.4-1 1.4-1.8 2-2.8"/>',
+"👥":NAV_ICONS.follow,
+"👨‍👩‍👧":'<circle cx="8.5" cy="7.5" r="3"/><circle cx="16.5" cy="8.5" r="2.5"/><path d="M3.5 20a5 5 0 0 1 10 0M14.5 15.5a4.5 4.5 0 0 1 6 4.5"/>',
+"📋":'<rect x="5.5" y="4.5" width="13" height="17" rx="2"/><path d="M9.5 4.5V3h5v1.5M9 11h6M9 15h6"/>',
+"🔒":'<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.5" r="1.6"/>',
+"🔞":'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 15.5v-7l4 7v-7M15.5 8.5a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0 4.6"/>',
+"✅":'<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.5 2.5 2.5 4.5-5.5"/>',
+"✓":'<path d="m4.5 12.5 5 5 10-11"/>',
+"🎙":'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
+"🌸":SET_ICONS.flower,
+"✨":'<path d="m12 3 1.7 4.8L18.5 9.5l-4.8 1.7L12 16l-1.7-4.8L5.5 9.5l4.8-1.7Z"/><path d="m18.5 15 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z"/>',
+"📈":'<path d="M4 4v16h16"/><path d="m6.5 15.5 4-4.5 3 2.5 4.5-5.5"/><path d="M14.5 8h3.5v3.5"/>',
+"🎌":'<path d="M5 21V4"/><path d="M5 5c4-2 7 2 11 0v7c-4 2-7-2-11 0"/><circle cx="10.5" cy="8.5" r="1.6"/>',
+"🏁":'<path d="M5 21V4"/><path d="M5 5h13l-2.5 3.5L18 12H5"/><path d="M9.5 5v3.5M14 5v3.5M7.2 8.5h2.3M11.8 8.5H14M9.5 8.5V12M14 8.5V12"/>',
+"🏛":'<path d="m3.5 9 8.5-5 8.5 5Z"/><path d="M5.5 9v9M10 9v9M14 9v9M18.5 9v9M3.5 20.5h17"/>',
+"✏":'<path d="m14.5 5.5 4 4L8 20H4v-4Z"/><path d="m12.5 7.5 4 4"/>',
+"⚠":'<path d="M12 4 2.8 20h18.4Z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".9" fill="currentColor" stroke="none"/>',
+"➕":'<path d="M12 5v14M5 12h14"/>',"✕":SET_ICONS.x,"×":SET_ICONS.x,
+"↩":'<path d="M8 5 4 9l4 4"/><path d="M4 9h9a7 7 0 0 1 0 14h-3"/>',
+"↑":'<path d="M12 20V5"/><path d="m6 10.5 6-6 6 6"/>',
+"→":'<path d="M4 12h15"/><path d="m13.5 6 6 6-6 6"/>',
+"←":'<path d="M20 12H5"/><path d="m10.5 6-6 6 6 6"/>',
+"↗":'<path d="M6 18 18 6"/><path d="M9 6h9v9"/>',
+"⇅":'<path d="M8 4v13"/><path d="m4.5 13.5 3.5 3.5 3.5-3.5"/><path d="M16 20V7"/><path d="m12.5 10.5 3.5-3.5 3.5 3.5"/>',
+"▲":'<path d="M12 6.5 19 17.5H5Z" fill="currentColor" stroke="none"/>',
+"▼":'<path d="M12 17.5 5 6.5h14Z" fill="currentColor" stroke="none"/>',
+"▾":'<path d="m6 9.5 6 6 6-6"/>',"▴":'<path d="m6 14.5 6-6 6 6"/>',
+"○":'<circle cx="12" cy="12" r="7.5"/>'
+};
+const MMZ_ICON_RE=/(👨‍👩‍👧|👥|🎬|🎞|⭐|🔔|🎟|📺|📅|🗓|♥|👁|📚|🔗|🏆|🍿|⏳|🎭|🗞|🚫|🗑|🎉|🌍|🌏|👋|🌙|⚡|▶|🔥|🆕|🗺|📲|⚙|📔|🎨|💬|🎂|🧭|📤|📥|🎲|🔄|🔁|↻|🔎|🆓|🛒|🦉|🐺|🚀|📋|🔒|🔞|✅|🎙|🌸|✨|📈|🎌|🏁|🏛|✏|⚠|➕|✕|×|↩|↑|→|←|↗|⇅|▲|▼|▾|▴|✓|★|☆|○)️?/g;
+const MMZ_ICON_SKIP="script,style,textarea,input,select,option,[contenteditable],.mmz-ic,svg,[data-no-iconify],.mini-title,.ptitle,.top-rated-title,.person-title,.person-name,.lib-title,.diary-title,.detail-title,.film-title,.ep-title,.condensed-title,.cal-title,.news-title,.sync-entry-title,.profile-head-name,.acct-name,.qname";
+function mmzIconSpan(glyph){
+  const cls=glyph==="⭐"?" mmz-ic-gold":glyph==="⚠"?" mmz-ic-warn":glyph==="✅"?" mmz-ic-ok":"";
+  const span=document.createElement("span");
+  span.className="mmz-ic"+cls; span.setAttribute("aria-hidden","true");
+  span.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false">${MMZ_ICON_PATHS[glyph]||""}</svg>`;
+  return span;
+}
+function iconifyTextNode(node){
+  const text=node.nodeValue||"";
+  MMZ_ICON_RE.lastIndex=0;
+  if(!MMZ_ICON_RE.test(text)) return;
+  const parent=node.parentElement;
+  if(!parent||parent.closest(MMZ_ICON_SKIP)) return;
+  const frag=document.createDocumentFragment();
+  let last=0,m; MMZ_ICON_RE.lastIndex=0;
+  while((m=MMZ_ICON_RE.exec(text))){
+    const glyph=m[1];
+    /* × is multiplication in «×2.5» — only a lone close glyph draws */
+    if(glyph==="×"&&/[\d.]/.test(text[m.index+1]||"")) continue;
+    if(m.index>last) frag.appendChild(document.createTextNode(text.slice(last,m.index)));
+    frag.appendChild(mmzIconSpan(glyph));
+    last=m.index+m[0].length;
+  }
+  if(!last) return;
+  if(last<text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+  node.replaceWith(frag);
+}
+function iconifyIcons(root){
+  try{
+    if(!root) return;
+    if(root.nodeType===3){ iconifyTextNode(root); return; }
+    if(root.nodeType!==1&&root.nodeType!==9&&root.nodeType!==11) return;
+    if(root.nodeType===1&&root.closest&&root.closest(MMZ_ICON_SKIP)) return;
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    const nodes=[]; let n;
+    while((n=walker.nextNode())){ MMZ_ICON_RE.lastIndex=0; if(MMZ_ICON_RE.test(n.nodeValue||"")) nodes.push(n); }
+    nodes.forEach(iconifyTextNode);
+  }catch{}
+}
+try{
+  const _iconQueue=new Set(); let _iconQueued=false;
+  const _flushIcons=()=>{ _iconQueued=false; const roots=[..._iconQueue]; _iconQueue.clear();
+    /* drop roots already covered by a queued ancestor — one walk */
+    roots.filter(r=>!roots.some(o=>o!==r&&o.nodeType===1&&o.contains(r.nodeType===3?r.parentNode:r)))
+      .forEach(iconifyIcons); };
+  const _queueIcons=root=>{ if(!root) return; _iconQueue.add(root);
+    if(!_iconQueued){ _iconQueued=true;
+      /* microtask: icons land before paint, no emoji flash */
+      if(typeof queueMicrotask==="function") queueMicrotask(_flushIcons);
+      else setTimeout(_flushIcons,0); } };
+  new MutationObserver(muts=>{
+    for(const mu of muts){
+      if(mu.type==="characterData") _queueIcons(mu.target);
+      else mu.addedNodes.forEach(n=>{ if(n.nodeType===1||n.nodeType===3) _queueIcons(n); });
+    }
+  }).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",()=>iconifyIcons(document.body));
+  else iconifyIcons(document.body);
+}catch{}
+
+
 
 
 const store = {
@@ -988,10 +1216,11 @@ function paintGenreChip(b,k){
   const st=gp.liked.includes(k)?"liked":gp.disliked.includes(k)?"disliked":"";
   const label=(typeof GENRES!=="undefined"&&(GENRES.find(([x])=>x===k)||[])[1])||b.textContent.replace(/[♥🚫]\s*/g,"").trim();
   b.classList.toggle("on",st==="liked");
+  b.classList.toggle("disliked",st==="disliked");
   b.setAttribute("aria-pressed",st==="liked");
-  b.style.background=st==="disliked"?"var(--crimson)":"";
-  b.style.color=st==="disliked"?"#fff":"";
-  b.textContent=(st==="liked"?"♥ ":st==="disliked"?"🚫 ":"")+label;
+  b.style.background=""; b.style.color="";
+  /* v171: drawn heart/ban, never back to emoji text on tap */
+  b.innerHTML=setIcon(st==="liked"?"heartFill":st==="disliked"?"ban":"heart")+esc(label);
 }
 /* Read the persisted library back and prove the action is in it. */
 function verifyPersisted(fn){
@@ -1053,7 +1282,9 @@ function paintNotice(){
   let el=document.getElementById("mmzToast");
   if(!state.notice){ el?.remove(); return; }
   if(!el){ el=document.createElement("div"); el.id="mmzToast"; el.className="toast"; el.setAttribute("role","status"); noticeStack().prepend(el); }
-  if(el.textContent!==state.notice) el.textContent=state.notice;
+  /* dataset, not textContent: iconified toast text has no emoji left
+     to compare, and re-writing it would churn on every paint */
+  if(el.dataset.notice!==state.notice){ el.dataset.notice=state.notice; el.textContent=state.notice; }
 }
 function notify(msg){ state.notice=msg; paintNotice(); clearTimeout(notify._t);
   notify._t=setTimeout(()=>{ state.notice=""; paintNotice(); },5000); }
@@ -2156,7 +2387,7 @@ function serviceGroups(title,year,type,streamOnly){
   const order=list=>[...list].sort((a,b)=>Number(isLinked(b))-Number(isLinked(a)));
   const grp=(label,kinds)=>{const items=order(SERVICES.filter(x=>kinds.includes(x.kind)));
     return items.length?`<h3>${label}</h3><div class="svc-grid">${items.map(x=>
-      `<a class="chip svc${isLinked(x)?" linked":""}" target="_blank" rel="noreferrer" href="${x.search(q)}" data-svc="${x.key}" aria-label="ابحث عن ${esc(title)} في ${esc(x.name)}">${brandIcon(x.key)}${isLinked(x)?"✓ ":""}<bdi dir="ltr">${esc(x.name)}</bdi> ↗</a>`).join("")}</div>`:"";};
+      `<a class="chip svc${isLinked(x)?" linked":""}" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(x.search(q)))}" data-svc="${x.key}" aria-label="ابحث عن ${esc(title)} في ${esc(x.name)}">${brandIcon(x.key)}${isLinked(x)?"✓ ":""}<bdi dir="ltr">${esc(x.name)}</bdi> ↗</a>`).join("")}</div>`:"";};
   return (streamOnly?"":grp("⭐ تقييم ومراجعات",["rating"]))+grp("🍿 منصات مشاهدة (بثّ)",["streaming"])+grp("🌙 منصات عربية (بثّ)",["arabic"]);
 }
 const whereBtn=(title,year,type,short)=>actBtn(`data-where data-where-title="${esc(title)}" data-where-year="${year||""}" data-where-type="${type||"movie"}"`,"📺",short?"أين؟":"أين أشاهده؟","",`أين أشاهده؟ ${esc(title)}`);
@@ -2218,9 +2449,9 @@ const todayAr=()=>{try{return new Date().toLocaleDateString("ar-EG-u-nu-latn",{w
 function locationPicker(){
   const l=state.location||{country:"EG",city:""};
   return `<div class="sync-row loc-picker" style="margin-top:10px">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-      <b>📍 سينما في ${esc(locLabel())}</b>
-      <button type="button" class="btn btn-accent" data-use-location>استخدم موقعي 📍</button>
+    <div class="loc-head">
+      <b class="loc-label">${setIcon("pin")}سينما في ${esc(locLabel())}</b>
+      <button type="button" class="btn btn-accent" data-use-location>${setIcon("pin")}استخدم موقعي</button>
     </div>
     <div class="loc-row">
       <select data-loc-country aria-label="البلد">${Object.entries(COUNTRIES).map(([k,v])=>`<option value="${k}" ${l.country===k?"selected":""}>${v.label}</option>`).join("")}
@@ -2238,7 +2469,7 @@ function showtimesBody(title,year,type,dateLabel,venue){
   <p class="dim" style="margin:0">تتغير المواعيد حسب المدينة والسينما، فتأكد من صفحة السينما قبل الذهاب. هذه روابط بحث وصفحات رسمية وفق موقعك، وليست مواعيد محفوظة لدينا.</p>
   ${locationPicker()}
   <div class="svc-grid">${cinemaLinks(title).map(([name,url])=>
-    `<a class="chip svc" target="_blank" rel="noreferrer" href="${url}" aria-label="مواعيد ${esc(title)} على ${esc(name)}">${esc(name)} ↗</a>`).join("")}</div>
+    `<a class="chip svc" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(url))}" aria-label="مواعيد ${esc(title)} على ${esc(name)}">${esc(name)} ↗</a>`).join("")}</div>
   <h3>📺 البثّ — شاهده عبر الإنترنت</h3>
   <p class="dim" style="margin:0">حساباتك المرتبطة أولًا ومميزة بـ✓. يختلف التوفر حسب البلد والاشتراك، وتتغير مواعيد إصداره على المنصات.</p>
   ${serviceGroups(title,year,type,true)}`;
@@ -2250,7 +2481,7 @@ function showSheet(){
   <div class="where-sheet" role="dialog" aria-modal="true" aria-label="مواعيد العرض">
     <div class="drawer-head" style="position:static;padding-top:2px">
       <b>مواعيد العرض 🎟️ <span class="font-display" dir="ltr" style="font-size:20px">${esc(w.title)}</span>${w.year?` <span class="dim">(${w.year})</span>`:""}</b>
-      <button class="btn drawer-close" id="showClose" aria-label="أغلق">✕</button>
+      <button type="button" class="btn drawer-close" id="showClose" aria-label="أغلق">✕</button>
     </div>
     ${showtimesBody(w.title,w.year,w.type,w.dateLabel,w.venue)}
   </div>`;
@@ -2316,7 +2547,7 @@ async function enrichExt(m){
 const topShortcuts=()=>`<span class="qrow topshort" role="group" aria-label="اختصارات سريعة">${QUICK.map(([key,label])=>{
   const svc=SERVICES.find(x=>x.key===key), url=profileUrl(key);
   return url
-    ?`<a class="qchip linked" target="_blank" rel="noreferrer" href="${esc(url)}" aria-label="صفحتك المرتبطة على ${esc(svc.name)}" title="مرتبط — صفحتك على ${esc(svc.name)}">${brandIcon(key)}<span class="qname"><span class="qchain on" aria-hidden="true">🔗</span><bdi dir="ltr">${label}</bdi></span></a>`
+    ?`<a class="qchip linked" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(url))}" aria-label="صفحتك المرتبطة على ${esc(svc.name)}" title="مرتبط — صفحتك على ${esc(svc.name)}">${brandIcon(key)}<span class="qname"><span class="qchain on" aria-hidden="true">🔗</span><bdi dir="ltr">${label}</bdi></span></a>`
     :`<button type="button" class="qchip${linkEvidence(key)?" linked":""}" data-link-service="${key}" aria-label="${linkEvidence(key)?"كان مرتبطًا — الصق رابط ملفك مرة واحدة لاستعادة الربط على":"اربط حسابك على"} ${esc(svc.name)}" title="${linkEvidence(key)?"مرتبط سابقًا — الصق رابط ملفك لاستعادته":"اربط "+esc(svc.name)}">${brandIcon(key)}<span class="qname"><span class="qchain${linkEvidence(key)?" on":""}" aria-hidden="true">🔗</span><bdi dir="ltr">${label}</bdi></span></button>`;
 }).join("")}</span>`;
 
@@ -2350,7 +2581,7 @@ function availabilityHtml(j,title,year,type){
     const knownPlat=upd&&String(upd[1]).match(/Prime Video|Netflix|Disney\+|Max|Shahid|Watch It|OSN\+|TOD|StarzPlay|Crunchyroll/i)?.[0];
     if(knownPlat&&upd[6]==="streaming"){
       const key=PROVIDER_KEY[knownPlat.toLowerCase()], svc=SERVICES.find(x=>x.key===key);
-      return `<h3>📺 بثّ باشتراك</h3><div class="svc-grid"><a class="chip svc" target="_blank" rel="noreferrer" href="${esc(svc?svc[4](title):"#")}">${key?brandIcon(key):""}<bdi dir="ltr">${esc(knownPlat)}</bdi> ↗</a></div>
+      return `<h3>📺 بثّ باشتراك</h3><div class="svc-grid"><a class="chip svc" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(svc?svc[4](title):"#"))}">${key?brandIcon(key):""}<bdi dir="ltr">${esc(knownPlat)}</bdi> ↗</a></div>
         <p class="dim" style="margin:8px 0 0;font-size:12px">صدر على ${esc(knownPlat)} — لم نتأكد بعد أنه متاح في ${esc(locLabel())}.</p>`;
     }
     /* v162 (Ahmad 14:26): a 1979 film is not "not showing in
@@ -2368,7 +2599,7 @@ function availabilityHtml(j,title,year,type){
     return `<p class="notice" role="status">لا عروض مؤكدة في ${esc(locLabel())} الآن${j?.matched?"":" — ولم نعثر على العنوان في بيانات التوفر"}.
       ${cinemaSoon?"إن كان يعرض في السينما قربك فهذه أقرب السينمات ومواعيدها:":"جرّب تغيير البلد، أو ابحث بنفسك في الخدمات أسفل الصفحة."}</p>
       ${cinemaSoon?locationPicker()+`<div class="svc-grid">${cinemaLinks(title).map(([name,url])=>
-        `<a class="chip svc" target="_blank" rel="noreferrer" href="${url}">${esc(name)} ↗</a>`).join("")}</div>`:""}`;
+        `<a class="chip svc" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(url))}">${esc(name)} ↗</a>`).join("")}</div>`:""}`;
   }
   const groups={}; offers.forEach(o=>{(groups[o.type]=groups[o.type]||[]).push(o);});
   return Object.keys(OFFER_AR).filter(k=>groups[k]?.length).map(k=>
@@ -2376,8 +2607,8 @@ function availabilityHtml(j,title,year,type){
       const key=PROVIDER_KEY[String(o.provider||"").toLowerCase()];
       const linked=key&&state.accounts[key];
       const price=o.price?` · <bdi dir="ltr">${esc(o.price)}${o.currency?" "+esc(o.currency):""}</bdi>`:"";
-      return `<a class="chip svc${linked?" linked":""}" target="_blank" rel="noreferrer" href="${esc(o.url)}" aria-label="${esc(title)} على ${esc(o.provider)}">${offerIcon(o)}${linked?"✓ ":""}<bdi dir="ltr">${esc(o.provider)}</bdi>${price} ↗</a>`;}).join("")}</div>`).join("")
-    +`<p class="dim" style="margin:8px 0 0;font-size:12px">متاح الآن في ${esc(locLabel())} — قد يتغير لاحقًا.${j.justwatchUrl?` <a target="_blank" rel="noreferrer" href="${esc(j.justwatchUrl)}">التفاصيل ↗</a>`:""}</p>`;
+      return `<a class="chip svc${linked?" linked":""}" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(o.url))}" aria-label="${esc(title)} على ${esc(o.provider)}">${offerIcon(o)}${linked?"✓ ":""}<bdi dir="ltr">${esc(o.provider)}</bdi>${price} ↗</a>`;}).join("")}</div>`).join("")
+    +`<p class="dim" style="margin:8px 0 0;font-size:12px">متاح الآن في ${esc(locLabel())} — قد يتغير لاحقًا.${j.justwatchUrl?` <a target="_blank" rel="noopener noreferrer" href="${esc(safeHref(j.justwatchUrl))}">التفاصيل ↗</a>`:""}</p>`;
 }
 const availCache={};
 async function loadAvailability(boxId,title,year,type){
@@ -2426,7 +2657,7 @@ function whereSheet(){
   <div class="where-sheet" role="dialog" aria-modal="true" aria-label="أين أشاهده">
     <div class="drawer-head" style="position:static;padding-top:2px">
       <b>أين أشاهده؟ <span class="font-display" dir="ltr" style="font-size:20px">${esc(w.title)}</span>${w.year?` <span class="dim">(${w.year})</span>`:""}</b>
-      <button class="btn drawer-close" id="whereClose" aria-label="أغلق">✕</button>
+      <button type="button" class="btn drawer-close" id="whereClose" aria-label="أغلق">✕</button>
     </div>
     <div id="whereAvail"><p class="dim" role="status" style="margin:8px 0 0">جارٍ التحقق من التوفر الفعلي في ${esc(locLabel())}…</p></div>
     <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">ابحث بنفسك في كل الخدمات</summary>
@@ -2793,7 +3024,7 @@ function onboardingHtml(){
     <p class="dim">اربط IMDb أو Letterboxd أو Rotten Tomatoes باسم المستخدم أو رابط الملف فقط — <b>دون كلمة مرور أبدًا</b> — وسنستورد قائمة مشاهدتك العامة ونزيل المكرر. بقية المنصات (Netflix وشاهد وغيرها) في «حساباتي» لاحقًا.</p>
     ${QUICK.map(([k,l])=>{const svc=SERVICES.find(x=>x.key===k);const a=state.accounts[k];
       return `<div class="onb-acct"><span class="onb-acct-head">${svcRef(k)}${a?`<span class="badge">مرتبط ✓</span>`:""}</span>
-      <div class="row"><a class="btn" data-signin-go="${k}" target="_blank" rel="noopener noreferrer" href="${esc(signinUrl(svc))}">سجّل الدخول في ${esc(svc.name)} ↗</a></div>
+      <div class="row"><a class="btn" data-signin-go="${k}" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(signinUrl(svc)))}">سجّل الدخول في ${esc(svc.name)} ↗</a></div>
       <p class="dim" style="font-size:12px;margin:4px 0">سيُفتح تسجيل الدخول في تبويب/تطبيق منفصل وMMZ باقٍ هنا. سجّل ثم ارجع هنا وألصق اسم المستخدم/رابط ملفك. إن فتح التطبيق بدل المتصفح، سجّل فيه ثم اضغط رجوع وارجع إلى MMZ.</p>
       <div class="row"><input data-onb-acct="${k}" dir="ltr" style="text-align:left" placeholder="${k==='imdb'?'الصق رابط ملف IMDb هنا (p. أو ur...)':'اسم المستخدم أو رابط الملف'}" value="${esc(a?.username||a?.profileUrl||"")}" aria-label="حساب ${esc(svc.name)}">
       <button type="button" class="btn btn-accent io-btn" data-onb-link="${k}">${ICON_IMPORT}<span>اربط واستورد</span></button></div></div>`;}).join("")}
@@ -2801,7 +3032,7 @@ function onboardingHtml(){
     ${nav()}`;
   else if(step===2) body=`<h2>ما الأنواع التي تحبها؟&nbsp;♥</h2>
     <p class="dim">اختر ما يعجبك، وستتشكل ترشيحاتك عليه من أول ليلة. يمكنك تغييره لاحقًا من الإعدادات.</p>
-    <div class="filters onb-genres">${GENRES.map(([k,l])=>`<button type="button" class="chip${state.genrePrefs.liked.includes(k)?" on":""}" data-onb-genre="${k}" aria-pressed="${state.genrePrefs.liked.includes(k)}">${state.genrePrefs.liked.includes(k)?"♥ ":""}${l}</button>`).join("")}</div>
+    <div class="filters onb-genres">${GENRES.map(([k,l])=>`<button type="button" class="chip${state.genrePrefs.liked.includes(k)?" on":""}" data-onb-genre="${k}" aria-pressed="${state.genrePrefs.liked.includes(k)}">${state.genrePrefs.liked.includes(k)?setIcon("heartFill"):""}${l}</button>`).join("")}</div>
     ${nav()}`;
   else if(step===3) body=`<h2>اختر عناوين تحبها&nbsp;⭐</h2>
     <p class="dim">اضغط ما شاهدته وأحببته؛ ستدخل مفضلتك (دون تقييم مخترع منا) وتُبنى الترشيحات على ذوقك، ولن تُرشَّح لك مجددًا.</p>
@@ -3205,7 +3436,7 @@ function render(){
   <div class="topbar">
     <button type="button" class="top-home" id="topHomeBtn" aria-label="MMZ — العودة إلى الأعلى" title="MMZ">${logoHtml("top-logo",44)}</button>
     <div class="top-greet">${validAvatar(state.profileAvatar)?avatarHtml(state.profileAvatar,state.profileName,34):""}<span class="top-greet-text">${timeGreeting()}${state.profileName?` يا <bdi>${esc(state.profileName)}</bdi>`:""} 👋</span></div>
-    <button type="button" class="btn top-gear" data-open-drawer="settings" aria-haspopup="dialog" aria-label="الإعدادات والحسابات والمزامنة" title="الإعدادات والحسابات والمزامنة">⚙${pending.length?`<span class="pill-badge" aria-label="${pending.length} مزامنة معلّقة">${pending.length}</span>`:""}</button>
+    <button type="button" class="btn top-gear" data-open-drawer="settings" aria-haspopup="dialog" aria-label="الإعدادات والحسابات والمزامنة" title="الإعدادات والحسابات والمزامنة">${setIcon("gear")}${pending.length?`<span class="pill-badge" aria-label="${pending.length} مزامنة معلّقة">${pending.length}</span>`:""}</button>
   </div>
   <header>
     <div class="greeting-row"><button type="button" class="random-pick" id="randomPickBtn" aria-label="اختر لي عنوانًا على ذوقي" title="اختر لي عنوانًا على ذوقي">${diceIcon()}<span class="rp-label">اختر لي</span></button><h1 dir="rtl">ما فيلم الليلة؟ 🎬</h1></div>
@@ -3220,7 +3451,7 @@ function render(){
     <nav class="nav" aria-label="تنقل سريع">
       <a href="#mood">${navIcon("tonight")}ترشيحات الليلة</a><a href="#discover">${navIcon("discover")}اكتشف</a><a href="#coming">${navIcon("releases")}صدر حديثًا وقادم</a><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">${navIcon("calendar")}تقويمي</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">${navIcon("diary")}يومياتي</button><button type="button" class="navchip" data-view="lists" aria-haspopup="dialog">${navIcon("lists")}قوائمي</button><button type="button" class="navchip" data-view="follow" aria-haspopup="dialog">${navIcon("follow")}المتابعة</button><button type="button" class="navchip" data-view="arabAsian" aria-haspopup="dialog">${navIcon("globe")}العربية والآسيوية</button><button type="button" class="navchip" data-view="animation" aria-haspopup="dialog">${navIcon("palette")}الأنيميشن</button>
     </nav>
-    <div class="entry-pair entry-six"><button type="button" class="watch-now-entry" data-view="watching" aria-haspopup="dialog">${navIcon("play")}أتابع حاليًا${watchingItems().length?` (${watchingItems().length})`:""}</button><button type="button" class="watch-now-entry" data-view-all="trendingAll" data-view-all-title="الأكثر رواجًا الآن 🔥" aria-haspopup="dialog">${flameIcon()}الأكثر رواجًا</button><button type="button" class="watch-now-entry" data-view-all="newsAll" data-view-all-title="نبض الشاشة 🗞️" aria-haspopup="dialog">${navIcon("news")}نبض الشاشة</button><button type="button" class="watch-now-entry" data-view-all="awardsAll" data-view-all-title="موسم الجوائز 🏆" aria-haspopup="dialog">${navIcon("trophy")}موسم الجوائز</button><button type="button" class="watch-now-entry" data-view-all="boxofficeAll" data-view-all-title="شباك التذاكر 🎟️" aria-haspopup="dialog">${navIcon("ticket")}شباك التذاكر</button><button type="button" class="watch-now-entry" data-view-all="ondayAll" data-view-all-title="في مثل هذا اليوم 📅" aria-haspopup="dialog">${navIcon("calendar")}في مثل هذا اليوم</button></div>
+    <div class="entry-pair entry-six"><button type="button" class="watch-now-entry" data-view="watching" aria-haspopup="dialog">${navIcon("play")}أتابع حاليًا${watchingItems().length?` (${watchingItems().length})`:""}</button><button type="button" class="watch-now-entry" data-view-all="trendingAll" data-view-all-title="الأكثر رواجًا الآن" aria-haspopup="dialog">${flameIcon()}الأكثر رواجًا</button><button type="button" class="watch-now-entry" data-view-all="newsAll" data-view-all-title="نبض الشاشة" aria-haspopup="dialog">${navIcon("news")}نبض الشاشة</button><button type="button" class="watch-now-entry" data-view-all="awardsAll" data-view-all-title="موسم الجوائز" aria-haspopup="dialog">${navIcon("trophy")}موسم الجوائز</button><button type="button" class="watch-now-entry" data-view-all="boxofficeAll" data-view-all-title="شباك التذاكر" aria-haspopup="dialog">${navIcon("ticket")}شباك التذاكر</button><button type="button" class="watch-now-entry" data-view-all="ondayAll" data-view-all-title="في مثل هذا اليوم" aria-haspopup="dialog">${navIcon("calendar")}في مثل هذا اليوم</button></div>
     ${!isInstalled()&&!state.installBannerDismissed?`<div class="notice install-banner" role="status">
       ${logoHtml("top-logo",36)}
       <span class="install-banner-text"><b>ثبّت <bdi dir="ltr">MMZ</bdi> تطبيقًا على هاتفك</b><small>${installGuide()}</small></span>
@@ -3381,11 +3612,11 @@ const DRAWER_TABS=["sync","settings","offline","accounts"];
 function drawerInnerHtml(pending){
   pending=pending||state.sync.filter(i=>i.status==="pending");
   return `<div class="drawer-head">
-      <b>⚙ الإعدادات والحسابات</b>
-      <button class="btn drawer-close" id="drawerClose" aria-label="أغلق">✕</button>
+      <b>${setIcon("gear")}الإعدادات والحسابات</b>
+      <button type="button" class="btn drawer-close" id="drawerClose" aria-label="أغلق">${setIcon("x")}</button>
     </div>
     <nav class="drawer-nav" role="tablist" aria-label="أقسام الإعدادات والحسابات">
-      ${[["sync","🔄 المزامنة"],["settings","⚙ الإعدادات"],["offline",null],["accounts","👤 حساباتي"]].map(([key,label])=>{
+      ${[["sync",setIcon("sync")+"<span>المزامنة</span>"],["settings",setIcon("gear")+"<span>الإعدادات</span>"],["offline",null],["accounts",setIcon("user")+"<span>حساباتي</span>"]].map(([key,label])=>{
         const on=(state.drawerTab||"accounts")===key;
         return `<button type="button" role="tab" id="drawer-tab-${key}" aria-selected="${on}" aria-controls="${key}" tabindex="${on?0:-1}" class="chip drawer-tab${key==="offline"?" io-btn":""}${on?" on":""}" data-drawer-go="${key}"${key==="sync"&&pending.length?` aria-label="المزامنة — ${pending.length} في الانتظار"`:""}>${key==="offline"?`${ICON_EXPORT}<span>دون اتصال</span>`:label}${key==="sync"&&pending.length?`<span class="tab-badge" aria-hidden="true">${pending.length}</span>`:""}</button>`;
       }).join("")}
@@ -3597,9 +3828,9 @@ function syncSection(pending){
     const who=isAcct?(accountDisplay(i.target)||i.title):null;
     const actions=i.status==="pending"
       ?(isAcct
-        ?`<a class="chip sync-apply" target="_blank" rel="noreferrer" data-apply-entry="${i.id}" href="${svc?.home||"#"}" aria-label="افتح ${esc(svc?.name||i.title)}">افتح ${svcRef(i.target)} ↗</a>`
-        :svc?`<a class="chip sync-apply" target="_blank" rel="noreferrer" data-apply-entry="${i.id}" href="${applyUrl}" aria-label="طبّق على ${esc(svc.name)}: ${esc(i.title)}">طبّق الآن ⚡</a>`
-        :`<button class="btn btn-accent" data-link-service="imdb">اربط حسابًا أولًا</button>`)
+        ?`<a class="chip sync-apply" target="_blank" rel="noopener noreferrer" data-apply-entry="${i.id}" href="${esc(safeHref(svc?.home||"#"))}" aria-label="افتح ${esc(svc?.name||i.title)}">افتح ${svcRef(i.target)} ↗</a>`
+        :svc?`<a class="chip sync-apply" target="_blank" rel="noopener noreferrer" data-apply-entry="${i.id}" href="${esc(safeHref(applyUrl))}" aria-label="طبّق على ${esc(svc.name)}: ${esc(i.title)}">طبّق الآن ⚡</a>`
+        :`<button type="button" class="btn btn-accent" data-link-service="imdb">اربط حسابًا أولًا</button>`)
         +`<button type="button" class="btn" data-sync-done="${i.id}">تم تطبيقه ✓</button><button type="button" class="btn" data-sync-skip="${i.id}">تخطَّ</button>`
       :i.status==="opened"
         ?`<button type="button" class="btn btn-accent" data-sync-done="${i.id}">تم تطبيقه ✓</button><button type="button" class="btn" data-sync-skip="${i.id}">تخطَّ</button><button type="button" class="btn" data-requeue="${i.id}">تراجع ↩</button>`
@@ -3614,10 +3845,10 @@ function syncSection(pending){
   </li>`;};
   const targetChips=linked.length?`<div class="sync-targets">
       <b>المزامنة على:</b>
-      ${linked.map(x=>{const u=accountDisplay(x.key),on=targets.includes(x.key);return `<button class="chip${on?" on":""}" data-sync-target="${x.key}" aria-pressed="${on}" title="${esc(x.name)}">${brandIcon(x.key)}${on?"✓ ":""}${u?`<bdi dir="ltr">${esc(u)}</bdi>`:esc(x.name)}</button>`;}).join("")}
+      ${linked.map(x=>{const u=accountDisplay(x.key),on=targets.includes(x.key);return `<button type="button" class="chip${on?" on":""}" data-sync-target="${x.key}" aria-pressed="${on}" title="${esc(x.name)}">${brandIcon(x.key)}${on?"✓ ":""}${u?`<bdi dir="ltr">${esc(u)}</bdi>`:esc(x.name)}</button>`;}).join("")}
     </div>`
     :`<div class="notice" style="margin-top:10px"><p style="margin:0 0 10px">لم تربط حساب تقييم بعد — اربط واحدًا لتتم المزامنة عليه:</p>
-      <div class="link-grid">${QUICK.map(([k,l])=>`<button class="chip link-chip" data-link-service="${k}" aria-label="اربط حسابك على ${esc(l)}">${brandIcon(k)}<span class="qname"><bdi dir="ltr">${l}</bdi></span><span class="qchain" aria-hidden="true">🔗</span></button>`).join("")}</div></div>`;
+      <div class="link-grid">${QUICK.map(([k,l])=>`<button type="button" class="chip link-chip" data-link-service="${k}" aria-label="اربط حسابك على ${esc(l)}">${brandIcon(k)}<span class="qname"><bdi dir="ltr">${l}</bdi></span><span class="qchain" aria-hidden="true">🔗</span></button>`).join("")}</div></div>`;
   const readyPending=pending.filter(i=>i.target);
   const heldPending=pending.filter(i=>!i.target);
   const status=!pending.length?"لا شيء في الانتظار ✓"
@@ -3642,7 +3873,7 @@ function syncSection(pending){
       <span>أُنجز <b dir="ltr">${settled}/${totalTracked}</b> · تبقّى <b>${pending.length}</b></span>
       <span class="bar" aria-hidden="true"><i style="width:${progressPct}%"></i></span>
     </div>
-    ${targets.length&&readyPending.length?`<button class="btn-crimson sync-next" id="syncNow" ${isOnline()?"":"disabled"}>
+    ${targets.length&&readyPending.length?`<button type="button" class="btn-crimson sync-next" id="syncNow" ${isOnline()?"":"disabled"}>
       ${isOnline()?`طبّق التالي ⚡ (${readyPending.length} متبقٍّ)`:`محفوظ — بانتظار الاتصال (${readyPending.length})`}</button>`:""}
     ${live.length?[...groups.values()].map(g=>`<h3 class="sync-group-title">${brandIcon(g.items[0].target||"imdb")}<bdi dir="ltr">${esc(g.svcName)}</bdi> · ${esc(g.action)} (${g.items.length})</h3><ul class="list sync-list">${g.items.map(row).join("")}</ul>`).join("")
       :`<p class="notice">لا تغييرات في الانتظار. قيّم أو أضف عنوانًا وسيظهر هنا فورًا.</p>`}
@@ -3697,23 +3928,23 @@ function offlineSection(){
       <span dir="ltr"><b id="dlCount">${dl.done}/${dl.total} · ${pct}%</b></span></div>
       <progress id="dlBar" value="${pct}" max="100" aria-label="تقدم حفظ البيانات" style="margin-top:8px"></progress>
       <div class="row" style="margin-top:8px">
-        ${dl.status==="downloading"?`<button class="btn" id="dlPause">إيقاف مؤقت</button>`
-          :`<button class="btn btn-accent" id="dlStart">${dl.status==="paused"?"استكمل الحفظ":dl.status==="done"?"احفظ من جديد":"احفظ الآن"}</button>`}
-        <button class="btn" id="checkUpdate">افحص التحديث الآن</button>
+        ${dl.status==="downloading"?`<button type="button" class="btn" id="dlPause">إيقاف مؤقت</button>`
+          :`<button type="button" class="btn btn-accent" id="dlStart">${dl.status==="paused"?"استكمل الحفظ":dl.status==="done"?"احفظ من جديد":"احفظ الآن"}</button>`}
+        <button type="button" class="btn" id="checkUpdate">افحص التحديث الآن</button>
       </div>
       <p class="dim" id="updateMsg" role="status"></p>
     </div>
     <div class="sync-row" style="margin-top:12px">
       <b>ثبّت MMZ تطبيقًا</b>
       <p class="dim" style="margin:4px 0">${installGuide()}</p>
-      ${isInstalled()?"":`<button class="btn btn-accent" id="installBtn" style="width:100%">📲 تثبيت التطبيق</button>`}
+      ${isInstalled()?"":`<button type="button" class="btn btn-accent" id="installBtn" style="width:100%">📲 تثبيت التطبيق</button>`}
     </div>
     <div class="sync-row" style="margin-top:12px">
       <b>النسخة الاحتياطية</b>
       <p class="dim" style="margin:4px 0">نسخة تلقائية من كل بياناتك (المكتبة، التقييمات، قائمة المشاهدة، الملاحظات، الحسابات المرتبطة، طابور المزامنة) تُحفظ على الجهاز تلقائيًا وإجباريًا مع كل تغيير دون أي خيار تضغطه، ومسح ذاكرة التطبيق أو التحديث لا يمسّ بياناتك أو تخصيصاتك أبدًا، ولو تضررت البيانات استُعيدت منها تلقائيًا.
       ${backupInfo()}</p>
       <div class="row">
-        <button class="btn btn-accent io-btn" id="exportBtn">${ICON_EXPORT}<span>صدّر نسخة احتياطية</span></button>
+        <button type="button" class="btn btn-accent io-btn" id="exportBtn">${ICON_EXPORT}<span>صدّر نسخة احتياطية</span></button>
         <label class="btn io-btn" style="cursor:pointer">${ICON_IMPORT}<span>استيراد / استرجاع</span>
           <input type="file" id="importFile" accept="application/json,.json" hidden aria-label="استيراد نسخة احتياطية"></label>
       </div>
@@ -4689,7 +4920,7 @@ function paintRatings(title,year){
     box.querySelectorAll("[data-rate-service]").forEach(cell=>{
       const val=ratingText(cell.dataset.rateService,r), b=cell.querySelector("[data-rate-value]");
       const shown=cell.dataset.rateService==="rottentomatoes"?val:"★ "+val.replace(/^★/,"");
-      if(b&&b.textContent!==shown&&val!=="—") b.textContent=shown;
+      if(b&&b.dataset.shown!==shown&&val!=="—"){ b.dataset.shown=shown; b.textContent=shown; }
     });
   });
 }
@@ -5150,9 +5381,9 @@ function moodSection(){
   return `<section class="plain" id="mood" aria-label="ترشيحات حسب المزاج">
     <div class="sec-head"><h2>ما مزاجك الليلة؟</h2>${viewAllBtn("moodAll","ترشيحات الليلة 🌙")}</div>
     <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px">
-      ${MOODS.map(([k,l])=>`<button class="btn" data-mood="${k}" aria-pressed="${state.mood===k}" style="padding:12px 4px">${l}</button>`).join("")}
+      ${MOODS.map(([k,l])=>`<button type="button" class="btn" data-mood="${k}" aria-pressed="${state.mood===k}" style="padding:12px 4px">${l}</button>`).join("")}
     </div>
-    <button class="btn-crimson" id="recommend" style="width:100%;padding:12px;margin-top:12px">${hasOwnTaste?"رشّح لي وفق ذوقي":"رشّح لي ترشيحات قوية ⭐"}</button>
+    <button type="button" class="btn-crimson" id="recommend" style="width:100%;padding:12px;margin-top:12px">${hasOwnTaste?"رشّح لي وفق ذوقي":"رشّح لي ترشيحات قوية ⭐"}</button>
     <p class="dim">${intro}</p>
     ${state.recs.filter(r=>!isExcludedTitle(r.title,r.year,r.type,r)&&isReleasedTitle(r.title,r.year)).length?`<ul class="list list2">${state.recs.map((r,i)=>{
       if(isExcludedTitle(r.title,r.year,r.type,r)||!isReleasedTitle(r.title,r.year)) return "";
@@ -5205,7 +5436,7 @@ function accountsSection(){
             <button type="button" class="btn drawer-close signin-close" data-acct-close="${s.key}" aria-label="أغلق بطاقة تسجيل الدخول">✕</button></div>
           <p class="dim signin-steps">١) اضغط تسجيل الدخول — سيُفتح في تبويب جديد وMMZ باقٍ هنا. ٢) سجّل ثم ارجع هنا وألصق اسم المستخدم/رابط ملفك واحفظ. إن فتح تطبيق ${esc(s.name)} بدل المتصفح، سجّل فيه ثم اضغط رجوع وارجع إلى MMZ — الربط لا يكتمل إلا بعد الحفظ هنا.</p>
           ${pending?`<p class="notice" role="status">⏳ أكمل ربط ${esc(s.name)} — لم يُربط بعد. انسخ رابط ملفك من ${esc(s.name)} ثم اضغط «الصق من الحافظة واحفظ الربط»، وسنستورد قائمة مشاهدتك تلقائيًا إن كانت عامة.</p>`:""}
-          <a class="btn btn-crimson signin-go" data-signin-go="${s.key}" target="_blank" rel="noopener noreferrer" href="${esc(signinUrl(s))}">سجّل الدخول في ${svcRef(s.key)} ↗</a>
+          <a class="btn btn-crimson signin-go" data-signin-go="${s.key}" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(signinUrl(s)))}">سجّل الدخول في ${svcRef(s.key)} ↗</a>
           <form data-acct-form="${s.key}" class="signin-form">
             ${s.key==="imdb"?`<p class="notice" role="note" style="margin:0;font-size:13px;line-height:1.9"><b>هنا مكان رابط ur:</b> افتح تطبيق IMDb ← ملفك ← مشاركة ← نسخ الرابط، ثم الصقه في الخانة التالية واضغط «حفظ الربط» — وسيبدأ استيراد قائمة مشاهدتك تلقائيًا.</p>`:""}
             <label>${s.key==="imdb"?"اسم مستخدم IMDb (اختياري)":`اسم المستخدم على ${esc(s.name)}`}<input name="username" aria-label="اسم المستخدم على ${esc(s.name)}" dir="ltr" placeholder="${s.key==="imdb"?"اسم مستخدمك على IMDb":`اسم مستخدمك على ${esc(s.name)}`}" value="${esc(a?.username||"")}" maxlength="120" autocomplete="off"></label>
@@ -5215,8 +5446,8 @@ function accountsSection(){
             ${a?`<button class="btn" type="button" data-acct-unlink="${s.key}" style="color:var(--crimson)">فك الربط</button>`:`<button class="btn" type="button" data-acct-close="${s.key}">إلغاء</button>`}</div>
           </form>
           <div class="row">
-            <a class="chip" style="justify-content:center" target="_blank" rel="noreferrer" href="${esc(open)}" aria-label="${isLinked?"صفحتك على":"افتح"} ${esc(s.name)}">${isLinked?"صفحتك هناك ↗":"افتح الموقع ↗"}</a>
-            ${s.kind==="rating"&&isLinked?`<button class="chip${isSyncTarget(s.key)?" on":""}" data-sync-target="${s.key}" aria-pressed="${isSyncTarget(s.key)}" style="justify-content:center">${isSyncTarget(s.key)?"✓ تُحفظ للمزامنة اليدوية":"المزامنة اليدوية"}</button>`:""}
+            <a class="chip" style="justify-content:center" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(open))}" aria-label="${isLinked?"صفحتك على":"افتح"} ${esc(s.name)}">${isLinked?"صفحتك هناك ↗":"افتح الموقع ↗"}</a>
+            ${s.kind==="rating"&&isLinked?`<button type="button" class="chip${isSyncTarget(s.key)?" on":""}" data-sync-target="${s.key}" aria-pressed="${isSyncTarget(s.key)}" style="justify-content:center">${isSyncTarget(s.key)?"✓ تُحفظ للمزامنة اليدوية":"المزامنة اليدوية"}</button>`:""}
           </div>
           ${s.kind==="rating"&&["tmdb","trakt","anilist","mal"].includes(s.key)?`<p class="dim" style="margin:0;font-size:12px">لدى ${esc(s.name)} تفويض رسمي قد يتيح مزامنة مباشرة بعد موافقتك هناك؛ هذه المزامنة المباشرة غير مفعّلة في MMZ بعد، فلا ندّعي أنها تعمل الآن، ولا نطلب كلمة مرور أو رمزًا هنا أبدًا.</p>`:""}
           ${WATCHLIST_SERVICES.includes(s.key)&&isLinked?(()=>{const st=state.watchlistImports?.[s.key];return `<div class="watchlist-import">
@@ -5228,8 +5459,8 @@ function accountsSection(){
             ${st?.msg?`<p class="notice" role="status" style="margin-top:8px">${esc(st.msg)}</p>`:""}
           </div>`;})():""}
           ${s.key==="imdb"?`<details class="notice" style="font-size:13px;line-height:1.9"><summary style="cursor:pointer;font-weight:700">استيراد قائمة IMDb بملف CSV (بديل عند الحاجة)</summary> الاستيراد المباشر يعمل عبر خادم MMZ الوسيط من قائمتك العامة. إن تعثّر يومًا، فملف CSV بديل مضمون:
-            <br>١) افتح <a target="_blank" rel="noreferrer" href="https://www.imdb.com/list/watchlist/">قائمة مشاهدتك على IMDb ↗</a> في المتصفح (لا التطبيق) وسجّل دخولك.
-            <br>٢) اضغط أيقونة <b>Export</b> أعلى القائمة، ثم حمّل الملف من <a target="_blank" rel="noreferrer" href="https://www.imdb.com/exports/">Your exports ↗</a> بعد لحظات.
+            <br>١) افتح <a target="_blank" rel="noopener noreferrer" href="https://www.imdb.com/list/watchlist/">قائمة مشاهدتك على IMDb ↗</a> في المتصفح (لا التطبيق) وسجّل دخولك.
+            <br>٢) اضغط أيقونة <b>Export</b> أعلى القائمة، ثم حمّل الملف من <a target="_blank" rel="noopener noreferrer" href="https://www.imdb.com/exports/">Your exports ↗</a> بعد لحظات.
             <br>٣) ارجع هنا واضغط «استيراد CSV» واختر الملف — تُدمج عناوينك كلها دون تكرار.
             <br><span class="dim">وللجلب العام الصق رابط ملفك أو قائمتك (فيه ur أو p. أو ls) — اسم المستخدم وحده لا يكفي عند IMDb.</span></details>`:""}
           ${s.key==="letterboxd"?`<p class="dim signin-note">قائمة Letterboxd العامة تُجلب من اسم المستخدم مباشرة. إن فشل الجلب: Letterboxd ← Settings ← Data ← Export your data، ثم استورد CSV هنا.</p>`:""}
@@ -5533,7 +5764,7 @@ function librarySection(){
   const card=libraryCard;
   return `<section class="plain" id="library" aria-label="مكتبتي">
     <div class="sec-head"><h2>مكتبتي</h2><span class="sec-head-side"><span class="dim">${Math.min(state.pageLimits.library,list.length)} من ${list.length} عنوان</span>${viewAllBtn("libraryAll","مكتبتي")}</span></div>
-    ${filterRows.map((row,i)=>`<div class="filters lib-filters" style="display:grid;grid-template-columns:repeat(${row.length},minmax(0,1fr));gap:8px;margin-top:${i?8:12}px">${row.map(([k,l])=>`<button class="chip ${state.filter===k?"on":""}" data-filter="${k}" aria-pressed="${state.filter===k}" style="width:100%;min-width:0;height:44px;min-height:44px;padding:0 2px;font-size:12.5px;white-space:nowrap">${l}</button>`).join("")}</div>`).join("")}
+    ${filterRows.map((row,i)=>`<div class="filters lib-filters" style="display:grid;grid-template-columns:repeat(${row.length},minmax(0,1fr));gap:8px;margin-top:${i?8:12}px">${row.map(([k,l])=>`<button type="button" class="chip ${state.filter===k?"on":""}" data-filter="${k}" aria-pressed="${state.filter===k}" style="width:100%;min-width:0;height:44px;min-height:44px;padding:0 2px;font-size:12.5px;white-space:nowrap">${l}</button>`).join("")}</div>`).join("")}
     <div class="row" style="margin-top:12px">
       <input id="libSearch" aria-label="ابحث في مكتبتك" placeholder="ابحث باسم العنوان…" value="${esc(state.search)}" style="background:var(--surface)">
     </div>
@@ -5552,7 +5783,7 @@ function tasteSection(){
   const rated=state.movies.filter(m=>m.rating);
   const want=state.movies.filter(m=>m.status==="want");
   if(state.movies.length===0||rated.length===0)
-    return `<section class="card" aria-label="ذوقي في السينما"><h2>ذوقي في السينما&nbsp;🎬</h2>
+    return `<section class="card" aria-label="ذوقي في السينما"><h2>${setIcon("film")}ذوقي في السينما</h2>
     <p class="dim">${state.movies.length===0?"قائمتك فارغة بعد.":"لم تقيّم أي عنوان بعد."} أضف عناوين وقيّمها، وسيتشكل ذوقك هنا من تقييماتك ومفضلتك أنت فقط.</p></section>`;
   const avg=(rated.reduce((a,m)=>a+m.rating,0)/rated.length).toFixed(1);
   const dist={}; rated.forEach(m=>dist[m.rating]=(dist[m.rating]||0)+1);
@@ -5563,18 +5794,18 @@ function tasteSection(){
     genreCount[ar]=(genreCount[ar]||0)+1; })); /* v107: one genre definition for count + list */
   const genres=Object.entries(genreCount).sort((a,b)=>b[1]-a[1]).slice(0,10);
   const maxGenre=genres.length?genres[0][1]:1;
-  return `<section class="card" aria-label="ذوقي في السينما"><h2>ذوقي في السينما&nbsp;🎬</h2>
-    <div class="filters" role="group" aria-label="قوائمي">
-      <button type="button" class="chip" data-stats-list="want" aria-label="افتح قائمة مشاهدتك: ${want.length} عنوانًا">🍿 قائمة مشاهدتك (${want.length})</button>
-      <button type="button" class="chip" data-stats-list="rated" aria-label="افتح العناوين التي قيّمتها: ${rated.length} عنوانًا">⭐ قيّمتها (${rated.length})</button>
-      <span class="chip" aria-label="متوسط تقييمي ${avg}">متوسطي <b dir="ltr">${avg}</b></span>
+  return `<section class="card" aria-label="ذوقي في السينما"><h2>${setIcon("film")}ذوقي في السينما</h2>
+    <div class="taste-chips" role="group" aria-label="قوائمي">
+      <button type="button" class="chip" data-stats-list="want" aria-label="افتح قائمة مشاهدتك: ${want.length} عنوانًا"><b>${setIcon("popcorn")}${want.length}</b><small>قائمة مشاهدتك</small></button>
+      <button type="button" class="chip" data-stats-list="rated" aria-label="افتح العناوين التي قيّمتها: ${rated.length} عنوانًا"><b>${setIcon("heart")}${rated.length}</b><small>قيّمتها</small></button>
+      <span class="chip" aria-label="متوسط تقييمي ${avg}"><b dir="ltr">${avg}</b><small>متوسط تقييمي</small></span>
     </div>
     <h3>توزيع تقييماتك</h3>
-    ${Object.entries(dist).sort((a,b)=>b[0]-a[0]).map(([score,count])=>`<button type="button" class="stat-bar-row stat-bar-btn" data-stats-list="rating" data-stats-key="${score}" aria-label="افتح العناوين التي قيّمتها ${score} من 10: ${count} عنوانًا"><span class="stat-bar-label" dir="ltr"><b>${score} / 10</b></span><span class="bar"><i style="width:${Math.max(2,count/maxDist*100)}%;background:var(--crimson)"></i></span><span class="stat-bar-count"><b>${count}</b> عنوان</span></button>`).join("")}
+    ${Object.entries(dist).sort((a,b)=>b[0]-a[0]).map(([score,count])=>`<button type="button" class="stat-bar-row stat-bar-btn" data-stats-list="rating" data-stats-key="${score}" aria-label="افتح العناوين التي قيّمتها ${score} من 10: ${count} عنوانًا"><span class="stat-bar-label" dir="ltr"><b>${score} / 10</b></span><span class="bar bar-rate"><i style="width:${Math.max(2,count/maxDist*100)}%"></i></span><span class="stat-bar-count"><b>${count}</b> <small>عنوان</small></span></button>`).join("")}
     <h3>${top.length?`عناوينك ذات التسع درجات فأكثر (${top.length})`:"أعلى عناوينك تقييمًا"}</h3>
-    <div class="top-rated-grid">${shownTop.map(m=>`<button type="button" class="top-rated-chip" data-open-title="${esc(m.title)}" data-open-year="${m.year||""}" data-open-type="${m.type||"movie"}" aria-label="صفحة ${esc(m.title)} — تقييمك ${m.rating} من 10"><span class="top-rated-title" dir="ltr"><bdi>${titleHtml(m.title)}</bdi></span><span class="top-rated-score" dir="ltr">⭐ ${m.rating}/10</span></button>`).join("")}</div>
+    <div class="top-rated-grid">${shownTop.map(m=>`<button type="button" class="top-rated-chip" data-open-title="${esc(m.title)}" data-open-year="${m.year||""}" data-open-type="${m.type||"movie"}" aria-label="صفحة ${esc(m.title)} — تقييمك ${m.rating} من 10"><span class="top-rated-title" dir="ltr"><bdi>${titleHtml(m.title)}</bdi></span><span class="top-rated-score" dir="ltr">${statIcon("starFill")}${m.rating}/10</span></button>`).join("")}</div>
     ${genres.length?`<h3>أنواعك الأكثر حضورًا في مكتبتك</h3>
-    ${genres.map(([g,c])=>`<button type="button" class="stat-bar-row stat-bar-btn" data-stats-list="genre" data-stats-key="${esc(g)}" data-stats-label="${esc(g)}" aria-label="افتح عناوينك في ${esc(g)}: ${c} عنوانًا"><span class="stat-bar-label">${esc(g)}</span><span class="bar"><i style="width:${Math.max(4,c/maxGenre*100)}%"></i></span><b class="stat-bar-count">${c}</b></button>`).join("")}`:""}
+    ${genres.map(([g,c])=>`<button type="button" class="stat-bar-row stat-bar-btn" data-stats-list="genre" data-stats-key="${esc(g)}" data-stats-label="${esc(g)}" aria-label="افتح عناوينك في ${esc(g)}: ${c} عنوانًا"><span class="stat-bar-label">${esc(g)}</span><span class="bar"><i style="width:${Math.max(4,c/maxGenre*100)}%"></i></span><span class="stat-bar-count"><b>${c}</b> <small>عنوان</small></span></button>`).join("")}`:""}
     <p class="dim" style="margin-top:16px;font-size:12px">كل الأرقام هنا من مكتبتك وتقييماتك في MMZ فقط، وتتحدث كلما أضفت أو قيّمت.</p>
   </section>`;
 }
@@ -6044,7 +6275,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
   currentFrame={kind:"person",id,name,photo:photoHint||null};
   d.classList.add("person-mode");
   const cached=personCache[id]?.data?.ok?personCache[id].data:null;
-  const hero=(stateHtml)=>`<button class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
+  const hero=(stateHtml)=>`<button type="button" class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
     <div class="person-hero">${photoHint?`<img src="${esc(posterSized(photoHint,300))}" alt="صورة ${esc(name||"")}" decoding="async" style="border-radius:50%;object-fit:cover;object-position:top">`:`<span class="person-fall">🎭</span>`}
     <h2 dir="ltr">${esc(name||"")}</h2>${stateHtml}</div>`;
   /* v127: ONE state at a time — loading OR error+retry, never both
@@ -6096,7 +6327,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
   [...(data.knownFor||[]),...(data.filmography||[])].filter(isUpcomingWork)
     .forEach(t=>{ if(!upcomingById.has(t.imdbId||t.title)) upcomingById.set(t.imdbId||t.title,t); });
   const upcoming=[...upcomingById.values()];
-  d.innerHTML=`<button class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
+  d.innerHTML=`<button type="button" class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
     <div class="person-hero">${data.photo?`<img src="${esc(posterSized(data.photo,300))}" alt="صورة ${esc(data.name)}" decoding="async" style="border-radius:50%;object-fit:cover;object-position:top">`:`<span class="person-fall">🎭</span>`}
     <h2 dir="ltr">${esc(data.name)}</h2>
     <p class="dim" style="margin:0">${(data.professions||[]).map(p=>PROF_AR[p]||p).join(" · ")}</p>
@@ -6344,7 +6575,7 @@ function openDetail(m,restoring){
   const _rem=reminderFor(m.title,m.year);
   d.innerHTML=`
   <div class="hero detail-hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
-    <button class="btn detail-close" id="dClose" aria-label="أغلق التفاصيل">×</button>
+    <button type="button" class="btn detail-close" id="dClose" aria-label="أغلق التفاصيل">×</button>
     ${posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),500))}" decoding="async" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:`<span class="pimg-detail detail-noposter" role="img" aria-label="جارٍ جلب ملصق ${esc(m.title)}"><span aria-hidden="true">🎬</span><small>جارٍ جلب الملصق…</small></span>`}
     <span class="font-display detail-title" dir="ltr">${titleHtml(m.title)}</span>
     ${m.originalTitle&&m.originalTitle!==m.title?`<span class="detail-orig" dir="ltr">${esc(m.originalTitle)}</span>`:""}
@@ -6381,7 +6612,7 @@ function openDetail(m,restoring){
     </button>
   </div>
   <p class="dim" id="dTrailerNote" style="margin:6px 0 0;font-size:12px">يشتغل هنا داخل الصفحة دون مغادرتها؛ الفيديو نفسه يُبث من YouTube ولا يُخزَّن على جهازك.</p>
-  ${state.customLists.length?`<div class="row" style="margin-top:10px"><select id="dListSelect" aria-label="اختر قائمة" style="flex:1;min-width:0">${state.customLists.map(l=>`<option value="${l.id}">${esc(l.name)} (${l.items.length})</option>`).join("")}</select><button class="btn" id="dAddToList" style="flex:0 0 auto">📚 أضفه إلى قائمة</button></div>`:`<div class="row" style="margin-top:10px"><button class="btn" id="dMakeList">📚 أنشئ قائمة وأضفه إليها</button></div>`}
+  ${state.customLists.length?`<div class="row" style="margin-top:10px"><select id="dListSelect" aria-label="اختر قائمة" style="flex:1;min-width:0">${state.customLists.map(l=>`<option value="${l.id}">${esc(l.name)} (${l.items.length})</option>`).join("")}</select><button type="button" class="btn" id="dAddToList" style="flex:0 0 auto">📚 أضفه إلى قائمة</button></div>`:`<div class="row" style="margin-top:10px"><button type="button" class="btn" id="dMakeList">📚 أنشئ قائمة وأضفه إليها</button></div>`}
   ${(m.anilist||m.mal)?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
     ${m.anilist?`<span class="badge" style="font-size:13px;padding:8px 12px">AniList <span dir="ltr">${m.anilist}%</span></span>`:""}
     ${m.mal?`<span class="badge" style="font-size:13px;padding:8px 12px">MyAnimeList <span dir="ltr">${m.mal}/10</span></span>`:""}</div>`:""}
@@ -6399,27 +6630,27 @@ function openDetail(m,restoring){
   ${serviceGroups(m.title,m.year,m.type)}</details>`}
   ${_unreleased?`<p class="dim">التقييم يفتح بعد الصدور — أضفه لقائمتك وفعّل التذكير الآن.</p>`:`<h3>تقييمك <span class="dim" style="font-size:13px">من 10 نجوم</span></h3>`}
   ${_unreleased?"":`<div class="stars detail-stars" dir="ltr" role="group" aria-label="قيّمه من 10 نجوم">
-    ${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-star="${n}" class="${stars>=n?"on":""}" aria-label="قيّمه ${n} من 10" aria-pressed="${stars>=n}">★</button>`).join("")}
+    ${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" data-star="${n}" class="${stars>=n?"on":""}" aria-label="قيّمه ${n} من 10" aria-pressed="${stars>=n}">★</button>`).join("")}
     <span class="dim">${m.rating?`<span dir="ltr">${m.rating}/10</span>`:"اضغط نجمة لتقييمه"}</span>
   </div>
   <p class="dim detail-rate-note">يُحفظ تقييمك هنا فورًا.</p>`}
   <div class="row" style="margin-top:12px">
-    <button class="btn" id="dFav" aria-pressed="${m.fav}" ${m.fav?'style="background:var(--crimson);color:#fff"':""}>♥ مفضل</button>
-    ${m._temp?"":`<button class="btn" id="dRemoveList" style="color:var(--crimson)">🗑 إزالة من قائمتي</button>`}
+    <button type="button" class="btn" id="dFav" aria-pressed="${m.fav}" ${m.fav?'style="background:var(--crimson);color:#fff"':""}>♥ مفضل</button>
+    ${m._temp?"":`<button type="button" class="btn" id="dRemoveList" style="color:var(--crimson)">🗑 إزالة من قائمتي</button>`}
   </div>
   ${m.type!=="movie"?`<h3>تقدّمي 📺</h3>
   <div class="row" style="align-items:center">
     <span class="badge progress-badge" id="dProgressBadge">موسم ${m.progress?.season||1} · حلقة ${m.progress?.episode||0}</span>
-    <button class="btn btn-accent" id="dNextEp">+ حلقة ✓</button>
-    <button class="btn" id="dNextSeason">موسم جديد</button>
+    <button type="button" class="btn btn-accent" id="dNextEp">+ حلقة ✓</button>
+    <button type="button" class="btn" id="dNextSeason">موسم جديد</button>
   </div>
-  <div class="filters">${ANI_STATUSES.map(([k,l])=>`<button class="chip${m.aniStatus===k?" on":""}" data-ani-status="${k}" aria-pressed="${m.aniStatus===k}">${l}</button>`).join("")}</div>`:""}
+  <div class="filters">${ANI_STATUSES.map(([k,l])=>`<button type="button" class="chip${m.aniStatus===k?" on":""}" data-ani-status="${k}" aria-pressed="${m.aniStatus===k}">${l}</button>`).join("")}</div>`:""}
   ${similarTitles(m).length?`<h3>عناوين مشابهة له</h3><ul class="hrow">${similarTitles(m).map(x=>miniCard({title:x.title,year:x.year,type:x.type,imdb:metaFor(x.title).imdb,why:x.why||""})).join("")}</ul>`:""}
   ${m._temp?"":`  <label style="display:block;margin-top:16px;font-weight:700;font-size:14px">ملاحظاتك
     <textarea id="dNote" rows="3" placeholder="ما الذي أعجبك أو لم يعجبك؟" style="margin-top:6px">${esc(m.note||"")}</textarea></label>
-  <button class="btn" id="dSaveNote" style="width:100%;margin-top:8px">احفظ الملاحظة</button>`}
+  <button type="button" class="btn" id="dSaveNote" style="width:100%;margin-top:8px">احفظ الملاحظة</button>`}
   ${m._temp?"":`<div style="border-top:1px solid var(--border);margin-top:20px;padding-top:16px" id="dDeleteZone">
-    <button class="btn" id="dDelete" style="color:var(--crimson);background:none">أزل العنوان من مكتبتي</button>
+    <button type="button" class="btn" id="dDelete" style="color:var(--crimson);background:none">أزل العنوان من مكتبتي</button>
   </div>`}`;
   state.detailMovie=m._temp?null:m; enrichPoster(m);
   /* v153: a title opened from search may not be in the background
@@ -6485,7 +6716,7 @@ function openDetail(m,restoring){
       box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(info.trailerId)}?autoplay=1&rel=0" title="الإعلان — ${esc(m.title)}" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>`;
     }else{
       const note=$("#dTrailerNote",d);
-      if(note) note.innerHTML=`تعذّر جلب الإعلان للتشغيل الداخلي الآن. <a href="${trailerUrl(m)}" target="_blank" rel="noopener">ابحث عنه على YouTube ↗</a> — وقد يمنع مالك الفيديو التضمين أحيانًا.`;
+      if(note) note.innerHTML=`تعذّر جلب الإعلان للتشغيل الداخلي الآن. <a href="${esc(safeHref(trailerUrl(m)))}" target="_blank" rel="noopener">ابحث عنه على YouTube ↗</a> — وقد يمنع مالك الفيديو التضمين أحيانًا.`;
     }
   };
   setTimeout(()=>{ const b=$("#dInfo",d);
@@ -6583,7 +6814,7 @@ function openDetail(m,restoring){
   d.querySelectorAll("[data-ani-status]").forEach(b=>b.onclick=()=>{ if(_unreleased&&b.dataset.aniStatus==="completed"){ notify(`«${m.title}» لم يصدر بعد — فعّل التذكير الآن.`); return; } m.aniStatus=b.dataset.aniStatus; if(b.dataset.aniStatus==="completed"){ m.status="watched"; m.watchedAt=new Date().toISOString(); rememberWatched(m.title,m.year,m.type); } save(); render(); openDetail(m); });
   const saveNote=$("#dSaveNote",d); if(saveNote) saveNote.onclick=()=>{ m.note=$("#dNote",d).value; save(); notify("حُفظت ملاحظتك ✓"); };
   const delBtn=$("#dDelete",d); if(delBtn) delBtn.onclick=()=>{
-    $("#dDeleteZone",d).innerHTML=`<div class="row"><button class="btn-crimson" id="dDeleteYes">نعم، أزله نهائيًا</button><button class="btn" id="dDeleteNo">لا، اتركه</button></div>`;
+    $("#dDeleteZone",d).innerHTML=`<div class="row"><button type="button" class="btn-crimson" id="dDeleteYes">نعم، أزله نهائيًا</button><button type="button" class="btn" id="dDeleteNo">لا، اتركه</button></div>`;
     $("#dDeleteNo",d).onclick=()=>openDetail(m);
     $("#dDeleteYes",d).onclick=()=>{ closeDetailUser(d);
       const card=document.querySelector(`[data-card-title="${CSS.escape(m.title)}"]`);
@@ -6921,7 +7152,7 @@ function runDownload(){
 
 /* ===== v12: discovery rows, diary, up next, calendar, CSV, profile ===== */
 const ANI_STATUSES=[["watching","أتابع"],["planning","مخطط"],["completed","أنهيت"],["paused","متوقف مؤقتًا"],["dropped","تركته"],["rewatching","إعادة"]];
-const GENRES=[["drama","دراما"],["thriller","إثارة"],["comedy","كوميديا"],["crime","جريمة"],["action","أكشن"],["romance","رومانسي"],["mystery","غموض"],["animation","أنيميشن"],["fantasy","فانتازيا"],["scifi","خيال علمي"],["horror","رعب"],["adventure","مغامرة"],["history","تاريخي"],["war","حربي"],["musical","موسيقي"],["biography","سيرة"],["family","عائلي"],["sport","رياضي"],["western","غربي"]];
+const GENRES=[["drama","دراما"],["thriller","إثارة"],["comedy","كوميديا"],["crime","جريمة"],["action","أكشن"],["romance","رومانسي"],["mystery","غموض"],["animation","أنيميشن"],["fantasy","فانتازيا"],["scifi","خيال علمي"],["horror","رعب"],["adventure","مغامرة"],["history","تاريخي"],["war","حربي"],["musical","موسيقي"],["biography","سيرة"],["family","عائلي"],["sport","رياضي"],["western","غربي"],["documentary","وثائقي"]];
 /* v39 verified genres embedded for EVERY pool title (152/152):
    catalogue, recommendations, discovery, updates/coming soon,
    Arab/Asian, animation, onboarding. Arabic chips under the title
@@ -7469,7 +7700,7 @@ function comingSoonSection(){
   return `<section class="plain" id="coming" aria-label="صدر حديثًا وقادم قريبًا">
     <div class="sec-head"><h2>صدر حديثًا وقادم قريبًا 🎬${due.length?` <span class="badge match">🎉 ${due.length} صدر الآن</span>`:""}</h2>${viewAllBtn("comingAll","صدر حديثًا وقادم قريبًا 🎬")}</div>
     ${remBanner}
-    <div class="filters" role="group" aria-label="فلتر الجديد والقادم" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[["all","الكل"],["cinema","سينما"],["streaming","بثّ"]].map(([k,l])=>`<button class="chip ${state.updFilter===k?"on":""}" data-upd-filter="${k}" aria-pressed="${state.updFilter===k}">${l}</button>`).join("")}</div>
+    <div class="filters" role="group" aria-label="فلتر الجديد والقادم" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[["all","الكل"],["cinema","سينما"],["streaming","بثّ"]].map(([k,l])=>`<button type="button" class="chip ${state.updFilter===k?"on":""}" data-upd-filter="${k}" aria-pressed="${state.updFilter===k}">${l}</button>`).join("")}</div>
     <p class="dim releases-note">يُحدَّث تلقائيًا من IMDb وAniList (${upd})، وقد تتغير التواريخ. «ذكّرني» أو «أضفه» يفعّل التذكير. 🆕 صدر · ⏳ قادم قريبًا · 🎬 ما زال في الإنتاج.</p>
     ${due.length?`<p class="notice" role="status">🎉 صدر الآن من قائمتك: ${due.map(r=>`<b dir="ltr">${esc(r.title)}</b>`).join(" · ")}</p>`:""}
     ${grp("coming-released",released,true,"🆕 صدر حديثًا")}
@@ -7518,14 +7749,14 @@ function newsCard(x){
   const cat=x._headline?"🏆 حديث الجوائز":(NEWS_CAT[x.category]||NEWS_CAT.news);
   const headline=x.titleAr||x.title;
   return `<li class="mini news-card">
-    <a class="news-img" href="${esc(x.link)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(headline)} — ${esc(x.source||"")}">
+    <a class="news-img" href="${esc(safeHref(x.link))}" target="_blank" rel="noopener noreferrer" aria-label="${esc(headline)} — ${esc(x.source||"")}">
       ${x.image?`<img src="${esc(posterSized(x.image,500))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`:`<span class="news-fall" aria-hidden="true">${x.category==="trailer"?"▶️":"🎬"}</span>`}
     </a>
     <span class="badge match news-badge">${cat}</span>
     <span class="news-title" dir="auto">${esc(headline)}</span>
     ${x.titleAr&&x.titleAr!==x.title?`<span class="news-orig" dir="ltr">${esc(x.title)}</span>`:""}
     <span class="news-meta">${esc(x.source||"")} · ${x.stageStatus?"حالة إنتاج مؤكدة":esc(newsDateLabel(x.publishedAt))}</span>
-    <span class="mini-actions"><a class="btn btn-accent" href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">${x.category==="trailer"?"شاهد التريلر":"اقرأ الخبر"}</a></span>
+    <span class="mini-actions"><a class="btn btn-accent" href="${esc(safeHref(x.link))}" target="_blank" rel="noopener noreferrer">${x.category==="trailer"?"شاهد التريلر":"اقرأ الخبر"}</a></span>
   </li>`;
 }
 function newsSection(){
@@ -7674,7 +7905,7 @@ function trendingSection(){
     +(f==="all"||f==="anime"?grp("trending-anime",sAnime,"🎌 أنمي يتصدّر"):"");
   return `<section class="plain" id="trending" aria-label="الأكثر رواجًا الآن">
     <div class="sec-head"><h2>الأكثر رواجًا الآن&nbsp;${flameIcon()}</h2>${viewAllBtn("trendingAll","الأكثر رواجًا الآن 🔥")}</div>
-    <div class="filters upd-filters" role="group" aria-label="فلتر الأكثر رواجًا">${[["all","الكل"],["movie","أفلام"],["series","مسلسلات"],["anime","أنمي"]].map(([k,l])=>`<button class="chip ${f===k?"on":""}" data-trend-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
+    <div class="filters upd-filters" role="group" aria-label="فلتر الأكثر رواجًا">${[["all","الكل"],["movie","أفلام"],["series","مسلسلات"],["anime","أنمي"]].map(([k,l])=>`<button type="button" class="chip ${f===k?"on":""}" data-trend-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
     ${scopeChips("trending")}<p class="dim releases-note">ترتيب حقيقي من قوائم IMDb الأكثر شعبية وAniList للأنمي (${upd}) — الرقم على البوستر هو مركز العنوان الفعلي، و▲▼ حركته منذ آخر تحديث على جهازك. ما شاهدته أو قيّمته لا يظهر هنا.</p>
     ${rows||scopeEmpty("trending")||`<p class="notice">جارٍ رصد الأكثر رواجًا تلقائيًا… سيظهر هنا فور وصوله، دون أي ضغط منك.</p>`}
   </section>`;
@@ -7867,7 +8098,7 @@ function awardsSection(){
     +(f==="all"||f==="headlines"?grp("awards-headlines",headlines,"🗞️ حديث الجوائز",newsCard):"");
   return `<section class="plain" id="awards" aria-label="موسم الجوائز — الأوسكار والإيمي والمهرجانات">
     <div class="sec-head"><h2>موسم الجوائز&nbsp;🏆</h2>${viewAllBtn("awardsAll","موسم الجوائز 🏆")}</div>
-    <div class="filters" role="group" aria-label="فلتر الجوائز" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[["all","الكل"],["season","سباق الموسم"],["oscars","الأوسكار"],["emmys","الإيمي"],["festivals","المهرجانات"],["headlines","حديث الجوائز"]].map(([k,l])=>`<button class="chip ${f===k?"on":""}" data-award-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
+    <div class="filters" role="group" aria-label="فلتر الجوائز" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[["all","الكل"],["season","سباق الموسم"],["oscars","الأوسكار"],["emmys","الإيمي"],["festivals","المهرجانات"],["headlines","حديث الجوائز"]].map(([k,l])=>`<button type="button" class="chip ${f===k?"on":""}" data-award-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
     ${scopeChips("awards")}<p class="dim releases-note">سجل موثّق لا ترشيحات: مرشحو الغولدن غلوب واختيار النقاد 2027، فائزو الأوسكار والإيمي 2026، وجوائز كان وفينيسيا وبرلين الكبرى — و«حديث الجوائز» يرصده الموقع بنفسه (${upd}) من مصادر الناشرين، كل خبر بمصدره وتاريخه.</p>
     ${rows||scopeEmpty("awards")||`<p class="notice">جارٍ رصد حديث الجوائز تلقائيًا… سيظهر هنا فور وصوله.</p>`}
   </section>`;
@@ -7988,7 +8219,7 @@ function boxOfficeSection(){
     +(f==="all"||f==="miles"?grp("boxoffice-miles",miles,"🏆 إنجازات الشباك"):"");
   return `<section class="plain" id="boxoffice" aria-label="شباك التذاكر">
     <div class="sec-head"><h2>شباك التذاكر&nbsp;🎟️</h2>${viewAllBtn("boxofficeAll","شباك التذاكر 🎟️")}</div>
-    <div class="filters upd-filters" role="group" aria-label="فلتر شباك التذاكر">${[["all","الكل"],["race","السباق"],["world","العالمي"],["miles","الإنجازات"]].map(([k,l])=>`<button class="chip ${f===k?"on":""}" data-box-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
+    <div class="filters upd-filters" role="group" aria-label="فلتر شباك التذاكر">${[["all","الكل"],["race","السباق"],["world","العالمي"],["miles","الإنجازات"]].map(([k,l])=>`<button type="button" class="chip ${f===k?"on":""}" data-box-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
     ${scopeChips("boxoffice")}<p class="dim releases-note">${weekend} (${upd}): رقم نهاية الأسبوع لأمريكا وكندا من جدول IMDb، والإجمالي العالمي والمحلي والدولي من IMDb أيضًا — الشريط الذهبي نسبة كل فيلم إلى متصدر الأسبوع. ما شاهدته يبقى ظاهرًا وعليه «شاهدته» لأنه جدول لا ترشيح.</p>
     ${rows||scopeEmpty("boxoffice")||`<p class="notice">جارٍ رصد شباك التذاكر تلقائيًا… سيظهر هنا فور وصوله، دون أي ضغط منك.</p>`}
   </section>`;
@@ -8064,7 +8295,7 @@ function onThisDaySection(){
     +(f==="all"||f==="classic"?grp("onday-classic",classic,"🏛️ كلاسيكيات خالدة"):"");
   return `<section class="plain" id="onday" aria-label="في مثل هذا اليوم">
     <div class="sec-head"><h2>في مثل هذا اليوم&nbsp;📅</h2>${viewAllBtn("ondayAll","في مثل هذا اليوم 📅")}</div>
-    <div class="filters upd-filters" role="group" aria-label="فلتر في مثل هذا اليوم">${[["all","الكل"],["miles","محطات"],["modern","حديثة"],["classic","كلاسيكية"]].map(([k,l])=>`<button class="chip ${f===k?"on":""}" data-onday-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
+    <div class="filters upd-filters" role="group" aria-label="فلتر في مثل هذا اليوم">${[["all","الكل"],["miles","محطات"],["modern","حديثة"],["classic","كلاسيكية"]].map(([k,l])=>`<button type="button" class="chip ${f===k?"on":""}" data-onday-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
     ${scopeChips("onday")}<p class="dim releases-note">${today}: أفلام صدرت أول مرة في هذا اليوم من سنوات مضت، مرتبة بالأشهر — التاريخ من Wikidata (أول إصدار/عرض موثق، وقد تختلف دولة الإصدار الأول) والبوستر والتقييم من IMDb. يتجدد وحده كل يوم.</p>
     ${rows||scopeEmpty("onday")||`<p class="notice">جارٍ جمع ذكريات اليوم تلقائيًا… ستظهر هنا فور وصولها، دون أي ضغط منك.</p>`}
   </section>`;
@@ -8153,7 +8384,7 @@ const scopeOfSection=s=>(state.scopeFilters||{})[s]||"global";
 const scopePass=(s,x)=>{ const sc=scopeOfSection(s); return sc==="global"||scopeOf(x)===sc; };
 function scopeChips(s){
   const sc=scopeOfSection(s);
-  return `<div class="filters scope-filters" role="group" aria-label="نطاق القسم: عالمي أو عربي وآسيوي أو أنمي">${[["global","🌍 عالمي"],["arabAsian","عربي وآسيوي"],["anime","أنمي"]].map(([k,l])=>`<button class="chip ${sc===k?"on":""}" data-scope-filter="${s}:${k}" aria-pressed="${sc===k}">${l}</button>`).join("")}</div>`;
+  return `<div class="filters scope-filters" role="group" aria-label="نطاق القسم: عالمي أو عربي وآسيوي أو أنمي">${[["global","🌍 عالمي"],["arabAsian","عربي وآسيوي"],["anime","أنمي"]].map(([k,l])=>`<button type="button" class="chip ${sc===k?"on":""}" data-scope-filter="${s}:${k}" aria-pressed="${sc===k}">${l}</button>`).join("")}</div>`;
 }
 const scopeEmpty=s=>scopeOfSection(s)!=="global"?`<p class="notice">لا عناوين ${scopeOfSection(s)==="anime"?"أنمي":"عربية وآسيوية"} في هذا القسم الآن — «عالمي» هو الأساسي، وستظهر هنا فور وصولها.</p>`:"";
 function discoverySection(){
@@ -8293,7 +8524,7 @@ function discoverySection(){
       ${[["all","الكل"],["movie","أفلام"],["series","مسلسلات"],["anime","أنمي"]].map(([k,l])=>`<button class="chip${f.type===k?" on":""}" data-disc-type="${k}" aria-pressed="${f.type===k}" aria-label="${k==="all"?"كل الأنواع":l+" فقط"}">${l}</button>`).join("")}
     </div>
     <div class="filters disc-toggles" role="group" aria-label="فلاتر إضافية تعمل مع النوع">
-      <button class="chip${f.minRating?" on":""}" data-disc-rating aria-pressed="${!!f.minRating}" aria-label="تقييم IMDb 8 فأكثر">${f.minRating?"✓":"★"} تقييم 8 فأكثر</button>
+      <button type="button" class="chip${f.minRating?" on":""}" data-disc-rating aria-pressed="${!!f.minRating}" aria-label="تقييم IMDb 8 فأكثر">${f.minRating?"✓":"★"} تقييم 8 فأكثر</button>
     </div>
     <p class="disc-active" aria-live="polite">المعروض الآن: <b>${discSummaryText(f)}</b>${f.minRating?" — اضغط فلتر التقييم مرة أخرى لإلغائه.":""}${(f.type!=="all"||f.minRating)?` <button type="button" class="disc-reset" data-disc-reset>إعادة ضبط الكل</button>`:""}</p>
     ${rowsHtml||`<p class="notice">لا عناوين تطابق هذه الفلاتر الآن. <button type="button" class="btn" data-disc-reset>أعد ضبط الفلاتر</button></p>`}
@@ -8681,7 +8912,7 @@ function arabAsianSection(){
     <h2>السينما العربية والآسيوية&nbsp;🌏</h2>
     <p class="dim">أقوى ما قدمته السينما العربية واليابانية والكورية والصينية والهندية والتركية — ملصق وتقييمات موثقة ونبذة عربية وإعلان داخل صفحة كل عنوان.</p>
     <div class="filters sec-filters" role="group" aria-label="فلاتر السينما العربية والآسيوية">
-      ${ARAB_ASIAN_FILTERS.map(([k,l])=>`<button class="chip${f===k?" on":""}" data-arab-asian-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}
+      ${ARAB_ASIAN_FILTERS.map(([k,l])=>`<button type="button" class="chip${f===k?" on":""}" data-arab-asian-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}
     </div>
     ${cards.length?`<ul class="sec-grid">${cards.join("")}</ul>`:`<p class="notice">لا عناوين هنا الآن — ربما شاهدتها كلها أو أخفيتها بـ«ليس لي».</p>`}
   </section>`;
@@ -8693,7 +8924,7 @@ function animationSection(){
     <h2>الأنيميشن&nbsp;🎨</h2>
     <p class="dim">60 عنوانًا: 36 أنمي يابانيًا و24 أنيميشن عالميًا، أفلامًا ومسلسلات، مرتبة وفق ذوقك — ملصق وتقييمات موثقة ونبذة عربية وإعلان داخل صفحة كل عنوان.</p>
     <div class="filters sec-filters" role="group" aria-label="فلاتر الأنيميشن">
-      ${ANIMATION_FILTERS.map(([k,l])=>`<button class="chip${f===k?" on":""}" data-animation-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}
+      ${ANIMATION_FILTERS.map(([k,l])=>`<button type="button" class="chip${f===k?" on":""}" data-animation-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}
     </div>
     ${cards.length?`<ul class="sec-grid">${cards.join("")}</ul>`:`<p class="notice">لا عناوين هنا الآن — ربما شاهدتها كلها أو أخفيتها بـ«ليس لي».</p>`}
   </section>`;
@@ -8854,17 +9085,17 @@ function diarySection(){
 function settingsSection(){
   const gp=state.genrePrefs;
   const chip=([k,l])=>{const st=gp.liked.includes(k)?"liked":gp.disliked.includes(k)?"disliked":"";
-    return `<button class="chip${st==="liked"?" on":""}" data-genre-pref="${k}" aria-pressed="${st==="liked"}" ${st==="disliked"?'style="background:var(--crimson);color:#fff"':""}>${st==="liked"?"♥ ":st==="disliked"?"🚫 ":""}${l}</button>`;};
+    return `<button type="button" class="chip${st==="liked"?" on":st==="disliked"?" disliked":""}" data-genre-pref="${k}" aria-pressed="${st==="liked"}" aria-label="${l} — ${st==="liked"?"أحبها":st==="disliked"?"ليس لي":"غير محدد"}">${setIcon(st==="liked"?"heartFill":st==="disliked"?"ban":"heart")}${l}</button>`;};
   /* v96 (Ahmad 21:02): profile lives inside settings, FIRST —
      «إعدادات الملف الشخصي» at the top, then taste prefs + location,
      then taste stats. No profile button on the main page anymore. */
-  return profileSection()+`<section class="card" id="settings" role="tabpanel" aria-labelledby="drawer-tab-settings" aria-label="ذوقي وإعداداتي"><h2>ذوقي وإعداداتي&nbsp;⚙</h2>
+  return profileSection()+`<section class="card" id="settings" role="tabpanel" aria-labelledby="drawer-tab-settings" aria-label="ذوقي وإعداداتي"><h2>${setIcon("gear")}ذوقي وإعداداتي</h2>
   <h3>أنواع أحبها / ليس لي</h3>
-  <p class="dim" style="margin:0">اضغط مرة ♥ لأحبها، ومرة ثانية 🚫 لليس لي، وثالثة للإلغاء — وتؤثر في ترتيب الترشيحات فورًا.</p>
-  <div class="filters">${GENRES.map(chip).join("")}</div>
+  <p class="dim" style="margin:0">اضغط مرة ${setIcon("heartFill")} لأحبها، ومرة ثانية ${setIcon("ban")} لليس لي، وثالثة للإلغاء — وتؤثر في ترتيب الترشيحات فورًا.</p>
+  <div class="genre-prefs">${GENRES.map(chip).join("")}</div>
   ${state.notForMe.length?`<h3>«ليس لي» (${state.notForMe.length})</h3>
-  <div class="filters">${state.notForMe.map(t=>`<button class="chip" data-unhide="${esc(t)}" aria-label="إعادة ${esc(t)}">${esc(t)} ↩</button>`).join("")}</div>`:""}
-  <h3>موقعي للسينمات 📍</h3>
+  <div class="filters">${state.notForMe.map(t=>`<button type="button" class="chip" data-unhide="${esc(t)}" aria-label="إعادة ${esc(t)}">${esc(t)} ↩</button>`).join("")}</div>`:""}
+  <h3>${setIcon("pin")}موقعي للسينمات</h3>
   ${locationPicker()}
   </section>`+tasteSection();
 }
@@ -8888,7 +9119,7 @@ function profileSection(){
   const candidates=state.movies.filter(m=>m.fav||m.rating>=8).sort((a,b)=>(b.rating||0)-(a.rating||0)).slice(0,60);
   const top4=state.top4.map(t=>state.movies.find(m=>m.title===t)).filter(Boolean);
   const shareText=`MMZ — My Movie Zone 🎬\nأقوى أربعة لديّ: ${top4.map(m=>m.title+(m.year?` (${m.year})`:"")).join(" · ")||"لم أخترها بعد"}\nقيّمت ${st.rated.length} عنوان · شاهدت ${state.movies.filter(m=>m.status==="watched").length} · نحو ${st.hours} ساعة مشاهدة`;
-  return `<section class="card" id="profile" role="tabpanel" aria-labelledby="drawer-tab-settings" aria-label="إعدادات الملف الشخصي"><h2>إعدادات الملف الشخصي&nbsp;⭐</h2>
+  return `<section class="card" id="profile" role="tabpanel" aria-labelledby="drawer-tab-settings" aria-label="إعدادات الملف الشخصي"><h2>${setIcon("user")}إعدادات الملف الشخصي</h2>
   <div class="profile-head">
     ${avatarHtml(state.profileAvatar,state.profileName,84)}
     <div class="profile-head-meta">
@@ -8897,7 +9128,7 @@ function profileSection(){
     </div>
   </div>
   <div class="profile-avatar-btns">
-    <label class="btn btn-accent" for="avatarFile">📷 اختر صورة</label>
+    <label class="btn btn-accent" for="avatarFile">${setIcon("camera")}اختر صورة</label>
     <input type="file" id="avatarFile" accept="image/*" hidden>
     ${validAvatar(state.profileAvatar)?`<button type="button" class="btn" id="avatarRemove">إزالة الصورة</button>`:""}
   </div>
@@ -8905,33 +9136,31 @@ function profileSection(){
     ${AVATAR_PRESETS.map(([e,bg])=>`<button type="button" class="avatar-preset-btn${state.profileAvatar?.kind==="preset"&&state.profileAvatar.emoji===e?" on":""}" data-avatar-preset="${e}" style="background:${bg}" aria-label="صورة رمزية ${e}" aria-pressed="${state.profileAvatar?.kind==="preset"&&state.profileAvatar.emoji===e}">${e}</button>`).join("")}
   </div>
   <p class="dim" style="margin:6px 0 0">تُصغَّر صورتك على جهازك وتسافر داخل رابط المشاركة نفسه — لا تُرفع إلى أي خادم. من معه الرابط يراها، فاختر ما يناسبك.</p>
-  <h3>اسمك 👤</h3>
+  <h3>${setIcon("user")}اسمك</h3>
   <form id="profileNameForm"><div class="profile-name-row"><input id="profileNameInput" maxlength="40" autocomplete="name" dir="auto" placeholder="اسمك" value="${esc(state.profileName||"")}" aria-label="اسمك"><button class="btn btn-accent profile-name-save" type="submit">حفظ الاسم</button></div><p class="dim" style="margin:6px 0 0">يظهر في تحية الشريط العلوي وفي ملفك عند مشاركته، ويُحفظ على جهازك وفي النسخة الاحتياطية.</p></form>
   <h3>أقوى أربعة</h3>
   ${top4.length?`<ul class="hrow">${top4.map(m=>miniCard({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,why:m.rating?`تقييمي ${m.rating}/10`:"",hideWatched:true,context:"top4"})).join("")}</ul>`
-    :`<p class="notice">${candidates.length?"اختر أقوى أربعة من مفضلتك أو تقييماتك العالية أدناه.":"لا مرشحين بعد — أضف عناوين وعلّمها ♥ أو قيّمها 8 فأكثر، وستظهر هنا للاختيار."}</p>`}
+    :`<p class="notice">${candidates.length?"اختر أقوى أربعة من مفضلتك أو تقييماتك العالية أدناه.":"لا مرشحين بعد — أضف عناوين وعلّمها "+setIcon("heartFill")+" أو قيّمها 8 فأكثر، وستظهر هنا للاختيار."}</p>`}
   <div class="top4-grid">${[0,1,2,3].map(i=>`
     <label class="top4-field"><span>${["الأول","الثاني","الثالث","الرابع"][i]}</span><select data-top4="${i}" aria-label="اختيار العنوان رقم ${i+1}">
       <option value="">اختر عنوانًا…</option>
       ${candidates.map(m=>`<option value="${esc(m.title)}" ${state.top4[i]===m.title?"selected":""}>${esc(m.title)}${m.year?` (${m.year})`:""}</option>`).join("")}
     </select></label>`).join("")}</div>
-  <button class="btn btn-accent io-btn share-top4" id="shareTop4" data-share="${esc(shareText)}"><span>📤 شارك أقوى أربعة</span></button>
+  <button type="button" class="btn btn-accent io-btn share-top4" id="shareTop4" data-share="${esc(shareText)}"><span>${setIcon("share")}شارك أقوى أربعة</span></button>
   <h3>إحصائيات ذوقي</h3>
   <div class="stats profile-stats">
     <button type="button" class="stat" data-stats-list="rated" aria-label="افتح العناوين التي قيّمتها: ${st.rated.length}"><b>${st.rated.length}</b><span>عناوين قيّمتها</span></button>
     <button type="button" class="stat" data-stats-list="watched" aria-label="افتح العناوين التي شاهدتها"><b>${st.hours}</b><span>ساعة مشاهدة تقريبًا</span></button>
-    <button type="button" class="stat" data-stats-open-view="diary" aria-label="افتح يومياتي"><b>${st.streak}</b><span>يوم متتالٍ 🔥</span></button>
+    <button type="button" class="stat" data-stats-open-view="diary" aria-label="افتح يومياتي"><b>${st.streak}</b><span>يوم متتالٍ</span></button>
     <button type="button" class="stat" data-stats-open-view="diary" aria-label="افتح يومياتي: ${state.diary.length} يومية"><b>${state.diary.length}</b><span>يومية</span></button>
   </div>
   <div class="filters profile-type-chips" role="group" aria-label="أنواع عناويني">
-    <button type="button" class="chip" data-stats-list="type" data-stats-key="movie" aria-label="افتح أفلامي: ${st.byType.movie||0}">🎬 أفلام (${st.byType.movie||0})</button>
-    <button type="button" class="chip" data-stats-list="type" data-stats-key="series" aria-label="افتح مسلسلاتي: ${st.byType.series||0}">📺 مسلسلات (${st.byType.series||0})</button>
-    <button type="button" class="chip" data-stats-list="type" data-stats-key="anime" aria-label="افتح الأنمي في مكتبتي: ${st.byType.anime||0}">🌸 أنمي (${st.byType.anime||0})</button>
+    <button type="button" class="chip" data-stats-list="type" data-stats-key="movie" aria-label="افتح أفلامي: ${st.byType.movie||0}">${setIcon("film")}أفلام (${st.byType.movie||0})</button>
+    <button type="button" class="chip" data-stats-list="type" data-stats-key="series" aria-label="افتح مسلسلاتي: ${st.byType.series||0}">${setIcon("tv")}مسلسلات (${st.byType.series||0})</button>
+    <button type="button" class="chip" data-stats-list="type" data-stats-key="anime" aria-label="افتح الأنمي في مكتبتي: ${st.byType.anime||0}">${setIcon("flower")}أنمي (${st.byType.anime||0})</button>
   </div>
-  ${Object.keys(st.genreCount).length?`<h3>أنواعي</h3>${Object.entries(st.genreCount).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([g,c])=>
-    `<button type="button" class="stat-bar-row stat-bar-btn" data-stats-list="genre" data-stats-key="${esc(g)}" data-stats-label="${esc(g)}" aria-label="افتح عناوينك في ${esc(g)}: ${c} عنوانًا"><span class="stat-bar-label">${esc(g)}</span><span class="bar"><i style="width:${Math.max(6,c/Math.max(...Object.values(st.genreCount))*100)}%"></i></span><b class="stat-bar-count">${c}</b></button>`).join("")}`:""}
-  ${Object.keys(st.decades).length?`<h3>عقودي المفضلة</h3><div class="filters">${Object.entries(st.decades).sort().map(([d,c])=>`<button type="button" class="chip" data-stats-list="decade" data-stats-key="${d}" aria-label="افتح عناوينك من عقد ${d} إلى ${Number(d)+9}: ${c} عنوانًا"><span dir="ltr">${d}s</span> · ${c}</button>`).join("")}</div>`:""}
-  ${Object.keys(st.dist).length?`<h3>توزيع تقييماتي في MMZ</h3><div class="filters">${Object.entries(st.dist).sort((a,b)=>b[0]-a[0]).map(([r,c])=>`<button type="button" class="chip" data-stats-list="rating" data-stats-key="${r}" aria-label="افتح العناوين التي قيّمتها ${r} من 10: ${c} عنوانًا"><span dir="ltr">${r}/10</span> · ${c}</button>`).join("")}</div>`:""}
+  /* v171: genre bars + rating distribution live ONCE, in tasteSection below — profile no longer duplicates them. */
+  ${Object.keys(st.decades).length?`<h3>عقودي المفضلة</h3><div class="decade-chips">${Object.entries(st.decades).sort((a,b)=>b[1]-a[1]||b[0]-a[0]).map(([d,c])=>`<button type="button" class="chip" data-stats-list="decade" data-stats-key="${d}" aria-label="افتح عناوينك من عقد ${d} إلى ${Number(d)+9}: ${c} عنوانًا"><b dir="ltr">${d}s</b><small>${c} عنوان</small></button>`).join("")}</div>`:""}
   </section>`;
 }
 
@@ -10010,8 +10239,8 @@ function csvImportHtml(){
     </div>
     ${pv?`<p class="notice" role="status">معاينة: ${pv.total} عنوان — ${pv.newCount} جديد، ${pv.mergeCount} سيُدمج مع موجود.
       <span dir="ltr">${esc(pv.sample)}</span></p>
-      <div class="row"><button class="btn btn-accent" id="csvConfirm">ادمج الآن ✓</button>
-      <button class="btn" id="csvCancel">إلغاء</button></div>`:""}
+      <div class="row"><button type="button" class="btn btn-accent" id="csvConfirm">ادمج الآن ✓</button>
+      <button type="button" class="btn" id="csvCancel">إلغاء</button></div>`:""}
   </div>`;
 }
 
