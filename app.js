@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v152-2026-12-23";
+const VERSION = "v153-2026-12-23";
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -2753,17 +2753,17 @@ document.addEventListener("keydown",e=>{
 });
 
 function addSection(){ return `
-<section class="card" id="add" aria-label="أضف عنوانًا">
-  <h2>أضف فيلمًا أو مسلسلًا أو أنمي</h2>
-  <p class="dim">ابدأ بكتابة الاسم وستظهر لك اقتراحات مباشرة، اختر منها.</p>
+<section class="card search-card" id="add" aria-label="ابحث عن عنوان">
+  <div class="search-head"><span class="search-head-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span><div><h2>ما الذي تبحث عنه الليلة؟</h2><p class="dim">فيلم، مسلسل أو أنمي — اكتب الاسم واختر من الاقتراحات.</p></div></div>
   <form id="addForm">
     <div class="row">
       <div class="suggest-wrap">
+        <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span>
         <input id="titleInput" enterkeyhint="search" aria-label="اسم العنوان" role="combobox" aria-expanded="false" aria-controls="suggestList" autocomplete="off" dir="auto" placeholder="اكتب اسم الفيلم أو المسلسل أو الأنمي…">
-        <button type="button" id="searchClear" class="search-clear" aria-label="خروج من البحث" hidden>✕</button><ul class="suggest" id="suggestList" role="listbox" aria-label="اقتراحات" hidden></ul>
+        <button type="button" id="searchClear" class="search-clear" aria-label="مسح البحث" hidden>✕</button><ul class="suggest" id="suggestList" role="listbox" aria-label="اقتراحات" hidden></ul>
       </div>
     </div>
-    <p class="dim search-hint">اضغط العنوان لفتح صفحته، أو اضغط + بجانبه لإضافته إلى قائمتك مباشرة.</p>
+    <p class="dim search-hint">اضغط العنوان لفتح صفحته، أو <b>+</b> لإضافته إلى قائمتك مباشرة.</p>
     <p class="notice" id="addError" role="alert" hidden></p>
   </form>
 </section>`;}
@@ -2931,6 +2931,7 @@ const TITLE_META={
  /* v141 verified on Ahmad's cards 2026-12-23 — embedded so a wiped
     cache can never turn these «—» again */
  "Pluto":{imdb:8.1,rt:100,lb:4.4,wiki:"Pluto (manga)"},
+ "Insomniacs After School":{imdb:7.9,lb:3.8,wiki:"Insomniacs After School"}, /* v153 verified 2026-12-23: IMDb 7.9, Letterboxd 3.8; no verified RT score */
  "Brooklyn Nine-Nine":{imdb:8.4,rt:95,wiki:"Brooklyn Nine-Nine"},
  "Catch-22":{imdb:7.7,rt:84,lb:3.8,wiki:"Catch-22 (miniseries)"},
  "Defending Jacob":{imdb:7.7,rt:70,lb:3.8,wiki:"Defending Jacob (miniseries)"},
@@ -3588,16 +3589,17 @@ function persistRatingsCache(){
 async function fetchRatingsFor(title,year,type){
   const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
   const lib0=libByTitle(title,year);
-  const altName=lib0?.originalTitle; const altQ=altName&&altName!==title?`&alt=${enc(altName)}`:"";
-  const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(titleAliases(title)[1]||title)}&year=${year||""}&type=${type||"movie"}${altQ}`,12000);
+  const primary=titleAliases(title)[1]||title;
+  const altName=lib0?.originalTitle||(primary!==title?title:null); const altQ=altName&&altName!==primary?`&alt=${enc(altName)}`:"";
+  const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(primary)}&year=${year||""}&type=${type||"movie"}${altQ}`,12000);
   const k=ratingsKey(title,year), c=ratingsCache[k]||{};
   if(j.imdb!=null)c.imdb=j.imdb; if(j.rt!=null){c.rt=j.rt;c.rtKind=j.rtKind||"critics";} if(j.lb!=null)c.lb=j.lb;
   if(j.ext)c.ext={...(c.ext||{}),...j.ext};
-  c.checked=Date.now(); c.v=123; ratingsCache[k]=c;
+  c.checked=Date.now(); c.v=153; ratingsCache[k]=c;
   const lib=libByTitle(title,year);
   if(lib){ if(j.imdb!=null&&lib.imdb==null)lib.imdb=j.imdb;
     if(j.rt!=null){lib.rt=j.rt;lib.rtKind=j.rtKind||"critics";} if(j.lb!=null)lib.lb=j.lb;
-    if(j.ext)lib.ext={...(lib.ext||{}),...j.ext}; lib.rtLbChecked=Date.now(); lib.rtLbV=123; }
+    if(j.ext)lib.ext={...(lib.ext||{}),...j.ext}; lib.rtLbChecked=Date.now(); lib.rtLbV=153; }
   persistRatingsCache(); paintRatings(title,year);
   return mergedRatings(title,year);
 }
@@ -3804,7 +3806,7 @@ const titleEn=t=>TITLE_EN[canonTitle(t)]||metaFor(t).wiki||t;
    Yakobean"; يد إلهية = "Yadon ilaheyya"), Wikipedia has no
    pageimage for some, and anime FILMS failed the type check.
    Every lookup now tries all known names. */
-const LOOKUP_ALIASES={"باب الحديد":["Cairo Station","Bab el Hadid"],"عمارة يعقوبيان":["Omaret Yakobean","The Yacoubian Building"],"تراب الماس":["Diamond Dust"],"على كف عفريت":["Beauty and the Dogs"],"يد إلهية":["Yadon ilaheyya","Divine Intervention"],"بحب السيما":["I Love Cinema"],"سهر الليالي":["Sahar El Layaly","Sleepless Nights"],"أسماء":["Asmaa"],"Dr. Strangelove":["Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb"],"Ghost in the Shell":["Kôkaku kidôtai","Kokaku Kidotai","Koukaku Kidoutai"]};
+const LOOKUP_ALIASES={"Insomniacs After School":["Kimi wa Houkago Insomnia","Kimi wa Hokago Insomnia","Kimi wa Hōkago Insomunia"],"باب الحديد":["Cairo Station","Bab el Hadid"],"عمارة يعقوبيان":["Omaret Yakobean","The Yacoubian Building"],"تراب الماس":["Diamond Dust"],"على كف عفريت":["Beauty and the Dogs"],"يد إلهية":["Yadon ilaheyya","Divine Intervention"],"بحب السيما":["I Love Cinema"],"سهر الليالي":["Sahar El Layaly","Sleepless Nights"],"أسماء":["Asmaa"],"Dr. Strangelove":["Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb"],"Ghost in the Shell":["Kôkaku kidôtai","Kokaku Kidotai","Koukaku Kidoutai"]};
 const titleAliases=t=>[...new Set([canonTitle(t),...(LOOKUP_ALIASES[canonTitle(t)]||[]),titleEn(t)])].filter(Boolean);
 /* v33 speed: cards load w342 (never original), detail w500; lazy below
    fold, first posters eager, async decode, fade-in over shimmer. */
@@ -3865,7 +3867,7 @@ async function fetchPoster(title,year,type,opts={}){
         const r=await posterFetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify({query:"query($s:String){Media(search:$s,type:ANIME){title{english romaji} seasonYear coverImage{extraLarge large}}}",variables:{s:title}})});
         const j=await r.json(); const md=j.data?.Media;
-        if(!md||!(exactTitle(md.title?.english||"",title)||exactTitle(md.title?.romaji||"",title))) return null;
+        if(!md||![title,...titleAliases(title)].some(n=>exactTitle(md.title?.english||"",n)||exactTitle(md.title?.romaji||"",n))) return null;
         if(year&&md.seasonYear&&Math.abs(md.seasonYear-year)>1) return null;
         const c=md.coverImage; return c?.extraLarge||c?.large; },
       async()=>{ // TVMaze (series/anime key art), year-checked
@@ -3933,6 +3935,22 @@ window.__mmzPosterRetry=async img=>{
   if(u&&img.isConnected){ img.classList.remove("loaded"); img.src=img.classList.contains("pimg-detail")?posterSized(u,500):posterSized(u,342); }
   else { img.remove(); posterAttempted.set(title,Date.now()-45000); setTimeout(loadPosters,300); }
   if(u){ paintPoster(title,u); if(m){ m.poster=u; save(); } }
+};
+/* v153: suggestion poster broken -> letter tile instantly, then a
+   replacement poster fetched bypassing the broken source. */
+window.__mmzSugPosterRetry=async img=>{
+  const title=img.dataset.sugPoster; if(!title||!img.isConnected) return;
+  const broken=img.currentSrc||img.src;
+  if(broken) brokenPosterUrls.add(posterCanon(broken));
+  const letter=document.createElement("span");
+  letter.className="tile-letter"; letter.dir="ltr"; letter.dataset.sugLetter=title;
+  letter.style.background=`linear-gradient(160deg,${hue(title)},#120e1a 140%)`;
+  letter.textContent=title[0]||"?"; img.replaceWith(letter);
+  const u=await fetchPoster(title,Number(img.dataset.sugYear)||null,img.dataset.sugType||null,{bypass:broken}).catch(()=>null);
+  if(u&&letter.isConnected){ const n=document.createElement("img");
+    n.className="sug-poster"; n.src=posterSized(u,185); n.alt=""; n.loading="eager";
+    n.decoding="async"; n.referrerPolicy="no-referrer"; n.dataset.sugPoster=title;
+    n.onerror=()=>window.__mmzSugPosterRetry(n); letter.replaceWith(n); }
 };
 /* v83: a fetched poster swaps into its card in place — background
    enrichment never re-renders the page under the user's finger. */
@@ -5116,6 +5134,11 @@ function openDetail(m,restoring){
     <button class="btn" id="dDelete" style="color:var(--crimson);background:none">أزل العنوان من مكتبتي</button>
   </div>`}`;
   state.detailMovie=m._temp?null:m; enrichPoster(m);
+  /* v153: a title opened from search may not be in the background
+     ratings universe at all — fetch its ratings NOW and paint in
+     place (Insomniacs After School sat at all «—»). */
+  if(!_unreleased&&(_mr.imdb==null||_mr.rt==null||_mr.lb==null))
+    fetchRatingsFor(m.title,m.year,m.type).catch(()=>{});
   /* v138: detail poster/trailer thumb paint when they land, not
      only if cached at open (Jeungin showed an empty box + bare
      gradient trailer). */
@@ -6755,10 +6778,10 @@ async function fillRtLb(){
      return !c||!c.checked||now-c.checked>30*864e5; }
    const c=ratingsCache[ratingsKey(x.title,x.year)];
    const lib=libByTitle(x.title,x.year);
-   const checked=Math.max(c?.checked||0,(lib?.rtLbV>=123&&lib?.rtLbChecked)||0);
+   const checked=Math.max(c?.checked||0,(lib?.rtLbV>=153&&lib?.rtLbChecked)||0);
    /* v123: stored missing retried at once; very new releases gain
       scores within hours, so missing there retries every 6h. */
-   return !checked||c?.v<123||now-checked>(x.prio<=1?6*3600e3:864e5); };
+   return !checked||c?.v<153||now-checked>(x.prio<=1?6*3600e3:864e5); };
  if(userBusy()){ scheduleRtLb(3000); return; } /* v140: never vs scroll/tap */
  const universe=ratingsUniverse(), all=[];
  for(let s=0;s<universe.length;s+=250){ /* v140 chunked scan */
@@ -6784,18 +6807,19 @@ async function fillRtLb(){
    const x=todo[i++];
    try{
     const lib0=libByTitle(x.title,x.year);
-    const altName=x.alt||lib0?.originalTitle; const altQ=altName&&altName!==x.title?`&alt=${enc(altName)}`:"";
-    const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(titleAliases(x.title)[1]||x.title)}&year=${x.year||""}&type=${x.type||"movie"}${altQ}`,30000);
+    const primary=titleAliases(x.title)[1]||x.title;
+    const altName=x.alt||lib0?.originalTitle||(primary!==x.title?x.title:null); const altQ=altName&&altName!==primary?`&alt=${enc(altName)}`:"";
+    const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(primary)}&year=${x.year||""}&type=${x.type||"movie"}${altQ}`,30000);
     const k=ratingsKey(x.title,x.year);
     const c=ratingsCache[k]||{};
     if(j.imdb!=null)c.imdb=j.imdb; if(j.rt!=null){c.rt=j.rt;c.rtKind=j.rtKind||"critics";} if(j.lb!=null)c.lb=j.lb;
     if(j.ext)c.ext={...(c.ext||{}),...j.ext};
-    c.checked=now; c.v=123; ratingsCache[k]=c;
+    c.checked=now; c.v=153; ratingsCache[k]=c;
     const lib=libByTitle(x.title,x.year);
     if(lib){ if(j.imdb!=null&&lib.imdb==null)lib.imdb=j.imdb;
       if(j.rt!=null){lib.rt=j.rt;lib.rtKind=j.rtKind||"critics";} if(j.lb!=null)lib.lb=j.lb;
       if(j.ext)lib.ext={...(lib.ext||{}),...j.ext};
-      lib.rtLbChecked=now; lib.rtLbV=123; }
+      lib.rtLbChecked=now; lib.rtLbV=153; }
     changed=true;
     paintRatings(x.title,x.year); // v83: in place, per title, as it lands
    }catch{ failed=true; }
@@ -7853,7 +7877,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       return; }
     list.innerHTML=items.map((s,i)=>{const pu=s.poster||posterFor(s.title,libByTitle(s.title,s.year));
       return `<li role="option" aria-selected="false"><button type="button" data-sug="${i}">
-      ${pu?`<img class="sug-poster" src="${esc(pu)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-sug-poster="${esc(s.title)}">`:`<span class="tile-letter" dir="ltr" data-sug-letter="${esc(s.title)}" style="background:linear-gradient(160deg,${hue(s.title)},#120e1a 140%)">${esc(s.title[0]||"?")}</span>`}
+      ${pu?`<img class="sug-poster" src="${esc(posterSized(pu,185))}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" data-sug-poster="${esc(s.title)}" data-sug-year="${s.year||""}" data-sug-type="${esc(s.type||"movie")}" onerror="window.__mmzSugPosterRetry&&window.__mmzSugPosterRetry(this)">`:`<span class="tile-letter" dir="ltr" data-sug-letter="${esc(s.title)}" style="background:linear-gradient(160deg,${hue(s.title)},#120e1a 140%)">${esc(s.title[0]||"?")}</span>`}
       <span class="sug-text"><b dir="ltr" style="display:block;text-align:left;white-space:normal;overflow-wrap:anywhere">${esc(s.title)}${s.year?` <span style="color:var(--dim);font-weight:400">(${s.year})</span>`:""}</b>
       ${genreChips(s.title,s,true)}<span class="dim" style="font-size:12px">${esc(s.sub||"")}</span></span>
       <span class="badge">${TYPE_AR[s.type]||"فيلم"}</span></button><button type="button" class="sug-add" data-sug-add="${i}" aria-label="أضف ${esc(s.title)} إلى قائمتي">+</button></li>`;}).join("");
