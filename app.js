@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v222-2026-12-24";
+const VERSION = "v223-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1166,6 +1166,12 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 .scoregrid>div{gap:3px!important;min-height:0!important;padding:10px 4px!important}
 .scoregrid .rate-line{display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important}
 .scoregrid .rate-votes{font-size:11px!important;color:var(--dim,#a79fb5)!important;white-space:nowrap!important}
+/* v223 (Ahmad 01:44): logo left of value, contained; no dead space. */
+.scoregrid .rate-line{direction:ltr!important;max-width:100%!important;overflow:hidden!important}
+.scoregrid .rate-line b{font-size:15px!important;white-space:nowrap!important}
+.scoregrid>div{justify-content:flex-start!important}
+.award-card .mini-actions{margin-top:auto!important}
+.hrow>.award-card{padding-bottom:12px!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -6018,11 +6024,11 @@ async function fetchRatingsFor(title,year,type){
   const k=ratingsKey(title,year), c=ratingsCache[k]||{};
   if(j.imdb!=null)c.imdb=j.imdb; if(j.imdbVotes!=null)c.imdbVotes=j.imdbVotes; if(j.rt!=null){c.rt=j.rt;c.rtKind=j.rtKind||"critics";} if(j.rtVotes!=null)c.rtVotes=j.rtVotes; if(j.lb!=null)c.lb=j.lb; if(j.lbVotes!=null)c.lbVotes=j.lbVotes;
   if(j.ext)c.ext={...(c.ext||{}),...j.ext};
-  c.checked=Date.now(); c.v=153; ratingsCache[k]=c;
+  c.checked=Date.now(); c.v=222; ratingsCache[k]=c;
   const lib=libByTitle(title,year);
   if(lib){ if(j.imdb!=null&&lib.imdb==null)lib.imdb=j.imdb;
     if(j.rt!=null){lib.rt=j.rt;lib.rtKind=j.rtKind||"critics";} if(j.lb!=null)lib.lb=j.lb;
-    if(j.ext)lib.ext={...(lib.ext||{}),...j.ext}; lib.rtLbChecked=Date.now(); lib.rtLbV=153; }
+    if(j.ext)lib.ext={...(lib.ext||{}),...j.ext}; lib.rtLbChecked=Date.now(); lib.rtLbV=222; }
   persistRatingsCache(); paintRatings(title,year);
   return mergedRatings(title,year);
 }
@@ -6318,6 +6324,8 @@ function paintRatings(title,year){
       const val=ratingText(cell.dataset.rateService,r), b=cell.querySelector("[data-rate-value]");
       const shown=cell.dataset.rateService==="rottentomatoes"?val:"★ "+val.replace(/^★/,"");
       if(b&&b.dataset.shown!==shown&&val!=="—"){ b.dataset.shown=shown; b.textContent=shown; }
+      const votes=r[cell.dataset.rateService==="imdb"?"imdbVotes":cell.dataset.rateService==="rottentomatoes"?"rtVotes":"lbVotes"];
+      if(votes&&!cell.querySelector(".rate-votes")){ const sp=document.createElement("span"); sp.className="rate-votes"; sp.textContent=votesAr(votes)+" مقيّم"; cell.appendChild(sp); }
     });
   });
 }
@@ -12178,12 +12186,12 @@ async function fillRtLb(){
      return !c||!c.checked||now-c.checked>30*864e5; }
    const c=ratingsCache[ratingsKey(x.title,x.year)];
    const lib=libByTitle(x.title,x.year);
-   const checked=Math.max(c?.checked||0,(lib?.rtLbV>=153&&lib?.rtLbChecked)||0);
+   const checked=Math.max(c?.checked||0,(lib?.rtLbV>=222&&lib?.rtLbChecked)||0);
    /* v123: stored missing retried at once; very new releases gain
       scores within hours, so missing there retries every 6h. */
    /* v170: missing locked 24h for library — one transient miss =
       «—» all day. Retry 30min visible/library, 6h deep pool. */
-   return !checked||c?.v<153||now-checked>(x.prio<=2?30*60e3:6*3600e3); };
+   return !checked||c?.v<222||now-checked>(x.prio<=2?30*60e3:6*3600e3); };
  if(userBusy()){ scheduleRtLb(3000); return; } /* v140: never vs scroll/tap */
  const universe=ratingsUniverse(), all=[];
  for(let s=0;s<universe.length;s+=250){ /* v140 chunked scan */
@@ -12216,12 +12224,12 @@ async function fillRtLb(){
     const c=ratingsCache[k]||{};
     if(j.imdb!=null)c.imdb=j.imdb; if(j.imdbVotes!=null)c.imdbVotes=j.imdbVotes; if(j.rt!=null){c.rt=j.rt;c.rtKind=j.rtKind||"critics";} if(j.rtVotes!=null)c.rtVotes=j.rtVotes; if(j.lb!=null)c.lb=j.lb; if(j.lbVotes!=null)c.lbVotes=j.lbVotes;
     if(j.ext)c.ext={...(c.ext||{}),...j.ext};
-    c.checked=(j.imdb==null&&j.rt==null&&j.lb==null)?now-(6*3600e3-30*60e3):now; c.v=153; ratingsCache[k]=c;
+    c.checked=(j.imdb==null&&j.rt==null&&j.lb==null)?now-(6*3600e3-30*60e3):now; c.v=222; ratingsCache[k]=c;
     const lib=libByTitle(x.title,x.year);
     if(lib){ if(j.imdb!=null&&lib.imdb==null)lib.imdb=j.imdb;
       if(j.rt!=null){lib.rt=j.rt;lib.rtKind=j.rtKind||"critics";} if(j.lb!=null)lib.lb=j.lb;
       if(j.ext)lib.ext={...(lib.ext||{}),...j.ext};
-      lib.rtLbChecked=now; lib.rtLbV=153; }
+      lib.rtLbChecked=now; lib.rtLbV=222; }
     changed=true;
     paintRatings(x.title,x.year); // v83: in place, per title, as it lands
    }catch{ failed=true; }
