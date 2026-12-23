@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v213-2026-12-24";
+const VERSION = "v214-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1146,6 +1146,11 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 .money-line>span{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:11.5px!important;min-width:0!important}
 .money-line>b{font-size:12px!important;flex:0 0 auto!important}
 .box-card{min-width:0!important}
+/* v214 (Ahmad 01:16): meta lines never spill out of the card;
+   drawn covers look intentional, not empty. */
+.mini-meta{max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+.mini-fall{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;padding:14px!important;font-size:17px!important;line-height:1.35!important}
+.card-syn-en{direction:ltr!important;text-align:left!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -6223,10 +6228,15 @@ function loadCardSynopses(){
       /* v170: card queue stripped identity (originalTitle/ext/genres)
          — proxy/AniList searched display title alone and missed. */
       const job=fetchTitleInfo({title,year,type,originalTitle:lib?.originalTitle||null,ext:lib?.ext||null,genres:lib?.genres||null},{noTrailer:true})
-        .then(info=>cardSynopsisText(title,year,type)||(info?.synopsis&&info.synopsisLang!=="en"?info.synopsis:""))
+        .then(info=>cardSynopsisText(title,year,type)||(info?.synopsis&&info.synopsisLang!=="en"?info.synopsis:"")||(info?.synopsisEn?"__EN__"+info.synopsisEn:""))
         .catch(()=>cardSynopsisText(title,year,type));
       const syn=await Promise.race([job,new Promise(r=>setTimeout(()=>r(null),7000))]);
-      if(syn){ paint(title,year,syn,false); }
+      if(syn&&syn.startsWith("__EN__")){ /* v214: Arabic translation failed but the plot exists — show it labelled English, keep retrying Arabic */
+        document.querySelectorAll(".card-syn[data-syn-pending]").forEach(x=>{
+          if(x.dataset.synTitle===title&&String(x.dataset.synYear||"")===String(year||"")){
+            x.classList.add("card-syn-en"); x.textContent="النبذة بالإنجليزية: "+syn.slice(6); }});
+        setTimeout(loadCardSynopses,45000); }
+      else if(syn){ paint(title,year,syn,false); }
       else if(syn!==null){ /* v170: one failure removed pending
            forever in-session. Keep pending + auto-retry. */
         paint(title,year,"النبذة غير متاحة بعد لهذا العنوان.",true);
@@ -10685,7 +10695,7 @@ function onThisDayCard(x){
     <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
     <span class="mini-meta">${TYPE_AR[x.type]||"فيلم"} · <span dir="ltr">${x.year}</span></span>
     <button type="button" class="badge match onday-badge badge-link" data-view-all="${x.milestone?"onday-miles":"ondayAll"}" data-view-all-title="في مثل هذا اليوم" aria-label="افتح في مثل هذا اليوم">${x.milestone?`🎂 ${x.milestone} عامًا اليوم`:`📅 منذ ${x.yearsAgo} ${x.yearsAgo===1?"عام":x.yearsAgo===2?"عامين":x.yearsAgo<=10?"أعوام":"عامًا"}`}</button>
-    <span class="mini-meta">صدر في مثل هذا اليوم: ${dateLabelAr(x.releaseDate)}</span>
+    <span class="mini-meta">صدر: ${dateLabelAr(x.releaseDate)}</span>
     ${genreChips(x.title,x)}
     ${ratingsRow(x.title,x.imdbRating??null,x.year)}
     ${myRatingBox(x.title,x.year)}
@@ -11276,7 +11286,7 @@ function viewAllSection(){
   const {va,data,items,category}=viewAllList();
   const shown=items.slice(0,state.pageLimits.viewAll||PAGE_SIZE);
   const personal=data.kind==="library"||data.kind==="watched"||data.context==="own";
-  const ulClass=personal&&listIsRows()?"condensed-list":data.kind==="library"?"grid lib-grid":data.kind==="watched"?"list list2":data.kind==="boxoffice"?"hrow box-hrow":"sec-grid"; /* v213: box office swipes sideways, films in a row */
+  const ulClass=personal&&listIsRows()?"condensed-list":data.kind==="library"?"grid lib-grid":data.kind==="watched"?"list list2":["boxoffice","onday","awards"].includes(data.kind)?"hrow box-hrow":"sec-grid"; /* v213: box office swipes sideways, films in a row */
   const catLabel=(CATEGORY_OPTIONS.find(([k])=>k===category)||[])[1]||"الكل";
   const catNote=category==="all"?"كل عناوين هذا القسم."
     :category==="anime"?`المعروض الآن: أنمي وأنيميشن — ياباني وعالمي، أفلامًا ومسلسلات${data.endless?" مخلوطة وفق ذوقك":""} داخل هذا القسم.`
