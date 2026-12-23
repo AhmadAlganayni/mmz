@@ -65,7 +65,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=197" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=198" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3606,6 +3606,14 @@ button.toast{gap:8px!important}
 .row-head:has(.because-head) .view-all-btn{align-self:flex-end!important;height:42px!important;min-height:42px!important}
 .because-lead{font-size:13.5px!important}
 @media(max-width:340px){.row-head .view-all-btn,.sec-head .view-all-btn{padding-inline:11px!important}}
+/* v198 (Ahmad 00:36): headings keep the exact «صدر حديثًا» font
+   size and simple shape — only the colour/design changes to the
+   golden «لأنك منحت» style: gold title, gold section icon as-is,
+   short gold dash before it and the thin gold line running beside
+   it toward «عرض الكل». No box, nothing else moves. */
+.sec-head h2,.row-head .row-title:not(:has(.because-head)),section.plain>h2,section.card>h2{display:flex!important;align-items:center!important;gap:9px!important;color:#ffd76a!important;text-shadow:0 0 12px rgba(232,179,75,.18)!important}
+.sec-head h2::before,.row-head .row-title:not(:has(.because-head))::before,section.plain>h2::before,section.card>h2::before{content:""!important;flex:0 0 16px!important;width:16px!important;height:2px!important;border-radius:999px!important;background:linear-gradient(90deg,#f5c86b,var(--accent,#e8b34b))!important;box-shadow:0 0 8px rgba(232,179,75,.35)!important}
+.sec-head h2::after,.row-head .row-title:not(:has(.because-head))::after,section.plain>h2::after,section.card>h2::after{content:""!important;flex:1 1 auto!important;min-width:12px!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(232,179,75,.45))!important}
 
 </style>
 
@@ -3698,7 +3706,7 @@ button.toast{gap:8px!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=197&retry="+Date.now();
+      s.src="app.js?v=198&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3706,6 +3714,6 @@ button.toast{gap:8px!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=197" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=198" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

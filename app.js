@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v197-2026-12-24";
+const VERSION = "v198-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1062,7 +1062,14 @@ button.toast{gap:8px!important}
 .row-head:has(.because-head) .because-head{height:42px!important;min-height:42px!important}
 .row-head:has(.because-head) .view-all-btn{align-self:flex-end!important;height:42px!important;min-height:42px!important}
 .because-lead{font-size:13.5px!important}
-@media(max-width:340px){.row-head .view-all-btn,.sec-head .view-all-btn{padding-inline:11px!important}}
+@media(max-width:340px){.row-head .view-all-btn,.sec-head .view-all-btn{padding-inline:11px!important}}/* v198 (Ahmad 00:36): headings keep the exact «صدر حديثًا» font
+   size and simple shape — only the colour/design changes to the
+   golden «لأنك منحت» style: gold title, gold section icon as-is,
+   short gold dash before it and the thin gold line running beside
+   it toward «عرض الكل». No box, nothing else moves. */
+.sec-head h2,.row-head .row-title:not(:has(.because-head)),section.plain>h2,section.card>h2{display:flex!important;align-items:center!important;gap:9px!important;color:#ffd76a!important;text-shadow:0 0 12px rgba(232,179,75,.18)!important}
+.sec-head h2::before,.row-head .row-title:not(:has(.because-head))::before,section.plain>h2::before,section.card>h2::before{content:""!important;flex:0 0 16px!important;width:16px!important;height:2px!important;border-radius:999px!important;background:linear-gradient(90deg,#f5c86b,var(--accent,#e8b34b))!important;box-shadow:0 0 8px rgba(232,179,75,.35)!important}
+.sec-head h2::after,.row-head .row-title:not(:has(.because-head))::after,section.plain>h2::after,section.card>h2::after{content:""!important;flex:1 1 auto!important;min-width:12px!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(232,179,75,.45))!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
