@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v165-2026-12-23";
+const VERSION = "v166-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -166,7 +166,7 @@ body.drawer-open{overscroll-behavior:none}
 /* v164: news/trailers today + paired top entries, symmetric. */
 .entry-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .entry-pair .watch-now-entry{margin-top:0;font-size:13.5px;padding:0 6px;text-align:center;text-decoration:none}
-.news-card{display:flex;flex-direction:column;gap:7px;min-width:0}
+.news-card{display:flex;flex-direction:column;gap:7px;min-width:0} /* v166 trending */ .entry-trio{grid-template-columns:1fr 1fr 1fr}.entry-trio .watch-now-entry{font-size:12.5px;white-space:nowrap;overflow:hidden} .trend-card{position:relative} .trend-rank{position:absolute;top:8px;inset-inline-start:8px;z-index:2;min-width:34px;height:34px;padding:0 8px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:linear-gradient(165deg,#f5c86b,#e8b34b);color:#1a1206;font-weight:900;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.45);direction:ltr} 
 .news-img{position:relative;display:block;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:linear-gradient(160deg,#2a2140,#120e1a 135%);color:#fff;text-decoration:none}
 .news-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .news-img .news-fall{position:absolute;inset:0;display:grid;place-items:center;font-size:34px}
@@ -441,7 +441,7 @@ let state={
   notForMe: store.get("not-for-me", []), genrePrefs: store.get("genre-prefs", {liked:[],disliked:[]}),
   location: store.get("location", {country:"EG",city:"",label:"مصر"}),
   profileName: store.get("profile-name", ""), profileAvatar: store.get("profile-avatar", null), namePromptDismissed: store.get("name-prompt-dismissed", false),
-  releasesCache: store.get("releases-cache", null), newsCache: store.get("news-cache", null), watchedSet: store.get("watched-set", []), removedTitles: store.get("removed-titles", []), knownTitles: store.get("known-titles", []), watchedRegistry: store.get("watched-registry", []), unwatchedTitles: store.get("unwatched-titles", []), watchedSort:"recent", reminders: store.get("reminders", []),
+  releasesCache: store.get("releases-cache", null), newsCache: store.get("news-cache", null), trendingCache: store.get("trending-cache", null), trendFilter:"all", watchedSet: store.get("watched-set", []), removedTitles: store.get("removed-titles", []), knownTitles: store.get("known-titles", []), watchedRegistry: store.get("watched-registry", []), unwatchedTitles: store.get("unwatched-titles", []), watchedSort:"recent", reminders: store.get("reminders", []),
   libraryMigrationV21: store.get("library-migration-v21", false),
   watchlistImports: store.get("watchlist-imports", {}), pendingLink: store.get("pending-link", null), proxyUrl: normalizeProxyUrl(store.get("proxy-url", ""))||DEFAULT_PROXY_URL, proxyHealth: store.get("proxy-health", null),
   onboarded: store.get("onboarded", null), onboardStep:0, onboardFavs:[], installBannerDismissed: store.get("install-banner-dismissed", false),
@@ -2851,11 +2851,11 @@ function stopTrailer(){
    without blocking, header+search paint first and the heavy
    sections fill in one per frame, background work waits for idle. */
 let bootSectionsPending=true, bootFillScheduled=false;
-const BOOT_SECTIONS=[["discovery",()=>discoverySection()],["coming",()=>comingSoonSection()],["news",()=>newsSection()],
+const BOOT_SECTIONS=[["discovery",()=>discoverySection()],["trending",()=>trendingSection()],["coming",()=>comingSoonSection()],["news",()=>newsSection()],
   ["upnext",()=>upNextSection()],["mood",()=>moodSection()],
   ["watched",()=>watchedSection()],["library",()=>librarySection()]];
 const bootPlaceholders=()=>BOOT_SECTIONS.map(([k])=>
-  `<div data-defer-section="${k}"${{discovery:' id="discover"',coming:' id="coming"',news:' id="news"',mood:' id="mood"',watched:' id="watched"',library:' id="library"'}[k]||""} aria-hidden="true"></div>`).join("");
+  `<div data-defer-section="${k}"${{discovery:' id="discover"',trending:' id="trending"',coming:' id="coming"',news:' id="news"',mood:' id="mood"',watched:' id="watched"',library:' id="library"'}[k]||""} aria-hidden="true"></div>`).join("");
 /* v140 freeze audit: background scans (posters 1162 titles, ratings
    universe, DOM rect walks) ran as ONE synchronous task each and
    competed with scroll/taps on a weak phone = visible freeze.
@@ -2887,7 +2887,7 @@ function fillBootSections(){
       const appEl2=document.querySelector("#app"); if(appEl2) appEl2.style.minHeight="";
       idleLater(()=>loadPosters(),2500); return; }
     const [key,fn]=next, slot=document.querySelector(`[data-defer-section="${key}"]`);
-    if(slot){ try{ slot.outerHTML=fn(); const fresh=document.getElementById({discovery:"discover",coming:"coming",news:"news",mood:"mood",watched:"watched",library:"library"}[key]||""); wire(fresh||document); }catch(e){ mmzDiag("boot-section:"+key,e); slot.remove(); } }
+    if(slot){ try{ slot.outerHTML=fn(); const fresh=document.getElementById({discovery:"discover",trending:"trending",coming:"coming",news:"news",mood:"mood",watched:"watched",library:"library"}[key]||""); wire(fresh||document); }catch(e){ mmzDiag("boot-section:"+key,e); slot.remove(); } }
     requestAnimationFrame(()=>setTimeout(step,0)); // yield: paint + input between sections
   };
   requestAnimationFrame(()=>setTimeout(step,0));
@@ -2962,7 +2962,7 @@ function render(){
     <nav class="nav" aria-label="تنقل سريع">
       <a href="#mood">${navIcon("tonight")}ترشيحات الليلة</a><a href="#discover">${navIcon("discover")}اكتشف</a><a href="#coming">${navIcon("releases")}صدر حديثًا وقادم</a><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">${navIcon("calendar")}تقويمي</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">${navIcon("diary")}يومياتي</button><button type="button" class="navchip" data-view="lists" aria-haspopup="dialog">${navIcon("lists")}قوائمي</button><button type="button" class="navchip" data-view="follow" aria-haspopup="dialog">${navIcon("follow")}المتابعة</button><button type="button" class="navchip" data-view="arabAsian" aria-haspopup="dialog">${navIcon("globe")}العربية والآسيوية</button><button type="button" class="navchip" data-view="animation" aria-haspopup="dialog">${navIcon("palette")}الأنيميشن</button>
     </nav>
-    <div class="entry-pair"><button type="button" class="watch-now-entry" data-view="watching" aria-haspopup="dialog">${navIcon("play")}أتابع حاليًا${watchingItems().length?` (${watchingItems().length})`:""}</button><a class="watch-now-entry" href="#news">${navIcon("news")}نبض الشاشة</a></div>
+    <div class="entry-pair entry-trio"><button type="button" class="watch-now-entry" data-view="watching" aria-haspopup="dialog">${navIcon("play")}أتابع حاليًا${watchingItems().length?` (${watchingItems().length})`:""}</button><a class="watch-now-entry" href="#trending">🔥 الأكثر رواجًا</a><a class="watch-now-entry" href="#news">${navIcon("news")}نبض الشاشة</a></div>
     ${!isInstalled()&&!state.installBannerDismissed?`<div class="notice install-banner" role="status">
       ${logoHtml("top-logo",36)}
       <span class="install-banner-text"><b>ثبّت <bdi dir="ltr">MMZ</bdi> تطبيقًا على هاتفك</b><small>${installGuide()}</small></span>
@@ -2971,7 +2971,7 @@ function render(){
     </div>`:""}
 
   </header>
-  ${safeSection("add",addSection)}${bootSectionsPending?bootPlaceholders():safeSection("discovery",discoverySection)+safeSection("coming",comingSoonSection)+safeSection("news",newsSection)+safeSection("upnext",upNextSection)+safeSection("mood",moodSection)+safeSection("watched",watchedSection)+safeSection("library",librarySection)}${safeSection("side",sideView)}
+  ${safeSection("add",addSection)}${bootSectionsPending?bootPlaceholders():safeSection("discovery",discoverySection)+safeSection("trending",trendingSection)+safeSection("coming",comingSoonSection)+safeSection("news",newsSection)+safeSection("upnext",upNextSection)+safeSection("mood",moodSection)+safeSection("watched",watchedSection)+safeSection("library",librarySection)}${safeSection("side",sideView)}
   <div class="backdrop ${state.drawer?"open":""}" id="drawerBackdrop" ${state.drawer?"":"hidden"}></div>
   <aside class="drawer ${state.drawer?"open":""}" id="drawer" role="dialog" aria-modal="true" aria-label="الإعدادات والحسابات والمزامنة" style="padding-bottom:calc(20px + env(safe-area-inset-bottom) + ${state.kbPad||0}px)" ${state.drawer?"":"hidden"}>${state.drawer?safeSection("drawer",()=>drawerInnerHtml(pending)):""}</aside>${safeSection("where",whereSheet)}${safeSection("show",showSheet)}
   <button type="button" id="toTopBtn" class="to-top" aria-label="العودة إلى الأعلى">↑</button>${safeSection("onboarding",onboardingHtml)}`;
@@ -4780,7 +4780,7 @@ async function loadPosters(){
     else if(failed) setTimeout(loadPosters,30000); // retry round, sooner
   })();
 }
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ checkReleaseReminders(); checkNewInstallments(); loadPosters(); refreshReleases(false); refreshNews(false); } });
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ checkReleaseReminders(); checkNewInstallments(); loadPosters(); refreshReleases(false); refreshNews(false); refreshTrending(false); } });
 window.addEventListener("online",()=>{ postersRequested=false; loadPosters(); });
 
 /* Elegant poster card shared by recommendations + updates (RTL:
@@ -6901,6 +6901,118 @@ async function translateNewsTitles(){
         refreshSectionById("news",newsSection); }
   }catch{} finally{ newsTrBusy=false; }
 }
+/* ===== v166 (Ahmad 14:48): «عايزين trending… غش من IMDb
+   وLetterboxd وRotten Tomatoes، خليك creative، ابهرني».
+   «الأكثر رواجًا الآن 🔥» — structure inspired by IMDb Most
+   Popular / Letterboxd Popular This Week / RT Trending; data
+   honestly from IMDb most-popular charts (real rank) + AniList
+   trending, self-updating on open/return (3h) + manual + pull.
+   Movement ▲▼ is vs the ranks this device last saw — labelled
+   «منذ آخر تحديث», never invented. Watched/rated never appear
+   (standing rule, any section); watchlist titles stay with
+   «في قائمتك» because a chart is not a recommendation. Rank
+   badges keep the TRUE chart rank even where watched titles
+   are hidden. «الكل يتحدث عنه» = trending titles also in
+   today's verified news headlines (cross-signal, computed). */
+function trendingItems(){
+  const c=state.trendingCache||{};
+  const prev=c.prevRanks||{};
+  const newsText=(state.newsCache?.items||[]).map(x=>normTitle(x.title)).join(" | ");
+  const liked=new Set(state.genrePrefs?.liked||[]);
+  const tag=(list,chart)=>(list||[]).filter(x=>x&&x.title).map(x=>{
+    const key=chart+"|"+normTitle(x.title);
+    const before=prev[key];
+    return {...x,chart,move:before==null?null:before-x.rank,isNew:before==null&&Object.keys(prev).length>0,
+      buzz:newsText.includes(normTitle(x.title)),
+      taste:(x.genres||[]).some(g=>liked.has(g))};
+  }).filter(x=>!isWatchedTitle(x.title,x.year,x)
+    &&!state.movies.some(m=>m.rating&&normTitle(m.title)===normTitle(x.title)));
+  return {movies:tag(c.movies,"movie"),series:tag(c.series,"series"),anime:tag(c.anime,"anime")};
+}
+function trendMoveBadge(x){
+  if(x.isNew) return `<span class="badge match">✨ دخل القائمة</span>`;
+  if(x.move>0) return `<span class="badge match">▲ صعد ${x.move} منذ آخر تحديث</span>`;
+  if(x.move<0) return `<span class="badge">▼ نزل ${-x.move} منذ آخر تحديث</span>`;
+  if(x.move===0) return `<span class="badge">— ثابت منذ آخر تحديث</span>`;
+  return "";
+}
+function trendingCard(x){
+  const inLib=inLibraryTitle(x.title,x,x.year);
+  const released=isReleasedTitle(x.title,x.year,x);
+  const rem=reminderFor(x.title);
+  const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${x.year||""}" data-rel-type="${x.type||"movie"}" data-rel-iso="${x.releaseDate||""}" data-rel-label=""`;
+  return `<li class="mini trend-card" data-rec-context="trending" data-card-title="${esc(x.title)}" data-card-year="${x.year||""}" data-card-type="${x.type||"movie"}">
+    <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" aria-label="صفحة ${esc(x.title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
+      <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${titleHtml(x.title)}</span>
+      ${posterImg(x.title,"pimg",x.poster?{poster:x.poster}:null)}
+      <span class="trend-rank" aria-label="المركز ${x.rank}">#${x.rank}</span>
+    </button>
+    <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
+    <span class="mini-meta">${TYPE_AR[x.type]||"فيلم"}${x.year?` · <span dir="ltr">${x.year}</span>`:""} · ${x.chart==="anime"?"AniList":"IMDb"}</span>
+    ${genreChips(x.title,x.genres?{genres:x.genres}:null)}
+    ${trendMoveBadge(x)}
+    ${x.buzz?`<span class="badge match">💬 في أخبار اليوم</span>`:""}
+    ${x.taste?`<span class="badge match">⭐ من أنواعك المفضلة</span>`:""}
+    ${ratingsRow(x.title,x.imdbRating??null,x.year)}
+    ${myRatingBox(x.title,x.year)}
+    <span class="mini-actions">
+      ${inLib?actBtn("disabled","✓","في قائمتك"):actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
+      ${released?watchedBtn(x.title,x.year,x.type||"movie"):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
+      ${released?whereBtn(x.title,x.year,x.type||"movie"):showBtn(x.title,x.year,x.type||"movie","",x.venue||"cinema")}
+    </span></li>`;
+}
+function trendingSection(){
+  const {movies,series,anime}=trendingItems();
+  const buzz=[...movies,...series,...anime].filter(x=>x.buzz)
+    .sort((p,q)=>(q.move||0)-(p.move||0)||p.rank-q.rank).slice(0,12);
+  const f=state.trendFilter||"all";
+  const upd=state.trendingCache?.fetchedAt
+    ?`آخر تحديث: ${new Date(state.trendingCache.fetchedAt).toLocaleString("ar-EG-u-nu-latn",{day:"numeric",month:"long",hour:"numeric",minute:"2-digit"})}`
+    :"يُحدَّث تلقائيًا عند الفتح";
+  const grp=(key,items,title)=>items.length?`<div class="row-head"><h3 class="row-title">${title} (${items.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${items.slice(0,18).map(trendingCard).join("")}</ul>`:"";
+  const rows=(f==="all"||f==="buzz"?grp("trending-buzz",buzz,"💬 الكل يتحدث عنه"):"")
+    +(f==="all"||f==="movie"?grp("trending-movie",movies,"📈 صاعد الآن — أفلام"):"")
+    +(f==="all"||f==="series"?grp("trending-series",series,"📺 حديث المشاهدين — مسلسلات"):"")
+    +(f==="all"||f==="anime"?grp("trending-anime",anime,"🎌 أنمي يتصدّر"):"");
+  return `<section class="plain" id="trending" aria-label="الأكثر رواجًا الآن">
+    <div class="sec-head"><h2>الأكثر رواجًا الآن 🔥</h2>${viewAllBtn("trendingAll","الأكثر رواجًا الآن 🔥")}</div>
+    <div class="filters upd-filters" role="group" aria-label="فلتر الأكثر رواجًا">${[["all","الكل"],["movie","أفلام"],["series","مسلسلات"],["anime","أنمي"]].map(([k,l])=>`<button class="chip ${f===k?"on":""}" data-trend-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}<button class="chip" data-trending-refresh="1" aria-label="حدّث الأكثر رواجًا الآن"><span class="card-act-ic" aria-hidden="true">${actIcon("refresh")}</span>حدّث الآن</button></div>
+    <p class="dim releases-note">ترتيب حقيقي من قوائم IMDb الأكثر شعبية وAniList للأنمي (${upd}) — الرقم على البوستر هو مركز العنوان الفعلي، و▲▼ حركته منذ آخر تحديث على جهازك. ما شاهدته أو قيّمته لا يظهر هنا.</p>
+    ${rows||`<p class="notice">جارٍ رصد الأكثر رواجًا… إن لم يظهر بعد لحظات اضغط «حدّث الآن».</p>`}
+  </section>`;
+}
+let trendingRefreshing=false;
+async function refreshTrending(manual){
+  if(trendingRefreshing) return;
+  const cache=state.trendingCache;
+  if(!manual&&cache?.fetchedAt&&Date.now()-cache.fetchedAt<3*3600*1000) return;
+  if(typeof navigator!=="undefined"&&navigator.onLine===false){ if(manual) notify("لا اتصال الآن — يظهر آخر ترتيب محفوظ."); return; }
+  trendingRefreshing=true;
+  try{
+    const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+    const j=await fetchProxyJson(base+"/trending"+(manual?"?refresh=1":""),15000,
+      {attempts:1,race:true,cacheBust:manual?undefined:false});
+    if(!j?.ok||(!j.movies?.length&&!j.series?.length&&!j.anime?.length)) throw new Error("empty");
+    /* previous ranks = the chart this device last saw, for ▲▼ */
+    const prevRanks={};
+    [["movie",cache?.movies],["series",cache?.series],["anime",cache?.anime]]
+      .forEach(([chart,list])=>(list||[]).forEach(x=>{ if(x.title&&x.rank) prevRanks[chart+"|"+normTitle(x.title)]=x.rank; }));
+    state.trendingCache={fetchedAt:Date.now(),updatedAt:j.updatedAt||new Date().toISOString(),
+      movies:j.movies||[],series:j.series||[],anime:j.anime||[],
+      prevRanks:Object.keys(prevRanks).length?prevRanks:(cache?.prevRanks||{})};
+    store.set("trending-cache",state.trendingCache);
+    [...state.trendingCache.movies,...state.trendingCache.series,...state.trendingCache.anime]
+      .forEach(x=>{ if(x.poster&&!posterCache[x.title]) posterCache[x.title]=x.poster; });
+    schedulePosterCacheSave();
+    const ae=document.activeElement;
+    if(!state.drawer&&!state.view&&!detailIsOpen(document.querySelector("#detail"))
+       &&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))
+      refreshSectionById("trending",trendingSection);
+    if(manual) notify("حُدِّث الأكثر رواجًا ✓");
+    scheduleRtLb(300);
+  }catch{ if(manual) notify("تعذّر تحديث الأكثر رواجًا الآن — يظهر آخر ترتيب محفوظ."); }
+  finally{ trendingRefreshing=false; }
+}
 function discoverySection(){
   const topRated=[...state.movies].filter(m=>m.rating>=8).sort((a,b)=>b.rating-a.rating)[0];
   const anchor=topRated?.title;
@@ -7080,6 +7192,15 @@ function viewAllData(key){
     note:"كل ما شاهدته — ولن يظهر في الترشيحات مجددًا."};
   if(key==="libraryAll") return {items:libraryList(),kind:"library",context:null,endless:false,
     note:"مكتبتك كاملة بالفلتر والترتيب الحاليين في الرئيسية."};
+  if(key.startsWith("trending")){
+    const {movies,series,anime}=trendingItems();
+    const buzz=[...movies,...series,...anime].filter(x=>x.buzz)
+      .sort((p,q)=>(q.move||0)-(p.move||0)||p.rank-q.rank);
+    const items=key==="trending-movie"?movies:key==="trending-series"?series
+      :key==="trending-anime"?anime:key==="trending-buzz"?buzz:[...movies,...series,...anime];
+    return {items,kind:"trending",context:null,endless:false,
+      note:"ترتيب حقيقي من IMDb وAniList — الرقم على البوستر هو المركز الفعلي، و▲▼ الحركة منذ آخر تحديث على جهازك."};
+  }
   if(key.startsWith("news")){
     const all=newsItems();
     const items=key==="news-trailer"?all.filter(x=>x.category==="trailer")
@@ -7177,6 +7298,7 @@ function viewAllCard(item,data){
   if(data.kind==="watched") return watchedCardHtml(item);
   if(data.kind==="release") return releaseCard(item,!!item._isNew);
   if(data.kind==="news") return newsCard(item);
+  if(data.kind==="trending") return trendingCard(item);
   return miniCard({...item,context:data.context});
 }
 function viewAllMoreHtml(shown,total,endless){
@@ -8062,7 +8184,7 @@ let rtLbTimer=null;
 function scheduleRtLb(ms){ clearTimeout(rtLbTimer);
   rtLbTimer=setTimeout(()=>{ if(document.visibilityState==="visible") fillRtLb(); else scheduleRtLb(30000); },ms); }
 idleLater(()=>fillRtLb(),4000);
-idleLater(()=>refreshReleases(false),5000); idleLater(()=>refreshNews(false),6500); /* v164 news sniffing after first paint */ /* v110: site updates releases by itself, after first paint */ // v101: ratings fill after first paint settles
+idleLater(()=>refreshReleases(false),5000); idleLater(()=>refreshNews(false),6500); idleLater(()=>refreshTrending(false),7500); /* v164 news sniffing after first paint */ /* v110: site updates releases by itself, after first paint */ // v101: ratings fill after first paint settles
 
 async function fetchProxyImport(key,account){
   const url=proxyImportUrl(key,account); if(!url) return null;
@@ -9092,6 +9214,8 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     notify(`🔔 سننبّهك عند صدور «${title}» (${label}) — داخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وبإشعار على جهازك":""}.`); });
   root.querySelectorAll("[data-releases-refresh]").forEach(b=>b.onclick=async()=>{ b.disabled=true; b.innerHTML="جارٍ التحديث…"; await refreshReleases(true); });
   root.querySelectorAll("[data-news-refresh]").forEach(b=>b.onclick=async()=>{ b.disabled=true; b.innerHTML="جارٍ التحديث…"; await refreshNews(true); });
+  root.querySelectorAll("[data-trend-filter]").forEach(b=>b.onclick=()=>{ state.trendFilter=b.dataset.trendFilter; refreshSectionById("trending",trendingSection); });
+  root.querySelectorAll("[data-trending-refresh]").forEach(b=>b.onclick=async()=>{ b.disabled=true; b.innerHTML="جارٍ التحديث…"; await refreshTrending(true); });
   const sc=$("#showClose"); if(sc) sc.onclick=()=>closeShow(false);
   backdropTap($("#showBackdrop"),()=>closeShow(false));
   const wc=$("#whereClose"); if(wc) wc.onclick=()=>closeWhere(false);
@@ -10033,7 +10157,7 @@ document.addEventListener("click",e=>{
     const cap=p=>Promise.race([Promise.resolve().then(p).catch(()=>{}),
       new Promise(r=>setTimeout(r,6000))]); /* never hang the gesture */
     try{
-      await Promise.all([cap(()=>checkUpdate(true)),cap(()=>refreshReleases(true)),cap(()=>refreshNews(true)),cap(()=>refreshPlatformWatched(true))]);
+      await Promise.all([cap(()=>checkUpdate(true)),cap(()=>refreshReleases(true)),cap(()=>refreshNews(true)),cap(()=>refreshTrending(true)),cap(()=>refreshPlatformWatched(true))]);
       try{ processSync("pull-refresh"); }catch{}
       scheduleRtLb(0); loadPosters(); checkReleaseReminders();
       if(!busy()||true) backgroundRender();
