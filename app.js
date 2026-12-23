@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v125-2026-12-23";
+const VERSION = "v126-2026-12-23";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -3915,7 +3915,7 @@ function openTitleDetail(title,year,type,extra){
    certificate + severities, source labelled. Cached on device. */
 /* v125: films+series+anime — cache key bumped so v124 entries
    with empty series/anime directors and EG certs refetch. */
-const peopleCache=store.get("titlePeople125",{}), personCache=store.get("personPages",{});
+const peopleCache=store.get("titlePeople125",{}), personCache=store.get("personPages126",{});
 let personPushed=false; /* v125 stack replaces personReturn */
 const SEV_AR={None:["لا شيء يُذكر",0,"#7bc47f"],Mild:["خفيف",1,"#a8c256"],Moderate:["متوسط",2,"#e8b34b"],Severe:["شديد",3,"#e05a4e"]};
 const PG_CAT_AR={"Sex & Nudity":"المشاهد المخلة والعُري","Violence & Gore":"العنف والدموية","Profanity":"الألفاظ النابية","Alcohol, Drugs & Smoking":"الكحول والمخدرات والتدخين","Frightening & Intense Scenes":"المشاهد المخيفة والمكثفة"};
@@ -3924,10 +3924,10 @@ function familyVerdict(info){
   const cert=String(info.certificate||"");
   const sev=Object.fromEntries((info.parentsGuide||[]).map(x=>[x.category,SEV_AR[x.severity]?.[1]??null]));
   const sex=sev["Sex & Nudity"], worst=Math.max(0,...Object.values(sev).filter(v=>v!=null));
-  if(/^(NC-17|TV-MA)$/.test(cert)||sex>=3) return ["🔞 لا يصلح للمشاهدة العائلية","فيه مشاهد مخلة شديدة أو تصنيفه للبالغين فقط."];
-  if(cert==="R"||sex===2||worst>=3) return ["⚠️ لا يناسب الأطفال، وبحذر للعائلة","فيه محتوى للبالغين بدرجة متوسطة إلى شديدة — راجع التفاصيل بالأسفل."];
-  if(/^(PG-13|TV-14)$/.test(cert)||sex===1||worst===2) return ["👨‍👩‍👧 يصلح للعائلة مع إرشاد الوالدين","محتواه خفيف إلى متوسط؛ قد لا يناسب الصغار جدًا."];
-  if(/^(G|PG|TV-Y|TV-Y7|TV-G|TV-PG)$/.test(cert)||(info.parentsGuide?.length&&worst<=1)) return ["✅ يصلح للمشاهدة العائلية","لا مشاهد مخلة تُذكر بحسب دليل الوالدين."];
+  if(/^(NC-17|TV-MA)$/.test(cert)||sex>=3) return ["🔞 لا يصلح للمشاهدة العائلية","تصنيفه للبالغين، وفيه محتوى لا يناسب الأطفال."];
+  if(cert==="R"||sex===2||worst>=3) return ["⚠️ لا يناسب الأطفال، وبحذر للعائلة","فيه محتوى للبالغين. انظر أشرطة الشدة بالأسفل قبل المشاهدة مع العائلة."];
+  if(/^(PG-13|TV-14)$/.test(cert)||sex===1||worst===2) return ["👨‍👩‍👧 يصلح للعائلة مع إرشاد الوالدين","محتواه خفيف إلى متوسط، وقد لا يناسب الأطفال الصغار."];
+  if(/^(G|PG|TV-Y|TV-Y7|TV-G|TV-PG)$/.test(cert)||(info.parentsGuide?.length&&worst<=1)) return ["✅ يصلح للمشاهدة العائلية","لا توجد فيه مشاهد مخلة تُذكر."];
   if(/^\d+\+$/.test(cert)){ const n=parseInt(cert); return n>=16?["⚠️ لا يناسب الأطفال دون "+n+" عامًا","تصنيفه العمري "+cert+"."]:["👨‍👩‍👧 يصلح من عمر "+n+" عامًا فأكثر","تصنيفه العمري "+cert+"."]; }
   return null;
 }
@@ -3950,9 +3950,9 @@ function peopleHtml(info){
   const family=(cert||info.parentsGuide?.length)?`<h3>التصنيف العمري وملاءمته للعائلة 👨‍👩‍👧</h3><div class="family-card">
     <div class="family-head">${cert?`<span class="cert-chip">${esc(cert)}</span><span>${esc(CERT_AR[cert]||(/^\d+\+$/.test(cert)?"من عمر "+parseInt(cert)+" عامًا فأكثر":""))}</span>`:`<span>التصنيف العمري غير معلن بعد</span>`}</div>
     ${verdict?`<p class="family-verdict" style="margin:10px 0 2px">${verdict[0]}</p><p class="dim" style="margin:0">${verdict[1]}</p>`:""}
-    ${(info.parentsGuide||[]).map(x=>{ const s=SEV_AR[x.severity]; if(!s) return `<div class="sev-row"><span>${esc(PG_CAT_AR[x.category]||x.category)}</span><span></span><span class="sev-label dim">غير مقيّم</span></div>`;
-      return `<div class="sev-row"><span>${esc(PG_CAT_AR[x.category]||x.category)}</span><span class="sev-bar"><span class="sev-fill" style="display:block;width:${s[1]/3*100}%;background:${s[2]}"></span></span><span class="sev-label" style="color:${s[2]}">${s[0]}</span></div>`; }).join("")}
-    <p class="dim" style="margin:10px 0 0;font-size:12px">${info.source==="anilist-title-info"?"المصدر: AniList.":"المصدر: دليل الوالدين في IMDb — مستويات الشدة فقط دون تفاصيل المشاهد."}</p></div>`:"";
+    <div class="sev-list" aria-label="شدة المحتوى في خمسة أنواع">${Object.keys(PG_CAT_AR).map(cat=>{ const x=(info.parentsGuide||[]).find(y=>y.category===cat); const s=x?SEV_AR[x.severity]:null;
+      return `<div class="sev-row"><span>${esc(PG_CAT_AR[cat])}</span><span class="sev-bar" role="img" aria-label="${esc(PG_CAT_AR[cat])}: ${s?s[0]:"غير مقيّم"}"><span class="sev-fill" style="display:block;width:${s?Math.max(12,s[1]/3*100):0}%;background:${s?s[2]:"transparent"}"></span></span><span class="sev-label" style="color:${s?s[2]:"var(--dim)"}">${s?s[0]:"غير مقيّم"}</span></div>`; }).join("")}</div>
+    <p class="dim family-source">${info.source==="anilist-title-info"?"المصدر: AniList.":"المصدر: دليل الوالدين في IMDb. الأشرطة توضح شدة كل نوع فقط، دون وصف المشاهد."}</p></div>`:"";
   const dirs=info.directors?.length?`<h3>${info.directors[0].role==="creator"?"صنّاع العمل 🎬":"الإخراج 🎬"}</h3><div class="director-row">${info.directors.map(p=>personBtn(p,"director-chip",
     `${p.photo?`<img src="${esc(posterSized(p.photo,100))}" alt="" loading="lazy" decoding="async">`:`<span class="person-fall">🎬</span>`}<span dir="ltr">${esc(p.name)}</span>`)).join("")}</div>`:"";
   const cast=info.cast?.length?`<h3>${info.type==="anime"?"المؤدون الصوتيون 🎙️":"الممثلون المشاركون 🎭"}</h3><ul class="people-row">${info.cast.map(p=>`<li>${personBtn(p,"person-card",
@@ -3963,12 +3963,18 @@ function wirePersonButtons(root,fromMovie){
   root.querySelectorAll("[data-person-id]").forEach(b=>b.onclick=()=>openPerson(b.dataset.personId,b.dataset.personName,fromMovie));
 }
 const PROF_AR={Director:"مخرج",Actor:"ممثل",Actress:"ممثلة",Writer:"كاتب",Producer:"منتج",Composer:"ملحن",Cinematographer:"مدير تصوير",Editor:"مونتير","Voice Actor":"مؤدي صوتي",Creator:"صانع العمل",Mangaka:"مؤلف مانغا","Original Creator":"المؤلف الأصلي"};
+const MONTHS_PERSON_AR=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+function personDateAr(v){ const m=String(v||"").match(/^(\d{4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?/); if(!m) return v||"";
+  return m[3]?`${Number(m[3])} ${MONTHS_PERSON_AR[Number(m[2])-1]} ${m[1]}`:m[2]?`${MONTHS_PERSON_AR[Number(m[2])-1]} ${m[1]}`:m[1]; }
+function personGender(data){ const p=(data.professions||[]).join(" ");
+  if(data.gender==="female"||/\bActress\b/i.test(p)) return "f";
+  if(data.gender==="male"||/\bActor\b/i.test(p)) return "m"; return ""; }
 async function openPerson(id,name,fromMovie,restoreScroll,restoring){
   const d=$("#detail"); stopTrailer();
   if(!restoring&&detailIsOpen(d)&&currentFrame) detailStack.push({...currentFrame,scroll:d.scrollTop});
   currentFrame={kind:"person",id,name};
   d.innerHTML=`<button class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
-    <div class="person-hero"><span class="person-fall">🎭</span><h2 dir="ltr">${esc(name||"")}</h2><p class="dim" role="status">جارٍ جلب صفحته…</p></div>`;
+    <div class="person-hero"><span class="person-fall">🎭</span><h2 dir="ltr">${esc(name||"")}</h2><p class="dim" role="status">جارٍ جلب الصفحة…</p></div>`;
   if(!detailIsOpen(d)){ openDetailDialog(d); detailStack=[]; }
   if(!restoring){ history.pushState({mmzPerson:id},""); detailPushed=true; }
   d.scrollTop=restoreScroll||0;
@@ -3977,7 +3983,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring){
   if(!data||Date.now()-(personCache[id]?.at||0)>7*864e5){
     try{ const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
       data=await fetchProxyJson(`${base}/person?id=${enc(id)}`,15000);
-      if(data?.ok){ personCache[id]={at:Date.now(),data}; store.set("personPages",personCache); }
+      if(data?.ok){ personCache[id]={at:Date.now(),data}; store.set("personPages126",personCache); }
     }catch{ data=data||null; }
   }
   if(!detailIsOpen(d)||!d.querySelector(".person-hero")) return;
@@ -3987,19 +3993,20 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring){
   const filmCard=t=>`<button type="button" class="film-card" data-film-title="${esc(t.title)}" data-film-year="${t.year||""}" data-film-type="${t.type||"movie"}" aria-label="صفحة ${esc(t.title)}">
     ${t.poster?`<img src="${esc(posterSized(t.poster,342))}" alt="ملصق ${esc(t.title)}" loading="lazy" decoding="async">`:`<span class="film-fall">🎬</span>`}
     <span class="film-title" dir="ltr">${esc(t.title)}</span>
-    <span class="film-meta">${TYPE_AR[t.type]||""}${t.year?` · <span dir="ltr">${t.year}</span>`:""}${t.role==="director"?" · إخراج":t.character?` · <bdi dir="ltr">${esc(t.character)}</bdi>`:""}</span>
-    <span class="film-rate">${t.imdbRating?`★ <span dir="ltr">${Number(t.imdbRating).toFixed(1)}/10</span>`:""}</span></button>`;
+    <span class="film-meta">${TYPE_AR[t.type]||""}${t.year?` · <span dir="ltr">${t.year}</span>`:""}${t.imdbRating?` · <span class="film-rate">★ <span dir="ltr">${Number(t.imdbRating).toFixed(1)}/10</span></span>`:""}</span></button>`;
   const knownIds=new Set((data.knownFor||[]).map(t=>t.imdbId));
   const rest=(data.filmography||[]).filter(t=>!knownIds.has(t.imdbId));
   d.innerHTML=`<button class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
     <div class="person-hero">${data.photo?`<img src="${esc(posterSized(data.photo,300))}" alt="صورة ${esc(data.name)}" decoding="async" style="border-radius:50%;object-fit:cover;object-position:top">`:`<span class="person-fall">🎭</span>`}
     <h2 dir="ltr">${esc(data.name)}</h2>
     <p class="dim" style="margin:0">${(data.professions||[]).map(p=>PROF_AR[p]||p).join(" · ")}</p>
-    ${data.birthDate||data.birthLocation?`<p class="dim" style="margin:2px 0 0">${data.birthDate?`وُلد في <bdi dir="ltr">${esc(data.birthDate)}</bdi>`:""}${data.birthLocation?`${data.birthDate?" · ":""}<bdi dir="ltr">${esc(data.birthLocation)}</bdi>`:""}</p>`:""}
-    ${data.deathDate?`<p class="dim" style="margin:2px 0 0">توفي في <bdi dir="ltr">${esc(data.deathDate)}</bdi></p>`:""}</div>
-    ${bioAr?`<h3>نبذة عنه</h3><p style="margin-top:6px">${esc(bioAr)}</p>`:""}
-    ${data.knownFor?.length?`<h3>أشهر أعماله ⭐</h3><div class="filmography">${data.knownFor.map(filmCard).join("")}</div>`:""}
-    ${rest.length?`<h3>أعماله 🎬</h3><div class="filmography">${rest.map(filmCard).join("")}</div>`:""}`;
+    ${data.birthDate?`<p class="dim person-fact">${personGender(data)==="f"?"وُلدت":personGender(data)==="m"?"وُلد":"تاريخ الميلاد:"} ${esc(personDateAr(data.birthDate))}</p>`:""}
+    ${data.birthLocation?`<p class="dim person-fact">مكان الميلاد: <bdi dir="ltr">${esc(data.birthLocation)}</bdi></p>`:""}
+    ${data.deathDate?`<p class="dim person-fact">${personGender(data)==="f"?"توفيت":personGender(data)==="m"?"توفي":"تاريخ الوفاة:"} ${esc(personDateAr(data.deathDate))}</p>`:""}</div>
+    ${bioAr?`<h3>${personGender(data)==="f"?"نبذة عنها":personGender(data)==="m"?"نبذة عنه":"نبذة"}</h3><p style="margin-top:6px">${esc(bioAr)}</p>`:""}
+    ${data.knownFor?.length?`<h3>${personGender(data)==="f"?"أشهر أعمالها":personGender(data)==="m"?"أشهر أعماله":"أشهر الأعمال"} ⭐</h3><div class="filmography">${data.knownFor.map(filmCard).join("")}</div>`:""}
+    ${rest.length?`<h3>${personGender(data)==="f"?"أعمالها":personGender(data)==="m"?"أعماله":"الأعمال"} 🎬</h3><div class="filmography">${rest.map(filmCard).join("")}</div>`:""}
+    <div class="detail-bottom-pad" aria-hidden="true"></div>`;
   d.scrollTop=restoreScroll||0;
   $("#pClose",d).onclick=()=>closeDetailUser(d);
   d.querySelectorAll("[data-film-title]").forEach(b=>b.onclick=()=>
@@ -4779,7 +4786,7 @@ function comingSoonSection(){
   const due=dueReminders();
   const rems=[...(state.reminders||[])].sort((a,b)=>String(a.iso||"9999").localeCompare(String(b.iso||"9999")));
   const remBanner=rems.length===1
-    ?`<button type="button" class="badge match rem-banner" data-view="calendar" aria-label="تذكيرك: ${esc(rems[0].title)} — افتح تقويمك لإدارته">🔔 تذكير: <bdi dir="ltr">${esc(rems[0].title)}</bdi> · ${esc(rems[0].dateLabel||rems[0].iso||"")} · ${countdownAr(rems[0].iso)}</button>`
+    ?`<button type="button" class="badge match rem-banner" data-view="calendar" aria-label="تذكيرك: ${esc(rems[0].title)} — افتح تقويمك لإدارته">🔔 تذكير: <bdi dir="ltr">${esc(rems[0].title)}</bdi> · ${esc(rems[0].dateLabel||dateLabelAr(rems[0].iso))} · ${countdownAr(rems[0].iso)}</button>`
     :rems.length?`<button type="button" class="badge match rem-banner" data-view="calendar" aria-label="تذكيراتك (${rems.length}) — افتح تقويمك">🔔 ${rems.length} تذكير: ${rems.slice(0,3).map(r=>`<bdi dir="ltr">${esc(r.title)}</bdi>`).join(" · ")}${rems.length>3?" …":""} — افتح تقويمك</button>`:"";
   const whyOf=x=>x.why||(()=>{ const gs=(x.genres||[]).map(genreLabel).filter(Boolean).slice(0,2);
     return `${gs.length?gs.join(" و")+" — ":""}${x.stage==="post"?"في ما بعد الإنتاج الآن.":x.stage==="filming"?"جارٍ تصويره الآن.":x.stage==="pre"?"لم يبدأ تصويره بعد.":"من أكثر العناوين انتظارًا الآن."}`; })();
@@ -7206,7 +7213,7 @@ if(!sessionStorage.getItem("mmz-cal-notice")){
   sessionStorage.setItem("mmz-cal-notice","1");
   const soon=calendarItems().filter(x=>{
     const days=(new Date(x.iso)-new Date())/86400000; return days>=-1&&days<=14; });
-  if(soon.length) setTimeout(()=>notify(`📅 قريبًا في تقويمك: ${soon.slice(0,3).map(x=>x.title+" ("+x.dateLabel+")").join(" · ")}`),900);
+  if(soon.length) setTimeout(()=>notify(`📅 قريبًا في تقويمك: ${soon.slice(0,3).map(x=>x.title+" ("+dateLabelAr(x.iso)+")").join(" · ")}`),900);
 }
 
 /* v37 prefetch detail info when a card is hovered/focused/touched */
