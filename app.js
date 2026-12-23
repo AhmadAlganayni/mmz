@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v204-2026-12-24";
+const VERSION = "v206-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1109,6 +1109,12 @@ button.toast{gap:8px!important}
 .topbar{width:100vw!important;margin-inline:calc(50% - 50vw)!important;border-radius:0!important;border-inline:0!important;padding-inline-start:max(16px,calc(env(safe-area-inset-right) + 12px),calc(50vw - 536px))!important;padding-inline-end:max(16px,calc(env(safe-area-inset-left) + 12px),calc(50vw - 536px))!important;padding-bottom:8px!important}
 .top-greet{height:44px!important;min-height:44px!important;white-space:nowrap!important;padding:0 8px!important;gap:6px!important;font-size:clamp(13px,3.9vw,15px)!important}
 .top-greet-text{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;line-height:1.2!important}
+/* v205 (Ahmad 00:52): elegant border is welcome on the edge-to-
+   edge top panel — a thin gold bottom line with a soft shadow,
+   logo kept whole inside its frame. */
+.topbar{border-bottom:1px solid rgba(232,179,75,.32)!important;box-shadow:0 10px 28px rgba(0,0,0,.38)!important}
+.top-home{overflow:hidden!important}
+.top-home .top-logo{object-fit:contain!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -8414,9 +8420,14 @@ async function toggleEpOpen(box,ctx,data,b){
   if(!opening||span.textContent) return;
   if(!ep.synopsis){ span.textContent="نبذة هذه الحلقة غير متاحة بعد."; return; }
   span.textContent="جارٍ جلب النبذة…";
-  const ar=ep.synopsisAr||await translateAr(ep.synopsis.slice(0,500)).catch(()=>null);
-  if(ar){ ep.synopsisAr=ar; episodesCache[ctx.key]={at:Date.now(),data}; capCacheObj(episodesCache,300); store.set("episodes127",episodesCache); }
-  span.textContent=ar||"النبذة غير متاحة بالعربية بعد لهذه الحلقة.";
+  /* v206: synopsis exists (English) — translation service failure
+     must not read as «unavailable». Retry once; if Arabic still
+     fails, show the English synopsis labelled, and clear the
+     panel text so reopening retries the Arabic. */
+  let ar=ep.synopsisAr||await translateAr(ep.synopsis.slice(0,500)).catch(()=>null);
+  if(!ar){ await new Promise(r=>setTimeout(r,1200)); ar=await translateAr(ep.synopsis.slice(0,500)).catch(()=>null); }
+  if(ar){ ep.synopsisAr=ar; episodesCache[ctx.key]={at:Date.now(),data}; capCacheObj(episodesCache,300); store.set("episodes127",episodesCache); span.textContent=ar; }
+  else { span.textContent=""; span.innerHTML=`<span dir="ltr" style="display:block;text-align:left">${esc(ep.synopsis)}</span><span class="dim" style="font-size:11.5px">النبذة بالإنجليزية — تعذّرت ترجمتها الآن، أغلق الحلقة وافتحها للمحاولة مجددًا.</span>`; }
 }
 
 /* Detail dialog */
@@ -11451,10 +11462,18 @@ function bumpEpisode(m){
   logDiary(m,m.rating); save(); render();
   notify(`«${m.title}» موسم ${m.progress.season} حلقة ${m.progress.episode} ✓ سُجّلت في يومياتك.`);
 }
-const watchingItems=()=>state.movies.filter(m=>m.type!=="movie"
-  &&(m.aniStatus==="watching"||m.aniStatus==="rewatching"
-    ||(m.progress&&(m.progress.episode>0||m.progress.season>1))
-    ||(m.watchedEpisodes||[]).length>0));
+/* v206 (Ahmad 00:54): The Pitt sat in «أتابع حاليًا» with ZERO
+   episodes marked — a stale aniStatus="watching" alone put it
+   there. Generally: «أتابع حاليًا» requires real progress
+   evidence (a marked episode or progress past episode 0); a
+   watching flag with no progress heals back to «أخطط له». */
+const watchingItems=()=>state.movies.filter(m=>{
+  if(m.type==="movie") return false;
+  const hasProgress=(m.watchedEpisodes||[]).length>0
+    ||(m.progress&&(m.progress.episode>0||m.progress.season>1));
+  if(!hasProgress&&(m.aniStatus==="watching"||m.aniStatus==="rewatching")) m.aniStatus="planning";
+  return hasProgress;
+});
 /* v158 (Ahmad 13:32): «التالي» existed with no way in — «أتابع
    حاليًا» is now a clear entry under the main nav and a side page
    listing everything in progress with its next episode. */
