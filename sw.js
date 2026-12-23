@@ -1,4 +1,4 @@
-// MMZ service worker v133 (Ahmad 11:42: no random stop ever).
+// MMZ service worker v135 (Ahmad 11:52 stuck splash: takeover must never strand the shell). v133 (Ahmad 11:42: no random stop ever).
 // Rules that keep boot alive in every state:
 // - install/activate NEVER fail because one asset/cache failed.
 // - navigation: network-first (2.5s), only a real OK HTML response
@@ -8,21 +8,38 @@
 //   stale-while-revalidate keeps it fresh, version check reloads.
 // - posters: cache-first, capped so they cannot eat the quota.
 // - version.json / non-GET / range / other cross-origin: untouched.
-const CACHE = "mmz-v134-2026-12-23";
+const CACHE = "mmz-v135-2026-12-23";
 const POSTER_CACHE = "mmz-posters-v2";
-const ASSETS = ["./", "index.html", "app.js?v=134", "icon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
+const ASSETS = ["./", "index.html", "app.js?v=135", "icon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
 const POSTER_HOSTS = ["upload.wikimedia.org","thumb.wikimedia.org","media.themoviedb.org","image.tmdb.org","is1-ssl.mzstatic.com","is2-ssl.mzstatic.com","is3-ssl.mzstatic.com","is4-ssl.mzstatic.com","is5-ssl.mzstatic.com","static.tvmaze.com","s4.anilist.co","m.media-amazon.com","images-na.ssl-images-amazon.com","ia.media-imdb.com"];
 const settled = p => Promise.resolve(p).catch(() => null);
 self.addEventListener("install", e => {
-  e.waitUntil(settled(caches.open(CACHE)
-    .then(c => Promise.allSettled(ASSETS.map(a => c.add(a)))))
-    .then(() => settled(self.skipWaiting())));
+  e.waitUntil((async () => {
+    const c = await settled(caches.open(CACHE));
+    if (c) for (let round = 0; round < 3; round++) {
+      const rs = await Promise.allSettled(ASSETS.map(a => c.add(a)));
+      if (rs.every(r => r.status === "fulfilled")) break;
+      await new Promise(r => setTimeout(r, 800 * (round + 1)));
+    }
+    await settled(self.skipWaiting());
+  })());
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(settled(caches.keys().then(keys =>
-    Promise.allSettled(keys.filter(k => k !== CACHE && k !== POSTER_CACHE)
-      .map(k => caches.delete(k)))))
-    .then(() => settled(self.clients.claim())));
+  e.waitUntil((async () => {
+    /* v135 root fix: NEVER delete the previous shell cache until the
+       new cache provably holds index+app. On Ahmad's weak 4G the
+       precache failed, activate deleted the only working shell, and
+       the next open hung on the Android splash (network-only). */
+    const c = await settled(caches.open(CACHE));
+    const core = c && await settled(c.match("index.html", { ignoreSearch: true }))
+      && await settled(c.match("app.js", { ignoreSearch: true }));
+    if (core) {
+      const keys = await settled(caches.keys()) || [];
+      await Promise.allSettled(keys.filter(k => k !== CACHE && k !== POSTER_CACHE)
+        .map(k => caches.delete(k)));
+    }
+    await settled(self.clients.claim());
+  })());
 });
 self.addEventListener("message", e => {
   if (e.data === "SKIP_WAITING") settled(self.skipWaiting());
