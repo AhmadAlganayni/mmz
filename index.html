@@ -65,7 +65,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=212" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=213" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3683,6 +3683,13 @@ button.toast{gap:8px!important}
 .topbar{position:fixed!important;top:0!important;left:0!important;right:0!important;transform:none!important;width:100%!important;max-width:none!important;margin:0!important;z-index:80!important}
 .topbar.bar-hidden{transform:translateY(-115%)!important}
 main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
+/* v213 (Ahmad 01:13): box-office money lines spilled out of the
+   card sides — label + nowrap value were wider than the card.
+   Labels shortened, both sides shrink-safe, value one line. */
+.money-line{min-width:0!important;overflow:hidden!important}
+.money-line>span{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:11.5px!important;min-width:0!important}
+.money-line>b{font-size:12px!important;flex:0 0 auto!important}
+.box-card{min-width:0!important}
 
 </style>
 
@@ -3775,7 +3782,7 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=212&retry="+Date.now();
+      s.src="app.js?v=213&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3783,6 +3790,6 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=212" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=213" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
