@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v195-2026-12-24";
+const VERSION = "v196-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1039,7 +1039,23 @@ button.toast{gap:8px!important}
 .card-act-lb,.lib-act-lb{width:auto!important;max-width:100%!important;padding-inline:1px!important;letter-spacing:-.2px!important}
 .pactions.act-count-3 .card-act-lb,.mini-actions.act-count-3 .card-act-lb,.lib-actions.act-count-3 .card-act-lb,.pactions:has(>button:nth-child(3):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(3):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(3):last-child) .card-act-lb{font-size:clamp(9px,2.75vw,11px)!important}
 @media(max-width:380px){.sec-head h2,.row-head .row-title:not(:has(.because-head)){font-size:18.5px!important;padding:8px 11px!important}.row-head .view-all-btn,.sec-head .view-all-btn{padding-inline:12px!important}.top-rated-title{font-size:14px!important}}
-@media(max-width:340px){.sec-head h2,.row-head .row-title:not(:has(.because-head)){font-size:17px!important}.profile-stats .stat span{font-size:9.5px!important}.profile-type-label{font-size:13px!important}}
+@media(max-width:340px){.sec-head h2,.row-head .row-title:not(:has(.because-head)){font-size:17px!important}.profile-stats .stat span{font-size:9.5px!important}.profile-type-label{font-size:13px!important}}/* v196 (Ahmad 00:19-00:21): the big square was MY mistake — he meant
+   the SIMPLE heading: title text with the section's drawn icon beside
+   it, no box. Font size reviewed against his «صدر حديثًا» reference:
+   one unified size for every section/row heading, a touch larger than
+   the old row titles, «عرض الكل» back to its slim pill on the same
+   line. The «لأنك منحت» film badge itself stays as approved. */
+.row-head,.sec-head{align-items:center!important;gap:10px!important}
+.sec-head h2,.row-head .row-title:not(:has(.because-head)),section.plain>h2,section.card>h2{flex:1 1 auto!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#fff7e0!important;font-size:clamp(17px,4.6vw,18px)!important;font-weight:900!important;line-height:1.35!important;text-wrap:balance!important}
+.sec-head h2 .mmz-ic,.row-head .row-title .mmz-ic,section.plain>h2 .mmz-ic,section.card>h2 .mmz-ic{color:#ffd76a!important}
+.row-head .row-title .set-ic,section.card>h2 .set-ic{display:inline-grid!important;place-items:center!important;width:20px!important;height:20px!important;vertical-align:-3px!important;color:#ffd76a!important;filter:drop-shadow(0 1px 5px rgba(232,179,75,.65))!important}
+.row-head .row-title .set-ic svg,section.card>h2 .set-ic svg{width:19px!important;height:19px!important}
+.row-head .view-all-btn,.sec-head .view-all-btn{height:40px!important;min-height:40px!important;padding-inline:14px!important;font-size:13.5px!important}
+.row-head:has(.because-head){align-items:flex-end!important}
+.row-head:has(.because-head) .because-head{height:42px!important;min-height:42px!important}
+.row-head:has(.because-head) .view-all-btn{align-self:flex-end!important;height:42px!important;min-height:42px!important}
+.because-lead{font-size:13.5px!important}
+@media(max-width:340px){.row-head .view-all-btn,.sec-head .view-all-btn{padding-inline:11px!important}}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
