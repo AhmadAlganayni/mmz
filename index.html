@@ -28,7 +28,7 @@ window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=nu
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=129">
+<link rel="preload" as="script" href="app.js?v=130">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2292,6 +2292,16 @@ dialog#detail.person-mode.dialog-fallback{width:100vw!important;height:100dvh;ma
 (function(){
   function fail(){
     if(window.__mmzBooted) return;
+    /* v130 (Ahmad 02:56 stuck on splash): repair ONCE automatically
+       instead of leaving him staring at the logo; data untouched. */
+    try{ if(!sessionStorage.getItem("mmz-auto-repair")){
+      sessionStorage.setItem("mmz-auto-repair","1");
+      var jobs=[];
+      try{ if("serviceWorker" in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));})); }catch(e){}
+      try{ if(window.caches) jobs.push(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf("posters")<0;}).map(function(k){return caches.delete(k);}));})); }catch(e){}
+      var go=function(){ location.replace(location.pathname+"?repair="+Date.now()); };
+      Promise.all(jobs).then(go,go); setTimeout(go,2500); return;
+    }}catch(e){}
     var m=document.getElementById("mmzShellMsg"); if(!m) return;
     m.innerHTML="تعذّر بدء التطبيق. بياناتك محفوظة على جهازك كما هي.<br>"+
       '<button type="button" id="mmzRepair" style="margin-top:14px;padding:12px 22px;border:0;border-radius:999px;background:#e8b34b;color:#241a05;font-weight:800;font-size:15px">إصلاح وإعادة المحاولة</button>';
@@ -2306,10 +2316,10 @@ dialog#detail.person-mode.dialog-fallback{width:100vw!important;height:100dvh;ma
     });
   }
   window.__mmzBootFail=function(){ setTimeout(fail,800); };
-  setTimeout(fail,20000);
+  setTimeout(fail,8000);
   window.addEventListener("error",function(){ if(!window.__mmzBooted) setTimeout(fail,1500); });
 })();
 </script>
-<script src="app.js?v=129" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=130" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
