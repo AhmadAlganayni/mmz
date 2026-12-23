@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v131-2026-12-23";
+const VERSION = "v132-2026-12-23";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -7523,10 +7523,17 @@ if(Array.isArray(state.movies)&&state.movies.length>1){
   }
   if(kept.length!==state.movies.length){ state.movies=kept; setTimeout(()=>{ try{commitSave();}catch{} },0); }
 }
-harvestKnown();
-state.recs=(state.recs||[]).filter(r=>!isExcludedTitle(r.title,r.year,r.type,r));
-render();
-window.__mmzBooted=true; /* v102: index.html watchdog stands down */
+/* v132 (Ahmad 11:38 black screen): boot must NEVER die black.
+   Migrations/render guarded; on crash retry once with recs cleared
+   (rebuildable), else let index watchdog show repair overlay. */
+try{ harvestKnown(); }catch(e){ console.error(e); }
+try{ state.recs=(state.recs||[]).filter(r=>r&&isExcludedTitle&&!isExcludedTitle(r.title,r.year,r.type,r)); }catch(e){ state.recs=[]; }
+try{ render(); }
+catch(e){ console.error(e); state.recs=[]; watchedCache=null; titleIndex=null; libIndex=null;
+  try{ render(); }catch(e2){ console.error(e2); if(window.__mmzBootFail) window.__mmzBootFail(); throw e2; } }
+if(document.querySelector("#app") && document.querySelector("#app").children.length)
+  window.__mmzBooted=true; /* watchdog stands down only after real paint */
+else if(window.__mmzBootFail) window.__mmzBootFail();
 try{ const ro=JSON.parse(sessionStorage.getItem("mmz-restore-overlay")||"null");
   sessionStorage.removeItem("mmz-restore-overlay");
   if(ro&&ro.drawer){ state.drawer=true; state.drawerTab=ro.tab||"settings";
