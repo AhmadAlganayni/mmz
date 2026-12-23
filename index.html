@@ -47,7 +47,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=181" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=182" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3267,6 +3267,37 @@ dialog#detail::backdrop{background:#05040a!important}
 .suggest .sug-add{flex:0 0 42px!important;width:42px!important;height:42px!important;min-height:42px!important}
 @media(max-width:360px){.suggest .sug-title{font-size:15px!important}.suggest li>button:first-child{gap:9px!important;padding-inline:8px!important}}
 
+/* v182 (Ahmad 21:12): card buttons felt oversized beside the
+   poster/title. One proportional control scale everywhere, not a
+   one-card shrink: card actions 46->42px with 17px icons and a
+   5px grid, detail doors 58->52px, primary controls 48->46px,
+   ordinary controls/nav/filters 44->42px. Equal columns, labels,
+   baselines and comfortable touch targets are preserved. */
+:root{--ctl-h:42px;--ctl-h-lg:46px;--ctl-gap:7px;--ctl-radius:13px}
+.pactions,.mini-actions,.lib-actions{gap:5px!important;padding-top:5px!important}
+.pactions .btn,.mini-actions .btn,.lib-actions .btn{height:42px!important;min-height:42px!important;padding:2px 1px!important;gap:0!important;border-radius:12px!important}
+.card-act-ic svg,.lib-act-ic svg{width:17px!important;height:17px!important}
+.detail-states{gap:7px!important}
+.detail-states .detail-state{height:52px!important;min-height:52px!important;padding:5px 3px!important;gap:2px!important;font-size:13.5px!important;border-radius:13px!important}
+.detail-states .detail-state .card-act-ic svg{width:18px!important;height:18px!important}
+.news-card .mini-actions a{height:44px!important;min-height:44px!important;border-radius:13px!important}
+.nav a,.nav .navchip,.filters .chip,.lib-filters .chip,.sec-filters .chip,.view-all-categories .chip{height:42px!important;min-height:42px!important}
+.cal-actions .btn,.sync-entry-actions .btn,.sync-entry-actions .chip,.sync-entry-actions a,.sync-next,.load-more,.onb-nav>*{height:46px!important;min-height:46px!important}
+@media(max-width:360px){.pactions .btn,.mini-actions .btn,.lib-actions .btn{height:40px!important;min-height:40px!important}.detail-states .detail-state{height:50px!important;min-height:50px!important}.nav a,.nav .navchip,.filters .chip,.lib-filters .chip,.sec-filters .chip,.view-all-categories .chip{height:40px!important;min-height:40px!important}}
+/* v182 (Ahmad 21:13): four card actions join ONE slim row when
+   they can do so cleanly — equal quarters, short «أين؟» label in
+   the crowded card only (full «أين أشاهده؟» stays in aria-label
+   and on the detail page), icon over one-line label, no wrap, no
+   spill. Three/two/one-action rows and detail doors are untouched;
+   five actions keep their balanced two-row shape. */
+.pactions.act-count-4,.mini-actions.act-count-4,.lib-actions.act-count-4,.pactions:has(>button:nth-child(4):last-child),.mini-actions:has(>button:nth-child(4):last-child),.lib-actions:has(>button:nth-child(4):last-child){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:4px!important;width:100%!important}
+.pactions.act-count-4>.btn,.mini-actions.act-count-4>.btn,.lib-actions.act-count-4>.btn,.pactions:has(>button:nth-child(4):last-child)>.btn,.mini-actions:has(>button:nth-child(4):last-child)>.btn,.lib-actions:has(>button:nth-child(4):last-child)>.btn{grid-column:auto!important;width:100%!important;min-width:0!important;height:44px!important;min-height:44px!important;padding:3px 0!important;gap:1px!important;border-radius:11px!important}
+.pactions.act-count-4 .card-act-ic svg,.mini-actions.act-count-4 .card-act-ic svg,.lib-actions.act-count-4 .lib-act-ic svg,.pactions:has(>button:nth-child(4):last-child) .card-act-ic svg,.mini-actions:has(>button:nth-child(4):last-child) .card-act-ic svg,.lib-actions:has(>button:nth-child(4):last-child) .lib-act-ic svg{width:16px!important;height:16px!important}
+.pactions.act-count-4 .card-act-lb,.mini-actions.act-count-4 .card-act-lb,.lib-actions.act-count-4 .lib-act-lb,.pactions:has(>button:nth-child(4):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(4):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(4):last-child) .lib-act-lb{font-size:9px!important;line-height:1.05!important;white-space:nowrap!important}
+@media(max-width:360px){.pactions.act-count-4,.mini-actions.act-count-4,.lib-actions.act-count-4,.pactions:has(>button:nth-child(4):last-child),.mini-actions:has(>button:nth-child(4):last-child),.lib-actions:has(>button:nth-child(4):last-child){gap:3px!important}.pactions.act-count-4>.btn,.mini-actions.act-count-4>.btn,.lib-actions.act-count-4>.btn,.pactions:has(>button:nth-child(4):last-child)>.btn,.mini-actions:has(>button:nth-child(4):last-child)>.btn,.lib-actions:has(>button:nth-child(4):last-child)>.btn{height:42px!important;min-height:42px!important}.pactions.act-count-4 .card-act-lb,.mini-actions.act-count-4 .card-act-lb,.lib-actions.act-count-4 .lib-act-lb,.pactions:has(>button:nth-child(4):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(4):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(4):last-child) .card-act-lb{font-size:8.5px!important}}
+@media(max-width:340px){.pactions.act-count-4 .card-act-lb,.mini-actions.act-count-4 .card-act-lb,.lib-actions.act-count-4 .lib-act-lb,.pactions:has(>button:nth-child(4):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(4):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(4):last-child) .card-act-lb{font-size:8px!important}.pactions.act-count-4 .card-act-ic svg,.mini-actions.act-count-4 .card-act-ic svg,.lib-actions.act-count-4 .lib-act-ic svg,.pactions:has(>button:nth-child(4):last-child) .card-act-ic svg,.mini-actions:has(>button:nth-child(4):last-child) .card-act-ic svg,.lib-actions:has(>button:nth-child(4):last-child) .lib-act-ic svg{width:15px!important;height:15px!important}}
+@media(max-width:320px){.pactions.act-count-4,.mini-actions.act-count-4,.lib-actions.act-count-4,.pactions:has(>button:nth-child(4):last-child),.mini-actions:has(>button:nth-child(4):last-child),.lib-actions:has(>button:nth-child(4):last-child){gap:2px!important}.pactions.act-count-4 .card-act-lb,.mini-actions.act-count-4 .card-act-lb,.lib-actions.act-count-4 .lib-act-lb,.pactions:has(>button:nth-child(4):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(4):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(4):last-child) .lib-act-lb{font-size:7.5px!important}.pactions.act-count-4 .card-act-ic svg,.mini-actions.act-count-4 .card-act-ic svg,.lib-actions.act-count-4 .lib-act-ic svg,.pactions:has(>button:nth-child(4):last-child) .card-act-ic svg,.mini-actions:has(>button:nth-child(4):last-child) .card-act-ic svg,.lib-actions:has(>button:nth-child(4):last-child) .lib-act-ic svg{width:14px!important;height:14px!important}}
+
 </style>
 
 
@@ -3354,7 +3385,7 @@ dialog#detail::backdrop{background:#05040a!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=181&retry="+Date.now();
+      s.src="app.js?v=182&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3362,6 +3393,6 @@ dialog#detail::backdrop{background:#05040a!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=181" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=182" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

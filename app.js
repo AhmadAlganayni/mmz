@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v181-2026-12-23";
+const VERSION = "v182-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -730,6 +730,37 @@ dialog#detail::backdrop{background:#05040a!important}
 .suggest .sug-sub{flex:0 1 auto!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:11.5px!important;color:var(--dim,#a79fb5)!important}
 .suggest .sug-add{flex:0 0 42px!important;width:42px!important;height:42px!important;min-height:42px!important}
 @media(max-width:360px){.suggest .sug-title{font-size:15px!important}.suggest li>button:first-child{gap:9px!important;padding-inline:8px!important}}
+
+/* v182 (Ahmad 21:12): card buttons felt oversized beside the
+   poster/title. One proportional control scale everywhere, not a
+   one-card shrink: card actions 46->42px with 17px icons and a
+   5px grid, detail doors 58->52px, primary controls 48->46px,
+   ordinary controls/nav/filters 44->42px. Equal columns, labels,
+   baselines and comfortable touch targets are preserved. */
+:root{--ctl-h:42px;--ctl-h-lg:46px;--ctl-gap:7px;--ctl-radius:13px}
+.pactions,.mini-actions,.lib-actions{gap:5px!important;padding-top:5px!important}
+.pactions .btn,.mini-actions .btn,.lib-actions .btn{height:42px!important;min-height:42px!important;padding:2px 1px!important;gap:0!important;border-radius:12px!important}
+.card-act-ic svg,.lib-act-ic svg{width:17px!important;height:17px!important}
+.detail-states{gap:7px!important}
+.detail-states .detail-state{height:52px!important;min-height:52px!important;padding:5px 3px!important;gap:2px!important;font-size:13.5px!important;border-radius:13px!important}
+.detail-states .detail-state .card-act-ic svg{width:18px!important;height:18px!important}
+.news-card .mini-actions a{height:44px!important;min-height:44px!important;border-radius:13px!important}
+.nav a,.nav .navchip,.filters .chip,.lib-filters .chip,.sec-filters .chip,.view-all-categories .chip{height:42px!important;min-height:42px!important}
+.cal-actions .btn,.sync-entry-actions .btn,.sync-entry-actions .chip,.sync-entry-actions a,.sync-next,.load-more,.onb-nav>*{height:46px!important;min-height:46px!important}
+@media(max-width:360px){.pactions .btn,.mini-actions .btn,.lib-actions .btn{height:40px!important;min-height:40px!important}.detail-states .detail-state{height:50px!important;min-height:50px!important}.nav a,.nav .navchip,.filters .chip,.lib-filters .chip,.sec-filters .chip,.view-all-categories .chip{height:40px!important;min-height:40px!important}}
+/* v182 (Ahmad 21:13): four card actions join ONE slim row when
+   they can do so cleanly — equal quarters, short «أين؟» label in
+   the crowded card only (full «أين أشاهده؟» stays in aria-label
+   and on the detail page), icon over one-line label, no wrap, no
+   spill. Three/two/one-action rows and detail doors are untouched;
+   five actions keep their balanced two-row shape. */
+.pactions.act-count-4,.mini-actions.act-count-4,.lib-actions.act-count-4,.pactions:has(>button:nth-child(4):last-child),.mini-actions:has(>button:nth-child(4):last-child),.lib-actions:has(>button:nth-child(4):last-child){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:4px!important;width:100%!important}
+.pactions.act-count-4>.btn,.mini-actions.act-count-4>.btn,.lib-actions.act-count-4>.btn,.pactions:has(>button:nth-child(4):last-child)>.btn,.mini-actions:has(>button:nth-child(4):last-child)>.btn,.lib-actions:has(>button:nth-child(4):last-child)>.btn{grid-column:auto!important;width:100%!important;min-width:0!important;height:44px!important;min-height:44px!important;padding:3px 0!important;gap:1px!important;border-radius:11px!important}
+.pactions.act-count-4 .card-act-ic svg,.mini-actions.act-count-4 .card-act-ic svg,.lib-actions.act-count-4 .lib-act-ic svg,.pactions:has(>button:nth-child(4):last-child) .card-act-ic svg,.mini-actions:has(>button:nth-child(4):last-child) .card-act-ic svg,.lib-actions:has(>button:nth-child(4):last-child) .lib-act-ic svg{width:16px!important;height:16px!important}
+.pactions.act-count-4 .card-act-lb,.mini-actions.act-count-4 .card-act-lb,.lib-actions.act-count-4 .lib-act-lb,.pactions:has(>button:nth-child(4):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(4):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(4):last-child) .lib-act-lb{font-size:9px!important;line-height:1.05!important;white-space:nowrap!important}
+@media(max-width:360px){.pactions.act-count-4,.mini-actions.act-count-4,.lib-actions.act-count-4,.pactions:has(>button:nth-child(4):last-child),.mini-actions:has(>button:nth-child(4):last-child),.lib-actions:has(>button:nth-child(4):last-child){gap:3px!important}.pactions.act-count-4>.btn,.mini-actions.act-count-4>.btn,.lib-actions.act-count-4>.btn,.pactions:has(>button:nth-child(4):last-child)>.btn,.mini-actions:has(>button:nth-child(4):last-child)>.btn,.lib-actions:has(>button:nth-child(4):last-child)>.btn{height:42px!important;min-height:42px!important}.pactions.act-count-4 .card-act-lb,.mini-actions.act-count-4 .card-act-lb,.lib-actions.act-count-4 .lib-act-lb,.pactions:has(>button:nth-child(4):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(4):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(4):last-child) .card-act-lb{font-size:8.5px!important}}
+@media(max-width:340px){.pactions.act-count-4 .card-act-lb,.mini-actions.act-count-4 .card-act-lb,.lib-actions.act-count-4 .lib-act-lb,.pactions:has(>button:nth-child(4):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(4):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(4):last-child) .card-act-lb{font-size:8px!important}.pactions.act-count-4 .card-act-ic svg,.mini-actions.act-count-4 .card-act-ic svg,.lib-actions.act-count-4 .lib-act-ic svg,.pactions:has(>button:nth-child(4):last-child) .card-act-ic svg,.mini-actions:has(>button:nth-child(4):last-child) .card-act-ic svg,.lib-actions:has(>button:nth-child(4):last-child) .lib-act-ic svg{width:15px!important;height:15px!important}}
+@media(max-width:320px){.pactions.act-count-4,.mini-actions.act-count-4,.lib-actions.act-count-4,.pactions:has(>button:nth-child(4):last-child),.mini-actions:has(>button:nth-child(4):last-child),.lib-actions:has(>button:nth-child(4):last-child){gap:2px!important}.pactions.act-count-4 .card-act-lb,.mini-actions.act-count-4 .card-act-lb,.lib-actions.act-count-4 .lib-act-lb,.pactions:has(>button:nth-child(4):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(4):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(4):last-child) .lib-act-lb{font-size:7.5px!important}.pactions.act-count-4 .card-act-ic svg,.mini-actions.act-count-4 .card-act-ic svg,.lib-actions.act-count-4 .lib-act-ic svg,.pactions:has(>button:nth-child(4):last-child) .card-act-ic svg,.mini-actions:has(>button:nth-child(4):last-child) .card-act-ic svg,.lib-actions:has(>button:nth-child(4):last-child) .lib-act-ic svg{width:14px!important;height:14px!important}}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -6370,7 +6401,7 @@ function moodSection(){
       if(isExcludedTitle(r.title,r.year,r.type,r)||!isReleasedTitle(r.title,r.year)) return "";
       const meta=metaFor(r.title,r.wiki);
       return posterCard({title:r.title,year:r.year,type:r.type,imdb:r.imdb??meta.imdb,score:r.strong?null:r.score,strong:r.strong,why:r.why,wiki:meta.wiki,
-        actions:`${actBtn(`data-rec-add="${i}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(r.title)}`)}${watchedBtn(r.title,r.year,r.type)}${whereBtn(r.title,r.year,r.type)}${actBtn(`data-not-for-me="${esc(r.title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(r.title)}`)}`});
+        actions:`${actBtn(`data-rec-add="${i}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(r.title)}`)}${watchedBtn(r.title,r.year,r.type)}${whereBtn(r.title,r.year,r.type,true)}${actBtn(`data-not-for-me="${esc(r.title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(r.title)}`)}`});
     }).join("")}</ul>`
     :`<p class="notice">لم تطلب ترشيحات بعد. اختر مزاجك واضغط زر الترشيح.</p>`}
   </section>`;
@@ -8345,7 +8376,7 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer,context}){
   }else if(!released){ /* unreleased suggestion */
     actions=`${actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent")}${remindBtn}${showOrPending}`;
   }else{ /* recommendation / discovery / section — not his yet */
-    actions=`${actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent")}${hideWatched?"":watchedBtn(title,year,type)}${whereBtn(title,year,type)}${actBtn(`data-not-for-me="${esc(title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(title)}`)}`;
+    actions=`${actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent")}${hideWatched?"":watchedBtn(title,year,type)}${whereBtn(title,year,type,true)}${actBtn(`data-not-for-me="${esc(title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(title)}`)}`;
   }
   return `<li class="mini" data-rec-context="${context||"rec"}" data-card-title="${esc(title)}" data-card-year="${year||""}" data-card-type="${type||"movie"}">
     <button type="button" class="mini-poster" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(title)},#120e1a 135%)">
