@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v148-2026-12-23";
+const VERSION = "v149-2026-12-23";
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -311,7 +311,11 @@ mmzGuard("sanitize",()=>{
     if(m.originalTitle&&typeof m.originalTitle!=="string") m.originalTitle=null;
     if(m.status!=="watched"&&m.status!=="want") m.status=m.rating?"watched":"want";
   }
-  state.sync=state.sync.filter(i=>i&&typeof i==="object"&&typeof i.action==="string");
+  /* v149 (Ahmad 12:55): episode marks are local progress only — never
+     a sync task. Purge every stored episode_watched entry (pending
+     or history) so the badge/queue only carry whole-title actions:
+     list add/remove, rate/unrate, watched (film or whole series). */
+  state.sync=state.sync.filter(i=>i&&typeof i==="object"&&typeof i.action==="string"&&i.action!=="episode_watched");
   state.diary=state.diary.filter(i=>i&&typeof i==="object"&&i.title);
   state.reminders=state.reminders.filter(i=>i&&typeof i==="object"&&i.title);
   state.following=state.following.filter(i=>i&&typeof i==="object");
@@ -1359,6 +1363,7 @@ function collapseSyncQueue(){
   return changed;
 }
 function queueSync(movie, action, rating=null, onlyTarget=null, extra=null, opts=null){
+  if(action==="episode_watched") return null; /* v149: local only, never queued */
   const personFix=PERSON_TITLE_REPAIRS[normTitle(movie.title)];
   if(personFix){ movie.title=personFix.title; movie.year=personFix.year;
     movie.type=personFix.type; movie.releaseDate=personFix.releaseDate;
@@ -1405,7 +1410,7 @@ function expandPlaceholders(){
   if(changed){ state.sync=out; save(); }
 }
 mmzGuard("migrateSync",()=>{migrateSync();collapseSyncQueue();});
-const syncLabel=i=>i.action==="rate"?`تقييمك <span dir="ltr">${i.rating}/10</span>`:i.action==="rating_remove"?"إزالة تقييمك":i.action==="watchlist_add"?"إضافته إلى قائمة المشاهدة":i.action==="watchlist_remove"?"إزالته من قائمة المشاهدة":i.action==="library_remove"?"إزالته من قائمتك":i.action==="watched"?"تعليمه بأنني شاهدته":i.action==="episode_watched"?`تعليم الحلقة ${i.episode||""} من الموسم ${i.season||""} بأنني شاهدتها`:i.action==="account_link"?"ربط حساب":"فكّ ربط حساب";
+const syncLabel=i=>i.action==="rate"?`تقييمك <span dir="ltr">${i.rating}/10</span>`:i.action==="rating_remove"?"إزالة تقييمك":i.action==="watchlist_add"?"إضافته إلى قائمة المشاهدة":i.action==="watchlist_remove"?"إزالته من قائمة المشاهدة":i.action==="library_remove"?"إزالته من قائمتك":i.action==="watched"?"تعليمه بأنني شاهدته":i.action==="account_link"?"ربط حساب":"فكّ ربط حساب";
 const accountLinked=key=>{ const a=state.accounts[key]; return !!(a&&(a.username||a.profileUrl)); };
 const isLinked=s=>accountLinked(s.key);
 /* v145: link evidence survives even if the account object was wiped
@@ -2675,7 +2680,7 @@ function syncSection(pending){
   const linked=linkedRating(), targets=syncTargetKeys();
   const actionGroup=i=>i.action.startsWith("account")?"حسابات"
     :i.action==="rate"||i.action==="rating_remove"?"تقييمات"
-    :i.action==="watched"||i.action==="episode_watched"?"شاهدته"
+    :i.action==="watched"?"شاهدته"
     :"قائمة المشاهدة";
   const row=i=>{
     const svc=i.target?svcByKey(i.target):null;
@@ -4844,8 +4849,9 @@ function wireEpisodes(d,m,ensureLib){
       else { target.aniStatus="planning"; if(target.status==="watched"){ target.status="want"; delete target.watchedAt; forgetWatched(target.title,target.year); } }
       if(turningOn){ const epTitle=data.seasons.find(x=>x.season===season)?.episodes.find(e=>e.episode===episode)?.title||null;
         logDiary(target,target.rating,{season,episode,episodeTitle:epTitle,episodesCount:changed.length}); }
-      const queued=all?queueSync(target,"watched",null,null,null,{deferSave:true})
-        :turningOn?queueSync(target,"episode_watched",null,null,{season,episode},{deferSave:true}):null;
+      /* v149: partial episode progress stays on-device; only
+         completing the WHOLE series queues one «watched». */
+      const queued=all?queueSync(target,"watched",null,null,null,{deferSave:true}):null;
       if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}
       dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
       const ok=saveKeys({movies:state.movies,diary:state.diary,sync:state.sync,
@@ -7955,7 +7961,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       const data=JSON.parse(await file.text());
       if(!Array.isArray(data.movies)||data.movies.some(m=>!m||typeof m!=="object"||!m.title)) throw new Error("bad backup"); for(const k of ["sync","recs","diary","top4","notForMe","watchedSet","customLists","reminders","following"]) if(data[k]!==undefined&&!Array.isArray(data[k])) throw new Error("bad backup");
       const before=backupData();
-      state.movies=data.movies; state.sync=data.sync||[]; state.accounts=data.accounts||{}; state.recs=data.recs||[]; state.knownTitles=data.knownTitles||state.knownTitles||[]; state.watchedSet=data.watchedSet||state.watchedSet||[]; unionWatchedRegistry(data.watchedRegistry||[]); harvestKnown(); state.removedTitles=data.removedTitles||state.removedTitles||[]; state.syncTargets=data.syncTargets??null; state.autoApply=false;
+      state.movies=data.movies; state.sync=(data.sync||[]).filter(i=>i&&i.action!=="episode_watched"); state.accounts=data.accounts||{}; state.recs=data.recs||[]; state.knownTitles=data.knownTitles||state.knownTitles||[]; state.watchedSet=data.watchedSet||state.watchedSet||[]; unionWatchedRegistry(data.watchedRegistry||[]); harvestKnown(); state.removedTitles=data.removedTitles||state.removedTitles||[]; state.syncTargets=data.syncTargets??null; state.autoApply=false;
       state.diary=data.diary||[]; state.top4=data.top4||[]; state.customLists=data.customLists||state.customLists||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.profileAvatar=validAvatar(data.profileAvatar)?data.profileAvatar:null; state.namePromptDismissed=!!data.namePromptDismissed; state.watchedSet=data.watchedSet||[]; state.libraryMigrationV21=true; state.watchlistImports=data.watchlistImports||{}; state.pendingLink=data.pendingLink||null; state.proxyUrl=normalizeProxyUrl(data.proxyUrl)||normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL; if(normalizeProxyUrl(data.proxyUrl)!==String(data.proxyUrl||"").trim().replace(/\/+$/,"")) state.proxyHealth=null; state.onboarded=data.onboarded??true; state.reminders=data.reminders||[]; state.following=data.following||[]; state.sharePublic=data.sharePublic??true; state.shareList=data.shareList||"watchlist"; state.openedSync=data.openedSync||null; state.installBannerDismissed=!!data.installBannerDismissed; if(data.titleInfo&&typeof data.titleInfo==="object") store.set("titleInfo",data.titleInfo); if(data.posters&&typeof data.posters==="object") store.set("posters",data.posters); if(data.ratingsCache&&typeof data.ratingsCache==="object"&&!Array.isArray(data.ratingsCache)){ Object.assign(ratingsCache,data.ratingsCache); store.set("ratings-cache",ratingsCache); } migrateSync(); repairPersonTitleEntries(); migrateEnglishTitles();
       save(); render();
       offerUndo("استرجعت النسخة الاحتياطية. ليست هذه التي تقصدها؟",()=>{
@@ -8252,7 +8258,7 @@ window.addEventListener("storage",e=>{
   /* v145: union-merge, never blind-replace — a stale copy bumping rev
      must not delete watched/library evidence in this copy. */
   mergeStoredBeforeSave(true); mergeCriticalBeforeSave(); harvestKnown();
-  state.sync=store.get("sync",state.sync);
+  state.sync=(store.get("sync",state.sync)||[]).filter(i=>i&&i.action!=="episode_watched");
   { const storedAccts=store.get("accounts",{})||{};
     for(const k of Object.keys(storedAccts)) if(storedAccts[k]&&typeof storedAccts[k]==="object") state.accounts[k]=storedAccts[k]; }
   state.customLists=store.get("custom-lists",state.customLists);
@@ -8328,7 +8334,7 @@ mmzGuard("auto-restore",()=>{
   if(!quarantined&&moviesKey&&otherUserData) return; /* deliberate empty */
   const d=snap.data;
   state.movies=saved; state.diary=d.diary||state.diary;
-  state.sync=d.sync||state.sync; state.accounts=d.accounts||state.accounts;
+  state.sync=(d.sync||state.sync||[]).filter(i=>i&&i.action!=="episode_watched"); state.accounts=d.accounts||state.accounts;
   state.customLists=d.customLists||state.customLists;
   state.reminders=d.reminders||state.reminders;
   state.following=d.following||state.following;
