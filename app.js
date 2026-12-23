@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v176-2026-12-23";
+const VERSION = "v177-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -589,6 +589,46 @@ dialog#detail::backdrop{background:#05040a!important}
 #detail .scoregrid>div{grid-template-rows:22px minmax(46px,auto)!important;min-height:82px!important}
 #detail .scoregrid .svc-badge{grid-template-rows:18px minmax(26px,auto)!important;height:auto!important;min-height:46px!important}
 
+/* v177 (Ahmad 20:07-20:09): avatar adjust/crop editor; landscape
+   backdrop art in detail; search blur root fix.
+   ROOT CAUSE search: fitPoster added .poster-full-wrap to the
+   suggestion <button> itself (the img parent), so its blurred
+   ::before covered the WHOLE suggestion row — the huge blur
+   rectangle with a tiny poster. Blur fill now only ever lives
+   inside a dedicated poster frame, never a button/row. */
+.suggest .sug-poster{flex:0 0 44px!important;width:44px!important;height:66px!important;max-width:44px!important;max-height:66px!important;border-radius:10px!important}
+.suggest button.poster-full-wrap::before,.suggest li.poster-full-wrap::before{content:none!important;background:none!important}
+.detail-hero img.pimg-detail.poster-backdrop{width:min(100%,520px)!important;aspect-ratio:16/9!important;height:auto!important;object-fit:cover!important;object-position:center!important;background:none!important}
+.profile-avatar-btns:has(#avatarAdjust){grid-template-columns:repeat(3,minmax(0,1fr))!important;justify-items:stretch}
+.avatar-crop-wrap{position:fixed;inset:0;z-index:1400;display:grid;place-items:center;padding:18px;background:rgba(5,4,10,.78);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.avatar-crop-wrap{background:rgba(5,4,10,.92)}}
+.avatar-crop{width:min(392px,100%);max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);overflow:auto;border-radius:26px;padding:20px 18px 18px;text-align:center;color:var(--text,#f5efe0);background:linear-gradient(165deg,#2a2138,#171221 70%);border:1px solid rgba(232,179,75,.38);box-shadow:0 30px 80px rgba(0,0,0,.62)}
+.avatar-crop h3{margin:0 0 4px;font-size:19px}
+.avatar-crop .dim{color:var(--dim,#a79fb5);font-size:13px;line-height:1.6;margin:0 0 14px}
+.avatar-crop-stage{position:relative;width:min(280px,78vw);aspect-ratio:1;margin:0 auto;border-radius:50%;overflow:hidden;border:3px solid rgba(232,179,75,.75);box-shadow:0 16px 40px rgba(0,0,0,.5);touch-action:none;cursor:grab;background:#120e1a}
+.avatar-crop-stage:active{cursor:grabbing}
+.avatar-crop-stage:focus-visible{outline:3px solid var(--accent,#e8b34b);outline-offset:3px}
+.avatar-crop-stage img{position:absolute;left:50%;top:50%;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.avatar-crop-zoom{display:flex;align-items:center;gap:12px;margin:16px 2px 4px;font-size:13px;font-weight:800}
+.avatar-crop-zoom input{flex:1;accent-color:var(--accent,#e8b34b);min-height:44px}
+.avatar-crop-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.avatar-crop-btns .btn{min-height:46px;display:inline-flex;align-items:center;justify-content:center}
+@media(prefers-reduced-motion:reduce){.avatar-crop-wrap{backdrop-filter:none;-webkit-backdrop-filter:none}}
+/* v177 (Ahmad 20:09, eye beside «شاهدته» invisible): ROOT CAUSE —
+   .card-act-ic/.lib-act-ic are gold by default; only .btn-accent
+   inherited the dark on-gold colour, while .detail-state.on (the
+   detail watched button) turned gold-filled but left its eye gold
+   on gold. GENERAL contrast rule: on EVERY solid-gold control the
+   text AND every drawn icon inherit the dark on-gold colour at
+   full opacity — eye, bell, plus, check, chain, star, gear. */
+.btn-accent,.btn-watched-on,.detail-state.on,.btn[aria-pressed="true"],.chip.on,.drawer-nav .chip.on,.acct-pill.on,.qchip.linked,.chip.svc.linked,.list-view-toggle button.on,.decade-chips .chip.is-top,.ep-cell.h-iconic,.trend-rank,.search-head-icon,.to-top,.ep-row.on .ep-check,.suggest .sug-add:disabled{color:#241a05!important}
+.btn[aria-pressed="true"] .card-act-ic,.btn[aria-pressed="true"] .lib-act-ic,.btn[aria-pressed="true"] .set-ic,.btn[aria-pressed="true"] .stat-ic,.btn[aria-pressed="true"] .mmz-ic,.chip.on .card-act-ic,.chip.on .lib-act-ic,.chip.on .set-ic,.chip.on .stat-ic,.chip.on .mmz-ic,.btn-accent .card-act-ic,.btn-accent .lib-act-ic,.btn-accent .set-ic,.btn-accent .stat-ic,.btn-accent .mmz-ic,.btn-watched-on .card-act-ic,.btn-watched-on .lib-act-ic,.btn-watched-on .set-ic,.btn-watched-on .stat-ic,.btn-watched-on .mmz-ic,.detail-state.on .card-act-ic,.detail-state.on .lib-act-ic,.detail-state.on .set-ic,.detail-state.on .stat-ic,.detail-state.on .mmz-ic,.drawer-nav .chip.on .set-ic,.drawer-nav .chip.on .mmz-ic,.acct-pill.on .set-ic,.acct-pill.on .mmz-ic,.qchip.linked .set-ic,.qchip.linked .mmz-ic,.chip.svc.linked .set-ic,.chip.svc.linked .mmz-ic,.list-view-toggle button.on .set-ic,.list-view-toggle button.on .mmz-ic,.decade-chips .chip.is-top .set-ic,.decade-chips .chip.is-top .stat-ic,.decade-chips .chip.is-top .mmz-ic,.ep-cell.h-iconic .mmz-ic,.trend-rank .mmz-ic,.search-head-icon .set-ic,.search-head-icon .mmz-ic,.to-top .mmz-ic,.ep-row.on .ep-check .mmz-ic,.suggest .sug-add:disabled .mmz-ic{color:inherit!important;opacity:1!important;filter:none!important}
+.genre-prefs .chip.on,.onb-genres .chip.on{color:#ffe9b8!important}
+.genre-prefs .chip.on .set-ic,.onb-genres .chip.on .set-ic{color:#ffd76a!important}
+#dFav.fav-on{color:#ffe9b8!important}
+#dFav.fav-on .set-ic{color:#ffd76a!important}
+
+
 
 `;
 document.head.appendChild(_cs); }catch{}
@@ -603,11 +643,25 @@ try{
    const frame=(img.clientWidth&&img.clientHeight)?img.clientWidth/img.clientHeight:2/3;
    const ratio=img.naturalWidth/img.naturalHeight;
    const wrap=img.parentElement;
+   /* v177: blur fill belongs ONLY to a dedicated poster frame.
+      A suggestion img's parent is the row <button> — wrapping it
+      painted the blurred ::before over the whole row (huge blur
+      rectangle, tiny poster, title buried). */
+   const frameWrap=wrap&&wrap.matches&&wrap.matches(".mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster")?wrap:null;
+   if(wrap&&!frameWrap) wrap.classList.remove("poster-full-wrap");
+   /* v177: landscape/backdrop art (ratio>1.05) in detail is a
+      16/9 banner, not a portrait poster with giant blur bars. */
+   if(img.classList.contains("pimg-detail")&&ratio>1.05){
+     img.classList.remove("poster-full"); img.classList.add("poster-backdrop");
+     img.style.removeProperty("object-fit"); img.style.removeProperty("object-position");
+     img.style.removeProperty("--poster-bg"); return;
+   }
+   img.classList.remove("poster-backdrop");
    if(Math.abs(ratio-frame)/frame<=0.015){
      img.classList.remove("poster-full");
      img.style.removeProperty("object-fit"); img.style.removeProperty("object-position");
      img.style.removeProperty("--poster-bg");
-     if(wrap) wrap.classList.remove("poster-full-wrap");
+     if(frameWrap) frameWrap.classList.remove("poster-full-wrap");
      return;
    }
    img.classList.add("poster-full");
@@ -616,9 +670,9 @@ try{
    img.style.setProperty("object-position","center","important");
    const src=img.currentSrc||img.src;
    if(src) img.style.setProperty("--poster-bg",`url("${src.replace(/"/g,"%22")}")`);
-   if(wrap&&!img.classList.contains("pimg-detail")){
-     wrap.classList.add("poster-full-wrap");
-     if(src) wrap.style.setProperty("--poster-bg",`url("${src.replace(/"/g,"%22")}")`);
+   if(frameWrap){
+     frameWrap.classList.add("poster-full-wrap");
+     if(src) frameWrap.style.setProperty("--poster-bg",`url("${src.replace(/"/g,"%22")}")`);
    }
   }catch{}
  };
@@ -9545,6 +9599,7 @@ function profileSection(){
   <div class="profile-avatar-btns">
     <label class="btn btn-accent" for="avatarFile">${setIcon("camera")}اختر صورة</label>
     <input type="file" id="avatarFile" accept="image/*" hidden>
+    ${state.profileAvatar?.kind==="photo"?`<button type="button" class="btn" id="avatarAdjust">ضبط الصورة</button>`:""}
     ${validAvatar(state.profileAvatar)?`<button type="button" class="btn" id="avatarRemove">إزالة الصورة</button>`:""}
   </div>
   <div class="avatar-presets" role="group" aria-label="أو اختر صورة رمزية جاهزة">
@@ -10903,26 +10958,95 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
   const npf=$("#namePromptForm"); if(npf) npf.onsubmit=e=>{ e.preventDefault(); setProfileName($("#namePromptInput").value); };
   const npd=$("#namePromptDismiss"); if(npd) npd.onclick=()=>{ state.namePromptDismissed=true; saveKeys({"name-prompt-dismissed":true}); document.querySelector(".name-prompt")?.remove(); };
   const pnf=$("#profileNameForm"); if(pnf) pnf.onsubmit=e=>{ e.preventDefault(); setProfileName($("#profileNameInput").value); };
-  /* v95 avatar: photo shrunk on-device (256px profile + 128px share
-     copy inside the link), preset, or remove. */
-  const avf=$("#avatarFile"); if(avf) avf.onchange=async()=>{
-    const file=avf.files?.[0]; if(!file) return;
-    try{
-      const bmp=await createImageBitmap(file).catch(async()=>{
-        const url=URL.createObjectURL(file);
-        try{ return await new Promise((res,rej)=>{ const im=new Image();
-          im.onload=()=>res(im); im.onerror=rej; im.src=url; }); }
-        finally{ setTimeout(()=>URL.revokeObjectURL(url),4000); } });
+  /* v177 (Ahmad 20:07): avatar adjust/crop — drag to centre
+     (يمين/شمال/فوق/تحت), zoom slider, reset, save. Same editor
+     for a fresh photo and for re-adjusting the saved one.
+     Output stays on-device: 256px profile + 128px share copy. */
+  const openAvatarCrop=bmp=>{
+    document.querySelector(".avatar-crop-wrap")?.remove();
+    const wrap=document.createElement("div"); wrap.className="avatar-crop-wrap";
+    wrap.innerHTML=`<div class="avatar-crop" role="dialog" aria-modal="true" aria-label="ضبط الصورة الشخصية">
+      <h3>ضبط صورتك</h3><p class="dim">اسحب الصورة لسنترتها يمينًا وشمالًا وفوق وتحت، وكبّرها بالمنزلق حتى تملأ الدائرة كما تحب.</p>
+      <div class="avatar-crop-stage" tabindex="0" role="application" aria-label="اسحب لسنترة الصورة، والأسهم للتحريك الدقيق"><img alt=""></div>
+      <label class="avatar-crop-zoom">التكبير<input type="range" min="1" max="3" step="0.01" value="1" aria-label="تكبير الصورة"></label>
+      <div class="avatar-crop-btns">
+        <button type="button" class="btn" data-crop="reset">سنترة</button>
+        <button type="button" class="btn" data-crop="cancel">إلغاء</button>
+        <button type="button" class="btn btn-accent" data-crop="save">حفظ</button>
+      </div></div>`;
+    document.body.appendChild(wrap);
+    const stage=wrap.querySelector(".avatar-crop-stage"), im=wrap.querySelector("img"),
+          zoom=wrap.querySelector("input[type=range]");
+    const url=URL.createObjectURL(new Blob([])); URL.revokeObjectURL(url);
+    /* draw source to a data URL once so <img> preview = canvas source */
+    const srcC=document.createElement("canvas");
+    const maxSide=1024, sc=Math.min(1,maxSide/Math.max(bmp.width,bmp.height));
+    srcC.width=Math.round(bmp.width*sc); srcC.height=Math.round(bmp.height*sc);
+    srcC.getContext("2d").drawImage(bmp,0,0,srcC.width,srcC.height);
+    im.src=srcC.toDataURL("image/jpeg",.92);
+    let z=1, ox=0, oy=0; /* ox/oy: offset in stage fractions */
+    const layout=()=>{
+      const S=stage.clientWidth||280;
+      const base=Math.max(S/srcC.width,S/srcC.height); /* cover */
+      const w=srcC.width*base*z, h=srcC.height*base*z;
+      const maxX=Math.max(0,(w-S)/2/S), maxY=Math.max(0,(h-S)/2/S);
+      ox=Math.max(-maxX,Math.min(maxX,ox)); oy=Math.max(-maxY,Math.min(maxY,oy));
+      im.style.width=w+"px"; im.style.height=h+"px";
+      im.style.transform=`translate(calc(-50% + ${ox*S}px),calc(-50% + ${oy*S}px))`;
+    };
+    im.onload=layout; layout();
+    zoom.oninput=()=>{ z=+zoom.value||1; layout(); };
+    let drag=null;
+    stage.addEventListener("pointerdown",e=>{ drag={x:e.clientX,y:e.clientY,ox,oy,id:e.pointerId};
+      try{stage.setPointerCapture(e.pointerId);}catch{} });
+    stage.addEventListener("pointermove",e=>{ if(!drag||e.pointerId!==drag.id) return;
+      const S=stage.clientWidth||280;
+      ox=drag.ox+(e.clientX-drag.x)/S; oy=drag.oy+(e.clientY-drag.y)/S; layout(); });
+    const endDrag=e=>{ if(drag&&e.pointerId===drag.id) drag=null; };
+    stage.addEventListener("pointerup",endDrag); stage.addEventListener("pointercancel",endDrag);
+    stage.addEventListener("keydown",e=>{ const st=e.shiftKey?.05:.01;
+      if(e.key==="ArrowLeft")ox-=st; else if(e.key==="ArrowRight")ox+=st;
+      else if(e.key==="ArrowUp")oy-=st; else if(e.key==="ArrowDown")oy+=st; else return;
+      e.preventDefault(); layout(); });
+    const close=()=>{ wrap.remove(); document.removeEventListener("keydown",onKey,true); };
+    const onKey=e=>{ if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); close(); } };
+    document.addEventListener("keydown",onKey,true);
+    wrap.addEventListener("click",e=>{ if(e.target===wrap) close(); });
+    wrap.querySelector('[data-crop="cancel"]').onclick=close;
+    wrap.querySelector('[data-crop="reset"]').onclick=()=>{ z=1; ox=0; oy=0; zoom.value="1"; layout(); };
+    wrap.querySelector('[data-crop="save"]').onclick=()=>{
+      const S=stage.clientWidth||280;
+      const base=Math.max(S/srcC.width,S/srcC.height)*z;
+      const side=S/base; /* source px inside the circle */
+      const cx=srcC.width/2-ox*S/base, cy=srcC.height/2-oy*S/base;
       const crop=(size,q)=>{ const c=document.createElement("canvas"); c.width=c.height=size;
-        const x=c.getContext("2d"), w=bmp.width, h=bmp.height, m=Math.min(w,h);
-        x.drawImage(bmp,(w-m)/2,(h-m)/2,m,m,0,0,size,size);
+        c.getContext("2d").drawImage(srcC,cx-side/2,cy-side/2,side,side,0,0,size,size);
         return c.toDataURL("image/jpeg",q); };
       const avatar={kind:"photo",src:crop(256,.85),shareSrc:crop(128,.72)};
-      if(!validAvatar(avatar)) throw 0;
-      state.profileAvatar=avatar; save(); render();
+      if(!validAvatar(avatar)){ notify("تعذّر حفظ هذه الصورة — جرّب صورة أخرى."); return; }
+      state.profileAvatar=avatar; save(); close(); populateDrawer(true); refreshGreetingAvatar();
       notify(avatarToken(avatar)?"حُفظت صورتك الشخصية ✓ ستظهر لمن يفتح ملفك أو قائمتك من رابط المشاركة."
         :"حُفظت صورتك على جهازك ✓ لكنها أكبر من أن تسافر في رابط — جرّب صورة أبسط لتظهر عند المشاركة.");
-    }catch{ notify("تعذّرت قراءة هذه الصورة — جرّب صورة أخرى."); }
+    };
+    setTimeout(()=>stage.focus({preventScroll:true}),30);
+  };
+  const loadAvatarBitmap=async file=>{
+    try{ return await createImageBitmap(file); }catch{
+      const url=URL.createObjectURL(file);
+      try{ return await new Promise((res,rej)=>{ const im=new Image();
+        im.onload=()=>res(im); im.onerror=rej; im.src=url; }); }
+      finally{ setTimeout(()=>URL.revokeObjectURL(url),4000); } }
+  };
+  const avf=$("#avatarFile"); if(avf) avf.onchange=async()=>{
+    const file=avf.files?.[0]; avf.value=""; if(!file) return;
+    try{ openAvatarCrop(await loadAvatarBitmap(file)); }
+    catch{ notify("تعذّرت قراءة هذه الصورة — جرّب صورة أخرى."); }
+  };
+  const avadj=$("#avatarAdjust"); if(avadj) avadj.onclick=async()=>{
+    if(state.profileAvatar?.kind!=="photo") return;
+    try{ const blob=await (await fetch(state.profileAvatar.src)).blob();
+      openAvatarCrop(await loadAvatarBitmap(blob)); }
+    catch{ notify("تعذّر فتح صورتك الحالية للضبط — اخترها من جديد."); }
   };
   root.querySelectorAll("[data-avatar-preset]").forEach(b=>b.onclick=()=>{
     state.profileAvatar={kind:"preset",emoji:b.dataset.avatarPreset};

@@ -47,7 +47,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=176" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=177" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3127,6 +3127,46 @@ dialog#detail::backdrop{background:#05040a!important}
 #detail .scoregrid>div{grid-template-rows:22px minmax(46px,auto)!important;min-height:82px!important}
 #detail .scoregrid .svc-badge{grid-template-rows:18px minmax(26px,auto)!important;height:auto!important;min-height:46px!important}
 
+/* v177 (Ahmad 20:07-20:09): avatar adjust/crop editor; landscape
+   backdrop art in detail; search blur root fix.
+   ROOT CAUSE search: fitPoster added .poster-full-wrap to the
+   suggestion <button> itself (the img parent), so its blurred
+   ::before covered the WHOLE suggestion row — the huge blur
+   rectangle with a tiny poster. Blur fill now only ever lives
+   inside a dedicated poster frame, never a button/row. */
+.suggest .sug-poster{flex:0 0 44px!important;width:44px!important;height:66px!important;max-width:44px!important;max-height:66px!important;border-radius:10px!important}
+.suggest button.poster-full-wrap::before,.suggest li.poster-full-wrap::before{content:none!important;background:none!important}
+.detail-hero img.pimg-detail.poster-backdrop{width:min(100%,520px)!important;aspect-ratio:16/9!important;height:auto!important;object-fit:cover!important;object-position:center!important;background:none!important}
+.profile-avatar-btns:has(#avatarAdjust){grid-template-columns:repeat(3,minmax(0,1fr))!important;justify-items:stretch}
+.avatar-crop-wrap{position:fixed;inset:0;z-index:1400;display:grid;place-items:center;padding:18px;background:rgba(5,4,10,.78);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.avatar-crop-wrap{background:rgba(5,4,10,.92)}}
+.avatar-crop{width:min(392px,100%);max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);overflow:auto;border-radius:26px;padding:20px 18px 18px;text-align:center;color:var(--text,#f5efe0);background:linear-gradient(165deg,#2a2138,#171221 70%);border:1px solid rgba(232,179,75,.38);box-shadow:0 30px 80px rgba(0,0,0,.62)}
+.avatar-crop h3{margin:0 0 4px;font-size:19px}
+.avatar-crop .dim{color:var(--dim,#a79fb5);font-size:13px;line-height:1.6;margin:0 0 14px}
+.avatar-crop-stage{position:relative;width:min(280px,78vw);aspect-ratio:1;margin:0 auto;border-radius:50%;overflow:hidden;border:3px solid rgba(232,179,75,.75);box-shadow:0 16px 40px rgba(0,0,0,.5);touch-action:none;cursor:grab;background:#120e1a}
+.avatar-crop-stage:active{cursor:grabbing}
+.avatar-crop-stage:focus-visible{outline:3px solid var(--accent,#e8b34b);outline-offset:3px}
+.avatar-crop-stage img{position:absolute;left:50%;top:50%;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.avatar-crop-zoom{display:flex;align-items:center;gap:12px;margin:16px 2px 4px;font-size:13px;font-weight:800}
+.avatar-crop-zoom input{flex:1;accent-color:var(--accent,#e8b34b);min-height:44px}
+.avatar-crop-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.avatar-crop-btns .btn{min-height:46px;display:inline-flex;align-items:center;justify-content:center}
+@media(prefers-reduced-motion:reduce){.avatar-crop-wrap{backdrop-filter:none;-webkit-backdrop-filter:none}}
+/* v177 (Ahmad 20:09, eye beside «شاهدته» invisible): ROOT CAUSE —
+   .card-act-ic/.lib-act-ic are gold by default; only .btn-accent
+   inherited the dark on-gold colour, while .detail-state.on (the
+   detail watched button) turned gold-filled but left its eye gold
+   on gold. GENERAL contrast rule: on EVERY solid-gold control the
+   text AND every drawn icon inherit the dark on-gold colour at
+   full opacity — eye, bell, plus, check, chain, star, gear. */
+.btn-accent,.btn-watched-on,.detail-state.on,.btn[aria-pressed="true"],.chip.on,.drawer-nav .chip.on,.acct-pill.on,.qchip.linked,.chip.svc.linked,.list-view-toggle button.on,.decade-chips .chip.is-top,.ep-cell.h-iconic,.trend-rank,.search-head-icon,.to-top,.ep-row.on .ep-check,.suggest .sug-add:disabled{color:#241a05!important}
+.btn[aria-pressed="true"] .card-act-ic,.btn[aria-pressed="true"] .lib-act-ic,.btn[aria-pressed="true"] .set-ic,.btn[aria-pressed="true"] .stat-ic,.btn[aria-pressed="true"] .mmz-ic,.chip.on .card-act-ic,.chip.on .lib-act-ic,.chip.on .set-ic,.chip.on .stat-ic,.chip.on .mmz-ic,.btn-accent .card-act-ic,.btn-accent .lib-act-ic,.btn-accent .set-ic,.btn-accent .stat-ic,.btn-accent .mmz-ic,.btn-watched-on .card-act-ic,.btn-watched-on .lib-act-ic,.btn-watched-on .set-ic,.btn-watched-on .stat-ic,.btn-watched-on .mmz-ic,.detail-state.on .card-act-ic,.detail-state.on .lib-act-ic,.detail-state.on .set-ic,.detail-state.on .stat-ic,.detail-state.on .mmz-ic,.drawer-nav .chip.on .set-ic,.drawer-nav .chip.on .mmz-ic,.acct-pill.on .set-ic,.acct-pill.on .mmz-ic,.qchip.linked .set-ic,.qchip.linked .mmz-ic,.chip.svc.linked .set-ic,.chip.svc.linked .mmz-ic,.list-view-toggle button.on .set-ic,.list-view-toggle button.on .mmz-ic,.decade-chips .chip.is-top .set-ic,.decade-chips .chip.is-top .stat-ic,.decade-chips .chip.is-top .mmz-ic,.ep-cell.h-iconic .mmz-ic,.trend-rank .mmz-ic,.search-head-icon .set-ic,.search-head-icon .mmz-ic,.to-top .mmz-ic,.ep-row.on .ep-check .mmz-ic,.suggest .sug-add:disabled .mmz-ic{color:inherit!important;opacity:1!important;filter:none!important}
+.genre-prefs .chip.on,.onb-genres .chip.on{color:#ffe9b8!important}
+.genre-prefs .chip.on .set-ic,.onb-genres .chip.on .set-ic{color:#ffd76a!important}
+#dFav.fav-on{color:#ffe9b8!important}
+#dFav.fav-on .set-ic{color:#ffd76a!important}
+
+
 
 </style>
 
@@ -3215,7 +3255,7 @@ dialog#detail::backdrop{background:#05040a!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=176&retry="+Date.now();
+      s.src="app.js?v=177&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3223,6 +3263,6 @@ dialog#detail::backdrop{background:#05040a!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=176" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=177" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
