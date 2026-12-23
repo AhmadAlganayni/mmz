@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v156-2026-12-23";
+const VERSION = "v157-2026-12-23";
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -96,7 +96,20 @@ body.drawer-open{overscroll-behavior:none}
 .rate-pop-star:focus-visible,.rate-pop-close:focus-visible{outline:2px solid var(--accent,#e8b34b);outline-offset:2px}
 .rate-pop-value{min-height:28px;margin-top:13px;font-size:16px;font-weight:900;color:#ffd76a}
 .rate-pop-hint{margin:2px 0 0;color:var(--dim,#a79fb5);font-size:12.5px}
-@media(max-width:360px){.rate-pop{padding:17px 13px 15px}.rate-pop-stars{gap:6px}.rate-pop-star{min-height:58px;border-radius:14px}.rate-pop-star .rp-glyph{font-size:27px}}`;
+@media(max-width:360px){.rate-pop{padding:17px 13px 15px}.rate-pop-stars{gap:6px}.rate-pop-star{min-height:58px;border-radius:14px}.rate-pop-star .rp-glyph{font-size:27px}}
+/* v157 (Ahmad 13:29–13:30): discovery filters were confusing.
+   Types get their own row of four; the rating toggle gets its own
+   full-width row; a summary line states what is shown now. The
+   arbitrary year filter was removed entirely at Ahmad's request.
+   Critical rules travel in app.js (cache-mismatch proof). */
+.disc-types{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.disc-types>*:last-child{grid-column:auto!important}
+.disc-toggles{grid-template-columns:minmax(0,1fr)!important;margin-top:8px}
+.disc-toggles>*:last-child{grid-column:auto!important}
+.disc-active{margin:10px 2px 0;color:var(--dim,#a79fb5);font-size:13px;line-height:1.7}
+.disc-active b{color:var(--accent,#e8b34b)}
+.disc-reset{background:none;border:0;padding:2px 4px;font:inherit;font-weight:800;color:var(--accent,#e8b34b);text-decoration:underline;cursor:pointer}
+@media(max-width:360px){.disc-types .chip{font-size:12px;padding:0 2px}.disc-toggles .chip{font-size:12.5px;padding:0 4px}}`;
 document.head.appendChild(_cs); }catch{}
 
 /* v47 export/import arrows (Ahmad): one symmetric icon set everywhere —
@@ -346,7 +359,7 @@ let state={
   libraryMigrationV21: store.get("library-migration-v21", false),
   watchlistImports: store.get("watchlist-imports", {}), pendingLink: store.get("pending-link", null), proxyUrl: normalizeProxyUrl(store.get("proxy-url", ""))||DEFAULT_PROXY_URL, proxyHealth: store.get("proxy-health", null),
   onboarded: store.get("onboarded", null), onboardStep:0, onboardFavs:[], installBannerDismissed: store.get("install-banner-dismissed", false),
-  discFilter:{type:"all",minYear:0,minRating:0,platform:false,notWatched:true}, arabAsianFilter:"all", animationFilter:"all", csvPreview:null, genreBrowse:null,
+  discFilter:{type:"all",minRating:0}, arabAsianFilter:"all", animationFilter:"all", csvPreview:null, genreBrowse:null,
   notice:"", undo:null, view:null, viewOpener:null, openedSync:store.get("opened-sync",null), editingAccount:null, kbPad:0, where:null, drawer:false, drawerTarget:null, drawerTab:"accounts", drawerOpener:null,
   dl: store.get("download", {status:"idle",done:0,total:0,at:null}),
   following: store.get("following", []), customLists: store.get("custom-lists", []), openListId:null, sharedList:null, sharePublic: store.get("share-public", true), shareList: store.get("share-list", "watchlist"), followView:null,
@@ -5903,10 +5916,18 @@ function discoveryPool(){
   all.forEach(([title,year,type,score,why])=>{ if(!seen.has(title)) seen.set(title,{title,year,type,score,why,imdb:metaFor(title).imdb}); });
   return [...seen.values()].filter(x=>!state.notForMe.includes(x.title.toLowerCase())&&!isExcludedTitle(x.title,x.year,x.type,x)&&isReleasedTitle(x.title,x.year));
 }
+/* v157: plain-language summary of the active discovery filters,
+   shown under the chips so combining is visible, never guessed.
+   «الكل» = all types only; the rating toggle ANDs with the type. */
+const DISC_TYPE_AR={all:"كل الأنواع",movie:"أفلام فقط",series:"مسلسلات فقط",anime:"أنمي فقط"};
+function discSummaryText(f){
+  const parts=[DISC_TYPE_AR[f.type]||DISC_TYPE_AR.all];
+  if(f.minRating) parts.push(`تقييم IMDb ${f.minRating} فأكثر`);
+  return parts.join(" · ");
+}
 function discPass(x){
   const f=state.discFilter;
   if(f.type!=="all"&&x.type!==f.type) return false;
-  if(f.minYear&&(!x.year||x.year<f.minYear)) return false;
   if(f.minRating&&(!x.imdb||x.imdb<f.minRating)) return false;
   if(isWatchedTitle(x.title,x.year,x)) return false; // watched never recommended, filter or not
   if(inLibraryTitle(x.title,x)&&!x._ownWant) return false; // v94: watchlist titles are not "recommendations" either (own want row opts in)
@@ -6125,7 +6146,6 @@ function comingSoonSection(){
   </section>`;
 }
 function discoverySection(){
-  const pool=discoveryPool().filter(discPass);
   const topRated=[...state.movies].filter(m=>m.rating>=8).sort((a,b)=>b.rating-a.rating)[0];
   const anchor=topRated?.title;
   const anchorRating=topRated?.rating;
@@ -6164,23 +6184,32 @@ function discoverySection(){
   const strongRow=take(fillRow(REC_POOL.strong||[],36,used),18)
     .map(r=>({...r,why:r.imdb?`ترشيح قوي بتقييم IMDb ${Number(r.imdb).toFixed(1)} — ${r.why}`:r.why}));
   const row=(title,items,context)=>items.length?`<h3 class="row-title">${title}</h3><ul class="hrow">${items.map(x=>miniCard({...x,context})).join("")}</ul>`:"";
+  /* v157: rows in the same take() order as before; the empty notice
+     now shows only when NO row survived the filters. */
+  const rowsHtml=[
+    topRated?row(`لأنك منحت <span dir="ltr">${esc(anchor)}</span> ${anchorRating} ⭐`,because):row("⭐ ترشيحات قوية",strongRow),
+    genreRow.length>=4?row(`من أنواعك المفضلة: ${esc(genreLabelAr||"")} ♥`,genreRow):"",
+    row("من قائمة مشاهدتك 🍿",want,"own"),
+    row("صدر حديثًا 📺",fresh),
+    row("اكتشاف جديد لك 🧭",take(fillRow(allPoolTuples(),36,used),18)),
+    row("مزاج الليلة 🌙",moodRow),
+    row("تنويعة الليلة 🌍 — عربي وآسيوي وأنيميشن",mixed),
+    topRated?row("⭐ ترشيحات قوية",strongRow):""
+  ].filter(Boolean).join("");
   return `<section class="plain" id="discover" aria-label="اكتشف">
     <h2>${topRated?"اكتشف وفق ذوقك 🎬":"اكتشف — ترشيحات قوية ⭐"}</h2>
     ${topRated?"":`<p class="dim">ترشيحات قوية عالية التقييم. أضف وقيّم، وسيتشكل ذوقك هنا تدريجيًا.</p>`}
-    <div class="filters" role="group" aria-label="فلاتر الاكتشاف"><!-- v155: «بثّ فقط» removed (pool has no venue data — it filtered almost nothing) and «لم أشاهده بعد» removed (watched is ALWAYS excluded, toggle was a lie). Remaining six all really filter. -->
-      ${[["all","الكل"],["movie","أفلام"],["series","مسلسلات"],["anime","أنمي"]].map(([k,l])=>`<button class="chip${f.type===k?" on":""}" data-disc-type="${k}" aria-pressed="${f.type===k}">${l}</button>`).join("")}
-      <button class="chip${f.minRating?" on":""}" data-disc-rating aria-pressed="${!!f.minRating}">★ 8+</button>
-      <button class="chip${f.minYear?" on":""}" data-disc-year aria-pressed="${!!f.minYear}">من 2010</button>
+    <!-- v155: «بثّ فقط»/«لم أشاهده بعد» removed (lies). v157 (Ahmad
+         13:29–13:30): type row and rating-toggle row separated +
+         summary; the arbitrary year filter is gone entirely. -->
+    <div class="filters disc-types" role="group" aria-label="نوع العمل">
+      ${[["all","الكل"],["movie","أفلام"],["series","مسلسلات"],["anime","أنمي"]].map(([k,l])=>`<button class="chip${f.type===k?" on":""}" data-disc-type="${k}" aria-pressed="${f.type===k}" aria-label="${k==="all"?"كل الأنواع":l+" فقط"}">${l}</button>`).join("")}
     </div>
-    ${topRated?row(`لأنك منحت <span dir="ltr">${esc(anchor)}</span> ${anchorRating} ⭐`,because):row("⭐ ترشيحات قوية",strongRow)}
-    ${genreRow.length>=4?row(`من أنواعك المفضلة: ${esc(genreLabelAr||"")} ♥`,genreRow):""}
-    ${row("من قائمة مشاهدتك 🍿",want,"own")}
-    ${row("صدر حديثًا 📺",fresh)}
-    ${row("اكتشاف جديد لك 🧭",take(fillRow(allPoolTuples(),36,used),18))}
-    ${row("مزاج الليلة 🌙",moodRow)}
-    ${row("تنويعة الليلة 🌍 — عربي وآسيوي وأنيميشن",mixed)}
-    ${topRated?row("⭐ ترشيحات قوية",strongRow):""}
-    ${!pool.length&&!fresh.length&&!want.length?`<p class="notice">لا عناوين تطابق هذه الفلاتر الآن. <button type="button" class="btn" data-disc-reset>أعد ضبط الفلاتر</button></p>`:""}
+    <div class="filters disc-toggles" role="group" aria-label="فلاتر إضافية تعمل مع النوع">
+      <button class="chip${f.minRating?" on":""}" data-disc-rating aria-pressed="${!!f.minRating}" aria-label="تقييم IMDb 8 فأكثر">${f.minRating?"✓":"★"} تقييم 8 فأكثر</button>
+    </div>
+    <p class="disc-active" aria-live="polite">المعروض الآن: <b>${discSummaryText(f)}</b>${f.minRating?" — اضغط فلتر التقييم مرة أخرى لإلغائه.":""}${(f.type!=="all"||f.minRating)?` <button type="button" class="disc-reset" data-disc-reset>إعادة ضبط الكل</button>`:""}</p>
+    ${rowsHtml||`<p class="notice">لا عناوين تطابق هذه الفلاتر الآن. <button type="button" class="btn" data-disc-reset>أعد ضبط الفلاتر</button></p>`}
   </section>`;
 }
 
@@ -7848,10 +7877,13 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     b.classList.add("card-leaving"); setTimeout(()=>b.remove(),200); });
   root.querySelectorAll("[data-arab-asian-filter]").forEach(b=>b.onclick=()=>{ state.arabAsianFilter=b.dataset.arabAsianFilter; refreshSectionById("arabAsian",arabAsianSection); });
   root.querySelectorAll("[data-animation-filter]").forEach(b=>b.onclick=()=>{ state.animationFilter=b.dataset.animationFilter; refreshSectionById("animation",animationSection); });
+  /* v157 filter logic, explicit: type chips are one-choice («الكل»
+     = all types, resets the TYPE only — the rating toggle stays,
+     and the summary line says so); rating is an independent toggle
+     that ANDs with the type; reset clears both. */
   root.querySelectorAll("[data-disc-type]").forEach(b=>b.onclick=()=>{ state.discFilter.type=b.dataset.discType; refreshSectionById("discover",discoverySection); });
   const dr=root.querySelector("[data-disc-rating]"); if(dr) dr.onclick=()=>{ state.discFilter.minRating=state.discFilter.minRating?0:8; refreshSectionById("discover",discoverySection); };
-  const dy=root.querySelector("[data-disc-year]"); if(dy) dy.onclick=()=>{ state.discFilter.minYear=state.discFilter.minYear?0:2010; refreshSectionById("discover",discoverySection); };
-  const dres=root.querySelector("[data-disc-reset]"); if(dres) dres.onclick=()=>{ state.discFilter={type:"all",minYear:0,minRating:0}; refreshSectionById("discover",discoverySection); };
+  root.querySelectorAll("[data-disc-reset]").forEach(b=>b.onclick=()=>{ state.discFilter={type:"all",minRating:0}; refreshSectionById("discover",discoverySection); });
   root.querySelectorAll("[data-next-ep]").forEach(b=>b.onclick=()=>{
     const m=state.movies.find(x=>String(x.id)===b.dataset.nextEp); if(m) bumpEpisode(m); });
   root.querySelectorAll("[data-genre-pref]").forEach(b=>b.onclick=()=>{

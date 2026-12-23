@@ -43,7 +43,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=156" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=157" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2638,6 +2638,15 @@ textarea{min-height:88px;line-height:1.6}
 .sug-empty{padding:16px;text-align:center;color:var(--dim)}
 @media(max-width:380px){.search-head h2{font-size:19px}#titleInput{height:56px!important;min-height:56px!important;font-size:15px!important;padding:0 50px 0 54px!important}.search-icon{inset-inline-start:15px}.search-clear{left:7px!important;width:40px!important;height:40px!important;min-height:40px!important}}
 
+/* ===== v157: discovery filter rows (mirrors critical CSS in app.js) ===== */
+.disc-types{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.disc-types>*:last-child{grid-column:auto!important}
+.disc-toggles{grid-template-columns:minmax(0,1fr)!important;margin-top:8px}
+.disc-toggles>*:last-child{grid-column:auto!important}
+.disc-active{margin:10px 2px 0;color:var(--dim,#a79fb5);font-size:13px;line-height:1.7}
+.disc-active b{color:var(--accent,#e8b34b)}
+.disc-reset{background:none;border:0;padding:2px 4px;font:inherit;font-weight:800;color:var(--accent,#e8b34b);text-decoration:underline;cursor:pointer}
+@media(max-width:360px){.disc-types .chip{font-size:12px;padding:0 2px}.disc-toggles .chip{font-size:12.5px;padding:0 4px}}
 /* ===== v156: rating popup (mirrors critical CSS in app.js) ===== */
 body.rate-pop-open{overflow:hidden}
 .rate-pop-wrap{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:18px;background:rgba(5,4,10,.66);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
@@ -2747,7 +2756,7 @@ header .stats-4 .stat:active{transform:scale(.97)}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=156&retry="+Date.now();
+      s.src="app.js?v=157&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -2755,6 +2764,6 @@ header .stats-4 .stat:active{transform:scale(.97)}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=156" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=157" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
