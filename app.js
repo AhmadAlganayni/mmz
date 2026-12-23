@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v146-2026-12-23";
+const VERSION = "v147-2026-12-23";
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -341,6 +341,41 @@ mmzGuard("sanitize",()=>{
   try{ const snapAccts=store.get("backup",null)?.data?.accounts;
     if(snapAccts&&typeof snapAccts==="object") for(const k of Object.keys(snapAccts)){
       if(state.accounts[k]) continue; const n=normAcct(snapAccts[k]); if(n) state.accounts[k]=n; } }catch{}
+  /* v147 (Ahmad 12:49, Pluto STILL recommended after v145): Pluto
+     was not in the library at all — its only watched evidence lives
+     on IMDb (check-in), and the v133 wipe took the account object
+     from storage AND backup, so the auto watched/ratings refresh
+     had no identity to fetch with and silently did nothing. Recover
+     the identity from ANY surviving on-device evidence: quarantine
+     bytes, backup raw, share-link params, profile URLs anywhere in
+     mmz-* storage. Followed people's ids are excluded, an explicit
+     unlink wins, and ambiguity (2+ distinct candidates) recovers
+     NOTHING — never guess someone else's account. No user data is
+     seeded in code; this only reads the device's own storage. */
+  try{
+    const followed=new Set((state.following||[]).map(f=>String(f.id||"").toLowerCase()));
+    let blob="";
+    const skipKey=/^mmz-(following|posters|titleInfo|ratings-cache|tr-cache|personPages|episodes|releases-cache|download)/;
+    for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i);
+      if(k&&k.startsWith("mmz-")&&!skipKey.test(k)) blob+=(localStorage.getItem(k)||"")+"\n"; }
+    const uniq=(re,filter)=>{ const out=new Set(); let m;
+      while((m=re.exec(blob))){ const v=m[1]; if(v&&(!filter||filter(v))) out.add(v); }
+      return [...out]; };
+    const recover=(key,username,profileUrl)=>{
+      if(state.accounts[key]?.username||state.accounts[key]?.profileUrl) return;
+      if(state.accounts[key]?.unlinkedAt) return; /* explicit unlink wins */
+      state.accounts[key]={username,profileUrl,at:new Date().toISOString(),recovered:true}; };
+    const imdbIds=uniq(/(?:imdb\.com\/user\/|"username"\s*:\s*"|[?&]u=)(ur\d+|p\.[\w.-]+)/gi,
+      v=>!followed.has(v.toLowerCase()));
+    if(imdbIds.length===1) recover("imdb",imdbIds[0],"https://www.imdb.com/user/"+imdbIds[0]+"/");
+    const lbUsers=uniq(/letterboxd\.com\/([a-z0-9_-]+)\//gi,
+      v=>!["film","films","list","lists","search","sign-in","settings","members","journal","actor","director"].includes(v.toLowerCase()));
+    if(lbUsers.length===1) recover("letterboxd",lbUsers[0],"https://letterboxd.com/"+lbUsers[0]+"/");
+    const aniUsers=uniq(/anilist\.co\/user\/([a-z0-9_-]+)/gi);
+    if(aniUsers.length===1) recover("anilist",aniUsers[0],"https://anilist.co/user/"+aniUsers[0]+"/");
+    const malUsers=uniq(/myanimelist\.net\/profile\/([a-z0-9_-]+)/gi);
+    if(malUsers.length===1) recover("mal",malUsers[0],"https://myanimelist.net/profile/"+malUsers[0]);
+  }catch{}
   if(typeof state.profileName!=="string") state.profileName="";
   if(state.profileAvatar&&typeof state.profileAvatar!=="string") state.profileAvatar=null;
   if(state.profileAvatar&&state.profileAvatar.length>300000) state.profileAvatar=null; /* giant avatar = quota bomb */
@@ -1378,9 +1413,14 @@ const isLinked=s=>accountLinked(s.key);
    sync target, or imported titles prove it WAS linked — tile stays
    yellow with a filled chain; tapping re-opens the link form to
    re-paste the profile link once (never invented). */
+/* v147: evidence check was broken — import success status is
+   "done"/"partial", never "ok", so a wiped link showed unlinked.
+   Queue targets, diary source and imported titles all prove it. */
 const linkEvidence=key=>accountLinked(key)||(Array.isArray(state.syncTargets)&&state.syncTargets.includes(key))
-  ||state.watchlistImports?.[key]?.status==="ok"
-  ||(state.movies||[]).some(m=>(m.sources||[]).includes(key));
+  ||["done","partial","ok"].includes(state.watchlistImports?.[key]?.status)
+  ||(state.sync||[]).some(i=>i.target===key||i.serviceKey===key)
+  ||(state.diary||[]).some(d=>String(d.source||"").toLowerCase()===key)
+  ||(state.movies||[]).some(m=>(m.sources||[]).includes(key)||String(m.source||"").toLowerCase()===key);
 /* v42: the REAL brand icon/logo of every site (its own favicon via
    Google's favicon service, sz=64; all 24 domains verified 200 on
    2026-12-22), cached cache-first by the service worker. A letter
@@ -6931,11 +6971,16 @@ function mergeImportedWatchlist(key,titles){
 /* v53: linked IMDb feeds diary + calendar (Ahmad 16:34).
    Ratings -> watched + rating + diary entry on rated date.
    Watchlist future releaseDate -> calendarItems via releaseDate. */
+/* v147: an explicit «لم أشاهده» in MMZ outranks platform evidence
+   on re-import — auto-refresh must never resurrect it. */
+const isExplicitUnwatched=(title,year)=>(state.unwatchedTitles||[])
+  .some(u=>u.src&&_regSame(u,{title,year:year||null}));
 function mergeImportedRatings(items){
   let added=0,merged=0,diaryAdded=0;
   for(const item of items){
     const title=String(item.title||"").trim(); if(!title) continue;
     const year=item.year?Number(item.year):null;
+    if(isExplicitUnwatched(title,year)){ merged++; continue; }
     let m=findMovie(title,year,item);
     if(!m&&isRemovedTitle(title,year)){ rememberWatched(title,year,item.type||"movie"); merged++; continue; }
     if(!m){ m={id:Date.now()+Math.random(),title,year,type:item.type||"movie",status:"watched",
@@ -6971,6 +7016,7 @@ function mergeImportedWatched(items,sourceName){
   for(const item of items||[]){
     const title=String(item.title||"").trim(); if(!title) continue;
     const year=item.year?Number(item.year):null;
+    if(isExplicitUnwatched(title,year)){ merged++; continue; }
     let m=findMovie(title,year,item);
     if(!m&&isRemovedTitle(title,year)){ rememberWatched(title,year,item.type||"movie"); merged++; continue; }
     if(!m){ m={id:Date.now()+Math.random(),title,year,type:item.type||"movie",status:"watched",
@@ -8337,27 +8383,54 @@ try{ const ro=JSON.parse(sessionStorage.getItem("mmz-restore-overlay")||"null");
     render(); const b=$("#sideViewBody"); if(b) b.scrollTop=ro.scroll||0; }
 }catch{}
 setTimeout(resumePendingLink,500);
-/* v94: he marks watched on IMDb, MMZ must notice by itself —
-   refresh ratings from the linked IMDb account on open, at most
-   every 6 hours, silently; render once only if something changed. */
+/* v94+v147 (Ahmad 12:49): watched/ratings on the linked platform
+   itself (IMDb check-ins + ratings, Letterboxd/AniList/MAL watched)
+   must land here by itself — Pluto lived ONLY as an IMDb check-in.
+   v147 root fixes: (1) the 6h stamp was burned BEFORE any fetch and
+   even with no account, so a wiped-then-restored link or one failed
+   fetch blocked refresh for 6 hours; now success stamps 6h, failure
+   retries next open (10min attempt gap, no storm), missing identity
+   burns nothing. (2) AniList/MAL included. (3) change = watched-set
+   actually grew, then recs are purged + repainted, so a promoted
+   title vanishes from recommendations in the same session.
+   (4) evidence of a link but no identity anywhere on device: say so
+   ONCE and ask for one paste — never invent an account. */
 idleLater(async()=>{ try{
   if(!navigator.onLine) return;
-  const last=+store.get("platform-refresh-at-v98",0)||0;
-  if(Date.now()-last<6*3600*1000) return;
-  store.set("platform-refresh-at-v98",Date.now());
-  let changed=false;
-  const acct=state.accounts.imdb;
-  if(acct){
-    const before=state.movies.filter(m=>m.status==="watched").length;
-    try{ const items=await fetchImdbRatings(acct); if(items?.length) mergeImportedRatings(items); }catch{}
-    try{ const w=await fetchPlatformWatched("imdb",acct); if(w?.length) mergeImportedWatched(w,"IMDb"); }catch{}
-    if(state.movies.filter(m=>m.status==="watched").length!==before) changed=true;
+  const stamps=store.get("platform-refresh-v147",{})||{};
+  const now=Date.now(); let changed=false, stampDirty=false;
+  const watchedKeys=()=>new Set(state.movies.filter(m=>m.status==="watched")
+    .map(m=>titleKey(m.title)+"|"+(m.year||"")));
+  for(const key of ["imdb","letterboxd","anilist","mal"]){
+    const acct=state.accounts[key];
+    if(!acct||(!acct.username&&!acct.profileUrl)){
+      if(key==="imdb"&&linkEvidence(key)&&!store.get("relink-notice-v147",false)){
+        store.set("relink-notice-v147",true);
+        setTimeout(()=>notify("حساب IMDb كان مرتبطًا لكن رابط ملفك ضاع من الجهاز — الصقه مرة واحدة من بلاطة IMDb بالأعلى وسنستورد ما شاهدته وقيّمته فورًا ولن يضيع مجددًا 🔗"),1200);
+      }
+      continue;
+    }
+    const st=stamps[key]||{};
+    if(now-(st.okAt||0)<6*3600*1000) continue;
+    if(now-(st.tryAt||0)<10*60*1000) continue;
+    stamps[key]={...st,tryAt:now}; stampDirty=true;
+    const before=watchedKeys(); let fetched=false;
+    if(key==="imdb"){
+      try{ const items=await fetchImdbRatings(acct); if(items){ fetched=true;
+        if(items.length) mergeImportedRatings(items); } }catch{}
+    }
+    try{ const w=await fetchPlatformWatched(key,acct); if(w){ fetched=true;
+      if(w.length) mergeImportedWatched(w,svcByKey(key)?.name||key); } }catch{}
+    if(fetched){ stamps[key]={tryAt:now,okAt:Date.now()}; stampDirty=true; }
+    const after=watchedKeys();
+    if([...after].some(k=>!before.has(k))) changed=true;
   }
-  const lb=state.accounts.letterboxd;
-  if(lb){ try{ const w=await fetchPlatformWatched("letterboxd",lb);
-    if(w?.length){ const r=mergeImportedWatched(w,"Letterboxd"); if(r.added) changed=true; } }catch{} }
-  if(changed) backgroundRender();
-}catch{} },9000); /* v137: platform refresh in idle, never vs first paint */
+  if(stampDirty) store.set("platform-refresh-v147",stamps);
+  if(changed){ harvestKnown();
+    state.recs=(state.recs||[]).filter(r=>!isExcludedTitle(r.title,r.year,r.type,r));
+    commitSave(); backgroundRender();
+    notify("حُدِّث ما شاهدته من حساباتك المرتبطة ✓ ولن يُرشَّح لك مجددًا"); }
+}catch{} },3000); /* v147: idle but prompt — never vs first paint */
 if(sessionStorage.getItem("mmz-updated-to")===VERSION){
   sessionStorage.removeItem("mmz-updated-to");
   sessionStorage.removeItem("mmz-update-at");
