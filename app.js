@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v209-2026-12-24";
+const VERSION = "v210-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1127,6 +1127,11 @@ button.toast{gap:8px!important}
    both edges. Physical centring instead: left 50% + translate,
    width 100vw, no margins — edge to edge on every device. */
 .topbar{position:sticky!important;top:0!important;left:50%!important;transform:translateX(-50%)!important;width:100vw!important;max-width:100vw!important;margin:0!important}
+/* v210 (Ahmad 01:06): best of both — the top bar hides while
+   scrolling down (full screen for content) and returns the
+   moment he scrolls up or reaches the top. */
+.topbar{transition:transform .25s ease!important}
+.topbar.bar-hidden{transform:translate(-50%,-115%)!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -14099,6 +14104,16 @@ window.addEventListener("scroll",e=>{
   else if(t===document||t===window||!t||t===document.documentElement)
     pokeToTop(window.scrollY||0);
 },{passive:true,capture:true});
+/* v210: top bar hides on scroll down, returns on scroll up/top. */
+let _barLastY=0;
+window.addEventListener("scroll",()=>{
+  const y=window.scrollY||0, bar=document.querySelector(".topbar");
+  if(bar){
+    if(y<160||y<_barLastY-6) bar.classList.remove("bar-hidden");
+    else if(y>_barLastY+6&&y>240) bar.classList.add("bar-hidden");
+  }
+  _barLastY=y;
+},{passive:true});
 setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(false); },60000);
 
 /* v67/v68: a shared profile link (?u=p.…&name=…&list=watched|rated|

@@ -65,7 +65,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=209" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=210" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3671,6 +3671,11 @@ button.toast{gap:8px!important}
    both edges. Physical centring instead: left 50% + translate,
    width 100vw, no margins — edge to edge on every device. */
 .topbar{position:sticky!important;top:0!important;left:50%!important;transform:translateX(-50%)!important;width:100vw!important;max-width:100vw!important;margin:0!important}
+/* v210 (Ahmad 01:06): best of both — the top bar hides while
+   scrolling down (full screen for content) and returns the
+   moment he scrolls up or reaches the top. */
+.topbar{transition:transform .25s ease!important}
+.topbar.bar-hidden{transform:translate(-50%,-115%)!important}
 
 </style>
 
@@ -3763,7 +3768,7 @@ button.toast{gap:8px!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=209&retry="+Date.now();
+      s.src="app.js?v=210&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3771,6 +3776,6 @@ button.toast{gap:8px!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=209" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=210" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
