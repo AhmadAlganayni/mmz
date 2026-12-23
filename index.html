@@ -43,7 +43,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=144" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=145" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2381,6 +2381,22 @@ html,body{overscroll-behavior-y:none}
    black disc + circular clip must not swallow its green top. */
 .brand-logo.brand-rottentomatoes{background:transparent!important;border-radius:0!important;overflow:visible!important}
 .brand-logo.brand-rottentomatoes svg{overflow:visible}
+
+/* ===== v145 (Ahmad 12:34-12:36): ratings never clipped, service
+   tiles centered, nav labels whole, back-to-top clear of chips ===== */
+.rate-cell{gap:2px!important;padding:2px 0!important;font-size:10.5px!important;overflow:visible!important}
+.rate-cell .brand-logo{width:19px;flex-basis:19px}
+.rate-cell .brand-logo svg{width:19px}
+.rate-cell .brand-logo.brand-rottentomatoes{width:14px;flex-basis:14px}
+.rate-cell .brand-logo.brand-rottentomatoes svg{width:14px}
+.rate-cell b{flex:0 0 auto}
+.quick-row .qchip{align-items:center!important;text-align:center!important}
+.quick-row .qname{width:100%!important;justify-content:center!important;text-align:center!important;margin-inline:auto!important}
+.quick-row .qname bdi{text-align:center}
+.nav a,.nav .navchip{gap:4px!important;padding:2px 2px!important;font-size:clamp(11px,3.1vw,12.5px)!important;line-height:1.15!important;white-space:normal!important;overflow:visible!important;text-align:center}
+.nav-ic{width:17px;flex-basis:17px;font-size:14px}
+.to-top{width:38px;height:38px;min-height:38px;font-size:17px;inset-inline-end:12px;bottom:calc(76px + env(safe-area-inset-bottom))}
+@media(max-width:340px){.rate-cell{font-size:9.5px!important}.rate-cell .brand-logo{width:17px;flex-basis:17px}.rate-cell .brand-logo svg{width:17px}}
 </style>
 
 </head>
@@ -2467,7 +2483,7 @@ html,body{overscroll-behavior-y:none}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=144&retry="+Date.now();
+      s.src="app.js?v=145&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -2475,6 +2491,6 @@ html,body{overscroll-behavior-y:none}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=144" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=145" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

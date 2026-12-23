@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v144-2026-12-23";
+const VERSION = "v145-2026-12-23";
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -334,6 +334,7 @@ mmzGuard("sanitize",()=>{
     if(v&&typeof v==="object"&&!Array.isArray(v)){
       const username=typeof v.username==="string"?v.username.trim():"", profileUrl=typeof v.profileUrl==="string"?v.profileUrl.trim():"";
       if(username||profileUrl) return {...v,username,profileUrl};
+      if(v.unlinkedAt) return {username:"",profileUrl:"",unlinkedAt:v.unlinkedAt,at:v.at||v.unlinkedAt};
     }
     return null; };
   for(const k of Object.keys(state.accounts)){ const n=normAcct(state.accounts[k]); if(n) state.accounts[k]=n; else delete state.accounts[k]; }
@@ -437,7 +438,7 @@ function pruneCachesForQuota(aggressive){
   if(aggressive) trimProtectedCaches();
 }
 function saveNow(){
-  mergeStoredBeforeSave();
+  mergeStoredBeforeSave(); mergeCriticalBeforeSave();
   dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
   state.proxyUrl=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
   const entries=[
@@ -459,7 +460,7 @@ function saveNow(){
   let ok=true, pruned=false;
   for(const [k,v] of entries){
     let raw; try{ raw=JSON.stringify(v); }catch{ ok=false; continue; }
-    if(lastRawCache.get(k)===raw) continue; /* v106: unchanged key, no write */
+    if(lastRawCache.get(k)===raw&&localStorage.getItem("mmz-"+k)===raw) continue; /* v145: never trust cache over storage */
     if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; }
     if(!pruned){ pruned=true; pruneCachesForQuota();
       if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; }
@@ -521,20 +522,20 @@ function saveKeys(obj){
      save then saw its OWN rev and skipped merging — watched
      identity was lost everywhere. Merge first, always, and persist
      the merged critical keys, never the stale snapshot. */
-  mergeStoredBeforeSave();
+  mergeStoredBeforeSave(); mergeCriticalBeforeSave();
   obj={...obj};
   for(const [k,v] of [["movies",state.movies],["watched-set",state.watchedSet],
       ["known-titles",state.knownTitles],["watched-registry",state.watchedRegistry],
       ["unwatched-titles",state.unwatchedTitles],["diary",state.diary],
-      ["removed-titles",state.removedTitles],["recs",state.recs]])
-    if(k in obj||["movies","watched-registry"].includes(k)) obj[k]=v;
+      ["removed-titles",state.removedTitles],["recs",state.recs],["accounts",state.accounts]])
+    if(k in obj||["movies","watched-registry","accounts","watched-set","known-titles","unwatched-titles"].includes(k)) obj[k]=v;
   /* v138: saveKeys never bumped dataVersion, so title/personalize
      indexes could serve stale exclusion after a same-size change. */
   dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
   let ok=true, pruned=false;
   for(const [k,v] of Object.entries(obj)){
     let raw; try{ raw=JSON.stringify(v); }catch{ ok=false; continue; }
-    if(lastRawCache.get(k)===raw) continue;
+    if(lastRawCache.get(k)===raw&&localStorage.getItem("mmz-"+k)===raw) continue;
     if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; }
     if(!pruned){ pruned=true; pruneCachesForQuota();
       if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; }
@@ -760,8 +761,8 @@ const _regAt=e=>Date.parse(e?.at||e?.watchedAt||e?.date||"")||0;
 function unionWatchedRegistry(extra){
   const stored=store.get("watched-registry",[])||[];
   const storedUn=store.get("unwatched-titles",[])||[];
-  const un=[...(state.unwatchedTitles||[])];
-  for(const u of storedUn) if(u?.title&&!un.some(x=>_regSame(x,u)&&_regAt(x)>=_regAt(u))) un.push(u);
+  const un=[...(state.unwatchedTitles||[])].filter(u=>u?.src); /* v145: legacy tombstones were poisoned by addMovie(want) — purge */
+  for(const u of storedUn) if(u?.title&&u.src&&!un.some(x=>_regSame(x,u)&&_regAt(x)>=_regAt(u))) un.push(u);
   state.unwatchedTitles=un;
   const out=[];
   for(const e of [...stored,...(state.watchedRegistry||[]),...(extra||[])]) {
@@ -786,19 +787,20 @@ function registryAdd(title,year,type,opts={}){
   if(!title) return;
   const e={title,year:year||null,type:type||"movie",originalTitle:opts.originalTitle||null,
     imdbId:opts.imdbId||opts.ext?.imdb||null,at:opts.at||"1970-01-01T00:00:00.000Z"}; /* undated evidence is old: explicit unwatch wins */
-  if((state.unwatchedTitles||[]).some(u=>_regSame(u,e)&&_regAt(u)>=_regAt(e))) return;
+  if((state.unwatchedTitles||[]).some(u=>u.src&&_regSame(u,e)&&_regAt(u)>=_regAt(e))) return;
   const hit=(state.watchedRegistry||[]).find(x=>_regSame(x,e));
   if(hit){ if(_regAt(e)>_regAt(hit)) hit.at=e.at;
     hit.year=hit.year||e.year; hit.originalTitle=hit.originalTitle||e.originalTitle;
     hit.imdbId=hit.imdbId||e.imdbId; }
   else state.watchedRegistry.unshift(e);
+  dataVersion++; titleIndex=null;
 }
 function applyWatchedRegistryToLibrary(){
   let changed=false;
   for(const m of state.movies||[]){
     if(m.status==="watched") continue;
     const e=(state.watchedRegistry||[]).find(x=>_regSame(x,m));
-    if(e&&!(state.unwatchedTitles||[]).some(u=>_regSame(u,m)&&_regAt(u)>=_regAt(e))){
+    if(e&&!(state.unwatchedTitles||[]).some(u=>u.src&&_regSame(u,m)&&_regAt(u)>=_regAt(e))){
       m.status="watched"; if(!m.watchedAt&&_regAt(e)>0) m.watchedAt=e.at; changed=true; }
   }
   if(changed){ dataVersion++; titleIndex=null; libIndex=null; }
@@ -836,6 +838,8 @@ function harvestKnown(){
       for(const x of snap.watchedSet||[]) registryAdd(x.title,x.year,x.type,{at:x.at||undefined});
       for(const k of snap.knownTitles||[]) if(k.watched) registryAdd(k.title,k.year,k.type,{imdbId:k.imdbId,at:k.at||undefined});
       for(const e of snap.watchedRegistry||[]) registryAdd(e.title,e.year,e.type,{originalTitle:e.originalTitle,imdbId:e.imdbId,at:e.at||undefined});
+      for(const d of snap.diary||[]) registryAdd(d.title,d.year,d.type,{originalTitle:d.originalTitle,at:d.date||d.at||undefined});
+      for(const i of snap.sync||[]) if(i.title&&/watched|rating/.test(i.action||"")) registryAdd(i.title,i.year,i.type,{ext:i.ext,at:i.at||undefined});
     } }catch{}
   unionWatchedRegistry();
   applyWatchedRegistryToLibrary();
@@ -846,7 +850,7 @@ function harvestKnown(){
    Explicit removals carry removedTitles tombstones, so union cannot
    resurrect a title he deliberately removed in either copy. */
 let mergingStored=false;
-function mergeStoredBeforeSave(){
+function mergeStoredBeforeSave(force){
   if(mergingStored) return;
   /* v138: merging (harvest+union over the whole library) ran inside
      EVERY save — ratings batches alone froze the page repeatedly.
@@ -855,7 +859,7 @@ function mergeStoredBeforeSave(){
     /* v141: compare against the revision last MERGED, not our own
        bumped counter — a stale copy that already saveKeys-bumped
        rev past the newer copy must still merge it, never skip. */
-    if(!rev||rev.tab===TAB_ID||(+rev.n||0)<=baseRevN) return;
+    if(!force&&(!rev||rev.tab===TAB_ID||(+rev.n||0)<=baseRevN)) return;
     baseRevN=+rev.n||baseRevN; }catch{}
   mergingStored=true;
   try{
@@ -922,7 +926,7 @@ function getTitleIndex(){
   /* v141: permanent registry is consulted by the one gate, minus
      explicit unwatch tombstones newer than the evidence. */
   (state.watchedRegistry||[]).forEach(e=>{
-    if((state.unwatchedTitles||[]).some(u=>_regSame(u,e)&&_regAt(u)>=_regAt(e))) return;
+    if((state.unwatchedTitles||[]).some(u=>u.src&&_regSame(u,e)&&_regAt(u)>=_regAt(e))) return;
     addWatched(e.title,e.year,e.originalTitle);
     if(e.imdbId) watchedIds.add(e.imdbId); });
   /* v138: a queued watched/rating action is proof of watching even
@@ -962,10 +966,10 @@ function rememberWatched(title,year,type){
   rememberKnown(title,year,type,{watched:true});
   return true;
 }
-function forgetWatched(title,year){
+function forgetWatched(title,year,opts={}){
   /* v141: explicit unwatch = dated tombstone; registry entry goes,
      and old diary/import evidence cannot resurrect it. */
-  const tomb={title,year:year||null,at:new Date().toISOString()};
+  const tomb={title,year:year||null,at:new Date().toISOString(),src:opts.src||"explicit-unwatch"}; dataVersion++; titleIndex=null;
   state.unwatchedTitles=[tomb,...(state.unwatchedTitles||[]).filter(u=>!_regSame(u,tomb))];
   state.watchedRegistry=(state.watchedRegistry||[]).filter(e=>!_regSame(e,tomb));
   const kk=knownEntryFor(title,year); if(kk&&kk.watched){ kk.watched=false; dataVersion++; titleIndex=null; }
@@ -1367,7 +1371,16 @@ function expandPlaceholders(){
 }
 mmzGuard("migrateSync",()=>{migrateSync();collapseSyncQueue();});
 const syncLabel=i=>i.action==="rate"?`تقييمك <span dir="ltr">${i.rating}/10</span>`:i.action==="rating_remove"?"إزالة تقييمك":i.action==="watchlist_add"?"إضافته إلى قائمة المشاهدة":i.action==="watchlist_remove"?"إزالته من قائمة المشاهدة":i.action==="library_remove"?"إزالته من قائمتك":i.action==="watched"?"تعليمه بأنني شاهدته":i.action==="episode_watched"?`تعليم الحلقة ${i.episode||""} من الموسم ${i.season||""} بأنني شاهدتها`:i.action==="account_link"?"ربط حساب":"فكّ ربط حساب";
-const isLinked=s=>!!state.accounts[s.key];
+const accountLinked=key=>{ const a=state.accounts[key]; return !!(a&&(a.username||a.profileUrl)); };
+const isLinked=s=>accountLinked(s.key);
+/* v145: link evidence survives even if the account object was wiped
+   by the v133 sanitize bug (storage+backup both): import success,
+   sync target, or imported titles prove it WAS linked — tile stays
+   yellow with a filled chain; tapping re-opens the link form to
+   re-paste the profile link once (never invented). */
+const linkEvidence=key=>accountLinked(key)||(Array.isArray(state.syncTargets)&&state.syncTargets.includes(key))
+  ||state.watchlistImports?.[key]?.status==="ok"
+  ||(state.movies||[]).some(m=>(m.sources||[]).includes(key));
 /* v42: the REAL brand icon/logo of every site (its own favicon via
    Google's favicon service, sz=64; all 24 domains verified 200 on
    2026-12-22), cached cache-first by the service worker. A letter
@@ -1421,7 +1434,7 @@ function accountDisplay(key){
 /* Linked press -> straight to the user's own profile page. */
 function profileUrl(key){
   const svc=SERVICES.find(x=>x.key===key), a=state.accounts[key];
-  if(!a) return null;
+  if(!a||(!a.username&&!a.profileUrl)) return null;
   if(a.profileUrl) return a.profileUrl;
   if(key==="imdb"&&a.username&&/^(ur\d+|p\.[\w.-]+)$/i.test(a.username.trim())) return `https://www.imdb.com/user/${enc(a.username.trim())}/ratings/`;
   if(a.username&&svc.profile) return svc.profile(a.username);
@@ -1602,7 +1615,7 @@ const topShortcuts=()=>`<span class="qrow topshort" role="group" aria-label="ا�
   const svc=SERVICES.find(x=>x.key===key), url=profileUrl(key);
   return url
     ?`<a class="qchip linked" target="_blank" rel="noreferrer" href="${esc(url)}" aria-label="صفحتك المرتبطة على ${esc(svc.name)}" title="مرتبط — صفحتك على ${esc(svc.name)}">${brandIcon(key)}<span class="qname"><span class="qchain on" aria-hidden="true">🔗</span><bdi dir="ltr">${label}</bdi></span></a>`
-    :`<button type="button" class="qchip" data-link-service="${key}" aria-label="اربط حسابك على ${esc(svc.name)}" title="اربط ${esc(svc.name)}">${brandIcon(key)}<span class="qname"><span class="qchain" aria-hidden="true">🔗</span><bdi dir="ltr">${label}</bdi></span></button>`;
+    :`<button type="button" class="qchip${linkEvidence(key)?" linked":""}" data-link-service="${key}" aria-label="${linkEvidence(key)?"كان مرتبطًا — الصق رابط ملفك مرة واحدة لاستعادة الربط على":"اربط حسابك على"} ${esc(svc.name)}" title="${linkEvidence(key)?"مرتبط سابقًا — الصق رابط ملفك لاستعادته":"اربط "+esc(svc.name)}">${brandIcon(key)}<span class="qname"><span class="qchain${linkEvidence(key)?" on":""}" aria-hidden="true">🔗</span><bdi dir="ltr">${label}</bdi></span></button>`;
 }).join("")}</span>`;
 
 /* v86 actual availability (Ahmad 18:57): «أين أشاهده؟» shows where it
@@ -1716,7 +1729,13 @@ function closeWhere(fromPop){
 function addMovie(title,year,type,status,ext=null,poster=null){
   title=canonTitle(title);
   forgetRemoved(title,year); /* explicit add is the only resurrection */
-  if(status==="want") forgetWatched(title,year); /* v141: explicit want beats old watched evidence */
+  /* v145 ROOT CAUSE of Pluto/Steins;Gate returning: addMovie("want")
+     called forgetWatched, writing a fresh unwatch tombstone that
+     outranked ALL prior watched evidence (diary/sync/registry/backup)
+     forever. «أضفه» is NOT «لم أشاهده». Watched evidence is absolute:
+     a want-add on a watched title keeps it watched, full stop. */
+  const _wasWant=status==="want";
+  if(_wasWant&&isWatchedTitle(title,year,ext?{ext}:null)) status="watched";
   const dup=findMovie(title,year);
   if(dup){
     /* v100: pressing «شاهدته» on a title already in the watchlist
@@ -1731,7 +1750,7 @@ function addMovie(title,year,type,status,ext=null,poster=null){
   rememberKnown(title,year,type,{ext,inLibrary:true,watched:status==="watched"});
   if(status==="watched"){ m.watchedAt=new Date().toISOString(); rememberWatched(title,year,type); }
   state.movies.unshift(m);
-  if(status==="watched") logDiary(m,null);
+  if(status==="watched"&&!_wasWant) logDiary(m,null); /* want-add on watched evidence: no fake diary date */
   const q=queueSync(m,status==="watched"?"watched":"watchlist_add");
   const ok=commitSave()&&verifyPersisted(ms=>ms.some(x=>sameTitle(x.title,title)
     &&x.status===status));
@@ -1898,7 +1917,7 @@ function markWatched(title,year,type){
     :`⚠ «${title}» لم يُحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح.`,()=>{
     state.diary=state.diary.filter(d=>d.id!==diaryId);
     state.sync=state.sync.filter(i=>!queuedIds.includes(i.id));
-    if(setAdded) forgetWatched(title,year);
+    if(setAdded) forgetWatched(title,year,{src:"undo"});
     if(created) state.movies=state.movies.filter(x=>x.id!==m.id);
     else { const cur=state.movies.find(x=>x.id===m.id); if(cur) Object.assign(cur,movieBefore); }
     state.recs=recsBefore;
@@ -3993,7 +4012,7 @@ function accountsSection(){
       <p class="proxy-status" role="status">${state.proxyHealth?esc(state.proxyHealth.msg):"مضبوط تلقائيًا — اضغط «اختبر» للتحقق منه الآن."}</p>
     </details>
     ${groups.map(([kind,label])=>`<h3>${label}</h3><ul class="acct-grid">${SERVICES.filter(s=>s.kind===kind).map(s=>{
-      const a=state.accounts[s.key], isLinked=!!a;
+      const a=state.accounts[s.key], isLinked=accountLinked(s.key);
       const open=profileUrl(s.key)||s.home;
       const editing=state.editingAccount===s.key;
       const pending=state.pendingLink?.key===s.key;
@@ -6384,7 +6403,7 @@ function mergeCsvTitles(list){
   list.forEach(x=>{ x.title=canonTitle(x.title);
     forgetRemoved(x.title,x.year); /* explicit CSV import is his choice */
     let m=findMovie(x.title,x.year);
-    if(!m){ m={id:Date.now()+Math.random(),title:x.title,year:x.year,type:x.type,status:x.rating?"watched":"want",
+    if(!m){ m={id:Date.now()+Math.random(),title:x.title,year:x.year,type:x.type,status:(x.rating||isWatchedTitle(x.title,x.year,x.imdbId?{imdbId:x.imdbId}:null))?"watched":"want",
       rating:x.rating,fav:false,note:x.note||"",genres:x.genres,ext:x.imdbId?{imdb:x.imdbId}:null};
       if(x.rating) rememberWatched(x.title,x.year,x.type);
       state.movies.push(m); added++; }
@@ -6880,7 +6899,7 @@ function mergeImportedWatchlist(key,titles){
     /* v104: a title already watched/rated/check-in (watchedSet,
        diary, rating) must never re-enter as «want» via watchlist
        import — that resurrected it in «من قائمة مشاهدتك». */
-    const alreadyWatched=isWatchedTitle(title,year);
+    const alreadyWatched=isWatchedTitle(title,year,item);
     if(alreadyWatched) rememberWatched(title,year,item.type||"movie");
     state.movies.push({id:Date.now()+Math.random(),title,year,type:item.type||"movie",
       status:alreadyWatched?"watched":"want",rating:null,fav:false,note:"",ext:item.ext||null,
@@ -7980,7 +7999,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
   root.querySelectorAll("[data-acct-unlink]").forEach(b=>b.onclick=()=>{
     const key=b.dataset.acctUnlink;
     const goneUser=accountDisplay(key);
-    delete state.accounts[key]; clearPendingLink(key); state.editingAccount=null; acctPopping=true; history.back();
+    state.accounts[key]={username:"",profileUrl:"",unlinkedAt:new Date().toISOString(),at:new Date().toISOString()}; clearPendingLink(key); state.editingAccount=null; acctPopping=true; history.back();
     save(); render(); notify("فُكّ الربط فورًا — لن تتم مزامنة التغييرات الجديدة عليه، وما في الانتظار كما هو ⚡");
   });
   /* v79 custom lists */
@@ -8171,15 +8190,11 @@ window.addEventListener("storage",e=>{
   if(e.key!=="mmz-rev"||!e.newValue) return;
   let rev; try{ rev=JSON.parse(e.newValue); }catch{ return; }
   if(!rev||rev.tab===TAB_ID||!(rev.n>dataRevN)) return;
-  dataRevN=rev.n;
-  state.movies=store.get("movies",state.movies);
+  dataRevN=rev.n; baseRevN=rev.n;
+  /* v145: union-merge, never blind-replace — a stale copy bumping rev
+     must not delete watched/library evidence in this copy. */
+  mergeStoredBeforeSave(true); mergeCriticalBeforeSave(); harvestKnown();
   state.sync=store.get("sync",state.sync);
-  state.diary=store.get("diary",state.diary);
-  state.watchedSet=store.get("watched-set",state.watchedSet);
-  state.knownTitles=store.get("known-titles",state.knownTitles);
-  unionWatchedRegistry(store.get("watched-registry",[])||[]); /* v141 union, never replace */
-  harvestKnown();
-  state.removedTitles=store.get("removed-titles",state.removedTitles);
   { const storedAccts=store.get("accounts",{})||{};
     for(const k of Object.keys(storedAccts)) if(storedAccts[k]&&typeof storedAccts[k]==="object") state.accounts[k]=storedAccts[k]; }
   state.customLists=store.get("custom-lists",state.customLists);
