@@ -1341,7 +1341,9 @@ const ACT_ICONS={
 };
 const actIcon=k=>`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ACT_ICONS[k]||""}</svg>`;
 const EMOJI_TO_ACT={"➕":"plus","+":"plus","👁":"eye","🚫":"ban","📺":"tv","✓":"check","🔔":"bell","🗓":"calendar","📅":"calendar","🗑":"trash","↩":"undo","🔄":"refresh","🎟️":"ticket","🎟":"ticket"};
-const actBtn=(attrs,icon,label,cls="",aria="")=>`<button type="button" class="btn card-act ${cls}" ${attrs}${aria?` aria-label="${aria}"`:""}><span class="card-act-ic" aria-hidden="true">${EMOJI_TO_ACT[icon]?actIcon(EMOJI_TO_ACT[icon]):icon}</span><span class="card-act-lb">${label}</span></button>`;
+/* v159: actBtn takes an icon NAME ("plus") or an emoji — name was
+   printed as raw text «plus» on حلقة تالية. Resolve both, always. */
+const actBtn=(attrs,icon,label,cls="",aria="")=>`<button type="button" class="btn card-act ${cls}" ${attrs}${aria?` aria-label="${aria}"`:""}><span class="card-act-ic" aria-hidden="true">${ACT_ICONS[icon]?actIcon(icon):EMOJI_TO_ACT[icon]?actIcon(EMOJI_TO_ACT[icon]):icon}</span><span class="card-act-lb">${label}</span></button>`;
 const watchedBtn=(title,year,type)=>actBtn(`data-mark-watched="${esc(title)}" data-watched-year="${year||""}" data-watched-type="${type||"movie"}"`,"👁","شاهدته","btn-watched-full",`شاهدته: ${esc(title)}`);
 
 /* v21 one-time library migration. Investigation: the current seed code
@@ -2029,7 +2031,14 @@ async function loadAvailability(boxId,title,year,type){
   if(availCache[ck]){ paint(availCache[ck]); return; }
   try{
     const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-    const j=await fetchProxyJson(`${base}/where?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&country=${country}`,20000);
+    /* v159 ROOT CAUSE (Severance «تعذّر», general): /where was the
+       only user-tapped read still behind the proxy 30/min limit,
+       which background ratings/poster bursts fill — and the old
+       call retried 3x on 2 hosts sequentially WITH cache-bust, so
+       every retry burned the bucket and defeated the 6h cache.
+       Race both hosts, one attempt, cacheable. Worker side: /where
+       joins the exempt cacheable reads + real client IP bucket. */
+    const j=await fetchProxyJson(`${base}/where?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&country=${country}`,15000,{attempts:1,race:true,cacheBust:false});
     availCache[ck]=j; paint(j);
   }catch{ paint({error:true}); }
 }
@@ -7130,7 +7139,7 @@ async function fetchProxyJson(url,timeoutMs=20000,opts={}){
         let j=null; try{j=JSON.parse(text)}catch{}
         if(res.status===202||(!j&&res.ok)){ lastErr=new Error(host+" HTTP 202");
           if(attempt<attempts-1) await new Promise(r=>setTimeout(r,700*(attempt+1))); continue; }
-        if(!res.ok||!j?.ok) throw new Error(host+" "+(j?.error||("HTTP "+res.status)));
+        if(!res.ok||!j?.ok) throw new Error(host+" HTTP "+res.status+" "+(j?.error||""));
         j._host=host; return j;
       }catch(e){ clearTimeout(timer); lastErr=e;
         if(opts.signal?.aborted) throw e;
