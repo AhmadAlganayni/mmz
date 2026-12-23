@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v203-2026-12-24";
+const VERSION = "v204-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1102,6 +1102,13 @@ button.toast{gap:8px!important}
 /* v203 (Ahmad 00:48): every heading audited — one line beside
    «عرض الكل», icon never stranded, count kept. */
 .row-head .row-title,.sec-head h2{min-width:0!important}
+/* v204 (Ahmad 00:51): the top panel itself runs from the first
+   edge of the screen to the last, on every device — no side
+   borders, no inset rectangle. Greeting stays on ONE line with
+   the hand beside the words, never dropped below. */
+.topbar{width:100vw!important;margin-inline:calc(50% - 50vw)!important;border-radius:0!important;border-inline:0!important;padding-inline-start:max(16px,calc(env(safe-area-inset-right) + 12px),calc(50vw - 536px))!important;padding-inline-end:max(16px,calc(env(safe-area-inset-left) + 12px),calc(50vw - 536px))!important;padding-bottom:8px!important}
+.top-greet{height:44px!important;min-height:44px!important;white-space:nowrap!important;padding:0 8px!important;gap:6px!important;font-size:clamp(13px,3.9vw,15px)!important}
+.top-greet-text{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;line-height:1.2!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
