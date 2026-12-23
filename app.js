@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v211-2026-12-24";
+const VERSION = "v212-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -14388,16 +14388,24 @@ document.addEventListener("click",e=>{
   async function doRefresh(){
     refreshing=true; pull=TH; el.classList.add("refreshing"); paint();
     const y=window.scrollY||0, t0=performance.now();
+    /* v212 (Ahmad 01:10): pull-refresh sometimes hung. Eight
+       heavy refreshes ran in parallel behind a 6s indicator,
+       then a full-page rebuild. Now: only the light essentials
+       block the gesture (3.5s cap), the rest refresh quietly
+       at idle afterwards, and no full rebuild is forced. */
     const cap=p=>Promise.race([Promise.resolve().then(p).catch(()=>{}),
-      new Promise(r=>setTimeout(r,6000))]); /* never hang the gesture */
+      new Promise(r=>setTimeout(r,3500))]);
     try{
-      await Promise.all([cap(()=>checkUpdate(true)),cap(()=>refreshReleases(true)),cap(()=>refreshNews(true)),cap(()=>refreshTrending(true)),cap(()=>refreshAwards(true)),cap(()=>refreshBoxOffice(true)),cap(()=>refreshOnThisDay(false)),cap(()=>refreshPlatformWatched(true))]);
-      try{ processSync("pull-refresh"); }catch{}
-      scheduleRtLb(0); loadPosters(); checkReleaseReminders();
-      if(!busy()||true) backgroundRender();
-      window.scrollTo(0,y);
+      await Promise.all([cap(()=>checkUpdate(true)),cap(()=>refreshReleases(true)),cap(()=>refreshTrending(true))]);
       notify("حُدِّثت الصفحة ✓");
     }catch{ notify("تعذّر التحديث الآن — بياناتك كما هي."); }
+    const idle=window.requestIdleCallback||((f)=>setTimeout(f,300));
+    idle(()=>{ try{
+      refreshNews(true); refreshAwards(true); refreshBoxOffice(true);
+      refreshOnThisDay(false); refreshPlatformWatched(true);
+      processSync("pull-refresh"); scheduleRtLb(0); loadPosters();
+      checkReleaseReminders(); scheduleRefreshHomes();
+    }catch{} });
     window.__mmzPtrMs=Math.round(performance.now()-t0);
     reset(); /* v139: finally-style — indicator can never stick */
   }
@@ -14409,7 +14417,8 @@ document.addEventListener("click",e=>{
     if(startY===null||busy()) return;
     const dy=e.touches[0].clientY-startY;
     if(dy<=0||(window.scrollY||0)>0){ if(pull){pull=0;paint();} return; }
-    pull=Math.min(dy*0.55,MAX); armed=pull>=TH; paint();
+    pull=Math.min(dy*0.55,MAX); armed=pull>=TH;
+    if(!paint._raf) paint._raf=requestAnimationFrame(()=>{paint._raf=0;paint();});
     if(pull>8&&e.cancelable) e.preventDefault(); /* own the gesture, no native reload */
   },{passive:false});
   const end=()=>{ if(startY===null) return; startY=null;
