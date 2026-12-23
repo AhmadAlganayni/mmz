@@ -65,7 +65,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=193" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=194" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3352,7 +3352,7 @@ dialog#detail::backdrop{background:#05040a!important}
    back to small one-line pills everywhere (11px, 22px tall,
    nowrap), direct row cards stretch with height:auto, nested
    grid cards keep height:100%. */
-.badge,.badge-link{font-size:11px!important;font-weight:800!important;line-height:1.3!important;min-height:22px!important;padding:2px 9px!important;white-space:nowrap!important;max-width:100%!important}
+.badge,.badge-link{font-size:11px!important;font-weight:800!important;line-height:1.3!important;min-height:22px!important;padding:2px 9px!important;white-space:nowrap!important;max-width:100%!important;gap:4px!important}
 .badge-link{font-family:inherit!important}
 .badge svg,.badge-link svg,.badge .mmz-ic svg,.badge-link .mmz-ic svg{width:12px!important;height:12px!important}
 .trend-evidence{min-height:0!important;gap:3px!important}
@@ -3549,6 +3549,47 @@ button.toast{gap:8px!important}
 .pactions .btn,.mini-actions .btn,.lib-actions .btn{height:44px!important;min-height:44px!important}
 .card-act-lb,.lib-act-lb{white-space:nowrap!important;line-height:1.15!important}
 @media(max-width:360px){.pactions .btn,.mini-actions .btn,.lib-actions .btn{height:42px!important;min-height:42px!important}}
+/* v194 (Ahmad 23:41-00:11 batch): toast text gold on an opaque
+   MMZ surface (white vanished over light posters); «ساعة مشاهدة
+   تقريبًا» one line; profile type names whole (أفلام/مسلسلات/أنمي
+   were ellipsised by icon+count in one tight row — label row over
+   count badge now); 9+ cards poster on top, text under it (title
+   stacked beside a small poster read cramped); every section/row
+   heading wears the «لأنك منحت» badge design — gold start line,
+   navy/gold gradient — a touch larger, at the «صدر حديثًا» size;
+   card-action labels («أين أشاهده؟»/«في قائمتك») fit whole inside
+   their buttons at every width. */
+.notice-stack .toast,.notice-stack .undo-bar{color:#ffd76a!important;background:linear-gradient(160deg,rgba(59,42,18,.97),rgba(7,17,38,.97))!important;border:1px solid rgba(255,215,106,.55)!important;box-shadow:0 12px 34px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,225,160,.25)!important;backdrop-filter:none!important}
+.notice-stack .toast .mmz-ic,.notice-stack .undo-bar .mmz-ic{color:#ffd76a!important}
+.toast-open{color:#ffe9a8!important}
+.profile-stats .stat span{white-space:nowrap!important;text-wrap:nowrap!important;overflow:visible!important;font-size:clamp(10px,3vw,12px)!important;line-height:1.3!important}
+.profile-type-chips .chip{height:62px!important;min-height:62px!important;flex-direction:column!important;gap:4px!important;padding:7px 4px!important}
+.profile-type-chips .chip .set-ic svg{width:17px!important;height:17px!important}
+.profile-type-label{overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;font-size:14px!important;line-height:1.25!important}
+.profile-type-chips .count-badge{min-width:38px!important;padding:1px 8px!important}
+.top4-grid select{min-width:0!important;width:100%!important;text-align:center!important;text-align-last:center!important;padding-inline:26px!important}
+.top-rated-chip{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;min-height:0!important;height:100%!important;padding:0!important;overflow:hidden!important;text-align:center!important}
+.top-rated-poster{width:100%!important;aspect-ratio:2/3!important;align-self:stretch!important;border:0!important;border-bottom:1px solid rgba(232,179,75,.35)!important;border-radius:0!important}
+.top-rated-main{flex:1 1 auto!important;width:100%!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:5px!important;padding:10px 9px 11px!important;text-align:center!important}
+.top-rated-title{width:100%!important;font-size:15px!important;line-height:1.35!important;text-align:center!important}
+.top-rated-meta{width:100%!important;font-size:12px!important;line-height:1.55!important;text-align:center!important}
+.top-rated-score{margin-top:auto!important}
+.row-head,.sec-head{align-items:center!important;gap:10px!important}
+.sec-head h2,.row-head .row-title:not(:has(.because-head)){flex:1 1 auto!important;min-width:0!important;margin:0!important;padding:9px 13px!important;border:1px solid rgba(232,179,75,.34)!important;border-inline-start:3px solid var(--accent,#e8b34b)!important;border-radius:15px!important;background:linear-gradient(165deg,rgba(232,179,75,.16),rgba(232,179,75,.04) 58%,rgba(224,35,46,.07))!important;box-shadow:inset 0 1px 0 rgba(255,225,160,.13),0 4px 14px rgba(0,0,0,.22)!important;color:#fff7e0!important;font-size:20px!important;font-weight:900!important;line-height:1.4!important;text-wrap:balance!important}
+.sec-head h2 .mmz-ic,.row-head .row-title .mmz-ic,.row-head .row-title .set-ic{color:#ffd76a!important}
+.row-head .row-title .set-ic{display:inline-grid!important;place-items:center!important;width:21px!important;height:21px!important;vertical-align:-4px!important;color:#ffd76a!important;filter:drop-shadow(0 1px 5px rgba(232,179,75,.65))!important}
+.row-head .row-title .set-ic svg{width:20px!important;height:20px!important}
+.row-head .view-all-btn,.sec-head .view-all-btn{height:46px!important;min-height:46px!important;padding-inline:15px!important;font-size:13.5px!important}
+.row-head:has(.because-head){align-items:flex-end!important}
+.row-head:has(.because-head) .because-head{height:46px!important;min-height:46px!important}
+.row-head:has(.because-head) .view-all-btn{align-self:flex-end!important;height:46px!important;min-height:46px!important}
+.because-lead{font-size:14px!important}
+.pactions .btn,.mini-actions .btn,.lib-actions .btn{padding-inline:2px!important}
+.card-act-lb,.lib-act-lb{width:auto!important;max-width:100%!important;padding-inline:1px!important;letter-spacing:-.2px!important}
+.pactions.act-count-3 .card-act-lb,.mini-actions.act-count-3 .card-act-lb,.lib-actions.act-count-3 .card-act-lb,.pactions:has(>button:nth-child(3):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(3):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(3):last-child) .card-act-lb{font-size:clamp(9px,2.75vw,11px)!important}
+@media(max-width:380px){.sec-head h2,.row-head .row-title:not(:has(.because-head)){font-size:18.5px!important;padding:8px 11px!important}.row-head .view-all-btn,.sec-head .view-all-btn{padding-inline:12px!important}.top-rated-title{font-size:14px!important}}
+@media(max-width:340px){.sec-head h2,.row-head .row-title:not(:has(.because-head)){font-size:17px!important}.profile-stats .stat span{font-size:9.5px!important}.profile-type-label{font-size:13px!important}}
+
 </style>
 
 
@@ -3640,7 +3681,7 @@ button.toast{gap:8px!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=193&retry="+Date.now();
+      s.src="app.js?v=194&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3648,6 +3689,6 @@ button.toast{gap:8px!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=193" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=194" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

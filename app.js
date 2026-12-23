@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v193-2026-12-23";
+const VERSION = "v194-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -803,7 +803,7 @@ dialog#detail::backdrop{background:#05040a!important}
    back to small one-line pills everywhere (11px, 22px tall,
    nowrap), direct row cards stretch with height:auto, nested
    grid cards keep height:100%. */
-.badge,.badge-link{font-size:11px!important;font-weight:800!important;line-height:1.3!important;min-height:22px!important;padding:2px 9px!important;white-space:nowrap!important;max-width:100%!important}
+.badge,.badge-link{font-size:11px!important;font-weight:800!important;line-height:1.3!important;min-height:22px!important;padding:2px 9px!important;white-space:nowrap!important;max-width:100%!important;gap:4px!important}
 .badge-link{font-family:inherit!important}
 .badge svg,.badge-link svg,.badge .mmz-ic svg,.badge-link .mmz-ic svg{width:12px!important;height:12px!important}
 .trend-evidence{min-height:0!important;gap:3px!important}
@@ -999,6 +999,47 @@ button.toast{gap:8px!important}
 .pactions .btn,.mini-actions .btn,.lib-actions .btn{height:44px!important;min-height:44px!important}
 .card-act-lb,.lib-act-lb{white-space:nowrap!important;line-height:1.15!important}
 @media(max-width:360px){.pactions .btn,.mini-actions .btn,.lib-actions .btn{height:42px!important;min-height:42px!important}}
+
+/* v194 (Ahmad 23:41-00:11 batch): toast text gold on an opaque
+   MMZ surface (white vanished over light posters); «ساعة مشاهدة
+   تقريبًا» one line; profile type names whole (أفلام/مسلسلات/أنمي
+   were ellipsised by icon+count in one tight row — label row over
+   count badge now); 9+ cards poster on top, text under it (title
+   stacked beside a small poster read cramped); every section/row
+   heading wears the «لأنك منحت» badge design — gold start line,
+   navy/gold gradient — a touch larger, at the «صدر حديثًا» size;
+   card-action labels («أين أشاهده؟»/«في قائمتك») fit whole inside
+   their buttons at every width. */
+.notice-stack .toast,.notice-stack .undo-bar{color:#ffd76a!important;background:linear-gradient(160deg,rgba(59,42,18,.97),rgba(7,17,38,.97))!important;border:1px solid rgba(255,215,106,.55)!important;box-shadow:0 12px 34px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,225,160,.25)!important;backdrop-filter:none!important}
+.notice-stack .toast .mmz-ic,.notice-stack .undo-bar .mmz-ic{color:#ffd76a!important}
+.toast-open{color:#ffe9a8!important}
+.profile-stats .stat span{white-space:nowrap!important;text-wrap:nowrap!important;overflow:visible!important;font-size:clamp(10px,3vw,12px)!important;line-height:1.3!important}
+.profile-type-chips .chip{height:62px!important;min-height:62px!important;flex-direction:column!important;gap:4px!important;padding:7px 4px!important}
+.profile-type-chips .chip .set-ic svg{width:17px!important;height:17px!important}
+.profile-type-label{overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;font-size:14px!important;line-height:1.25!important}
+.profile-type-chips .count-badge{min-width:38px!important;padding:1px 8px!important}
+.top4-grid select{min-width:0!important;width:100%!important;text-align:center!important;text-align-last:center!important;padding-inline:26px!important}
+.top-rated-chip{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;min-height:0!important;height:100%!important;padding:0!important;overflow:hidden!important;text-align:center!important}
+.top-rated-poster{width:100%!important;aspect-ratio:2/3!important;align-self:stretch!important;border:0!important;border-bottom:1px solid rgba(232,179,75,.35)!important;border-radius:0!important}
+.top-rated-main{flex:1 1 auto!important;width:100%!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:5px!important;padding:10px 9px 11px!important;text-align:center!important}
+.top-rated-title{width:100%!important;font-size:15px!important;line-height:1.35!important;text-align:center!important}
+.top-rated-meta{width:100%!important;font-size:12px!important;line-height:1.55!important;text-align:center!important}
+.top-rated-score{margin-top:auto!important}
+.row-head,.sec-head{align-items:center!important;gap:10px!important}
+.sec-head h2,.row-head .row-title:not(:has(.because-head)){flex:1 1 auto!important;min-width:0!important;margin:0!important;padding:9px 13px!important;border:1px solid rgba(232,179,75,.34)!important;border-inline-start:3px solid var(--accent,#e8b34b)!important;border-radius:15px!important;background:linear-gradient(165deg,rgba(232,179,75,.16),rgba(232,179,75,.04) 58%,rgba(224,35,46,.07))!important;box-shadow:inset 0 1px 0 rgba(255,225,160,.13),0 4px 14px rgba(0,0,0,.22)!important;color:#fff7e0!important;font-size:20px!important;font-weight:900!important;line-height:1.4!important;text-wrap:balance!important}
+.sec-head h2 .mmz-ic,.row-head .row-title .mmz-ic,.row-head .row-title .set-ic{color:#ffd76a!important}
+.row-head .row-title .set-ic{display:inline-grid!important;place-items:center!important;width:21px!important;height:21px!important;vertical-align:-4px!important;color:#ffd76a!important;filter:drop-shadow(0 1px 5px rgba(232,179,75,.65))!important}
+.row-head .row-title .set-ic svg{width:20px!important;height:20px!important}
+.row-head .view-all-btn,.sec-head .view-all-btn{height:46px!important;min-height:46px!important;padding-inline:15px!important;font-size:13.5px!important}
+.row-head:has(.because-head){align-items:flex-end!important}
+.row-head:has(.because-head) .because-head{height:46px!important;min-height:46px!important}
+.row-head:has(.because-head) .view-all-btn{align-self:flex-end!important;height:46px!important;min-height:46px!important}
+.because-lead{font-size:14px!important}
+.pactions .btn,.mini-actions .btn,.lib-actions .btn{padding-inline:2px!important}
+.card-act-lb,.lib-act-lb{width:auto!important;max-width:100%!important;padding-inline:1px!important;letter-spacing:-.2px!important}
+.pactions.act-count-3 .card-act-lb,.mini-actions.act-count-3 .card-act-lb,.lib-actions.act-count-3 .card-act-lb,.pactions:has(>button:nth-child(3):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(3):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(3):last-child) .card-act-lb{font-size:clamp(9px,2.75vw,11px)!important}
+@media(max-width:380px){.sec-head h2,.row-head .row-title:not(:has(.because-head)){font-size:18.5px!important;padding:8px 11px!important}.row-head .view-all-btn,.sec-head .view-all-btn{padding-inline:12px!important}.top-rated-title{font-size:14px!important}}
+@media(max-width:340px){.sec-head h2,.row-head .row-title:not(:has(.because-head)){font-size:17px!important}.profile-stats .stat span{font-size:9.5px!important}.profile-type-label{font-size:13px!important}}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -1927,7 +1968,7 @@ function saveNow(){
     store.set("rev",{tab:TAB_ID,n:dataRevN,at:Date.now()}); }
   else if(Date.now()-saveWarnAt>60000){ saveWarnAt=Date.now();
     try{ notify("⚠ تعذّر الحفظ في تخزين المتصفح الخاص بالموقع رغم تنظيف الذاكرة المؤقتة — صدّر نسخة احتياطية من الإعدادات ثم أعد المحاولة.",{label:"افتح دون اتصال",run:()=>openDrawer("offline","offline")}); }catch{} }
-  if(ok) scheduleBackup(); /* light, idle, at most every 5 min */
+  if(ok){ _snapshotCriticalRaw(); scheduleBackup(); } /* light, idle, at most every 5 min */
   return ok;
 }
 function save(){ if(saveTimer) return;
@@ -2002,7 +2043,7 @@ function saveKeys(obj){
     ok=false;
   }
   if(ok){ dataRevN=Math.max(dataRevN,+(store.get("rev",{})?.n||0))+1; baseRevN=dataRevN;
-    store.set("rev",{tab:TAB_ID,n:dataRevN,at:Date.now()}); scheduleBackup(); }
+    store.set("rev",{tab:TAB_ID,n:dataRevN,at:Date.now()}); _snapshotCriticalRaw(); scheduleBackup(); }
   return ok;
 }
 /* Genre/mood taste changes: chips paint instantly; the heavy
@@ -2564,8 +2605,22 @@ function mergeMoviesFromStorage(){
       :titleKey(i.title)+"|"+(i.year||"")+"|"+(i.target||""));
     if(seenS.has(k)) return false; seenS.add(k); return true; });
 }
+/* v194 (Ahmad 00:02 «البرنامج بقى تقيل وبيعلق خاصة لما باجي اضيف
+   حاجة للمشاهدة»): mergeCriticalBeforeSave unioned the WHOLE stored
+   library/known/registry/diary/sync (O(n^2) rememberKnown scans over
+   1300+ titles) inside EVERY save — every «شاهدته»/rating tap paid
+   it. The union only matters when ANOTHER copy changed storage.
+   Gate on the stored raw bytes: unchanged since our last merge/write
+   = nothing to union; any external write changes a raw and the full
+   union runs exactly as before. */
+const _CRITICAL_KEYS=["movies","diary","sync","known-titles","watched-set","watched-registry","unwatched-titles","removed-titles","accounts","profile-avatar","profile-avatar-removed-at"];
+let _criticalRaw=null;
+function _snapshotCriticalRaw(){ try{ _criticalRaw=new Map(_CRITICAL_KEYS.map(k=>[k,localStorage.getItem("mmz-"+k)])); }catch{} }
+function _criticalUnchanged(){ if(!_criticalRaw) return false;
+  try{ return _CRITICAL_KEYS.every(k=>localStorage.getItem("mmz-"+k)===_criticalRaw.get(k)); }catch{ return false; } }
 function mergeCriticalBeforeSave(){
-  if(suppressMergeOnce){ suppressMergeOnce=false; return; }
+  if(suppressMergeOnce){ suppressMergeOnce=false; _snapshotCriticalRaw(); return; }
+  if(_criticalUnchanged()) return;
   try{
     unionWatchedRegistry(store.get("watched-registry",[])||[]);
     const storedAccts=store.get("accounts",{})||{};
@@ -2608,6 +2663,7 @@ function mergeCriticalBeforeSave(){
         state.removedTitles.push(x); seenR.add(titleKey(x.title)+"|"+(x.year||"")); }
     mergeMoviesFromStorage();
   }catch(e){ mmzDiag("merge-critical",e); }
+  _snapshotCriticalRaw();
 }
 function mergeStoredBeforeSave(force){
   if(mergingStored) return;
@@ -3728,7 +3784,7 @@ function addMovie(title,year,type,status,ext=null,poster=null,meta=null){
   const q=queueSync(m,status==="watched"?"watched":"watchlist_add");
   const ok=commitSave()&&verifyAdded(title,year,status);
   m._persistOk=ok;
-  enrichExt(m); enrichPoster(m); if(typeof fetchTitleInfo==="function") fetchTitleInfo(m).catch(()=>{});
+  enrichLater(m); if(typeof fetchTitleInfo==="function") setTimeout(()=>fetchTitleInfo(m).catch(()=>{}),900);
   /* v105: add paths outside a card (search +, add form, detail) used
      to save silently with NO repaint — the title stayed in the
      recommendation rows and the library/count looked unchanged, so
@@ -3782,9 +3838,9 @@ function updateMovie(m,patch,opts={}){
      itself in openDetail(). */
   if(opts.inPlace){ updateStatsInPlace(); }
   else if(detailIsOpen(document.querySelector("#detail"))){
-    refreshHomesInPlace(null); updateStatsInPlace();
+    scheduleRefreshHomes();
   } else render();
-  enrichExt(m); enrichPoster(m);
+  enrichLater(m);
   if("rating" in patch&&patch.rating!==before.rating)
     notify(ok?(patch.rating?`حُفظ تقييمك لـ«${m.title}»: ${patch.rating}/10 ✓`:`أُزيل تقييمك لـ«${m.title}» وحُفظ ✓`)
       :"⚠ لم يُحفظ التقييم على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.");
@@ -3850,6 +3906,28 @@ function refreshSectionInPlace(id,htmlFn,actedCard){
   if(delta&&beforeTop<0) window.scrollBy({top:delta,behavior:"instant"});
   return true;
 }
+/* v194: rebuilding «شاهدته»+«مكتبتي» (60 cards + poster scan) inside
+   the tap froze it. Counts paint instantly; the two home sections
+   refresh once, coalesced, in idle time after the action. */
+let _homesRefreshTimer=null;
+function scheduleRefreshHomes(){
+  updateStatsInPlace();
+  clearTimeout(_homesRefreshTimer);
+  _homesRefreshTimer=setTimeout(()=>{
+    const run=()=>{ if(modalOpen()||overlayPointerDown){ scheduleRefreshHomes(); return; }
+      refreshHomesInPlace(null); };
+    if(window.requestIdleCallback) requestIdleCallback(run,{timeout:1500}); else run();
+  },350);
+}
+const _enrichLater=new Map();
+function enrichLater(m){
+  if(!m||_enrichLater.has(m.id)) return;
+  const t=setTimeout(()=>{ _enrichLater.delete(m.id);
+    const run=()=>{ try{ enrichExt(m); enrichPoster(m); }catch{} };
+    if(window.requestIdleCallback) requestIdleCallback(run,{timeout:2000}); else run();
+  },700);
+  _enrichLater.set(m.id,t);
+}
 function refreshHomesInPlace(actedCard){
   let changed=false;
   changed=refreshSectionInPlace("watched",watchedSection,actedCard)||changed;
@@ -3905,8 +3983,8 @@ function markWatched(title,year,type){
   const queuedIds=queued.map(i=>i.id);
   state.recs=state.recs.filter(r=>titleKey(r.title)!==titleKey(title));
   const ok=commitSave()&&verifyAdded(title,year,"watched");
-  m._persistOk=ok; purgeExcludedCards();
-  if(!inPlaceAction()) render(); enrichExt(m); enrichPoster(m);
+  m._persistOk=ok; if(!inPlaceAction()) purgeExcludedCards();
+  if(!inPlaceAction()) render(); enrichLater(m);
   offerUndo(ok?`👁 «${title}» في خانة «شاهدته» وحُفظ ✓ ولن يُرشَّح لك مجددًا.`
     :`⚠ «${title}» لم يُحفظ على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.`,()=>{
     state.diary=state.diary.filter(d=>d.id!==diaryId);
@@ -4136,7 +4214,7 @@ function smoothCardAction(btn,fn,opts={}){
   const finish=()=>{
     /* FLIP: siblings slide into the freed place, never jump. */
     const siblings=container&&container.isConnected
-      ?[...container.children].filter(c=>c!==card&&c.hasAttribute&&c.hasAttribute("data-card-title")):[];
+      ?[...container.children].filter((c,i)=>c!==card&&c.hasAttribute&&c.hasAttribute("data-card-title")&&Math.abs(i-index)<=10):[];
     const before=new Map(siblings.map(c=>{const r=c.getBoundingClientRect();return [c,{x:r.left,y:r.top}];}));
     card.remove();
     siblings.forEach(c=>{
@@ -4156,7 +4234,7 @@ function smoothCardAction(btn,fn,opts={}){
     if(!container||!container.isConnected
       ||container.querySelectorAll("[data-card-title]").length<6)
       pendingBackgroundRender=true;
-    refreshHomesInPlace(card);
+    scheduleRefreshHomes();
     restoreScroll();
     requestAnimationFrame(restoreScroll);
     /* v116: restores must never fight the user's own next scroll —
@@ -4208,7 +4286,7 @@ function smoothCardAction(btn,fn,opts={}){
   card.classList.add("card-leaving");
   setTimeout(()=>{
     if(!card.isConnected){ runAction(); return; }
-    if(!row){ setTimeout(runAction,140); return; } /* grid: fade only, FLIP does the slide */
+    if(!row){ setTimeout(runAction,70); return; } /* grid: fade only, FLIP does the slide */
     const r=card.getBoundingClientRect();
     card.style.width=r.width+"px"; card.style.minWidth=r.width+"px";
     card.style.maxWidth=r.width+"px"; card.style.flex="0 0 auto";
@@ -4218,9 +4296,9 @@ function smoothCardAction(btn,fn,opts={}){
       card.style.width="0px"; card.style.minWidth="0px"; card.style.maxWidth="0px";
       card.style.paddingLeft="0px"; card.style.paddingRight="0px";
       card.style.marginLeft="0px"; card.style.marginRight="0px";
-      setTimeout(runAction,250);
+      setTimeout(runAction,170);
     });
-  },150);
+  },60);
 }
 /* v99 (Ahmad 21:27): trailer sound kept playing in the background
    after back/exit. Closing a <dialog> only hides it — the YouTube
@@ -5874,7 +5952,12 @@ function applyRating(title,year,type,n,anchorBtn){
     const tmp=document.createElement("span"); tmp.innerHTML=myRatingBox(title,year,{rating:n});
     if(tmp.firstElementChild) anchorBtn.replaceWith(tmp.firstElementChild);
   }
-  pendingBackgroundRender=true;
+  /* v194: rating used to queue a FULL page render on popup close —
+     the freeze/jump Ahmad felt. In place instead: duplicates leave
+     recommendation rows, counts paint now, home sections and rec
+     ordering refresh in idle time. */
+  removeTitleCardsInPlace(title,anchorBtn?.closest?.("[data-card-title]")||null);
+  updateStatsInPlace(); scheduleRefreshHomes(); markRecsDirty();
 }
 /* v165 (Ahmad 14:39 Paprika): after rating, home jumped to the
    top. Causes: history.back() browser scroll-restoration, the
@@ -10075,7 +10158,7 @@ function trendingSection(){
   return `<section class="plain" id="trending" aria-label="الأكثر رواجًا الآن">
     <div class="sec-head"><h2>الأكثر رواجًا الآن&nbsp;${flameIcon()}</h2>${viewAllBtn("trendingAll","الأكثر رواجًا الآن 🔥")}</div>
     <div class="filters upd-filters" role="group" aria-label="فلتر الأكثر رواجًا">${[["all","الكل"],["movie","أفلام"],["series","مسلسلات"],["anime","أنمي"]].map(([k,l])=>`<button type="button" class="chip ${f===k?"on":""}" data-trend-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
-    ${scopeChips("trending")}<p class="dim releases-note">«رواج #…» الذهبية = مركز الشعبية (IMDb، والأنمي AniList) لا شباك التذاكر — الأحمر للشباك. و«الكل يتحدث عنه» مرتّب بقوة الكلام، فأرقام الرواج تقفز. (${upd})</p>
+    ${scopeChips("trending")}<p class="dim releases-note">الشارة الذهبية «رواج» هي مركز الشعبية (IMDb، والأنمي AniList) لا شباك التذاكر — والأحمر للشباك. و«الكل يتحدث عنه» مرتّب بقوة الكلام، فأرقام الرواج تقفز. (${upd})</p>
     ${rows||scopeEmpty("trending")||`<p class="notice">جارٍ رصد الأكثر رواجًا تلقائيًا… سيظهر هنا فور وصوله، دون أي ضغط منك.</p>`}
   </section>`;
 }
@@ -10742,10 +10825,10 @@ function discoverySection(){
      badge column across phone widths; the px cap keeps short titles
      from ballooning. «Once Upon a Time in America» (27) -> 3.19vw. */
   const anchorLen=Math.max(1,[...(anchor||"")].length);
-  const anchorSize=`min(${Math.min(15.5,390/anchorLen).toFixed(1)}px,${(86/anchorLen).toFixed(2)}vw)`;
+  const anchorSize=`min(${Math.min(17.5,440/anchorLen).toFixed(1)}px,${(96/anchorLen).toFixed(2)}vw)`;
   const rowsHtml=[
     topRated?row("because",`<span class="because-wrap"><span class="because-lead">لأنك منحت</span><span class="because-head"><bdi class="because-anchor" dir="auto" style="--because-anchor-size:${anchorSize}" title="${esc(anchor)}">${esc(anchor)}</bdi><span class="because-rate" dir="ltr">${anchorRating}&nbsp;⭐</span></span></span>`,`لأنك منحت ${anchor} ${anchorRating} ⭐`,because):row("strong","⭐ ترشيحات قوية","ترشيحات قوية ⭐",strongRow),
-    genreRow.length?row("genre",`من أنواعك المفضلة: ${esc(genreLabelAr||"")} ♥`,`من أنواعك المفضلة: ${genreLabelAr||""} ♥`,genreRow):"",
+    genreRow.length?row("genre",`من أنواعك المفضلة: ${esc(genreLabelAr||"")} ${setIcon("heartFill")}`,`من أنواعك المفضلة: ${genreLabelAr||""}`,genreRow):"",
     row("want","من قائمة مشاهدتك 🍿","من قائمة مشاهدتك 🍿",want,"own"),
     row("fresh","صدر حديثًا 📺","صدر حديثًا 📺",fresh),
     row("new","اكتشاف جديد لك 🧭","اكتشاف جديد لك 🧭",newRow),
@@ -10874,8 +10957,8 @@ function viewAllData(key){
       :key==="trending-anime"?anime:key==="trending-buzz"?buzz:[...movies,...series,...anime];
     return {items,kind:"trending",context:null,endless:false,
       note:key==="trending-buzz"
-        ?"مرتّب بقوة الكلام الآن لا برقم الرواج، فالأرقام تقفز. الذهبي «رواج #…» للشعبية، والأحمر لشباك التذاكر."
-        :"مرتّب برقم الرواج: الذهبي «رواج #…» للشعبية لا الشباك. ▲▼ حركته منذ آخر تحديث."};
+        ?"مرتّب بقوة الكلام الآن لا برقم الرواج، فالأرقام تقفز. الشارة الذهبية «رواج» للشعبية، والأحمر لشباك التذاكر."
+        :"مرتّب برقم الرواج: الشارة الذهبية «رواج» للشعبية لا الشباك. ▲▼ حركته منذ آخر تحديث."};
   }
   if(key.startsWith("news")){
     const all=newsItems();
