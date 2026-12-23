@@ -47,7 +47,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=167" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=168" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2759,6 +2759,27 @@ section.plain>.filters{margin-top:14px}
 .award-badge{align-self:flex-start}
 .award-person{font-weight:900;color:var(--accent,#e8b34b);font-size:13.5px;line-height:1.5}
 .award-cat{font-size:12.5px;color:var(--dim,#a79fb5);line-height:1.6}
+
+/* v168 (Ahmad 16:18-16:43): constants audit — no dead space inside
+   equal-height cards (actions follow content, card height is the
+   row's tallest CONTENT, never a stretched void); news buttons one
+   full-width equal shape; watched badge is a drawn eye in a fixed
+   corner, never an emoji sitting on poster art text. */
+.mini,.news-card,.award-card{display:flex;flex-direction:column}
+.sec-grid .mini-actions{margin-top:10px!important;padding-top:0!important}
+.sec-grid{align-items:start!important}
+.sec-grid>li{align-self:start}
+.news-card .mini-actions{display:block!important;width:100%}
+.news-card .mini-actions a{width:100%!important;min-height:48px!important;height:48px!important;display:flex!important;align-items:center;justify-content:center;border-radius:14px;font-weight:900;text-decoration:none}
+.news-title{min-height:0}
+.watched-badge{display:inline-flex!important;align-items:center;gap:4px;top:6px!important;bottom:auto!important;inset-inline-start:6px!important;inset-inline-end:auto!important;background:rgba(10,8,20,.78)!important;border:1px solid rgba(255,215,106,.5)!important;color:#ffe08a!important;font-size:10px!important;font-weight:800;line-height:1;padding:4px 8px!important;border-radius:999px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.watched-badge svg{width:13px;height:13px;flex:0 0 auto}
+.lib-poster-badges .watched-badge{position:static!important}
+.award-cats{display:flex;flex-direction:column;gap:5px;margin-top:2px}
+.award-cat-line{display:flex;flex-direction:column;gap:1px;padding:6px 9px;border:1px solid rgba(232,179,75,.22);background:rgba(232,179,75,.06);border-radius:10px}
+.award-cat-line b{font-size:12.5px;line-height:1.55;color:var(--text,#f5efe2)}
+.award-cat-line span{font-size:11.5px;line-height:1.5;color:var(--dim,#a79fb5)}
+.award-cat-line .award-person{font-size:12.5px}
 </style>
 
 
@@ -2846,7 +2867,7 @@ section.plain>.filters{margin-top:14px}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=167&retry="+Date.now();
+      s.src="app.js?v=168&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -2854,6 +2875,6 @@ section.plain>.filters{margin-top:14px}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=167" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=168" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

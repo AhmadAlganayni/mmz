@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v167-2026-12-23";
+const VERSION = "v168-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -210,6 +210,27 @@ section.plain>.filters{margin-top:14px}
 .award-badge{align-self:flex-start}
 .award-person{font-weight:900;color:var(--accent,#e8b34b);font-size:13.5px;line-height:1.5}
 .award-cat{font-size:12.5px;color:var(--dim,#a79fb5);line-height:1.6}
+
+/* v168 (Ahmad 16:18-16:43): constants audit — no dead space inside
+   equal-height cards (actions follow content, card height is the
+   row's tallest CONTENT, never a stretched void); news buttons one
+   full-width equal shape; watched badge is a drawn eye in a fixed
+   corner, never an emoji sitting on poster art text. */
+.mini,.news-card,.award-card{display:flex;flex-direction:column}
+.sec-grid .mini-actions{margin-top:10px!important;padding-top:0!important}
+.sec-grid{align-items:start!important}
+.sec-grid>li{align-self:start}
+.news-card .mini-actions{display:block!important;width:100%}
+.news-card .mini-actions a{width:100%!important;min-height:48px!important;height:48px!important;display:flex!important;align-items:center;justify-content:center;border-radius:14px;font-weight:900;text-decoration:none}
+.news-title{min-height:0}
+.watched-badge{display:inline-flex!important;align-items:center;gap:4px;top:6px!important;bottom:auto!important;inset-inline-start:6px!important;inset-inline-end:auto!important;background:rgba(10,8,20,.78)!important;border:1px solid rgba(255,215,106,.5)!important;color:#ffe08a!important;font-size:10px!important;font-weight:800;line-height:1;padding:4px 8px!important;border-radius:999px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.watched-badge svg{width:13px;height:13px;flex:0 0 auto}
+.lib-poster-badges .watched-badge{position:static!important}
+.award-cats{display:flex;flex-direction:column;gap:5px;margin-top:2px}
+.award-cat-line{display:flex;flex-direction:column;gap:1px;padding:6px 9px;border:1px solid rgba(232,179,75,.22);background:rgba(232,179,75,.06);border-radius:10px}
+.award-cat-line b{font-size:12.5px;line-height:1.55;color:var(--text,#f5efe2)}
+.award-cat-line span{font-size:11.5px;line-height:1.5;color:var(--dim,#a79fb5)}
+.award-cat-line .award-person{font-size:12.5px}
 }`;
 document.head.appendChild(_cs); }catch{}
 
@@ -3094,6 +3115,13 @@ function restoreHomeReturn(){
 function openView(name,opener){
   if(!SIDE_VIEWS[name]) return;
   const wasOpen=!!state.view;
+  /* v168 (Ahmad 16:19 «لما بعمل باك بيطلعني من الآب كله»): a side
+     page restored after an update/process kill, or opened while a
+     stale view flag lingered, could hold NO history entry of its
+     own — Android back then left the app instead of closing the
+     page. Constant: every overlay opening guarantees its own
+     history entry; back always closes exactly one layer. */
+  if(wasOpen&&state.view!==name) history.pushState({mmzView:name},"");
   if(!wasOpen) captureHomeReturn();
   state.view=name; state.viewOpener=opener||name;
   if(name==="diary") state.pageLimits.diary=PAGE_SIZE;
@@ -3110,7 +3138,7 @@ function openView(name,opener){
   document.body.classList.add("drawer-open");
   hideToTop();
   const body=$("#sideViewBody"); if(body) body.scrollTop=0;
-  idleLater(()=>loadPosters(),600);
+  idleLater(()=>loadPosters(),600); scheduleRtLb(250); /* v168: ratings for what just opened */
 }
 function closeView(fromPop){
   if(!state.view) return;
@@ -3276,6 +3304,17 @@ window.addEventListener("popstate",()=>{
   if(state.drawer){ closeDrawer(true); return; }
   if(state.view) closeView(true);
 });
+/* v168 back-guard: if the app was restored (update reload / Android
+   process kill) directly INTO a side page/drawer/detail, that layer
+   may sit on the very first history entry — one Android back exits
+   the whole app. Arm a guard entry whenever an overlay is open at
+   boot/restore so back closes the layer, never the app. */
+function armBackGuard(){
+  try{
+    if(state.view||state.drawer||detailIsOpen(document.querySelector("#detail")))
+      history.pushState({mmzBackGuard:true},"");
+  }catch{}
+}
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&window.__mmzRatePop){ e.preventDefault(); closeRatePopup(false); }
   else if(e.key==="Escape"&&detailIsOpen($("#detail"))){ e.preventDefault(); closeDetailUser($("#detail")); }
@@ -4807,7 +4846,7 @@ function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,s
   return `<li class="pcard" data-rec-context="rec" data-card-title="${esc(title)}" data-card-year="${year||""}" data-card-type="${type||"movie"}">
     <button type="button" class="pwrap" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer">
       <span class="pfall" style="background:linear-gradient(165deg,${hue(title)},#120e1a 135%)"><span class="font-display" dir="ltr" style="font-size:${title.length>22?12:title.length>15?14:title.length>10?16:19}px">${titleHtml(title)}</span></span>
-      ${posterImg(title,"pimg")}${isWatchedTitle(title,year)?'<span class="watched-badge">👁 شاهدته</span>':""}
+      ${posterImg(title,"pimg")}${isWatchedTitle(title,year)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
     </button>
     <div class="pbody">
       <div class="ptitle"><button type="button" class="font-display" dir="ltr" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:left">${titleHtml(title)}</button></div>
@@ -5024,7 +5063,7 @@ function libraryCard(m){
       <button type="button" class="lib-poster" data-detail="${m.id}" aria-label="تفاصيل ${esc(m.title)}" style="background:linear-gradient(160deg,${hue(m.title)},#120e1a 130%)">
         <span class="lib-fall font-display" dir="ltr">${titleHtml(m.title)}</span>
         ${posterImg(m.title,"libimg",m)}
-        <span class="lib-poster-badges">${m.fav?`<span class="lib-fav" aria-label="في المفضلة">♥</span>`:""}${m.status==="watched"?`<span class="watched-badge">👁 شاهدته</span>`:""}${!released?`<span class="badge">🎬 لم يصدر بعد</span>`:""}</span>
+        <span class="lib-poster-badges">${m.fav?`<span class="lib-fav" aria-label="في المفضلة">♥</span>`:""}${m.status==="watched"?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}${!released?`<span class="badge">🎬 لم يصدر بعد</span>`:""}</span>
       </button>
       <div class="lib-body">
         <button type="button" class="lib-title font-display" data-detail="${m.id}" dir="ltr">${titleHtml(m.title)}</button>
@@ -6486,7 +6525,7 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer,context}){
   return `<li class="mini" data-rec-context="${context||"rec"}" data-card-title="${esc(title)}" data-card-year="${year||""}" data-card-type="${type||"movie"}">
     <button type="button" class="mini-poster" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="${tdir}" style="font-size:14px">${titleHtml(title)}</span>
-      ${posterImg(title,"pimg",libByTitle(title,year))}${isWatchedTitle(title,year)?'<span class="watched-badge">👁 شاهدته</span>':""}
+      ${posterImg(title,"pimg",libByTitle(title,year))}${isWatchedTitle(title,year)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
     </button>
     <button type="button" class="mini-title" dir="${tdir}" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(title)}</button>
     <span class="mini-meta">${TYPE_AR[type]||""}${year?` · <span dir="ltr">${year}</span>`:""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
@@ -6893,28 +6932,41 @@ async function refreshNews(manual){
     j.items.forEach(x=>{ if(oldAr[x.link]) x.titleAr=oldAr[x.link]; });
     state.newsCache={fetchedAt:Date.now(),updatedAt:j.updatedAt||new Date().toISOString(),items:j.items};
     store.set("news-cache",state.newsCache);
-    const ae=document.activeElement;
-    if(!state.drawer&&!state.view&&!detailIsOpen(document.querySelector("#detail"))
-       &&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))
-      refreshSectionById("news",newsSection);
+    repaintNewsSurfaces();
     
     translateNewsTitles();
   }catch{ scheduleAutoRetry("news"); }
   finally{ newsRefreshing=false; }
 }
 let newsTrBusy=false;
+/* v168 (Ahmad 16:18): headlines stayed English — translation ran
+   one-by-one, only refreshed the HOME section (invisible while the
+   «نبض الشاشة» side page was open), and never re-ran on open.
+   Now: parallel batches, paint into whichever surface is showing
+   (home section AND open view-all), and openViewAll kicks it. */
+function repaintNewsSurfaces(){
+  const ae=document.activeElement;
+  if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
+  if(state.view==="viewAll"&&String(state.viewAll?.key||"").startsWith("news")){
+    const body=$("#sideViewBody"); if(!body) return;
+    const st=body.scrollTop; body.innerHTML=viewAllSection(); wire(body); body.scrollTop=st;
+    idleLater(()=>loadPosters(),400); return;
+  }
+  if(!state.drawer&&!state.view&&!detailIsOpen(document.querySelector("#detail")))
+    refreshSectionById("news",newsSection);
+}
 async function translateNewsTitles(){
   if(newsTrBusy||!state.newsCache) return; newsTrBusy=true;
   try{
-    const items=(state.newsCache.items||[]).filter(x=>x.title&&!x.titleAr).slice(0,18);
+    const items=(state.newsCache.items||[]).filter(x=>x.title&&!x.titleAr).slice(0,24);
     let changed=false;
-    for(const x of items){ const tr=await translateAr(x.title).catch(()=>null);
-      if(tr){ x.titleAr=tr; changed=true; } }
-    if(changed){ store.set("news-cache",state.newsCache);
-      const ae=document.activeElement;
-      if(!state.drawer&&!state.view&&!detailIsOpen(document.querySelector("#detail"))
-         &&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))
-        refreshSectionById("news",newsSection); }
+    await Promise.all(items.map(async x=>{
+      const tr=await translateAr(x.title).catch(()=>null);
+      if(tr&&tr!==x.title){ x.titleAr=tr; changed=true; }
+    }));
+    if(changed){ store.set("news-cache",state.newsCache); repaintNewsSurfaces(); }
+    if((state.newsCache.items||[]).some(x=>x.title&&!x.titleAr))
+      setTimeout(()=>translateNewsTitles(),20000);
   }catch{} finally{ newsTrBusy=false; }
 }
 /* ===== v166 (Ahmad 14:48): «عايزين trending… غش من IMDb
@@ -7099,25 +7151,45 @@ const AWARDS_RECORD=[
  {title:"Tender Loving Care",year:2026,type:"movie",row:"festivals",status:"winner",person:"Mike Leigh",
   cat:"الصدفة الذهبية — سان سيباستيان",ceremony:"مهرجان سان سيباستيان 2026"},
 ];
+/* v168 (Ahmad 16:42 «متكرر مرتين… تلاته»): one card per TITLE per
+   row — a film that won Best Picture + Director + Supporting Actor
+   is ONE card listing every category it won/nominated for, each
+   line naming the exact category AND the exact award/ceremony
+   («والفيلم مرشح لايه بالظبط، اي جايزه» 16:21). General merge for
+   every row (season/oscars/emmys/festivals + view-all), never a
+   per-title patch. */
+function mergeAwardTitles(list){
+  const map=new Map();
+  for(const x of list||[]){
+    const k=normTitle(x.title)+"|"+(x.year||"")+"|"+(x.row||"");
+    const prev=map.get(k);
+    const line={person:x.person||null,cat:x.cat,ceremony:x.ceremony,status:x.status};
+    if(prev){ if(!prev.awards.some(a=>a.cat===line.cat&&a.person===line.person&&a.ceremony===line.ceremony)) prev.awards.push(line); }
+    else map.set(k,{...x,awards:[line]});
+  }
+  return [...map.values()];
+}
 function awardCard(x){
   const inLib=inLibraryTitle(x.title,x,x.year);
   const watched=isWatchedTitle(x.title,x.year,x);
   const released=isReleasedTitle(x.title,x.year,x);
   const rem=reminderFor(x.title);
   const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${x.year||""}" data-rel-type="${x.type||"movie"}" data-rel-iso="${RELEASE_ISO[x.title]||""}" data-rel-label=""`;
+  const lines=(x.awards&&x.awards.length?x.awards:[{person:x.person||null,cat:x.cat,ceremony:x.ceremony,status:x.status}]);
+  const anyWin=lines.some(a=>a.status==="winner");
   return `<li class="mini award-card" data-rec-context="awards" data-card-title="${esc(x.title)}" data-card-year="${x.year||""}" data-card-type="${x.type||"movie"}">
     <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" aria-label="صفحة ${esc(x.title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${titleHtml(x.title)}</span>
-      ${posterImg(x.title,"pimg",null)}${watched?'<span class="watched-badge">👁 شاهدته</span>':""}
+      ${posterImg(x.title,"pimg",null)}${watched?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
     </button>
     <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
     <span class="mini-meta">${TYPE_AR[x.type]||"فيلم"}${x.year?` · <span dir="ltr">${x.year}</span>`:""}</span>
-    <span class="badge match award-badge">${x.status==="winner"?"🏆 فاز":"🎟️ مرشح"}</span>
-    ${x.person?`<span class="award-person" dir="ltr">${esc(x.person)}</span>`:""}
-    <span class="award-cat">${esc(x.cat)} · ${esc(x.ceremony)}</span>
+    <span class="badge match award-badge">${anyWin?`🏆 فاز${lines.length>1?` بـ${lines.length} جوائز`:""}`:`🎟️ مرشح${lines.length>1?` في ${lines.length} فئات`:""}`}</span>
+    <span class="award-cats">${lines.map(a=>`<span class="award-cat-line">${a.person?`<span class="award-person" dir="ltr">${esc(a.person)}</span>`:""}<b>${a.status==="winner"?"🏆 فاز بـ":"🎟️ مرشح لـ"}${esc(a.cat)}</b><span>الجائزة: ${esc(a.ceremony)}</span></span>`).join("")}</span>
     ${genreChips(x.title)}
     ${ratingsRow(x.title,null,x.year)}
     ${myRatingBox(x.title,x.year)}
+    ${cardSynopsisHtml(x.title,x.year,x.type||"movie")}
     <span class="mini-actions">
       ${watched?actBtn("disabled","✓","شاهدته"):inLib?actBtn("disabled","✓","في قائمتك"):actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${released?(watched?whereBtn(x.title,x.year,x.type||"movie"):watchedBtn(x.title,x.year,x.type||"movie")):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
@@ -7130,7 +7202,7 @@ function awardsHeadlines(){
 }
 function awardsSection(){
   const f=state.awardFilter||"all";
-  const byRow=r=>AWARDS_RECORD.filter(x=>x.row===r);
+  const byRow=r=>mergeAwardTitles(AWARDS_RECORD.filter(x=>x.row===r));
   const headlines=awardsHeadlines().slice(0,12);
   const upd=state.awardsCache?.fetchedAt
     ?`آخر رصد: ${new Date(state.awardsCache.fetchedAt).toLocaleString("ar-EG-u-nu-latn",{day:"numeric",month:"long",hour:"numeric",minute:"2-digit"})}`
@@ -7176,15 +7248,20 @@ let awardsTrBusy=false;
 async function translateAwardsTitles(){
   if(awardsTrBusy||!state.awardsCache) return; awardsTrBusy=true;
   try{
-    const items=(state.awardsCache.items||[]).filter(x=>x.title&&!x.titleAr).slice(0,12);
+    const items=(state.awardsCache.items||[]).filter(x=>x.title&&!x.titleAr).slice(0,24);
     let changed=false;
-    for(const x of items){ const tr=await translateAr(x.title).catch(()=>null);
-      if(tr){ x.titleAr=tr; changed=true; } }
+    await Promise.all(items.map(async x=>{
+      const tr=await translateAr(x.title).catch(()=>null);
+      if(tr&&tr!==x.title){ x.titleAr=tr; changed=true; }
+    }));
     if(changed){ store.set("awards-cache",state.awardsCache);
-      const ae=document.activeElement;
-      if(!state.drawer&&!state.view&&!detailIsOpen(document.querySelector("#detail"))
-         &&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))
+      if(state.view==="viewAll"&&String(state.viewAll?.key||"").startsWith("awards")){
+        const body=$("#sideViewBody");
+        if(body){ const st=body.scrollTop; body.innerHTML=viewAllSection(); wire(body); body.scrollTop=st; }
+      }else if(!state.drawer&&!state.view&&!detailIsOpen(document.querySelector("#detail")))
         refreshSectionById("awards",awardsSection); }
+    if((state.awardsCache.items||[]).some(x=>x.title&&!x.titleAr))
+      setTimeout(()=>translateAwardsTitles(),20000);
   }catch{} finally{ awardsTrBusy=false; }
 }
 /* v167 (Ahmad 15:38): «مش لازم المستخدم يضغط حدث الان، المفروض
@@ -7366,6 +7443,11 @@ function openViewAll(key,title,context){
   state.viewAll={key,title:title||"عرض الكل",context:context||null,round:0};
   state.pageLimits.viewAll=PAGE_SIZE;
   openView("viewAll","viewAll");
+  /* v168: opening the page itself wakes its feed + translation —
+     the user never waits on a home-section refresh he cannot see. */
+  if(String(key).startsWith("news")){ refreshNews(false); translateNewsTitles(); }
+  if(String(key).startsWith("awards")){ refreshAwards(false); translateAwardsTitles(); }
+  if(String(key).startsWith("trending")) refreshTrending(false);
 }
 function vaDedupPush(out,seen,list,pass){
   for(const x of list||[]){ if(!x||!x.title) continue;
@@ -7417,8 +7499,8 @@ function viewAllData(key){
   if(key.startsWith("awards")){
     const headlines=awardsHeadlines();
     const items=key==="awards-headlines"?headlines
-      :key==="awardsAll"?[...AWARDS_RECORD,...headlines]
-      :AWARDS_RECORD.filter(x=>"awards-"+x.row===key);
+      :key==="awardsAll"?[...mergeAwardTitles(AWARDS_RECORD),...headlines]
+      :mergeAwardTitles(AWARDS_RECORD.filter(x=>"awards-"+x.row===key));
     return {items,kind:"awards",context:null,endless:false,
       note:"سجل موثّق: مرشحون وفائزون ونجوم — الأوسكار والإيمي والمهرجانات وسباق الموسم، وحديث الجوائز بمصدره وتاريخه."};
   }
@@ -8328,6 +8410,17 @@ function ratingsUniverse(){
  ONBOARD_FAVS.forEach(([t,y,ty])=>add(t,y,ty,4));
  (state.customLists||[]).forEach(l=>(l.items||[]).forEach(x=>add(x.title,x.year,x.type,3)));
  (state.watchedSet||[]).forEach(x=>add(x.title,x.year,x.type,3));
+ /* v168 (Ahmad 16:21 «ومفيش تقييم»): awards/trending titles were
+    NEVER in the ratings queue (Sinners, Possible Love, All of a
+    Sudden stayed «—» forever). General rule: every title the app
+    can display enters the queue — awards record, trending charts,
+    and literally every card currently in the DOM, visible first. */
+ try{ mergeAwardTitles(AWARDS_RECORD).forEach(x=>add(x.title,x.year,x.type,0)); }catch{}
+ try{ const tc=state.trendingCache||{};
+   [...(tc.movies||[]),...(tc.series||[]),...(tc.anime||[])]
+     .forEach(x=>add(x.title,x.year,x.type,0)); }catch{}
+ try{ document.querySelectorAll("[data-card-title]").forEach(el=>
+   add(el.dataset.cardTitle,Number(el.dataset.cardYear)||null,el.dataset.cardType||"movie",0)); }catch{}
  return [...map.values()];
 }
 async function fillRtLb(){
@@ -9281,7 +9374,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const fresh=tmp.firstElementChild; b.replaceWith(fresh); wire(card);
     const badge=card.querySelector(".watched-badge");
     if(nowWatched&&!badge){ const sp=document.createElement("span");
-      sp.className="watched-badge"; sp.textContent="👁 شاهدته";
+      sp.className="watched-badge"; sp.innerHTML=actIcon("eye")+"شاهدته";
       card.querySelector(".lib-poster-badges")?.appendChild(sp); }
     if(!nowWatched&&badge) badge.remove();
     updateStatsInPlace(); pendingBackgroundRender=true;
@@ -10250,7 +10343,7 @@ idleLater(()=>mmzGuard("cache-caps",()=>{
   window.__mmzStorageBytes=bytes;
   if(bytes>3800000) pruneCachesForQuota(); /* ~3.8MB: free rebuildables first */
 }),5000);
-try{ if(restoreNav()){ sessionStorage.removeItem("mmz-restore-overlay"); }
+try{ if(restoreNav()){ sessionStorage.removeItem("mmz-restore-overlay"); armBackGuard(); }
 else { const ro=JSON.parse(sessionStorage.getItem("mmz-restore-overlay")||"null");
   sessionStorage.removeItem("mmz-restore-overlay");
   if(ro&&ro.drawer){ state.drawer=true; state.drawerTab=ro.tab||"settings";
