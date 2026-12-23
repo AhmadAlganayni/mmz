@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v223-2026-12-24";
+const VERSION = "v224-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1172,6 +1172,10 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 .scoregrid>div{justify-content:flex-start!important}
 .award-card .mini-actions{margin-top:auto!important}
 .hrow>.award-card{padding-bottom:12px!important}
+/* v224 (Ahmad 01:45): rating tiles sized to content. */
+.scoregrid{align-items:start!important}
+.scoregrid>div{padding:8px 4px!important;gap:2px!important}
+.scoregrid>div>span:not(.rate-line):not(.rate-votes){font-size:11px!important;white-space:nowrap!important;line-height:1.2!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
