@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v207-2026-12-24";
+const VERSION = "v208-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1118,6 +1118,9 @@ button.toast{gap:8px!important}
 /* v207: card exit is transform/opacity only (compositor), never
    width — no layout thrash, no hang while the next card enters. */
 .card-leaving{transition:opacity .13s ease,transform .13s ease!important;opacity:0!important;transform:scale(.96)!important;pointer-events:none!important}
+/* v208: card action rows breathe — fewer, wider buttons, labels
+   always whole inside their frames. */
+.mini-actions .btn,.pactions .btn,.condensed-actions .btn{flex:1 1 0!important;min-width:0!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -7143,7 +7146,7 @@ function moodSection(){
       if(isExcludedTitle(r.title,r.year,r.type,r)||!isReleasedTitle(r.title,r.year)) return "";
       const meta=metaFor(r.title,r.wiki);
       return posterCard({title:r.title,year:r.year,type:r.type,imdb:r.imdb??meta.imdb,score:r.strong?null:r.score,strong:r.strong,why:r.why,wiki:meta.wiki,
-        actions:`${actBtn(`data-rec-add="${i}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(r.title)}`)}${watchedBtn(r.title,r.year,r.type)}${whereBtn(r.title,r.year,r.type,true)}${actBtn(`data-not-for-me="${esc(r.title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(r.title)}`)}`});
+        actions:`${actBtn(`data-rec-add="${i}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(r.title)}`)}${watchedBtn(r.title,r.year,r.type)}${actBtn(`data-not-for-me="${esc(r.title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(r.title)}`)}`});
     }).join("")}</ul>`
     :`<p class="notice">لم تطلب ترشيحات بعد. اختر مزاجك واضغط زر الترشيح.</p>`}
   </section>`;
@@ -7311,10 +7314,10 @@ function condensedRow(item,context,extraAction){
     ?`${actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"bell",rem?"مفعّل ✓":"ذكّرني")}${rs.iso?showBtn(title,year,type,dateLabelAr(rs.iso),""):pendingDateBtn()}${extraAction}`
     :extraAction;
   else if(context==="watched"||lib?.status==="watched")
-    actions=`${whereBtn(title,year,type,true)}${watchedBtn(title,year,type,lib)}${context==="watched"?"":removeBtn}`;
+    actions=`${watchedBtn(title,year,type,lib)}${context==="watched"?"":removeBtn}`;
   else if(!released)
     actions=`${actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"bell",rem?"مفعّل ✓":"ذكّرني")}${rs.iso?showBtn(title,year,type,dateLabelAr(rs.iso),""):pendingDateBtn()}${removeBtn}`;
-  else actions=`${watchedBtn(title,year,type)}${whereBtn(title,year,type,true)}${removeBtn}`;
+  else actions=`${watchedBtn(title,year,type)}${removeBtn}`;
   const gs=genresFor(title,lib||item);
   const tdir=/[\u0600-\u06FF]/.test(title)?"rtl":"ltr";
   return `<li class="condensed-row" data-card-title="${esc(title)}" data-card-year="${year||""}" data-card-type="${type}">
@@ -7377,7 +7380,6 @@ function watchedCardHtml(it){
           ${it.rating?myRatingBox(it.title,it.year,{rating:it.rating}):ratePanelBox(it.title,it.year,it.type)}
           <p class="pwhy dim watched-date">${fmtDate(it.watchedAt)}</p>
           <div class="row pactions">
-            ${whereBtn(it.title,it.year,it.type)}
             ${watchedBtn(it.title,it.year,it.type,lib)}
           </div>
         </div></li>`;
@@ -7421,7 +7423,7 @@ function libraryCard(m){
     const third=!released
       ?(rs.iso?`<button type="button" class="btn lib-act" data-showtimes data-show-title="${esc(m.title)}" data-show-year="${m.year||""}" data-show-type="${m.type||"movie"}" data-show-date="${esc(dateLabelAr(rs.iso))}" aria-label="مواعيد العرض: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("calendar")}</span><span class="lib-act-lb">مواعيد</span></button>`
         :`<button type="button" class="btn lib-act" disabled aria-disabled="true" aria-label="موعد الصدور غير معلن بعد: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("calendar")}</span><span class="lib-act-lb">غير معلن</span></button>`)
-      :`<button type="button" class="btn lib-act" data-where data-where-title="${esc(m.title)}" data-where-year="${m.year||""}" data-where-type="${m.type}" aria-label="أين أشاهده؟ ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("tv")}</span><span class="lib-act-lb">أين؟</span></button>`;
+      :""; /* v208: where-to-watch lives in the title page */
     const fourth=released&&showtimesEligible(m.title,m.year,m.type,m)
       ?`<button type="button" class="btn lib-act" data-showtimes data-show-title="${esc(m.title)}" data-show-year="${m.year||""}" data-show-type="${m.type||"movie"}" aria-label="مواعيد العرض: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("calendar")}</span><span class="lib-act-lb">مواعيد</span></button>`:"";
     return `<li class="lib-card" data-card-title="${esc(m.title)}" data-card-year="${m.year||""}" data-card-type="${m.type||"movie"}">
@@ -9495,18 +9497,18 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer,context,ge
   let actions;
   if(context==="own"){ /* من قائمة مشاهدتك — his own pick */
     actions=released
-      ?`${watchedBtn(title,year,type)}${whereBtn(title,year,type,true)}${removeBtn}`
+      ?`${watchedBtn(title,year,type)}${removeBtn}`
       :`${remindBtn}${showOrPending}${removeBtn}`;
   }else if(context==="top4"||(inLib&&watched)){
-    actions=`${whereBtn(title,year,type)}${watchedBtn(title,year,type,lib)}`;
+    actions=`${watchedBtn(title,year,type,lib)}`;
   }else if(inLib){ /* in his watchlist, shown elsewhere */
     actions=released
-      ?`${actBtn("disabled","✓","في قائمتك")}${watchedBtn(title,year,type)}${whereBtn(title,year,type,true)}`
+      ?`${actBtn("disabled","✓","في قائمتك")}${watchedBtn(title,year,type)}`
       :`${actBtn("disabled","✓","في قائمتك")}${remindBtn}${showOrPending}`;
   }else if(!released){ /* unreleased suggestion */
     actions=`${actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent")}${remindBtn}${showOrPending}`;
   }else{ /* recommendation / discovery / section — not his yet */
-    actions=`${actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent")}${hideWatched?"":watchedBtn(title,year,type)}${whereBtn(title,year,type,true)}${actBtn(`data-not-for-me="${esc(title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(title)}`)}`;
+    actions=`${actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent")}${hideWatched?"":watchedBtn(title,year,type)}${actBtn(`data-not-for-me="${esc(title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(title)}`)}`;
   }
   return `<li class="mini" data-rec-context="${context||"rec"}" data-card-title="${esc(title)}" data-card-year="${year||""}" data-card-type="${type||"movie"}">
     <button type="button" class="mini-poster" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(title)},#120e1a 135%)">
@@ -9946,7 +9948,7 @@ function releaseCard(x,isNew){
     <span class="mini-actions">
       ${inLib?actBtn("disabled","✓","في قائمتك"):actBtn(`data-rel-add="1" ${relData}`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${isNew?watchedBtn(x.title,x.year,x.type||"movie"):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
-      ${isNew?whereBtn(x.title,x.year,x.type||"movie"):(rs.iso||x.iso)?showBtn(x.title,x.year,x.type||"movie",x.dateLabel,releaseVenue(x)||""):pendingDateBtn()}
+      ${isNew?"":(rs.iso||x.iso)?showBtn(x.title,x.year,x.type||"movie",x.dateLabel,releaseVenue(x)||""):pendingDateBtn()}
     </span></li>`;}
 function comingSoonSection(){
   const venueOf=x=>x.venue||null;
@@ -10274,7 +10276,7 @@ function trendingCard(x){
     <span class="mini-actions">
       ${inLib?actBtn("disabled","✓","في قائمتك"):actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${released?watchedBtn(x.title,x.year,x.type||"movie",x):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
-      ${released?whereBtn(x.title,x.year,x.type||"movie"):rs.iso?showBtn(x.title,x.year,x.type||"movie",dateLabelAr(rs.iso),x.venue||""):pendingDateBtn()}
+      ${released?"":rs.iso?showBtn(x.title,x.year,x.type||"movie",dateLabelAr(rs.iso),x.venue||""):pendingDateBtn()}
     </span></li>`;
 }
 function trendingSection(){
@@ -10448,7 +10450,7 @@ function awardCard(x){
     <span class="mini-actions">
       ${inLib&&!watched?actBtn("disabled","✓","في قائمتك"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${released?watchedBtn(x.title,x.year,x.type||"movie",x):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
-      ${released?whereBtn(x.title,x.year,x.type||"movie"):""}
+      ${released?"":""}
     </span></li>`;
 }
 /* v169 (Ahmad 16:47 «هو طبيعي الخبر ده يبقى جاي في الجوايز ولا»):
@@ -10589,7 +10591,6 @@ function boxOfficeCard(x){
     <span class="mini-actions">
       ${inLib&&!watched?actBtn("disabled","✓","في قائمتك"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="movie"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${watchedBtn(x.title,x.year,"movie",x)}
-      ${whereBtn(x.title,x.year,"movie")}
     </span></li>`;
 }
 function boxOfficeSection(){
@@ -10667,7 +10668,6 @@ function onThisDayCard(x){
     <span class="mini-actions">
       ${inLib&&!watched?actBtn("disabled","✓","في قائمتك"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${watchedBtn(x.title,x.year,x.type||"movie",x)}
-      ${whereBtn(x.title,x.year,x.type||"movie")}
     </span></li>`;
 }
 function onThisDaySection(){
@@ -11482,7 +11482,7 @@ function watchingSection(){
     <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(m.title)}" data-open-year="${m.year||""}" data-open-type="${m.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(m.title)}</button>
     ${genreChips(m.title,m)}
     <span class="dim" style="font-size:12px">موسم ${m.progress?.season||1} · حلقة ${m.progress?.episode||0} · ${ANI_STATUSES.find(([k])=>k===m.aniStatus)?.[1]||"أتابع"}</span>
-    <span class="mini-actions">${actBtn(`data-next-ep="${m.id}"`,"plus","حلقة تالية","btn-accent")}${whereBtn(m.title,m.year,m.type)}</span></li>`).join("")}</ul></section>`;
+    <span class="mini-actions">${actBtn(`data-next-ep="${m.id}"`,"plus","حلقة تالية","btn-accent")}</span></li>`).join("")}</ul></section>`;
 }
 function upNextSection(){
   const items=watchingItems();
