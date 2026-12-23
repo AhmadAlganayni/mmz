@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v171-2026-12-23";
+const VERSION = "v172-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -408,6 +408,18 @@ h2 .set-ic svg,h3 .set-ic svg,.drawer-head .set-ic svg{width:19px;height:19px}
 .top-rated-title{text-wrap:balance}
 .top-rated-score{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border:1px solid rgba(232,179,75,.4);background:rgba(232,179,75,.10);border-radius:999px;font-variant-numeric:tabular-nums}
 .top-rated-score .set-ic svg{width:14px;height:14px}
+/* v172 (Ahmad 19:09): 9+ chip was title|score grid — the pill starved
+   the title column so words broke mid-word (Memorie/s, Godfath/er).
+   General: title takes the full chip width, score pill centred under
+   it, equal heights kept; no title anywhere breaks mid-word for a
+   badge. Greeting hand gold + slightly larger, gear is a real gear. */
+.top-rated-chip{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:10px 8px;text-align:center;min-height:56px;height:100%;box-sizing:border-box}
+.top-rated-title{width:100%;text-align:center;font-size:15px;line-height:1.35;overflow-wrap:normal;word-break:normal}
+.top-rated-score{align-self:center}
+.top-greet{height:auto;min-height:44px;white-space:normal}
+.top-greet-text{white-space:normal;text-align:center;line-height:1.3;overflow:visible}
+.top-greet-text .mmz-ic{color:var(--accent,#e8b34b);width:1.22em;height:1.22em;vertical-align:-.24em}
+.qchain .mmz-ic{width:11px;height:11px}
 .genre-prefs{display:flex!important;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
 .genre-prefs .chip{flex:0 0 calc((100% - 16px)/3);width:auto;height:48px;min-height:48px;padding:0 4px;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;font-size:13.5px}
 .genre-prefs .chip .set-ic svg{width:15px;height:15px}
@@ -439,6 +451,22 @@ h2 .set-ic svg,h3 .set-ic svg,.drawer-head .set-ic svg{width:19px;height:19px}
 .qchain .mmz-ic{width:1em;height:1em}
 .rate-pop-star .rp-glyph .mmz-ic{width:.92em;height:.92em;vertical-align:0}
 .ptr-spin .mmz-ic{vertical-align:0}
+/* v172 (Ahmad 19:12-19:15): NO rewatch list. Watched = one eye
+   toggle everywhere: normal eye marks watched; YELLOW pressed eye
+   (aria-pressed=true) = already watched, press again to unwatch
+   and it leaves «شاهدته». Grid/row cards: poster fixed 2/3 (never
+   flex-shrinks to absorb a taller neighbour — Odyssey vs Possible
+   Love), equal row heights, actions pinned to one baseline, the
+   synopsis area absorbs spare height, never the poster. */
+.btn-watched-on,.lib-act.btn-watched-on,.detail-state.on{background:linear-gradient(165deg,#f5c86b,#e8b34b)!important;color:#241a05!important;border-color:transparent!important}
+.btn-watched-on .card-act-ic,.btn-watched-on .lib-act-ic{color:#241a05}
+.sec-grid>li,.hrow>li{align-self:stretch!important}
+.sec-grid .mini,.hrow .mini{height:100%!important}
+.mini-poster{flex:0 0 auto!important;aspect-ratio:2/3!important;width:100%}
+.news-img{flex:0 0 auto!important}
+.mini .card-syn,.mini .mini-why{flex:1 1 auto}
+.sec-grid .mini-actions,.hrow .mini-actions{margin-top:auto!important;padding-top:10px!important}
+.award-card .award-cats{flex:0 0 auto}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -527,7 +555,7 @@ const navIcon=k=>`<span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 24 2
    18:22 «تتعدل وتترسم») — same 17px line weight as nav/stats,
    currentColor so gold-on-dark and black-on-gold both read. */
 const SET_ICONS={
- gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
+ gear:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>',
  sync:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20.5 3.5v4h-4"/>',
  user:'<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
  heart:'<path d="M12 20.3 4.6 13a4.9 4.9 0 0 1 0-6.9 5 5 0 0 1 7.4.7 5 5 0 0 1 7.4-.7 4.9 4.9 0 0 1 0 6.9Z"/>',
@@ -567,7 +595,7 @@ const MMZ_ICON_PATHS={
 "🗑":'<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/>',
 "🎉":'<path d="m5 19 3.5-9.5L18 6l-3.5 9.5Z"/><path d="M8.5 9.5 18 6M5 19l4.5-3.5"/><path d="M17 3v2M20.5 6.5h-2M19.5 3.5l-1.4 1.4"/>',
 "🌍":NAV_ICONS.globe,"🌏":NAV_ICONS.globe,
-"👋":'<path d="M8 12V5.5a1.6 1.6 0 0 1 3.2 0V11M11.2 11V4.8a1.6 1.6 0 0 1 3.2 0V11M14.4 11V6a1.6 1.6 0 0 1 3.2 0v7.5c0 4-2.6 7-6.3 7S6 17.8 4.7 14l-1-3.2c-.3-1 .8-1.8 1.7-1.2L8 11.5"/>',
+"👋":'<path fill="currentColor" fill-opacity=".26" d="M18 11V6a2 2 0 0 0-4 0v4V4a2 2 0 0 0-4 0v6.5V6a2 2 0 0 0-4 0v8c0-.9-.7-1.6-1.6-1.6-.5 0-1 .3-1.3.7-.4.6-.4 1.4.1 2l3.4 4.1C7.9 20.8 9.8 22 12 22h2a8 8 0 0 0 8-8V8a2 2 0 1 0-4 0v3Z"/><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
 "🌙":NAV_ICONS.tonight,
 "⚡":'<path d="M13 2.5 4.5 13.5H11L9.5 21.5 19 10h-6.5Z"/>',
 "▶":'<path d="m7 4.5 12 7.5-12 7.5Z" fill="currentColor" stroke="none"/>',
@@ -631,7 +659,10 @@ function iconifyTextNode(node){
   MMZ_ICON_RE.lastIndex=0;
   if(!MMZ_ICON_RE.test(text)) return;
   const parent=node.parentElement;
-  if(!parent||parent.closest(MMZ_ICON_SKIP)) return;
+  /* v172 audit: the account chain sits inside .qname (a skipped
+     name container) and stayed a raw 🔗 — UI glyphs in .qchain
+     always draw; only the service NAME is data. */
+  if(!parent||(parent.closest(MMZ_ICON_SKIP)&&!parent.closest(".qchain"))) return;
   const frag=document.createDocumentFragment();
   let last=0,m; MMZ_ICON_RE.lastIndex=0;
   while((m=MMZ_ICON_RE.exec(text))){
@@ -682,21 +713,118 @@ try{
 
 
 
+/* v172 ROOT CAUSE (Ahmad 19:47 toast): the toast blamed the PHONE
+   storage (124/128GB, 3.9GB free in his screenshot) — the real wall
+   is the browser's per-site localStorage quota (~5MB for this
+   origin). Rebuildable caches (posters/titleInfo/ratings/translations/
+   people/episodes/feed caches) grew unbounded, prune deleted only a
+   short key list from storage while the in-memory objects rewrote
+   themselves full-size on the next save, and feed caches were never
+   pruned at all — so quota refilled instantly, real saves failed,
+   and posters/synopses stopped persisting (blurred covers +
+   «النبذة غير متاحة»). General fix: every write is quota-aware
+   (prune rebuildables, retry once), caches are byte/count capped
+   in memory AND storage, user data is never pruned. */
+const MMZ_REBUILDABLE=/^(posters|ratings-cache|titleInfo|releases-cache|news-cache|trending-cache|awards-cache|boxoffice-cache|onthisday-cache|tr-cache|personPages\d*|titlePeople\d*|episodes\d*|proxy-health)$/;
+/* v172 (Ahmad 19:50): «مش عايزين limit… عايزين نعيش حياتنا».
+   localStorage (~5MB/origin) now holds USER data only. Every
+   rebuildable cache lives in IndexedDB — quota is a large share of
+   free disk (his phone: 3.9GB free), not 5MB — with persistent
+   storage requested so the browser won't evict it under pressure.
+   Sync API preserved: in-memory mirror + legacy localStorage read
+   on first touch, migrated to IDB and deleted from localStorage.
+   IDB hydration merges into the live cache objects and repaints. */
+const _idbMem=new Map(), _idbWritten=new Set();
+let _idbDb=null, _idbReady=null;
+const _idbOpen=()=>{ if(_idbReady) return _idbReady;
+  _idbReady=new Promise(res=>{ try{
+    const rq=indexedDB.open("mmz-cache",1);
+    rq.onupgradeneeded=()=>{ try{rq.result.createObjectStore("kv");}catch{} };
+    rq.onsuccess=()=>{ _idbDb=rq.result; res(_idbDb); };
+    rq.onerror=()=>res(null); rq.onblocked=()=>res(null);
+  }catch{ res(null); } });
+  return _idbReady; };
+const _idbPut=(k,raw)=>{ _idbOpen().then(db=>{ if(!db) return;
+  try{ const tx=db.transaction("kv","readwrite");
+    tx.objectStore("kv").put(raw,k);
+    tx.oncomplete=()=>{ try{localStorage.removeItem("mmz-"+k);}catch{} };
+  }catch{} }); };
+const _idbDel=k=>{ _idbOpen().then(db=>{ if(!db) return;
+  try{ db.transaction("kv","readwrite").objectStore("kv").delete(k); }catch{} }); };
+try{ if(navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
+  if(navigator.storage?.estimate) navigator.storage.estimate()
+    .then(e=>mmzDiag("storage-estimate",Math.round((e.quota||0)/1048576)+"MB quota"))
+    .catch(()=>{}); }catch{}
+let _mmzPruning=false;
+const capCacheObj=(o,max)=>{ if(!o||typeof o!=="object") return o;
+  const ks=Object.keys(o); if(ks.length>max) ks.slice(0,ks.length-max).forEach(k=>delete o[k]); return o; };
 const store = {
-  get(k, d){ let v=null; try { v = localStorage.getItem("mmz-"+k); } catch { return d; }
+  get(k, d){
+    if(MMZ_REBUILDABLE.test(k)){
+      if(_idbMem.has(k)){ try{ return JSON.parse(_idbMem.get(k)); }catch{ return d; } }
+      let v=null; try{ v=localStorage.getItem("mmz-"+k); }catch{}
+      if(v){ _idbMem.set(k,v); _idbPut(k,v); /* migrate + free local quota */
+        try{ return JSON.parse(v); }catch{ return d; } }
+      return d; }
+    let v=null; try { v = localStorage.getItem("mmz-"+k); } catch { return d; }
     if(!v) return d;
     try { return JSON.parse(v); } catch {
-      /* v133: corrupt JSON — quarantine the raw bytes once (data is
-         never silently destroyed), then boot on the default. */
       try{ const q="mmz-quarantine-"+k;
-        if(!localStorage.getItem(q)&&v.length<400000) localStorage.setItem(q,v); }catch{}
+        if(!localStorage.getItem(q)&&v.length<150000) localStorage.setItem(q,v); }catch{}
       mmzDiag("corrupt-json:"+k,"quarantined");
       return d; } },
-  /* v100: a failed write (quota) must NEVER be silent — the action
-     looked done, then vanished on reload (watched 402 -> 397). */
-  set(k, v){ try { localStorage.setItem("mmz-"+k, JSON.stringify(v)); return true; } catch { return false; } },
-  setRaw(k, raw){ try { localStorage.setItem("mmz-"+k, raw); return localStorage.getItem("mmz-"+k)===raw; } catch { return false; } },
+  set(k, v){ let raw; try { raw=JSON.stringify(v); } catch { return false; }
+    return store.setRaw(k,raw); },
+  setRaw(k, raw){
+    if(MMZ_REBUILDABLE.test(k)){
+      _idbMem.set(k,raw); _idbWritten.add(k); _idbPut(k,raw);
+      return true; }
+    try { localStorage.setItem("mmz-"+k, raw); return localStorage.getItem("mmz-"+k)===raw; }
+    catch {
+      try{ if(typeof pruneCachesForQuota==="function")
+        pruneCachesForQuota(true); }catch{}
+      try { localStorage.setItem("mmz-"+k, raw);
+        return localStorage.getItem("mmz-"+k)===raw; } catch { return false; }
+    } },
 };
+/* Hydrate caches from IndexedDB, merge into live objects (in-session
+   writes win), migrate any legacy localStorage cache leftovers, repaint. */
+_idbOpen().then(db=>{ if(!db) return;
+  try{ const tx=db.transaction("kv","readonly"), os=tx.objectStore("kv");
+    const kr=os.getAllKeys(), vr=os.getAll();
+    tx.oncomplete=()=>{ try{
+      const keys=kr.result||[], vals=vr.result||[];
+      const objCaches={posters:typeof posterCache!=="undefined"?posterCache:null,
+        "ratings-cache":typeof ratingsCache!=="undefined"?ratingsCache:null,
+        titleInfo:typeof titleInfoCache!=="undefined"?titleInfoCache:null,
+        "tr-cache":typeof trCache!=="undefined"?trCache:null,
+        titlePeople170:typeof peopleCache!=="undefined"?peopleCache:null,
+        personPages126:typeof personCache!=="undefined"?personCache:null,
+        episodes127:typeof episodesCache!=="undefined"?episodesCache:null};
+      const feedMap={"releases-cache":"releasesCache","news-cache":"newsCache",
+        "trending-cache":"trendingCache","awards-cache":"awardsCache",
+        "boxoffice-cache":"boxOfficeCache","onthisday-cache":"onThisDayCache"};
+      keys.forEach((k,i)=>{ const raw=vals[i];
+        if(typeof raw!=="string"||_idbWritten.has(k)) return;
+        _idbMem.set(k,raw);
+        let data; try{ data=JSON.parse(raw); }catch{ return; }
+        const oc=objCaches[k];
+        if(oc&&data&&typeof data==="object")
+          for(const [kk,vv] of Object.entries(data)) if(!(kk in oc)) oc[kk]=vv;
+        const fk=feedMap[k];
+        if(fk&&typeof state!=="undefined"&&data&&(!state[fk]||(data.at||0)>(state[fk].at||0)))
+          state[fk]=data;
+        try{ localStorage.removeItem("mmz-"+k); }catch{} });
+      /* legacy leftovers never read this session: move them too */
+      try{ for(let i=localStorage.length-1;i>=0;i--){ const lk=localStorage.key(i);
+        if(lk&&lk.startsWith("mmz-")&&MMZ_REBUILDABLE.test(lk.slice(4))){
+          const k=lk.slice(4), v=localStorage.getItem(lk);
+          if(v&&!_idbMem.has(k)){ _idbMem.set(k,v); _idbPut(k,v); }
+          else if(v) _idbPut(k,_idbMem.get(k)); } } }catch{}
+      if(window.__mmzBooted){ try{ render(); }catch{}
+        try{ loadPosters(); }catch{} try{ scheduleRtLb(200); }catch{} }
+    }catch{} };
+  }catch{} });
 
 const SERVICES = [
   ["imdb","IMDb","rating","https://www.imdb.com/",q=>`https://www.imdb.com/find/?q=${enc(q)}`],
@@ -907,7 +1035,9 @@ mmzGuard("sanitize",()=>{
   for(const m of state.movies||[]){
     m.title=String(m.title); m.year=num(m.year);
     m.genres=strArr(m.genres); m.sources=strArr(m.sources);
-    m.ext=obj(m.ext); m.rating=num(m.rating);
+    m.ext=obj(m.ext); if(m.ext.imdb&&!/^tt\d+$/.test(String(m.ext.imdb))) delete m.ext.imdb;
+    if(m.imdbId&&!/^tt\d+$/.test(String(m.imdbId))) delete m.imdbId;
+    m.rating=num(m.rating);
     if(m.poster&&typeof m.poster!=="string") m.poster=null;
     if(m.originalTitle&&typeof m.originalTitle!=="string") m.originalTitle=null;
     if(m.status!=="watched"&&m.status!=="want") m.status=m.rating?"watched":"want";
@@ -929,6 +1059,9 @@ mmzGuard("sanitize",()=>{
   state.knownTitles=state.knownTitles.filter(t=>t&&typeof t==="object"&&t.title);
   state.watchedRegistry=state.watchedRegistry.filter(t=>t&&typeof t==="object"&&t.title);
   state.unwatchedTitles=state.unwatchedTitles.filter(t=>t&&typeof t==="object"&&t.title);
+  for(const list of [state.knownTitles,state.watchedRegistry,state.unwatchedTitles,state.diary])
+    for(const t of list){ if(t.imdbId&&!/^tt\d+$/.test(String(t.imdbId))) delete t.imdbId;
+      if(t.ext&&typeof t.ext==="object"&&t.ext.imdb&&!/^tt\d+$/.test(String(t.ext.imdb))) delete t.ext.imdb; }
   /* v143 ROOT CAUSE (Ahmad 12:23): accounts are OBJECTS
      {username,profileUrl,at}; v133 sanitize deleted every
      non-string value, so linked IMDb vanished after update and
@@ -1020,7 +1153,7 @@ for(const k of Object.keys(state.watchlistImports||{})){
     state.watchlistImports[k]={status:"error",msg:"انقطع الاستيراد السابق قبل اكتماله — ما وصل قبل الانقطاع محفوظ في قائمتك. اضغط «استورد قائمة مشاهدتي» للمحاولة من جديد، أو استخدم CSV.",at:new Date().toISOString()};
 }
 function backupData(light){ return {app:"MMZ — My Movie Zone",version:VERSION,exportedAt:new Date().toISOString(),
-  movies:state.movies,sync:state.sync,accounts:state.accounts,recs:state.recs,syncTargets:state.syncTargets,autoApply:state.autoApply,
+  movies:light?state.movies.map(m=>{ const {poster,...rest}=m; return rest; }):state.movies,sync:state.sync,accounts:state.accounts,recs:state.recs,syncTargets:state.syncTargets,autoApply:state.autoApply,
   diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,profileAvatar:state.profileAvatar,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,removedTitles:state.removedTitles,knownTitles:state.knownTitles,watchedRegistry:state.watchedRegistry,unwatchedTitles:state.unwatchedTitles,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,pendingLink:state.pendingLink,proxyUrl:normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL,onboarded:state.onboarded,reminders:state.reminders,following:state.following,customLists:state.customLists,sharePublic:state.sharePublic,shareList:state.shareList,openedSync:state.openedSync,installBannerDismissed:state.installBannerDismissed,dl:state.dl,titleInfo:light?{}:store.get("titleInfo",{}),posters:light?{}:store.get("posters",{}),ratingsCache:light?{}:store.get("ratings-cache",{})}; }
 /* v100 (Ahmad 21:35): every press must REALLY persist — watched,
    add-to-watchlist, remove, rate — and the app must stay fast and
@@ -1058,24 +1191,66 @@ let dataVersion=0;
    pruning them wholesale made every rating «—» and synopses
    «غير متاحة» after an update/quota squeeze (Pluto/Brooklyn).
    Only truly rebuildable caches prune; protected ones only trim. */
-const MMZ_CACHE_KEYS=["posters","releases-cache","tr-cache","personPages126","titlePeople170","episodes127","poster-v94","platform-refresh-at-v98","proxy-health"];
+const MMZ_CACHE_KEYS=["posters","releases-cache","news-cache","trending-cache","awards-cache","boxoffice-cache","onthisday-cache","tr-cache","personPages126","titlePeople170","episodes127","proxy-health"];
 const MMZ_USER_KEYS=["movies","diary","sync","custom-lists","accounts","not-for-me","top4","reminders","following","profile-name","profile-avatar","genre-prefs","watched-set","removed-titles","known-titles","watched-registry","unwatched-titles","backup","recs","sync-targets","location","share-public","share-list","onboarded","proxy-url","ratings-cache","titleInfo"];
+function mmzStorageBytes(){ let b=0;
+  try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i);
+    if(k&&k.startsWith("mmz-")) b+=(localStorage.getItem(k)||"").length+k.length; } }catch{}
+  return b; }
+/* v172: trim the IN-MEMORY caches too — deleting only the stored copy
+   let the next debounced cache save rewrite it full-size and refill
+   the quota in seconds (the toast loop). Caps keep the newest, so
+   visible posters/synopses survive; nothing user-owned is touched. */
+function trimInMemoryCaches(aggressive){
+  const cap=(o,max)=>{ try{ capCacheObj(o,max); }catch{} };
+  try{ cap(posterCache,aggressive?2000:4000); }catch{}
+  try{ cap(trCache,aggressive?600:1200); }catch{}
+  try{ cap(peopleCache,aggressive?200:400); }catch{}
+  try{ cap(personCache,aggressive?150:300); }catch{}
+  try{ cap(episodesCache,aggressive?150:300); }catch{}
+  try{ const ks=Object.keys(ratingsCache)
+      .sort((a,b)=>(ratingsCache[b]?.checked||0)-(ratingsCache[a]?.checked||0));
+    ks.slice(aggressive?3000:6000).forEach(k=>delete ratingsCache[k]); }catch{}
+  try{ const ks=Object.keys(titleInfoCache)
+      .sort((a,b)=>((titleInfoCache[b]?.synopsis?1:0)-(titleInfoCache[a]?.synopsis?1:0))
+        ||((titleInfoCache[b]?.synTriedAt||0)-(titleInfoCache[a]?.synTriedAt||0)));
+    ks.slice(aggressive?1000:2000).forEach(k=>delete titleInfoCache[k]); }catch{}
+}
 function trimProtectedCaches(){
-  /* Last resort only: keep the newest/complete entries, never wipe. */
-  try{ const rc=store.get("ratings-cache",{});
-    const ks=Object.keys(rc||{}).sort((a,b)=>(rc[b]?.checked||0)-(rc[a]?.checked||0));
-    if(ks.length>900){ const keep={}; ks.slice(0,900).forEach(k=>keep[k]=rc[k]); store.set("ratings-cache",keep); } }catch{}
-  try{ const ti=store.get("titleInfo",{});
-    const ks=Object.keys(ti||{}).filter(k=>ti[k]?.synopsis)
-      .sort((a,b)=>(ti[b]?.synTriedAt||0)-(ti[a]?.synTriedAt||0));
-    if(ks.length>300){ const keep={}; ks.slice(0,300).forEach(k=>keep[k]=ti[k]); store.set("titleInfo",keep); } }catch{}
+  /* Last resort only: keep the newest/complete entries, never wipe.
+     Writes go through store.set, whose quota path is prune-guarded
+     by _mmzPruning, so this can never recurse. */
+  trimInMemoryCaches(true);
+  try{ store.set("ratings-cache",ratingsCache); }catch{}
+  try{ store.set("titleInfo",titleInfoCache); }catch{}
 }
 function pruneCachesForQuota(aggressive){
-  for(const k of MMZ_CACHE_KEYS){
-    if(MMZ_USER_KEYS.includes(k)) continue; /* hard guard, belt+braces */
-    try{ localStorage.removeItem("mmz-"+k); }catch{}
-  }
-  if(aggressive) trimProtectedCaches();
+  if(_mmzPruning) return; _mmzPruning=true;
+  try{
+    trimInMemoryCaches(!!aggressive);
+    const drop=new Set(MMZ_CACHE_KEYS);
+    /* dynamic sweep: old versioned cache keys from earlier builds
+       (personPagesNNN/episodesNNN/titlePeopleNNN…) are rebuildable
+       too and used to accumulate forever, unpruned. */
+    try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i);
+      if(k&&k.startsWith("mmz-")&&MMZ_REBUILDABLE.test(k.slice(4))) drop.add(k.slice(4)); } }catch{}
+    for(const k of drop){
+      /* v172: caches live in IndexedDB now — pruning frees only any
+         legacy localStorage copy; IDB data is never deleted here. */
+      try{ const v=localStorage.getItem("mmz-"+k);
+        if(v&&!_idbMem.has(k)){ _idbMem.set(k,v); _idbPut(k,v); }
+        else localStorage.removeItem("mmz-"+k); }catch{}
+    }
+    if(aggressive) trimProtectedCaches();
+  } finally { _mmzPruning=false; }
+}
+/* v172: proactive budget — free rebuildables BEFORE quota can
+   strangle a real save, at boot and before the backup snapshot. */
+function enforceStorageBudget(){
+  const b=mmzStorageBytes(); window.__mmzStorageBytes=b;
+  if(b>4200000) pruneCachesForQuota(true);
+  else if(b>3000000) pruneCachesForQuota(false);
+  return mmzStorageBytes();
 }
 function saveNow(){
   mergeStoredBeforeSave(); mergeCriticalBeforeSave();
@@ -1097,21 +1272,23 @@ function saveNow(){
     ["share-list",state.shareList],["download",state.dl],
     ["install-banner-dismissed",state.installBannerDismissed],
   ];
-  let ok=true, pruned=false;
+  let ok=true, pruneStage=0;
   for(const [k,v] of entries){
     let raw; try{ raw=JSON.stringify(v); }catch{ ok=false; continue; }
     if(lastRawCache.get(k)===raw&&localStorage.getItem("mmz-"+k)===raw) continue; /* v145: never trust cache over storage */
     if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; }
-    if(!pruned){ pruned=true; pruneCachesForQuota();
-      if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; }
-      pruneCachesForQuota(true);
-      if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; } }
+    /* v172: escalate per failure — the old one-shot flag meant every
+       key after the first failure got no prune/retry at all. */
+    while(pruneStage<2){ pruneStage++;
+      pruneCachesForQuota(pruneStage>1);
+      if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); break; } }
+    if(localStorage.getItem("mmz-"+k)===raw){ lastRawCache.set(k,raw); continue; }
     ok=false;
   }
   if(ok){ dataRevN=Math.max(dataRevN,+(store.get("rev",{})?.n||0))+1; baseRevN=dataRevN;
     store.set("rev",{tab:TAB_ID,n:dataRevN,at:Date.now()}); }
   else if(Date.now()-saveWarnAt>60000){ saveWarnAt=Date.now();
-    try{ notify("⚠ تعذّر الحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح. صدّر نسخة احتياطية من الإعدادات ثم أعد المحاولة."); }catch{} }
+    try{ notify("⚠ تعذّر الحفظ في تخزين المتصفح الخاص بالموقع رغم تنظيف الذاكرة المؤقتة — صدّر نسخة احتياطية من الإعدادات ثم أعد المحاولة."); }catch{} }
   if(ok) scheduleBackup(); /* light, idle, at most every 5 min */
   return ok;
 }
@@ -1137,6 +1314,7 @@ const lastRawCache=new Map();
 let backupDirty=false;
 function writeBackupNow(){
   if(!backupDirty) return true;
+  enforceStorageBudget(); /* v172: snapshot never competes with caches */
   const snap={at:new Date().toISOString(),data:backupData(true)};
   let ok=store.set("backup",snap);
   if(!ok){ pruneCachesForQuota(); ok=store.set("backup",snap); }
@@ -1172,15 +1350,17 @@ function saveKeys(obj){
   /* v138: saveKeys never bumped dataVersion, so title/personalize
      indexes could serve stale exclusion after a same-size change. */
   dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
-  let ok=true, pruned=false;
+  let ok=true, pruneStage=0;
   for(const [k,v] of Object.entries(obj)){
     let raw; try{ raw=JSON.stringify(v); }catch{ ok=false; continue; }
     if(lastRawCache.get(k)===raw&&localStorage.getItem("mmz-"+k)===raw) continue;
     if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; }
-    if(!pruned){ pruned=true; pruneCachesForQuota();
-      if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; }
-      pruneCachesForQuota(true);
-      if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; } }
+    /* v172: escalate per failure — the old one-shot flag meant every
+       key after the first failure got no prune/retry at all. */
+    while(pruneStage<2){ pruneStage++;
+      pruneCachesForQuota(pruneStage>1);
+      if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); break; } }
+    if(localStorage.getItem("mmz-"+k)===raw){ lastRawCache.set(k,raw); continue; }
     ok=false;
   }
   if(ok){ dataRevN=Math.max(dataRevN,+(store.get("rev",{})?.n||0))+1; baseRevN=dataRevN;
@@ -1368,7 +1548,11 @@ const identityKeys=(title,originalTitle)=>{
     if(pre&&pre.trim().length>=4) out.add(titleKey(pre)); }
   return [...out].filter(Boolean);
 };
-const imdbIdOf=x=>x?.ext?.imdb||x?.imdbId||null;
+/* v172 audit: ext.imdb is an IMDb ID (tt…), never a rating. A
+   corrupt/imported numeric value shared by many titles made dedupe
+   merge the whole library into one — only tt-ids are identity. */
+const validImdbId=v=>/^tt\d+$/.test(String(v||""))?String(v):null;
+const imdbIdOf=x=>validImdbId(x?.ext?.imdb)||validImdbId(x?.imdbId)||null;
 /* v138: knownEntryFor scanned every known title (with fresh
    identityKeys per row) on EVERY rememberKnown — harvest at boot
    and inside every save was O(n^2) over ~1140 titles and froze
@@ -1385,7 +1569,7 @@ function knownIndex(){
   _knownIndex={byKey,byId}; _knownIndexSig=sig; return _knownIndex;
 }
 function knownEntryFor(title,year,originalTitle,ext){
-  const id=ext?.imdb||null, idx=knownIndex();
+  const id=validImdbId(ext?.imdb), idx=knownIndex();
   if(id&&idx.byId.has(id)) return idx.byId.get(id);
   for(const x of identityKeys(title,originalTitle))
     for(const k of idx.byKey.get(x)||[])
@@ -1396,11 +1580,11 @@ function rememberKnown(title,year,type,opts={}){
   if(!title) return null;
   let k=knownEntryFor(title,year,opts.originalTitle,opts.ext);
   if(!k){ k={title,year:year||null,type:type||"movie",originalTitle:opts.originalTitle||null,
-      imdbId:opts.ext?.imdb||opts.imdbId||null,inLibrary:false,watched:false,at:new Date().toISOString()};
+      imdbId:validImdbId(opts.ext?.imdb)||validImdbId(opts.imdbId),inLibrary:false,watched:false,at:new Date().toISOString()};
     state.knownTitles.unshift(k); _knownIndex=null; }
   if(year&&!k.year) k.year=Number(year);
   if(opts.originalTitle&&!k.originalTitle) k.originalTitle=opts.originalTitle;
-  if((opts.ext?.imdb||opts.imdbId)&&!k.imdbId) k.imdbId=opts.ext?.imdb||opts.imdbId;
+  if((validImdbId(opts.ext?.imdb)||validImdbId(opts.imdbId))&&!k.imdbId) k.imdbId=validImdbId(opts.ext?.imdb)||validImdbId(opts.imdbId);
   /* v139: flag flips are same-length mutations — the title index
      signature (lengths+dataVersion) cannot see them, so a title
      just marked watched could stay recommendable from a stale
@@ -1417,7 +1601,7 @@ function rememberKnown(title,year,type,opts={}){
    recurrence) cannot erase it: every write unions with the stored
    registry first. Explicit «لم أشاهده» writes a dated tombstone so
    old evidence (diary/import) cannot resurrect it either. */
-const _regSame=(a,b)=>!!a&&!!b&&(((a.imdbId||a.ext?.imdb)&&(a.imdbId||a.ext?.imdb)===(b.imdbId||b.ext?.imdb))
+const _regSame=(a,b)=>!!a&&!!b&&((imdbIdOf(a)&&imdbIdOf(a)===imdbIdOf(b))
   ||(identityKeys(a.title,a.originalTitle).some(k=>identityKeys(b.title,b.originalTitle).includes(k))
     &&(!a.year||!b.year||Math.abs(Number(a.year)-Number(b.year))<=1)));
 const _regAt=e=>Date.parse(e?.at||e?.watchedAt||e?.date||"")||0;
@@ -1437,11 +1621,11 @@ function unionWatchedRegistry(extra){
     if(unLive.some(u=>_regSame(u,e)&&_regAt(u)>=_regAt(e))) continue; /* explicit unwatch wins over old evidence */
     const hit=out.find(x=>_regSame(x,e));
     if(!hit){ out.push({title:e.title,year:e.year||null,type:e.type||"movie",
-      originalTitle:e.originalTitle||null,imdbId:e.imdbId||e.ext?.imdb||null,
+      originalTitle:e.originalTitle||null,imdbId:imdbIdOf(e),
       at:e.at||e.watchedAt||e.date||"1970-01-01T00:00:00.000Z"}); continue; }
     if(_regAt(e)>_regAt(hit)) hit.at=e.at||e.watchedAt||e.date||hit.at;
     hit.year=hit.year||e.year||null; hit.originalTitle=hit.originalTitle||e.originalTitle||null;
-    hit.imdbId=hit.imdbId||e.imdbId||e.ext?.imdb||null;
+    hit.imdbId=validImdbId(hit.imdbId)||imdbIdOf(e);
   }
   state.watchedRegistry=out;
   /* persist the union at once: the registry must survive even if
@@ -1453,7 +1637,7 @@ function unionWatchedRegistry(extra){
 function registryAdd(title,year,type,opts={}){
   if(!title) return;
   const e={title,year:year||null,type:type||"movie",originalTitle:opts.originalTitle||null,
-    imdbId:opts.imdbId||opts.ext?.imdb||null,at:opts.at||"1970-01-01T00:00:00.000Z"}; /* undated evidence is old: explicit unwatch wins */
+    imdbId:validImdbId(opts.imdbId)||validImdbId(opts.ext?.imdb),at:opts.at||"1970-01-01T00:00:00.000Z"}; /* undated evidence is old: explicit unwatch wins */
   if((state.unwatchedTitles||[]).some(u=>u.src&&_regSame(u,e)&&_regAt(u)>=_regAt(e))) return;
   const hit=(state.watchedRegistry||[]).find(x=>_regSame(x,e));
   if(hit){ if(_regAt(e)>_regAt(hit)) hit.at=e.at;
@@ -1775,7 +1959,7 @@ function getTitleIndex(){
 }
 function isWatchedTitle(title,year,src){
   const idx=getTitleIndex();
-  const id=src?.ext?.imdb||src?.imdbId||null;
+  const id=imdbIdOf(src);
   if(id&&idx.watchedIds.has(id)) return true;
   for(const k of identityKeys(title,src?.originalTitle)){
     const ys=idx.watchedYears.get(k); if(!ys) continue;
@@ -1787,7 +1971,7 @@ function isWatchedTitle(title,year,src){
 /* v158: library identity is year-aware like watched — adding
    Dune (2021) must not exclude Dune (1984) from recommendations. */
 const inLibraryTitle=(title,src,year)=>{ const idx=getTitleIndex();
-  const id=src?.ext?.imdb||src?.imdbId||null;
+  const id=imdbIdOf(src);
   if(id&&idx.libraryIds.has(id)) return true;
   for(const k of identityKeys(title,src?.originalTitle)){
     const ys=idx.libraryYears.get(k); if(!ys) continue;
@@ -1887,7 +2071,7 @@ function forgetRemoved(title,year){ state.removedTitles=(state.removedTitles||[]
   try{ store.set("removed-titles",state.removedTitles); }catch{} }
 const sameTitle=(a,b)=>titleKey(a)===titleKey(b);
 const findMovie=(title,year,src=null)=>(typeof libByTitle==="function"?libByTitle(title,year):null)
-  ||state.movies.find(m=>((src?.ext?.imdb||src?.imdbId)&&imdbIdOf(m)===(src.ext?.imdb||src.imdbId))
+  ||state.movies.find(m=>(imdbIdOf(src)&&imdbIdOf(m)===imdbIdOf(src))
     ||(identityKeys(m.title,m.originalTitle).some(k=>identityKeys(title,src?.originalTitle).includes(k))
       &&(!year||!m.year||Math.abs(m.year-Number(year))<=1)));
 /* v158 (Ahmad 13:32): أضفه/شاهدته/ليس لي/أين أشاهده still carried
@@ -1911,13 +2095,19 @@ const EMOJI_TO_ACT={"➕":"plus","+":"plus","👁":"eye","🚫":"ban","📺":"tv
 /* v159: actBtn takes an icon NAME ("plus") or an emoji — name was
    printed as raw text «plus» on حلقة تالية. Resolve both, always. */
 const actBtn=(attrs,icon,label,cls="",aria="")=>`<button type="button" class="btn card-act ${cls}" ${attrs}${aria?` aria-label="${aria}"`:""}><span class="card-act-ic" aria-hidden="true">${ACT_ICONS[icon]?actIcon(icon):EMOJI_TO_ACT[icon]?actIcon(EMOJI_TO_ACT[icon]):icon}</span><span class="card-act-lb">${label}</span></button>`;
+/* v172 (Ahmad 19:15): the eye itself is the toggle, everywhere.
+   Watched -> yellow pressed eye «شاهدته»; pressing it again
+   unwatches (leaves «شاهدته», back to normal eye). No rewatch
+   button/list, no disabled «✓ شاهدته», no separate «لم أشاهده». */
 const watchedBtn=(title,year,type,src)=>{
-  if(typeof releaseState==="function"&&!releaseState(title,year,src).released&&!isWatchedTitle(title,year,src)){
+  if(isWatchedTitle(title,year,src))
+    return actBtn(`data-unmark-watched="${esc(title)}" data-watched-year="${year||""}" aria-pressed="true" title="شاهدته — اضغط للإلغاء"`,"eye","شاهدته","btn-watched-full btn-watched-on",`شاهدته — اضغط للإلغاء وإخراجه من خانة شاهدته: ${esc(title)}`);
+  if(typeof releaseState==="function"&&!releaseState(title,year,src).released){
     const rs=releaseState(title,year,src);
     const rem=(state.reminders||[]).find(r=>normTitle(r.title)===normTitle(title)&&(!year||!r.year||Math.abs(r.year-Number(year))<=1));
     return actBtn(`data-rel-remind="1" data-rel-title="${esc(title)}" data-rel-year="${rs.year||year||""}" data-rel-type="${type||"movie"}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(dateLabelAr(rs.iso)):"موعد غير معلن بعد"}" aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور");
   }
-  return actBtn(`data-mark-watched="${esc(title)}" data-watched-year="${year||""}" data-watched-type="${type||"movie"}"`,"👁","شاهدته","btn-watched-full",`شاهدته: ${esc(title)}`);
+  return actBtn(`data-mark-watched="${esc(title)}" data-watched-year="${year||""}" data-watched-type="${type||"movie"}" aria-pressed="false"`,"eye","شاهدته","btn-watched-full",`شاهدته: ${esc(title)}`);
 };
 const pendingDateBtn=()=>actBtn("disabled","calendar","غير معلن","","موعد الصدور غير معلن بعد");
 
@@ -2519,7 +2709,7 @@ const entryExt=i=>i.ext||state.movies.find(m=>m.id===i.movieId)?.ext||null;
    the next press lands directly on the title page. Never guessed. */
 const enriching=new Set();
 async function enrichExt(m){
-  if(!m||m.ext?.imdb||enriching.has(m.id)) return;
+  if(!m||imdbIdOf(m)||enriching.has(m.id)) return;
   enriching.add(m.id);
   try{
     const q=enc(m.year?`${m.title} ${m.year}`:m.title);
@@ -2716,7 +2906,7 @@ function addMovie(title,year,type,status,ext=null,poster=null,meta=null){
     const dupOk=commitSave()&&verifyAdded(dup.title,dup.year,dup.status);
     dup._persistOk=dupOk;
     notify(dupOk?(dup.status==="watched"?`«${dup.title}» في خانة «شاهدته» بالفعل ✓`:`«${dup.title}» في قائمتك بالفعل ✓`)
-      :`⚠ «${dup.title}» لم يُحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح.`);
+      :`⚠ «${dup.title}» لم يُحفظ على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.`);
     removeTitleCardsInPlace(dup.title,null);
     if(!inPlaceAction()) refreshHomesInPlace(null); else updateStatsInPlace();
     purgeExcludedCards();
@@ -2743,7 +2933,7 @@ function addMovie(title,year,type,status,ext=null,poster=null,meta=null){
   removeTitleCardsInPlace(title,null); purgeExcludedCards();
   if(!inPlaceAction()) refreshHomesInPlace(null); else updateStatsInPlace();
   afterQueue(q,ok?(status==="watched"?`«${title}» في خانة «شاهدته» وحُفظ ✓`:`أُضيف «${title}» إلى قائمة مشاهدتك وحُفظ ✓`)
-    :`⚠ «${title}» لم يُحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح.`);
+    :`⚠ «${title}» لم يُحفظ على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.`);
   return m;
 }
 function logDiary(m,rating,extra={}){
@@ -2790,7 +2980,7 @@ function updateMovie(m,patch,opts={}){
   enrichExt(m); enrichPoster(m);
   if("rating" in patch&&patch.rating!==before.rating)
     notify(ok?(patch.rating?`حُفظ تقييمك لـ«${m.title}»: ${patch.rating}/10 ✓`:`أُزيل تقييمك لـ«${m.title}» وحُفظ ✓`)
-      :"⚠ لم يُحفظ التقييم على الجهاز — مساحة التخزين ممتلئة على الأرجح.");
+      :"⚠ لم يُحفظ التقييم على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.");
   else if(queued) afterQueue(queued,ok?"طُبّق وحُفظ لديك فورًا ✓":"⚠ لم يُحفظ على الجهاز.");
 }
 
@@ -2911,7 +3101,7 @@ function markWatched(title,year,type){
   m._persistOk=ok; purgeExcludedCards();
   if(!inPlaceAction()) render(); enrichExt(m); enrichPoster(m);
   offerUndo(ok?`👁 «${title}» في خانة «شاهدته» وحُفظ ✓ ولن يُرشَّح لك مجددًا.`
-    :`⚠ «${title}» لم يُحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح.`,()=>{
+    :`⚠ «${title}» لم يُحفظ على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.`,()=>{
     state.diary=state.diary.filter(d=>d.id!==diaryId);
     state.sync=state.sync.filter(i=>!queuedIds.includes(i.id));
     if(setAdded) forgetWatched(title,year,{src:"undo"});
@@ -2953,7 +3143,7 @@ function unmarkWatched(title,year){
   if(!inPlaceAction()) render();
   else { updateStatsInPlace(); pendingBackgroundRender=true; }
   offerUndo(ok?`«${title}» لم يعد في قائمتك ولا في «شاهدته» — عاد إلى الترشيحات وحُفظ ✓`
-    :`⚠ لم يُحفظ التغيير على الجهاز — مساحة التخزين ممتلئة على الأرجح.`,()=>{
+    :`⚠ لم يُحفظ التغيير على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.`,()=>{
     state.sync=state.sync.filter(i=>!(queued||[]).some(q=>q.id===i.id));
     state.unwatchedTitles=(state.unwatchedTitles||[]).filter(u=>!_regSame(u,{title,year}));
     forgetRemoved(title,year);
@@ -2986,7 +3176,7 @@ function removeFromLibrary(id){
   const ok=commitSave()&&verifyPersisted(ms=>!ms.some(x=>String(x.id)===String(snap.id)));
   if(!inPlaceAction()) render();
   offerUndo(ok?`أُزيل «${snap.title}» من قائمتك وحُفظ ✓`
-    :`⚠ إزالة «${snap.title}» لم تُحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح.`,()=>{
+    :`⚠ إزالة «${snap.title}» لم تُحفظ على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.`,()=>{
     state.sync=state.sync.filter(i=>!queuedIds.includes(i.id));
     forgetRemoved(snap.title,snap.year);
     rememberKnown(snap.title,snap.year,snap.type,{originalTitle:snap.originalTitle,ext:snap.ext,inLibrary:true});
@@ -4394,6 +4584,33 @@ const POSTERS={
 };
 /* v37 instant Arabic synopses: professional Arabic, embedded for every pool title. */
 const SYNOPSIS_AR={
+ /* v172: every awards-record title carries an embedded Arabic
+    synopsis (verified against sources 2026-12-23) so an awards
+    card never sits on «النبذة غير متاحة» while its neighbour has
+    one — Possible Love (Lee Chang-dong) was the visible case. */
+ "Possible Love": "يتقاطع زوجان من عالمين مختلفين: عامل مفصول من عمله وزوجته، ومخرجة أفلام وثائقية وزوجها الثري، حين تصوّر المخرجة حياة العاملين المفصولين، فتنكشف رغبات خفية وحدود الحب الممكن بين الطبقات، من لي تشانغ دونغ.",
+ "All of a Sudden": "تدير ماري لو دار رعاية للمسنين في ضواحي باريس بأسلوب إنساني، وتصادق كاتبة مسرح يابانية مريضة بمرض عضال، فتتحول صداقتهما إلى تأمل هادئ في الرعاية والموت وما ندين به لبعضنا، من ريوسوكي هاماغوتشي.",
+ "Club Kid": "يكتشف منظم حفلات ليلي في نيويورك أن له ابنًا في العاشرة لم يعرف بوجوده، فيضطر لترك حياة السهر وتعلم الأبوة فجأة في كوميديا درامية دافئة.",
+ "Fjord": "ينتقل زوجان متدينان مع أطفالهما الخمسة من رومانيا إلى قرية نرويجية نائية، وحين تظهر كدمات على ابنتهما في المدرسة تتدخل السلطات، فيتصادم الإيمان والتربية التقليدية مع قوانين حماية الطفل، من كريستيان مونجيو.",
+ "The Odyssey": "بعد حرب طروادة، يواجه أوديسيوس رحلة عودة خطرة عبر البحر إلى إيثاكا، بين وحوش الأساطير وغضب الآلهة وشوقه لزوجته بينيلوبي وابنه، من كريستوفر نولان.",
+ "I Play Rocky": "يرفض سيلفستر ستالون الشاب المفلس بيع سيناريو «روكي» بشرط وحيد: أن يلعب هو الدور الرئيسي، في قصة الكفاح الحقيقية خلف صناعة الفيلم الأسطوري.",
+ "The Invite": "يدعو زوجان على حافة الانهيار جاريهما الغامضين في الطابق العلوي إلى العشاء، فيتحول اللقاء إلى ليلة كوميدية صاخبة تكشف شروخ زواجهما وربما تنقذه.",
+ "Obsession": "يتمنى الشاب بير أمنية عابرة فتقع الفتاة التي يحبها في غرامه بلا إرادة منها، ويتحول الحب إلى هوس مرعب يطارده، في رعب عن ثمن تحقيق الأمنيات.",
+ "Project Hail Mary": "يستيقظ رائد الفضاء رايلاند غريس وحيدًا في مركبة بعيدة بلا ذاكرة، ليكتشف أنه أمل البشرية الأخير في إنقاذ الشمس من كائن يلتهم طاقتها، بمساعدة صديق فضائي غير متوقع.",
+ "Wild Horse Nine": "يُرسل عميلا استخبارات أمريكيان إلى جزيرة القيامة قبيل انقلاب تشيلي عام 1973، فتتشابك مهمتهما مع ماضيهما وعلاقة غير متوقعة بطالبتين متمردتين، في كوميديا سوداء لمارتن ماكدونا.",
+ "Elsinore": "يجسد أندرو سكوت الممثل الاسكتلندي إيان تشارلسون وهو يؤدي دور هاملت على مسرح لندن الوطني عام 1989 بينما يموت بالإيدز، في قصة حقيقية عن الشجاعة والفن.",
+ "You Can See Everything": "قبل دخولها السجن بأربعة وثلاثين يومًا، تدعو مؤسسة ثيرانوس إليزابيث هولمز طاقمًا وثائقيًا لتصوير كل تحركاتها، فيتحول الفيلم إلى رحلة مدهشة عن الحقيقة والأداء والتلاعب.",
+ "One Battle After Another": "يعود ثوري سابق من عزلته حين يخطف عدوه القديم ابنته، فينطلق في مطاردة عبر أمريكا تتشابك فيها السياسة والعائلة والماضي العنيف، من بول توماس أندرسون.",
+ "Sinners": "يعود توأمان إلى بلدتهما في مسيسيبي لافتتاح حانة للسود، فيكتشفان أن شرًا خارقًا بانتظارهما في ليلة موسيقية دموية لا تُنسى، من رايان كوغلر.",
+ "Hamnet": "يفقد ويليام شكسبير وزوجته أغنيس ابنهما هامنت بالطاعون، فيتحول الحزن والغياب إلى مسرحية «هاملت» الخالدة، من كلوي تشاو.",
+ "Weapons": "يختفي سبعة عشر طفلًا من فصل واحد في ليلة واحدة عند الساعة نفسها، ويحقق أهالي البلدة والمعلمة في سر يزداد رعبًا كلما اقتربوا منه.",
+ "KPop Demon Hunters": "فرقة الفتيات الأشهر في الكيبوب صيادات شياطين سرًا، تحمي أغانيهن العالم بحاجز سحري، حتى تواجههن فرقة فتيان شيطانية تهدد معجبيهن وأرواحهم.",
+ "Sentimental Value": "يعود مخرج سينمائي شهير إلى بيت العائلة في أوسلو ويعرض على ابنته الممثلة دورًا كتبه لها، فتفتح المواجهة جراح الطلاق والغياب وإمكان المصالحة بالفن.",
+ "The Pitt": "يتابع قسم طوارئ في بيتسبرغ خلال مناوبة واحدة من خمس عشرة ساعة، حيث يواجه الأطباء والممرضون ضغط الحالات وندوبهم الخاصة بلا توقف.",
+ "Widow's Bay": "يحاول عمدة بلدة جزيرة صغيرة في نيو إنجلاند إنعاش السياحة رغم إيمان الأهالي بأن الجزيرة ملعونة، وحين يأتي السياح تبدأ الحكايات القديمة المرعبة في التحقق، في كوميديا رعب.",
+ "Pluribus": "يحوّل فيروس فضائي البشرية إلى عقل جماعي مسالم وسعيد، وتبقى الروائية كارول من قلة منيعة، فتصبح أكثر إنسانة بائسة على الأرض مطالبة بإنقاذ العالم من السعادة، من فينس غيليغان.",
+ "Hacks": "تستعين الكوميدية المخضرمة ديبورا فانس بكاتبة شابة مفلسة لتجديد عروضها في لاس فيغاس، فيتحول صدام الأجيال إلى صداقة وصراع على المجد.",
+ "Woman Unknown": "في كوبنهاغن عام 1945 تستعد الخادمة ماري لزفافها من أرمل محترم عملت في بيته سنوات، لكن سرًا من ماضيها في زمن الاحتلال يهدد حلمها ويدفعها لدفع ثمن متصاعد لإخفائه، من مي الطوخي.",
  "Yellow Letters": "زوجان فنّانان في أنقرة يفقدان عملهما ومنزلهما بعد ملاحقة سياسية، فينتقلان مع ابنتهما إلى إسطنبول، ويبدأ زواجهما في التصدّع بين المبادئ وضغط الحياة.",
  "Catch-22": "في الحرب العالمية الثانية، يحاول قاذف القنابل يوساريان النجاة من مهمات قتالية لا تنتهي فوق إيطاليا، لكن بيروقراطية الجيش تحبسه في منطق عبثي: من يطلب الإعفاء لجنونه عاقل بما يكفي للطيران.",
  "Defending Jacob": "يُتهم ابن مساعد مدعي عام مراهق بقتل زميله في المدرسة، فيتحول الأب من رجل قانون إلى مدافع يائس عن أسرته، بينما تتكشف أسرار تهدد براءة ابنه وزواجه معًا.",
@@ -4634,6 +4851,7 @@ function persistRatingsCache(){
       if(v.ext) c.ext={...(v.ext||{}),...(c.ext||{})};
       c.checked=Math.max(c.checked||0,v.checked||0)||undefined; }
   }catch{}
+  trimInMemoryCaches(false); /* v172: bounded before every write */
   return store.set("ratings-cache",ratingsCache);
 }
 async function fetchRatingsFor(title,year,type){
@@ -4641,7 +4859,7 @@ async function fetchRatingsFor(title,year,type){
   const lib0=libByTitle(title,year);
   const primary=titleAliases(title)[1]||title;
   const altName=lib0?.originalTitle||(primary!==title?title:null); const altQ=altName&&altName!==primary?`&alt=${enc(altName)}`:"";
-  const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(primary)}&year=${year||""}&type=${type||"movie"}${altQ}&id=${enc(lib0?.ext?.imdb||"")}`,12000);
+  const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(primary)}&year=${year||""}&type=${type||"movie"}${altQ}&id=${enc(imdbIdOf(lib0)||"")}`,12000);
   const k=ratingsKey(title,year), c=ratingsCache[k]||{};
   if(j.imdb!=null)c.imdb=j.imdb; if(j.rt!=null){c.rt=j.rt;c.rtKind=j.rtKind||"critics";} if(j.lb!=null)c.lb=j.lb;
   if(j.ext)c.ext={...(c.ext||{}),...j.ext};
@@ -5047,7 +5265,8 @@ try{ if(!store.get("poster-en-v170",false)){ let ch=false;
 const posterFetching=new Map();
 let posterCacheTimer=null;
 function schedulePosterCacheSave(){ clearTimeout(posterCacheTimer);
-  posterCacheTimer=setTimeout(()=>store.set("posters",posterCache),800); }
+  posterCacheTimer=setTimeout(()=>{ capCacheObj(posterCache,4000);
+    store.set("posters",posterCache); },800); }
 /* v100 (Ahmad 21:31): «لازم التطبيق يكون متأكد إن مفيش ولا بوستر
    مش ظاهر». Causes: AniList/TVMaze/iTunes/Wikipedia fetches had NO
    timeout — one hung request stalled a worker forever and
@@ -5557,7 +5776,7 @@ function condensedRow(item,context,extraAction){
     ?`${actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"bell",rem?"مفعّل ✓":"ذكّرني")}${rs.iso?showBtn(title,year,type,dateLabelAr(rs.iso),"cinema"):pendingDateBtn()}${extraAction}`
     :extraAction;
   else if(context==="watched"||lib?.status==="watched")
-    actions=`${whereBtn(title,year,type,true)}${actBtn(`data-unmark-watched="${esc(title)}" data-watched-year="${year||""}"`,"undo","لم أشاهده")}${context==="watched"?"":removeBtn}`;
+    actions=`${whereBtn(title,year,type,true)}${watchedBtn(title,year,type,lib)}${context==="watched"?"":removeBtn}`;
   else if(!released)
     actions=`${actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"bell",rem?"مفعّل ✓":"ذكّرني")}${rs.iso?showBtn(title,year,type,dateLabelAr(rs.iso),"cinema"):pendingDateBtn()}${removeBtn}`;
   else actions=`${watchedBtn(title,year,type)}${whereBtn(title,year,type,true)}${removeBtn}`;
@@ -5624,7 +5843,7 @@ function watchedCardHtml(it){
           <p class="pwhy dim watched-date">${fmtDate(it.watchedAt)}</p>
           <div class="row pactions">
             ${whereBtn(it.title,it.year,it.type)}
-            ${actBtn(`data-unmark-watched="${esc(it.title)}" data-watched-year="${it.year||""}"`,"↩","لم أشاهده")}
+            ${watchedBtn(it.title,it.year,it.type,lib)}
           </div>
         </div></li>`;
 }
@@ -5660,10 +5879,10 @@ function libraryCard(m){
     /* v111: his own library — no «ليس لي», no «أضفه». Unreleased
        gets reminder/showtimes instead of a meaningless «شاهدته». */
     const first=m.status==="watched"
-      ?`<button type="button" class="btn lib-act" data-unmark-watched="${esc(m.title)}" data-watched-year="${m.year||""}" aria-label="لم أشاهده: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("undo")}</span><span class="lib-act-lb">لم أشاهده</span></button>`
+      ?`<button type="button" class="btn lib-act btn-watched-on" data-unmark-watched="${esc(m.title)}" data-watched-year="${m.year||""}" aria-pressed="true" title="شاهدته — اضغط للإلغاء" aria-label="شاهدته — اضغط للإلغاء وإخراجه من خانة شاهدته: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("eye")}</span><span class="lib-act-lb">شاهدته</span></button>`
       :!released
       ?`<button type="button" class="btn lib-act" data-rel-remind="1" ${relData} aria-pressed="${!!rem}" aria-label="${rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور"}: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("bell")}</span><span class="lib-act-lb">${rem?"مفعّل ✓":"ذكّرني"}</span></button>`
-      :`<button type="button" class="btn lib-act" data-mark-watched="${esc(m.title)}" data-watched-year="${m.year||""}" data-watched-type="${m.type||"movie"}" aria-label="شاهدته: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("eye")}</span><span class="lib-act-lb">شاهدته</span></button>`;
+      :`<button type="button" class="btn lib-act" data-mark-watched="${esc(m.title)}" data-watched-year="${m.year||""}" data-watched-type="${m.type||"movie"}" aria-pressed="false" aria-label="شاهدته: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("eye")}</span><span class="lib-act-lb">شاهدته</span></button>`;
     const third=!released
       ?(rs.iso?`<button type="button" class="btn lib-act" data-showtimes data-show-title="${esc(m.title)}" data-show-year="${m.year||""}" data-show-type="${m.type||"movie"}" data-show-date="${esc(dateLabelAr(rs.iso))}" aria-label="مواعيد العرض: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("calendar")}</span><span class="lib-act-lb">مواعيد</span></button>`
         :`<button type="button" class="btn lib-act" disabled aria-disabled="true" aria-label="موعد الصدور غير معلن بعد: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("calendar")}</span><span class="lib-act-lb">غير معلن</span></button>`)
@@ -5745,7 +5964,7 @@ function libraryList(){
   const q=state.search.trim().toLowerCase();
   if(q) list=list.filter(m=>m.title.toLowerCase().includes(q)||String(m.originalTitle||"").toLowerCase().includes(q));
   const seen=new Set();
-  const deduped=list.filter(m=>{ const k=m.ext?.imdb||titleKey(m.title)+"|"+(m.year||"");
+  const deduped=list.filter(m=>{ const k=imdbIdOf(m)||titleKey(m.title)+"|"+(m.year||"");
     if(seen.has(k)) return false; seen.add(k); return true; });
   return sortPersonalList(deduped);
 }
@@ -5817,6 +6036,11 @@ function tasteSection(){
    TVMaze (series), AniList (anime) or iTunes (movies) — only fields a
    source actually returns are shown, unknown fields stay hidden. */
 const titleInfoCache=store.get("titleInfo",{});
+/* v172: one bounded persist path for synopses — newest/synopsis-first
+   240 entries, so titleInfo can never grow into the quota wall and
+   take real saves (and the synopses themselves) down with it. */
+function persistTitleInfo(){ trimInMemoryCaches(false);
+  return store.set("titleInfo",titleInfoCache); }
 /* v170 one-time: un-poison negative stamps (6h synopsis / 24h
    ratings locks) so missing values retry right after update. */
 try{ if(!store.get("syn-ratings-v170",false)){
@@ -5873,7 +6097,9 @@ async function translateAr(text){
     trCache[c]=out; parts.push(out);
   }
   const joined=parts.join(" ").trim();
-  if(joined){ trCache[t]=joined; store.set("tr-cache",trCache); return joined; }
+  /* v172: chunks already cached — storing the joined copy too doubled
+     the largest cache in the app. Cap before write. */
+  if(joined){ capCacheObj(trCache,1200); store.set("tr-cache",trCache); return joined; }
   return null;
 }
 
@@ -5932,7 +6158,7 @@ function fetchTrailerId(m,info,key){
   if(_trailerInflight.has(key)) return _trailerInflight.get(key);
   const pr=(async()=>{
     const saveId=id=>{ info.trailerId=id; info.trailerThumb=`https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
-      titleInfoCache[key]=info; store.set("titleInfo",titleInfoCache); return id; };
+      titleInfoCache[key]=info; persistTitleInfo(); return id; };
     /* v94: MMZ proxy first (server-side YouTube search, exact title+
        year+trailer), public Piped/Invidious instances as fallback —
        the old three instances were dead, so trailers never played. */
@@ -6009,7 +6235,7 @@ async function fetchTitleInfoInner(m,opts){
   const proxyPlotP=(async()=>{ try{
       const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
       const alt=m.originalTitle&&m.originalTitle!==m.title?m.originalTitle:"";
-      const j=await fetchProxyJson(`${base}/title-info?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(m.ext?.imdb||"")}&alt=${enc(alt)}`,8000);
+      const j=await fetchProxyJson(`${base}/title-info?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(imdbIdOf(m)||"")}&alt=${enc(alt)}`,8000);
       if(j?.imdbId&&!info.imdbId) info.imdbId=j.imdbId;
       if(j?.found){ if(j.year&&!info.year) info.year=j.year;
         if(j.releaseDate) info.releaseDate=j.releaseDate;
@@ -6076,7 +6302,7 @@ async function fetchTitleInfoInner(m,opts){
   if(info.genres?.length){ const lib=state.movies.find(x=>canonTitle(x.title)===m.title&&(!m.year||!x.year||x.year===m.year));
     if(lib&&!(lib.genres&&lib.genres.length)){ lib.genres=[...new Set(info.genres.map(g=>GENRE_KEYS[genreLabel(g)]||g))]; save(); } }
   info.synTriedAt=Date.now();
-  if(Object.keys(info).length){ titleInfoCache[key]=info; store.set("titleInfo",titleInfoCache); }
+  if(Object.keys(info).length){ titleInfoCache[key]=info; persistTitleInfo(); }
   return info;
 }
 function similarTitles(m){
@@ -6229,15 +6455,15 @@ async function fetchTitlePeople(m){
   if(hit&&Date.now()-(hit.at||0)<7*864e5&&hit.data&&("certificateReason" in hit.data)&&("stage" in hit.data)){
     const healed=await fillAnimePeoplePhotos(m,hit.data);
     if(typeof applyReleaseInfo==="function") applyReleaseInfo(m.title,m.year,healed);
-    if(healed?._photosFilled){ delete healed._photosFilled; peopleCache[key]={at:hit.at,data:healed}; store.set("titlePeople170",peopleCache); }
+    if(healed?._photosFilled){ delete healed._photosFilled; peopleCache[key]={at:hit.at,data:healed}; capCacheObj(peopleCache,400); store.set("titlePeople170",peopleCache); }
     return healed;
   }
   const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-  const id=m.ext?.imdb||releasesItems().find(x=>normTitle(x.title)===normTitle(m.title))?.imdbId||"";
+  const id=imdbIdOf(m)||validImdbId(releasesItems().find(x=>normTitle(x.title)===normTitle(m.title))?.imdbId)||"";
   const alt=m.originalTitle&&m.originalTitle!==m.title?m.originalTitle:(titleEn(m.title)!==m.title?titleEn(m.title):"");
   const j=await fetchProxyJson(`${base}/title-info?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}`,15000);
   if(j?.ok){ await fillAnimePeoplePhotos(m,j); delete j._photosFilled;
-    peopleCache[key]={at:Date.now(),data:j}; store.set("titlePeople170",peopleCache);
+    peopleCache[key]={at:Date.now(),data:j}; capCacheObj(peopleCache,400); store.set("titlePeople170",peopleCache);
     if(typeof applyReleaseInfo==="function") applyReleaseInfo(m.title,m.year,j); }
   return j;
 }
@@ -6290,7 +6516,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
   if(!data||Date.now()-(personCache[id]?.at||0)>7*864e5){
     try{ const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
       const fresh=await fetchProxyJson(`${base}/person?id=${enc(id)}&name=${enc(name||"")}`,20000);
-      if(fresh?.ok){ data=fresh; personCache[id]={at:Date.now(),data}; store.set("personPages126",personCache); }
+      if(fresh?.ok){ data=fresh; personCache[id]={at:Date.now(),data}; capCacheObj(personCache,300); store.set("personPages126",personCache); }
     }catch{ /* keep cached data if any; error state below only if none */ }
   }
   if(!detailIsOpen(d)||currentFrame?.kind!=="person"||currentFrame.id!==id) return;
@@ -6428,10 +6654,10 @@ async function fetchEpisodes(m){
   const hit=episodesCache[key];
   if(hit&&Date.now()-(hit.at||0)<864e5) return hit.data;
   const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-  const id=m.ext?.imdb||peopleCache[key]?.data?.imdbId||"";
+  const id=imdbIdOf(m)||validImdbId(peopleCache[key]?.data?.imdbId)||"";
   const alt=m.originalTitle&&m.originalTitle!==m.title?m.originalTitle:"";
   const j=await fetchProxyJson(`${base}/episodes?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"series"}&id=${enc(id)}&alt=${enc(alt)}`,25000);
-  if(j?.ok){ episodesCache[key]={at:Date.now(),data:j}; store.set("episodes127",episodesCache);
+  if(j?.ok){ episodesCache[key]={at:Date.now(),data:j}; capCacheObj(episodesCache,300); store.set("episodes127",episodesCache);
     if(j.imdbId&&!m._temp&&m.ext?.imdb!==j.imdbId){ m.ext={...(m.ext||{}),imdb:j.imdbId}; save(); } }
   return j;
 }
@@ -6541,7 +6767,7 @@ function toggleEpisode(box,ctx,data,b){
     window.__mmzEpMarkMs=Math.round(performance.now()-t0);
     notify(ok?(turningOn?`✓ شاهدت حتى الحلقة ${episode} من الموسم ${season} (${set.size}/${ordered.length}) — حُفظ تقدّمك${queued?" وينتظر في المزامنة":""}.`
       :`أُلغيت مشاهدة الحلقة ${episode} من الموسم ${season} وما بعدها وحُفظ ✓`)
-      :"⚠ لم يُحفظ التقدّم على الجهاز — مساحة التخزين ممتلئة على الأرجح.");
+      :"⚠ لم يُحفظ التقدّم على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.");
   }catch(err){ console.error(err); paintEpState(box,data,before);
     notify("⚠ تعذّر تعليم الحلقة الآن — أعد المحاولة."); } });
 }
@@ -6554,7 +6780,7 @@ async function toggleEpSyn(box,ctx,data,b){
   if(span.textContent) return;
   span.textContent="جارٍ جلب النبذة…";
   const ar=ep.synopsisAr||await translateAr(ep.synopsis.slice(0,500)).catch(()=>null);
-  if(ar){ ep.synopsisAr=ar; episodesCache[ctx.key]={at:Date.now(),data}; store.set("episodes127",episodesCache); }
+  if(ar){ ep.synopsisAr=ar; episodesCache[ctx.key]={at:Date.now(),data}; capCacheObj(episodesCache,300); store.set("episodes127",episodesCache); }
   span.textContent=ar||"النبذة غير متاحة بالعربية بعد لهذه الحلقة.";
 }
 
@@ -6588,7 +6814,7 @@ function openDetail(m,restoring){
   <div class="detail-states" role="group" aria-label="حالة العنوان عندك">
     ${_unreleased&&!watchedMark
       ?`<button type="button" class="btn detail-state${_rem?" on":""}" id="dRemind" aria-pressed="${!!_rem}" title="${_relIso?"ذكّرني عند الصدور":"موعد الصدور غير معلن بعد — سننبّهك حين يُعلن ويقترب"}"><span class="card-act-ic" aria-hidden="true">${actIcon("bell")}</span>${_rem?"مفعّل ✓":"ذكّرني"}</button>`
-      :`<button type="button" class="btn detail-state${watchedMark?" on":""}" id="dStatus" aria-pressed="${watchedMark}"><span class="card-act-ic" aria-hidden="true">${actIcon("eye")}</span>شاهدته${watchedMark?" ✓":""}</button>`}
+      :`<button type="button" class="btn detail-state${watchedMark?" on":""}" id="dStatus" aria-pressed="${watchedMark}" title="${watchedMark?"شاهدته — اضغط للإلغاء":"علّمه بأنك شاهدته"}"><span class="card-act-ic" aria-hidden="true">${actIcon("eye")}</span>شاهدته</button>`}
     ${m._temp
       ?`<button type="button" class="btn btn-accent detail-state" id="dAddWant"><span class="card-act-ic" aria-hidden="true">${actIcon("plus")}</span>أضفه لقائمتي</button>`
       :m.status==="want"
@@ -7324,7 +7550,7 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer,context}){
       ?`${watchedBtn(title,year,type)}${whereBtn(title,year,type,true)}${removeBtn}`
       :`${remindBtn}${showOrPending}${removeBtn}`;
   }else if(context==="top4"||(inLib&&watched)){
-    actions=`${whereBtn(title,year,type)}${actBtn(`data-unmark-watched="${esc(title)}" data-watched-year="${year||""}"`,"↩","لم أشاهده")}`;
+    actions=`${whereBtn(title,year,type)}${watchedBtn(title,year,type,lib)}`;
   }else if(inLib){ /* in his watchlist, shown elsewhere */
     actions=released
       ?`${actBtn("disabled","✓","في قائمتك")}${watchedBtn(title,year,type)}${whereBtn(title,year,type,true)}`
@@ -7885,7 +8111,7 @@ function trendingCard(x){
     ${myRatingBox(x.title,x.year)}
     <span class="mini-actions">
       ${inLib?actBtn("disabled","✓","في قائمتك"):actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
-      ${released?watchedBtn(x.title,x.year,x.type||"movie"):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
+      ${released?watchedBtn(x.title,x.year,x.type||"movie",x):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
       ${released?whereBtn(x.title,x.year,x.type||"movie"):rs.iso?showBtn(x.title,x.year,x.type||"movie",dateLabelAr(rs.iso),x.venue||"cinema"):pendingDateBtn()}
     </span></li>`;
 }
@@ -8057,9 +8283,9 @@ function awardCard(x){
     ${myRatingBox(x.title,x.year)}
     ${cardSynopsisHtml(x.title,x.year,x.type||"movie")}
     <span class="mini-actions">
-      ${watched?actBtn("disabled","✓","شاهدته"):inLib?actBtn("disabled","✓","في قائمتك"):actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
-      ${released?(watched?whereBtn(x.title,x.year,x.type||"movie"):watchedBtn(x.title,x.year,x.type||"movie")):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
-      ${released&&!watched?whereBtn(x.title,x.year,x.type||"movie"):""}
+      ${inLib&&!watched?actBtn("disabled","✓","في قائمتك"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
+      ${released?watchedBtn(x.title,x.year,x.type||"movie",x):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
+      ${released?whereBtn(x.title,x.year,x.type||"movie"):""}
     </span></li>`;
 }
 /* v169 (Ahmad 16:47 «هو طبيعي الخبر ده يبقى جاي في الجوايز ولا»):
@@ -8198,9 +8424,9 @@ function boxOfficeCard(x){
     ${ratingsRow(x.title,x.imdbRating??null,x.year)}
     ${myRatingBox(x.title,x.year)}
     <span class="mini-actions">
-      ${watched?actBtn("disabled","✓","شاهدته"):inLib?actBtn("disabled","✓","في قائمتك"):actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="movie"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
-      ${watched?whereBtn(x.title,x.year,"movie"):watchedBtn(x.title,x.year,"movie")}
-      ${watched?"":whereBtn(x.title,x.year,"movie")}
+      ${inLib&&!watched?actBtn("disabled","✓","في قائمتك"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="movie"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
+      ${watchedBtn(x.title,x.year,"movie",x)}
+      ${whereBtn(x.title,x.year,"movie")}
     </span></li>`;
 }
 function boxOfficeSection(){
@@ -8276,9 +8502,9 @@ function onThisDayCard(x){
     ${myRatingBox(x.title,x.year)}
     ${cardSynopsisHtml(x.title,x.year,x.type||"movie")}
     <span class="mini-actions">
-      ${watched?actBtn("disabled","✓","شاهدته"):inLib?actBtn("disabled","✓","في قائمتك"):actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
-      ${watched?whereBtn(x.title,x.year,x.type||"movie"):watchedBtn(x.title,x.year,x.type||"movie")}
-      ${watched?"":whereBtn(x.title,x.year,x.type||"movie")}
+      ${inLib&&!watched?actBtn("disabled","✓","في قائمتك"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
+      ${watchedBtn(x.title,x.year,x.type||"movie",x)}
+      ${whereBtn(x.title,x.year,x.type||"movie")}
     </span></li>`;
 }
 function onThisDaySection(){
@@ -9159,7 +9385,6 @@ function profileSection(){
     <button type="button" class="chip" data-stats-list="type" data-stats-key="series" aria-label="افتح مسلسلاتي: ${st.byType.series||0}">${setIcon("tv")}مسلسلات (${st.byType.series||0})</button>
     <button type="button" class="chip" data-stats-list="type" data-stats-key="anime" aria-label="افتح الأنمي في مكتبتي: ${st.byType.anime||0}">${setIcon("flower")}أنمي (${st.byType.anime||0})</button>
   </div>
-  /* v171: genre bars + rating distribution live ONCE, in tasteSection below — profile no longer duplicates them. */
   ${Object.keys(st.decades).length?`<h3>عقودي المفضلة</h3><div class="decade-chips">${Object.entries(st.decades).sort((a,b)=>b[1]-a[1]||b[0]-a[0]).map(([d,c])=>`<button type="button" class="chip" data-stats-list="decade" data-stats-key="${d}" aria-label="افتح عناوينك من عقد ${d} إلى ${Number(d)+9}: ${c} عنوانًا"><b dir="ltr">${d}s</b><small>${c} عنوان</small></button>`).join("")}</div>`:""}
   </section>`;
 }
@@ -9270,7 +9495,7 @@ const followItemNorm=it=>({title:it.title,year:it.year||null,
   type:/tv|series|episode/i.test(it.type||"")?"series":it.type==="anime"?"anime":"movie",
   poster:it.poster||null,imdb:it.imdbRating??it.imdb??null,genres:it.genres||[],
   releaseDate:it.releaseDate||null,stage:it.stage||null,originalTitle:it.originalTitle||null,
-  imdbId:it.imdbId||it.ext?.imdb||null,userRating:it.userRating??null,ratedDate:it.ratedDate||null,
+  imdbId:imdbIdOf(it),userRating:it.userRating??null,ratedDate:it.ratedDate||null,
   ext:it.ext||(it.imdbId?{imdb:it.imdbId}:null)});
 async function viewPerson(id,name,tab,avatar){
   const known=state.following.find(f=>f.id===id);
@@ -9623,7 +9848,7 @@ async function fillRtLb(){
     const lib0=libByTitle(x.title,x.year);
     const primary=titleAliases(x.title)[1]||x.title;
     const altName=x.alt||lib0?.originalTitle||(primary!==x.title?x.title:null); const altQ=altName&&altName!==primary?`&alt=${enc(altName)}`:"";
-    const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(primary)}&year=${x.year||""}&type=${x.type||"movie"}${altQ}&id=${enc(lib0?.ext?.imdb||"")}`,30000);
+    const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(primary)}&year=${x.year||""}&type=${x.type||"movie"}${altQ}&id=${enc(imdbIdOf(lib0)||"")}`,30000);
     const k=ratingsKey(x.title,x.year);
     const c=ratingsCache[k]||{};
     if(j.imdb!=null)c.imdb=j.imdb; if(j.rt!=null){c.rt=j.rt;c.rtKind=j.rtKind||"critics";} if(j.lb!=null)c.lb=j.lb;
@@ -10530,11 +10755,11 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const title=card.dataset.cardTitle, year=card.dataset.cardYear||"", type=card.dataset.cardType||"movie";
     const tmp=document.createElement("div");
     tmp.innerHTML=nowWatched
-      ?`<button type="button" class="btn lib-act" data-unmark-watched="${esc(title)}" data-watched-year="${year}" aria-label="لم أشاهده: ${esc(title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("undo")}</span><span class="lib-act-lb">لم أشاهده</span></button>`
+      ?`<button type="button" class="btn lib-act btn-watched-on" data-unmark-watched="${esc(title)}" data-watched-year="${year}" aria-pressed="true" title="شاهدته — اضغط للإلغاء" aria-label="شاهدته — اضغط للإلغاء وإخراجه من خانة شاهدته: ${esc(title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("eye")}</span><span class="lib-act-lb">شاهدته</span></button>`
       :(!releaseState(title,year?Number(year):null).released
         ?(()=>{ const rs=releaseState(title,year?Number(year):null), rem=reminderFor(title,rs.year||(year?Number(year):null));
           return `<button type="button" class="btn lib-act" data-rel-remind="1" data-rel-title="${esc(title)}" data-rel-year="${rs.year||year}" data-rel-type="${type}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(dateLabelAr(rs.iso)):"موعد غير معلن بعد"}" aria-pressed="${!!rem}" aria-label="${rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور"}: ${esc(title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("bell")}</span><span class="lib-act-lb">${rem?"مفعّل ✓":"ذكّرني"}</span></button>`; })()
-        :`<button type="button" class="btn lib-act" data-mark-watched="${esc(title)}" data-watched-year="${year}" data-watched-type="${type}" aria-label="شاهدته: ${esc(title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("eye")}</span><span class="lib-act-lb">شاهدته</span></button>`);
+        :`<button type="button" class="btn lib-act" data-mark-watched="${esc(title)}" data-watched-year="${year}" data-watched-type="${type}" aria-pressed="false" aria-label="شاهدته: ${esc(title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("eye")}</span><span class="lib-act-lb">شاهدته</span></button>`);
     const fresh=tmp.firstElementChild; b.replaceWith(fresh); wire(card);
     const badge=card.querySelector(".watched-badge");
     if(nowWatched&&!badge){ const sp=document.createElement("span");
@@ -10548,6 +10773,37 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
      and slide the next in; in «الكل»/type/genre views the card
      stays and its badge/button flip in place. Mirror for unmark
      in a WATCHED view. Scroll never moves either way. */
+  /* v172: record cards (awards/box-office/on-this-day/trending)
+     are a RECORD, not recommendations — toggling the eye flips
+     it yellow/normal IN PLACE, card never vanishes, add button
+     and watched badge follow the state. */
+  const recordCtx=b=>b.closest('[data-rec-context="awards"],[data-rec-context="boxoffice"],[data-rec-context="onday"],[data-rec-context="trending"]');
+  const flipRecordEye=(b,nowWatched)=>{
+    const card=b.closest("[data-card-title]"); if(!card) return;
+    const title=card.dataset.cardTitle, year=card.dataset.cardYear?Number(card.dataset.cardYear):null,
+      type=card.dataset.cardType||"movie";
+    const actions=b.closest(".mini-actions");
+    const tmp=document.createElement("div"); tmp.innerHTML=watchedBtn(title,year,type);
+    const fresh=tmp.firstElementChild; b.replaceWith(fresh);
+    if(actions){
+      const addBtn=actions.querySelector("[data-mini-add]");
+      const inLibBtn=[...actions.querySelectorAll("button[disabled]")].find(x=>x.textContent.includes("في قائمتك"));
+      if(nowWatched){ addBtn?.remove(); inLibBtn?.remove(); }
+      else if(!addBtn&&!inLibBtn){
+        const t2=document.createElement("div");
+        t2.innerHTML=actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(title)}`);
+        actions.insertBefore(t2.firstElementChild,fresh);
+      }
+    }
+    const badge=card.querySelector(".watched-badge");
+    if(nowWatched&&!badge&&card.dataset.recContext!=="trending"){
+      const sp=document.createElement("span");
+      sp.className="watched-badge"; sp.innerHTML=actIcon("eye")+"شاهدته";
+      card.querySelector(".mini-poster")?.appendChild(sp);
+    }
+    if(!nowWatched&&badge) badge.remove();
+    wire(card); updateStatsInPlace(); pendingBackgroundRender=true;
+  };
   const leavesView=(b,nowWatched)=>{
     /* v160: «لم أشاهده» removes the title from the library
        entirely, so its card always leaves, whatever the view. */
@@ -10558,13 +10814,17 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
   };
   root.querySelectorAll("[data-mark-watched]").forEach(b=>b.onclick=()=>{
     const run=()=>markWatched(b.dataset.markWatched,b.dataset.watchedYear?Number(b.dataset.watchedYear):null,b.dataset.watchedType);
-    if(b.closest("#library,#statsList")&&!leavesView(b,true)){
+    if(recordCtx(b)){
+      inPlaceDepth++; try{run();}finally{inPlaceDepth--;} flipRecordEye(b,true); }
+    else if(b.closest("#library,#statsList")&&!leavesView(b,true)){
       inPlaceDepth++; try{run();}finally{inPlaceDepth--;} flipWatchedBtn(b,true); }
     else smoothCardAction(b,run);
   });
   root.querySelectorAll("[data-unmark-watched]").forEach(b=>b.onclick=()=>{
     const run=()=>unmarkWatched(b.dataset.unmarkWatched,b.dataset.watchedYear?Number(b.dataset.watchedYear):null);
-    if(b.closest("#library,#statsList")&&!leavesView(b,false)){
+    if(recordCtx(b)){
+      inPlaceDepth++; try{run();}finally{inPlaceDepth--;} flipRecordEye(b,false); }
+    else if(b.closest("#library,#statsList")&&!leavesView(b,false)){
       inPlaceDepth++; try{run();}finally{inPlaceDepth--;} flipWatchedBtn(b,false); }
     else smoothCardAction(b,run);
   });
@@ -10892,7 +11152,8 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     if(searchClear) searchClear.hidden=true;
     titleInput.blur(); /* keyboard closes, stand before the search bar */
     document.getElementById("add")?.scrollIntoView({behavior:"smooth",block:"start"}); };
-  if(searchClear) wireOnce(searchClear,"mousedown",e=>{e.preventDefault();exitSearch();});
+  if(searchClear){ wireOnce(searchClear,"mousedown",e=>{e.preventDefault();exitSearch();});
+    wireOnce(searchClear,"click",e=>{e.preventDefault();exitSearch();}); }
   wireOnce(titleInput,"input",()=>{
     if(searchClear) searchClear.hidden=!titleInput.value;
     picked=null;
@@ -11450,12 +11711,12 @@ mmzGuard("dedupe-boot",()=>{ if(Array.isArray(state.movies)&&state.movies.length
     /* v138: was kept.find over all kept per title (O(n^2) titleKey
        at boot = long freeze). Maps by id / title / original. */
     const near=x=>x&&(!x.year||!m.year||Math.abs(x.year-m.year)<=1);
-    const k=(m.ext?.imdb?keptById.get(m.ext.imdb):null)
+    const k=(imdbIdOf(m)?keptById.get(imdbIdOf(m)):null)
       ||(m.originalTitle?(keptByKey.get(titleKey(m.originalTitle))||[]).find(near):null)
       ||(keptByOrig.get(tk)||[]).find(near)
       ||(keptByKey.get(tk)||[]).find(near);
     if(!k){ kept.push(m);
-      if(m.ext?.imdb) keptById.set(m.ext.imdb,m);
+      if(imdbIdOf(m)) keptById.set(imdbIdOf(m),m);
       if(!keptByKey.has(tk)) keptByKey.set(tk,[]);
       keptByKey.get(tk).push(m);
       if(m.originalTitle){ const ok2=titleKey(m.originalTitle);
@@ -11528,16 +11789,12 @@ if(document.querySelector("#app") && document.querySelector("#app").children.len
 /* v133 storage pressure: rebuildable caches are capped and pruned
    BEFORE quota can strangle real saves (library/diary/sync). */
 idleLater(()=>mmzGuard("cache-caps",()=>{
-  const cap=(key,max)=>{ const o=store.get(key,null);
-    if(o&&typeof o==="object"&&!Array.isArray(o)){ const ks=Object.keys(o);
-      if(ks.length>max){ ks.slice(0,ks.length-max).forEach(k=>delete o[k]); store.set(key,o); } } };
-  cap("posters",900); /* v141: titleInfo/ratings-cache protected — no destructive cap */
-  cap("tr-cache",600); cap("titlePeople170",200); cap("personPages126",120); cap("episodes127",120);
-  let bytes=0; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i);
-    if(k&&k.startsWith("mmz-")) bytes+=(localStorage.getItem(k)||"").length; } }catch{}
-  window.__mmzStorageBytes=bytes;
-  if(bytes>3800000) pruneCachesForQuota(); /* ~3.8MB: free rebuildables first */
-}),5000);
+  /* v172: caps in memory + storage, then a byte budget — rebuildable
+     caches are freed before they can strangle library/diary/sync
+     saves. titleInfo/ratings trim newest-first, never wipe. */
+  trimInMemoryCaches(false);
+  enforceStorageBudget();
+}),3000);
 try{ if(restoreNav()){ sessionStorage.removeItem("mmz-restore-overlay"); armBackGuard(); }
 else { const ro=JSON.parse(sessionStorage.getItem("mmz-restore-overlay")||"null");
   sessionStorage.removeItem("mmz-restore-overlay");
