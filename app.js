@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v150-2026-12-23";
+const VERSION = "v151-2026-12-23";
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -2263,6 +2263,79 @@ function smoothCardAction(btn,fn,opts={}){
    original film exact place. x/Escape/Android-back all pop
    ONE frame; last frame closes. */
 let detailStack=[], currentFrame=null;
+/* v151 (Ahmad 13:02): leaving to screenshot/share and returning lost
+   search + anime page + detail/episodes -> home. Cause: navigation
+   lived ONLY in memory/history; Android kills the PWA process in
+   background, fresh boot = home. saveOverlayForReload only covered
+   drawer/view and only for update reloads. Now the whole stack
+   (search query, side view + filters, drawer tab, detail/person
+   frames, every scroll) is snapshotted to localStorage on change,
+   on hide/pagehide, and restored on boot (24h expiry) with history
+   entries rebuilt so Back still walks one step at a time. */
+const NAV_KEY="mmz-nav-v151";
+let _navLast="";
+function _frameSnap(f,scroll){
+  if(!f) return null;
+  if(f.kind==="person") return {kind:"person",id:f.id,name:f.name,photo:f.photo||null,scroll:scroll??f.scroll??0};
+  const m=f.movie||{}; return {kind:"movie",title:m.title,year:m.year||null,type:m.type||"movie",scroll:scroll??f.scroll??0};
+}
+function saveNavNow(){
+  try{
+    const d=$("#detail"), body=$("#sideViewBody"), dr=$("#drawer"), inp=$("#titleInput");
+    const frames=[...detailStack.map(f=>_frameSnap(f)),...(currentFrame&&detailIsOpen(d)?[_frameSnap(currentFrame,d.scrollTop)]:[])].filter(Boolean);
+    const snap={at:Date.now(),homeScroll:window.scrollY||0,
+      search:inp?inp.value:"",view:state.view||null,viewScroll:body?body.scrollTop:0,
+      genreBrowse:state.genreBrowse||null,statsList:state.statsList||null,
+      animationFilter:state.animationFilter||"all",arabAsianFilter:state.arabAsianFilter||"all",
+      drawer:!!state.drawer,drawerTab:state.drawerTab||null,drawerScroll:dr?dr.scrollTop:0,
+      frames};
+    const empty=!snap.view&&!snap.drawer&&!frames.length&&!snap.search&&snap.homeScroll<40;
+    const key=JSON.stringify({...snap,at:0});
+    if(key===_navLast) return; _navLast=key;
+    if(empty) localStorage.removeItem(NAV_KEY);
+    else localStorage.setItem(NAV_KEY,JSON.stringify(snap));
+  }catch{}
+}
+let _navTimer=null;
+function saveNavSoon(){ if(_navTimer) return; _navTimer=setTimeout(()=>{_navTimer=null;saveNavNow();},250); }
+document.addEventListener("click",saveNavSoon,true);
+document.addEventListener("input",saveNavSoon,true);
+document.addEventListener("scroll",saveNavSoon,{capture:true,passive:true});
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) saveNavNow(); });
+window.addEventListener("pagehide",saveNavNow);
+setInterval(()=>{ if(document.visibilityState==="visible") saveNavNow(); },1500);
+function restoreNav(){
+  let snap=null; try{ snap=JSON.parse(localStorage.getItem(NAV_KEY)||"null"); }catch{}
+  if(!snap||Date.now()-(snap.at||0)>864e5){ try{localStorage.removeItem(NAV_KEY);}catch{} return false; }
+  if(/[?&](u|listdata)=/.test(location.search)) return false; /* shared link wins */
+  try{
+    if(snap.genreBrowse) state.genreBrowse=snap.genreBrowse;
+    if(snap.statsList) state.statsList=snap.statsList;
+    if(snap.animationFilter) state.animationFilter=snap.animationFilter;
+    if(snap.arabAsianFilter) state.arabAsianFilter=snap.arabAsianFilter;
+    const inp=$("#titleInput");
+    if(inp&&snap.search){ inp.value=snap.search; const sc=$("#searchClear"); if(sc) sc.hidden=false; }
+    if(snap.homeScroll) window.scrollTo(0,snap.homeScroll);
+    if(snap.view&&SIDE_VIEWS[snap.view]){ openView(snap.view,snap.view);
+      const b=$("#sideViewBody"); if(b) b.scrollTop=snap.viewScroll||0; }
+    if(snap.drawer&&typeof openDrawer==="function"){ openDrawer(snap.drawerTab||"settings",snap.drawerTab||"settings");
+      const dr=$("#drawer"); if(dr) dr.scrollTop=snap.drawerScroll||0; }
+    const frames=(snap.frames||[]).filter(f=>f&&(f.kind==="person"?f.id:f.title));
+    if(frames.length){
+      const toFrame=f=>f.kind==="person"?{kind:"person",id:f.id,name:f.name,photo:f.photo||null,scroll:f.scroll||0}
+        :{kind:"movie",movie:findMovie(f.title,f.year)||{id:"temp-"+f.title,title:f.title,year:f.year||null,type:f.type||"movie",status:null,rating:null,fav:false,note:"",poster:posterFor(f.title),_temp:true},scroll:f.scroll||0};
+      detailStack=frames.slice(0,-1).map(toFrame);
+      const last=frames[frames.length-1], d=$("#detail");
+      frames.forEach(()=>history.pushState({mmzDetail:"restore"},"")); detailPushed=true;
+      if(last.kind==="person") openPerson(last.id,last.name,null,last.scroll||0,true,last.photo||null);
+      else { const f=toFrame(last); openDetail(f.movie,true); }
+      const fixScroll=()=>{ if(detailIsOpen(d)) d.scrollTop=last.scroll||0; };
+      requestAnimationFrame(fixScroll); setTimeout(fixScroll,350); setTimeout(fixScroll,1100);
+    }
+    _navLast=""; saveNavSoon();
+    return true;
+  }catch(e){ console.error(e); return false; }
+}
 function closeDetailUser(d){
   if(!detailIsOpen(d)) return;
   if(detailPushed||detailStack.length){ history.back(); }
@@ -2271,9 +2344,10 @@ function closeDetailUser(d){
 function detailBackInternal(){
   const d=$("#detail"); stopTrailer();
   const prev=detailStack.pop();
-  if(!prev){ currentFrame=null; detailPushed=false; closeDetailDialog(d); return; }
+  if(!prev){ currentFrame=null; detailPushed=false; closeDetailDialog(d); saveNavSoon(); return; }
   if(prev.kind==="person"){ openPerson(prev.id,prev.name,null,prev.scroll,true); }
   else { openDetail(prev.movie,true); requestAnimationFrame(()=>{ d.scrollTop=prev.scroll||0; }); }
+  saveNavSoon();
 }
 function stopTrailer(){
   const d=document.querySelector("#detail"); if(!d) return;
@@ -4841,88 +4915,114 @@ async function fetchEpisodes(m){
 function wireEpisodes(d,m,ensureLib){
   const box=$("#dEpisodes",d); if(!box) return;
   const key=infoKey({...m,title:canonTitle(m.title)});
+  box._epCtx={d,m,ensureLib,key};
+  /* v151 (Ahmad 13:02, Demon Slayer): circle tap did NOTHING.
+     Causes: (1) handlers were bound per-button inside paint(), and
+     the background fetch repainted the list (innerHTML) replacing
+     every button — a tap landing on the replaced node / during the
+     repaint was lost, and on weak network that repaint arrived
+     late and wiped the visual mark; (2) the global drag-click
+     guard ate taps right after scrolling the episode list;
+     (3) ensureLib/addMovie + save ran BEFORE any visual change,
+     so heavy work looked like no action. Fix: ONE delegated
+     handler on the box (survives every repaint), optimistic paint
+     first frame, persist right after, drag guard exempts the
+     circle, identical fetch data never repaints. */
+  if(!box._epWired){ box._epWired=true;
+    box.addEventListener("click",e=>{
+      const ctx=box._epCtx, data=box._epData; if(!ctx||!data?.seasons) return;
+      const synBtn=e.target.closest?.("[data-ep-syn]");
+      if(synBtn){ toggleEpSyn(box,ctx,data,synBtn); return; }
+      const b=e.target.closest?.("[data-ep-toggle]"); if(!b) return;
+      e.preventDefault(); e.stopPropagation();
+      toggleEpisode(box,ctx,data,b);
+    });
+  }
   const paint=data=>{
+    if(!data?.seasons?.length){ box.innerHTML=episodesHtml(m,data); box._epData=data; return; }
+    const sig=data.seasons.map(sn=>sn.season+":"+sn.episodes.length).join(",")+"|"+(data.totalEpisodes||"");
+    if(box._epData&&box._epSig===sig&&box.querySelector("[data-ep-toggle]")){ box._epData=data; return; }
+    box._epData=data; box._epSig=sig;
     const open=new Set([...box.querySelectorAll("details.season-box[open]")].map(x=>x.dataset.season));
     box.innerHTML=episodesHtml(m,data);
     if(open.size) box.querySelectorAll("details.season-box").forEach(x=>{ x.open=open.has(x.dataset.season); });
-    /* v129 (Ahmad 02:51-02:52): marking an episode means every
-       earlier episode/season is watched too; unmarking clears it and
-       everything after. Paint ONLY changed rows in place (no list
-       rebuild, no home-section rebuild behind the dialog) and write
-       the changed keys in ONE light save — marking was slow. */
-    const ordered=data.seasons.flatMap(sn=>sn.episodes.map(e=>[sn.season,e.episode]));
-    const orderIdx=new Map(ordered.map(([sn,ep],i)=>[epKey(sn,ep),i]));
-    const rowByKey=new Map([...box.querySelectorAll("[data-ep-row]")].map(r=>[r.dataset.epRow,r]));
-    const seasonCountEl=new Map([...box.querySelectorAll("details.season-box")].map(x=>[Number(x.dataset.season),x.querySelector("[data-season-count]")]));
-    const totalEl=box.querySelector("[data-ep-total]");
-    box.querySelectorAll("[data-ep-toggle]").forEach(b=>b.onclick=()=>{
-      const t0=performance.now();
-      const [season,episode]=b.dataset.epToggle.split("-").map(Number);
-      const target=ensureLib("want"); if(!target) return;
-      const set=watchedEpSet(target,data), k=epKey(season,episode), turningOn=!set.has(k);
-      const at=orderIdx.get(k)??0, changed=[];
-      ordered.forEach(([sn,ep],i)=>{ const kk=epKey(sn,ep);
-        if(turningOn&&i<=at&&!set.has(kk)){ set.add(kk); changed.push(kk); }
-        else if(!turningOn&&i>=at&&set.has(kk)){ set.delete(kk); changed.push(kk); } });
-      target.watchedEpisodes=[...set];
-      const lastIdx=set.size?Math.max(...[...set].map(x=>orderIdx.get(x)??-1)):-1;
-      const last=lastIdx>=0?ordered[lastIdx]:null;
-      target.progress=last?{season:last[0],episode:last[1]}:{season:1,episode:0};
-      target.seasons=data.seasons.length; target.episodes=data.totalEpisodes||ordered.length;
-      const all=ordered.length>0&&set.size>=ordered.length;
-      if(all){ target.aniStatus="completed"; target.status="watched"; target.watchedAt=new Date().toISOString(); rememberWatched(target.title,target.year,target.type); }
-      else if(set.size){ if(target.aniStatus!=="rewatching") target.aniStatus="watching";
-        if(target.status==="watched"){ target.status="want"; delete target.watchedAt; forgetWatched(target.title,target.year); } }
-      else { target.aniStatus="planning"; if(target.status==="watched"){ target.status="want"; delete target.watchedAt; forgetWatched(target.title,target.year); } }
-      if(turningOn){ const epTitle=data.seasons.find(x=>x.season===season)?.episodes.find(e=>e.episode===episode)?.title||null;
-        logDiary(target,target.rating,{season,episode,episodeTitle:epTitle,episodesCount:changed.length}); }
-      /* v149: partial episode progress stays on-device; only
-         completing the WHOLE series queues one «watched». */
-      const queued=all?queueSync(target,"watched",null,null,null,{deferSave:true}):null;
-      if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}
-      dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
-      const ok=saveKeys({movies:state.movies,diary:state.diary,sync:state.sync,
-        "watched-set":state.watchedSet,"known-titles":state.knownTitles});
-      Object.assign(m,target); delete m._temp;
-      for(const kk of changed){ const row=rowByKey.get(kk); if(!row) continue;
-        const on=set.has(kk), btn=row.querySelector("[data-ep-toggle]");
-        row.classList.toggle("on",on);
-        if(btn){ btn.textContent=on?"✓":"○"; btn.setAttribute("aria-pressed",String(on));
-          const [sn,ep]=kk.split("-");
-          btn.setAttribute("aria-label",`${on?"ألغِ مشاهدة":"علّم بأنني شاهدت"} الحلقة ${ep} من الموسم ${sn}`); } }
-      for(const sn of data.seasons){ const el=seasonCountEl.get(sn.season); if(!el) continue;
-        const done=sn.episodes.filter(e=>set.has(epKey(sn.season,e.episode))).length;
-        el.textContent=`${sn.episodes.length} حلقة · شاهدت ${done}`; }
-      if(totalEl) totalEl.textContent=`${set.size}/${ordered.length}`;
-      const prog=$("#dProgressBadge",d);
-      if(prog) prog.textContent=`موسم ${target.progress.season} · حلقة ${target.progress.episode}`;
-      updateStatsInPlace();
-      window.__mmzEpMarkMs=Math.round(performance.now()-t0);
-      notify(ok?(turningOn?`✓ شاهدت حتى الحلقة ${episode} من الموسم ${season} (${set.size}/${ordered.length}) — حُفظ تقدّمك${queued?" وينتظر في المزامنة":""}.`
-        :`أُلغيت مشاهدة الحلقة ${episode} من الموسم ${season} وما بعدها وحُفظ ✓`)
-        :"⚠ لم يُحفظ التقدّم على الجهاز — مساحة التخزين ممتلئة على الأرجح.");
-    });
-    box.querySelectorAll("[data-ep-syn]").forEach(b=>b.onclick=async()=>{
-      const [season,episode]=b.dataset.epSyn.split("-").map(Number);
-      const ep=data.seasons.find(x=>x.season===season)?.episodes.find(x=>x.episode===episode);
-      const span=b.parentElement.querySelector(".ep-syn"); if(!ep||!span) return;
-      if(!span.hidden){ span.hidden=true; b.setAttribute("aria-expanded","false"); return; }
-      span.hidden=false; b.setAttribute("aria-expanded","true");
-      if(span.textContent) return;
-      span.textContent="جارٍ جلب النبذة…";
-      const ar=ep.synopsisAr||await translateAr(ep.synopsis.slice(0,500)).catch(()=>null);
-      if(ar){ ep.synopsisAr=ar; episodesCache[key]={at:Date.now(),data}; store.set("episodes127",episodesCache); }
-      span.textContent=ar||"النبذة غير متاحة بالعربية بعد لهذه الحلقة.";
-    });
   };
   const cached=episodesCache[key]?.data;
   if(cached) paint(cached);
   fetchEpisodes(m).then(data=>{
     if(!detailIsOpen(d)||d.dataset.detailTitle!==m.title) return;
-    paint(data);
-  }).catch(()=>{ if(!cached&&detailIsOpen(d))
+    if(data?.seasons?.length) paint(data);
+    else if(!cached) paint(data);
+  }).catch(()=>{ if(!cached&&detailIsOpen(d)){
     box.innerHTML=`<p class="dim">تعذّر جلب الحلقات الآن. <button type="button" class="btn" id="dEpRetry">أعد المحاولة</button></p>`;
-    const r=$("#dEpRetry",d); if(r) r.onclick=()=>wireEpisodes(d,m,ensureLib); });
+    const r=$("#dEpRetry",d); if(r) r.onclick=()=>wireEpisodes(d,m,ensureLib); } });
+}
+function paintEpState(box,data,set){
+  box.querySelectorAll("[data-ep-row]").forEach(row=>{
+    const on=set.has(row.dataset.epRow), btn=row.querySelector("[data-ep-toggle]");
+    row.classList.toggle("on",on);
+    if(btn){ btn.textContent=on?"✓":"○"; btn.setAttribute("aria-pressed",String(on));
+      const [sn,ep]=row.dataset.epRow.split("-");
+      btn.setAttribute("aria-label",`${on?"ألغِ مشاهدة":"علّم بأنني شاهدت"} الحلقة ${ep} من الموسم ${sn}`); } });
+  box.querySelectorAll("details.season-box").forEach(x=>{
+    const sn=data.seasons.find(y=>String(y.season)===x.dataset.season), el=x.querySelector("[data-season-count]");
+    if(sn&&el) el.textContent=`${sn.episodes.length} حلقة · شاهدت ${sn.episodes.filter(e=>set.has(epKey(sn.season,e.episode))).length}`; });
+  const totalEl=box.querySelector("[data-ep-total]");
+  if(totalEl) totalEl.textContent=`${set.size}/${data.seasons.reduce((a,x)=>a+x.episodes.length,0)}`;
+}
+function toggleEpisode(box,ctx,data,b){
+  const t0=performance.now(), {d,m,ensureLib}=ctx;
+  const [season,episode]=b.dataset.epToggle.split("-").map(Number);
+  const ordered=data.seasons.flatMap(sn=>sn.episodes.map(e=>[sn.season,e.episode]));
+  const orderIdx=new Map(ordered.map(([sn,ep],i)=>[epKey(sn,ep),i]));
+  const before=watchedEpSet(m,data), set=new Set(before), k=epKey(season,episode);
+  const turningOn=!set.has(k), at=orderIdx.get(k)??0, changed=[];
+  ordered.forEach(([sn,ep],i)=>{ const kk=epKey(sn,ep);
+    if(turningOn&&i<=at&&!set.has(kk)){ set.add(kk); changed.push(kk); }
+    else if(!turningOn&&i>=at&&set.has(kk)){ set.delete(kk); changed.push(kk); } });
+  /* instant: paint this frame, before any library/save work */
+  paintEpState(box,data,set);
+  const prog=$("#dProgressBadge",d);
+  const lastIdx=set.size?Math.max(...[...set].map(x=>orderIdx.get(x)??-1)):-1;
+  const last=lastIdx>=0?ordered[lastIdx]:null;
+  if(prog) prog.textContent=`موسم ${last?last[0]:1} · حلقة ${last?last[1]:0}`;
+  requestAnimationFrame(()=>{ try{
+    const target=ensureLib("want"); if(!target) throw new Error("no target");
+    target.watchedEpisodes=[...set];
+    target.progress=last?{season:last[0],episode:last[1]}:{season:1,episode:0};
+    target.seasons=data.seasons.length; target.episodes=data.totalEpisodes||ordered.length;
+    const all=ordered.length>0&&set.size>=ordered.length;
+    if(all){ target.aniStatus="completed"; target.status="watched"; target.watchedAt=new Date().toISOString(); rememberWatched(target.title,target.year,target.type); }
+    else if(set.size){ if(target.aniStatus!=="rewatching") target.aniStatus="watching";
+      if(target.status==="watched"){ target.status="want"; delete target.watchedAt; forgetWatched(target.title,target.year); } }
+    else { target.aniStatus="planning"; if(target.status==="watched"){ target.status="want"; delete target.watchedAt; forgetWatched(target.title,target.year); } }
+    if(turningOn){ const epTitle=data.seasons.find(x=>x.season===season)?.episodes.find(e=>e.episode===episode)?.title||null;
+      logDiary(target,target.rating,{season,episode,episodeTitle:epTitle,episodesCount:changed.length}); }
+    const queued=all?queueSync(target,"watched",null,null,null,{deferSave:true}):null;
+    if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}
+    dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
+    const ok=saveKeys({movies:state.movies,diary:state.diary,sync:state.sync,
+      "watched-set":state.watchedSet,"known-titles":state.knownTitles});
+    Object.assign(m,target); delete m._temp;
+    updateStatsInPlace(); saveNavSoon();
+    window.__mmzEpMarkMs=Math.round(performance.now()-t0);
+    notify(ok?(turningOn?`✓ شاهدت حتى الحلقة ${episode} من الموسم ${season} (${set.size}/${ordered.length}) — حُفظ تقدّمك${queued?" وينتظر في المزامنة":""}.`
+      :`أُلغيت مشاهدة الحلقة ${episode} من الموسم ${season} وما بعدها وحُفظ ✓`)
+      :"⚠ لم يُحفظ التقدّم على الجهاز — مساحة التخزين ممتلئة على الأرجح.");
+  }catch(err){ console.error(err); paintEpState(box,data,before);
+    notify("⚠ تعذّر تعليم الحلقة الآن — أعد المحاولة."); } });
+}
+async function toggleEpSyn(box,ctx,data,b){
+  const [season,episode]=b.dataset.epSyn.split("-").map(Number);
+  const ep=data.seasons.find(x=>x.season===season)?.episodes.find(x=>x.episode===episode);
+  const span=b.parentElement.querySelector(".ep-syn"); if(!ep||!span) return;
+  if(!span.hidden){ span.hidden=true; b.setAttribute("aria-expanded","false"); return; }
+  span.hidden=false; b.setAttribute("aria-expanded","true");
+  if(span.textContent) return;
+  span.textContent="جارٍ جلب النبذة…";
+  const ar=ep.synopsisAr||await translateAr(ep.synopsis.slice(0,500)).catch(()=>null);
+  if(ar){ ep.synopsisAr=ar; episodesCache[ctx.key]={at:Date.now(),data}; store.set("episodes127",episodesCache); }
+  span.textContent=ar||"النبذة غير متاحة بالعربية بعد لهذه الحلقة.";
 }
 
 /* Detail dialog */
@@ -7890,6 +7990,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     else if(e.key==="Escape"){ exitSearch(); }
   });
   wireOnce(titleInput,"blur",()=>setTimeout(()=>list.hidden=true,120));
+  wireOnce(titleInput,"focus",()=>{ if(titleInput.value.trim().length>=2) titleInput.dispatchEvent(new Event("input",{bubbles:true})); }); /* v151 restored query reopens suggestions */
   wireOnce($("#addForm"),"submit",e=>{
     /* v148 (Ahmad 12:52): clean search — no «أريد مشاهدته/شاهدته»
        buttons under the bar. Enter opens the picked/first suggestion
@@ -8161,6 +8262,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
 
 let updateChecking=false;
 function saveOverlayForReload(){
+  saveNavNow(); /* v151: update reload restores full stack */
   try{ const d=$("#drawer"), body=$("#sideViewBody");
     if(state.drawer) sessionStorage.setItem("mmz-restore-overlay",
       JSON.stringify({drawer:true,tab:state.drawerTab,scroll:d?d.scrollTop:0}));
@@ -8402,13 +8504,14 @@ idleLater(()=>mmzGuard("cache-caps",()=>{
   window.__mmzStorageBytes=bytes;
   if(bytes>3800000) pruneCachesForQuota(); /* ~3.8MB: free rebuildables first */
 }),5000);
-try{ const ro=JSON.parse(sessionStorage.getItem("mmz-restore-overlay")||"null");
+try{ if(restoreNav()){ sessionStorage.removeItem("mmz-restore-overlay"); }
+else { const ro=JSON.parse(sessionStorage.getItem("mmz-restore-overlay")||"null");
   sessionStorage.removeItem("mmz-restore-overlay");
   if(ro&&ro.drawer){ state.drawer=true; state.drawerTab=ro.tab||"settings";
     state.drawerTarget=state.drawerTab; render();
     const d=$("#drawer"); if(d) d.scrollTop=ro.scroll||0; }
   else if(ro&&ro.view&&SIDE_VIEWS[ro.view]){ state.view=ro.view; state.viewOpener=ro.view;
-    render(); const b=$("#sideViewBody"); if(b) b.scrollTop=ro.scroll||0; }
+    render(); const b=$("#sideViewBody"); if(b) b.scrollTop=ro.scroll||0; } }
 }catch{}
 setTimeout(resumePendingLink,500);
 /* v94+v147 (Ahmad 12:49): watched/ratings on the linked platform
@@ -8523,6 +8626,7 @@ document.addEventListener("pointerup",e=>{
   if(_pd&&Math.hypot(e.clientX-_pd.x,e.clientY-_pd.y)>12) _dragClickAt=Date.now();
   _pd=null; },{capture:true,passive:true});
 document.addEventListener("click",e=>{
+  if(e.target.closest?.(".ep-check")){ _dragClickAt=0; return; } /* v151 */
   if(e.detail>0&&Date.now()-_dragClickAt<700){
     e.preventDefault(); e.stopPropagation(); _dragClickAt=0; }
 },{capture:true});
