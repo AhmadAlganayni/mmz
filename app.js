@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v153-2026-12-23";
+const VERSION = "v154-2026-12-23";
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -79,6 +79,17 @@ const ICON_EXPORT=ioIcon("down"), ICON_IMPORT=ioIcon("up");
    persistent asset cache that updates never delete + precaches 192. */
 const LOGO_SVG=`<svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#0b1e3d"/><path d="M84 428 L84 96 L150 96 L256 300 L256 392 L196 268 L196 428 Z" fill="#f5b93f"/><path d="M428 428 L428 96 L362 96 L256 300 L256 392 L316 268 L316 428 Z" fill="#e0232e"/><path d="M240 330 L282 352 L240 374 Z" fill="#ffd76a"/></svg>`;
 const logoHtml=(cls,size,alt)=>`<span class="logo-wrap ${cls}" style="width:${size}px;height:${size}px" role="img" aria-label="${alt||"شعار MMZ"}">${LOGO_SVG}<img class="logo-img" src="icon-192.png?v=92" alt="" width="${size}" height="${size}" decoding="async" onerror="this.remove()"></span>`;
+/* v154 (Ahmad 13:14): the four quick stats were plain numbers and
+   only «قيّمتها» carried an emoji star. One drawn SVG set instead —
+   eye / list / star / star — same 18px glyph in the same 30px
+   medallion in the same place on all four tiles. No emoji. */
+const STAT_ICONS={
+ eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/>',
+ list:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2.2M3.5 12l1 1 2-2.2M3.5 18l1 1 2-2.2"/>',
+ star:'<path d="m12 3.6 2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.62l-5.1 2.68.97-5.68L3.75 9.6l5.7-.83Z"/>',
+ starFill:'<path d="m12 3.6 2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.62l-5.1 2.68.97-5.68L3.75 9.6l5.7-.83Z" fill="currentColor" stroke="none"/>'
+};
+const statIcon=k=>`<span class="stat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${STAT_ICONS[k]}</svg></span>`;
 
 
 const store = {
@@ -2467,10 +2478,10 @@ function render(){
     <div class="quick-row">${topShortcuts()}</div>
     ${!state.profileName&&!state.namePromptDismissed?`<form class="notice name-prompt" id="namePromptForm"><label for="namePromptInput"><b>ما اسمك؟</b> <span class="dim">سيظهر في تحية الشريط العلوي، ويمكنك تغييره لاحقًا من الإعدادات ⚙.</span></label><div class="name-row"><input id="namePromptInput" maxlength="40" autocomplete="name" placeholder="اسمك"><button class="btn btn-accent" type="submit">حفظ الاسم</button><button class="btn" type="button" id="namePromptDismiss">لاحقًا</button></div></form>`:""}
     <div class="stats stats-4" role="group" aria-label="إحصائيات سريعة">
-      <button type="button" class="stat" data-stat-nav="watched" aria-label="شاهدته: ${watchedCount()} — انتقل إلى خانة شاهدته"><b>${watchedCount()}</b><span>شاهدته</span></button>
-      <button type="button" class="stat" data-stat-nav="want" aria-label="في القائمة: ${state.movies.length-watched.length} — انتقل إلى قائمة المشاهدة"><b>${state.movies.length-watched.length}</b><span>في القائمة</span></button>
-      <button type="button" class="stat" data-stat-nav="profile" aria-label="متوسط تقييمي: ${avg} — افتح إعدادات الملف الشخصي"><b>${avg}</b><span>متوسط تقييمي</span></button>
-      <button type="button" class="stat" data-stat-nav="rated" aria-label="قيّمتها: ${rated.length} — افتح العناوين التي قيّمتها"><b>${rated.length}</b><span>قيّمتها ⭐</span></button>
+      <button type="button" class="stat" data-stat-nav="watched" aria-label="شاهدته: ${watchedCount()} — انتقل إلى خانة شاهدته">${statIcon("eye")}<b>${watchedCount()}</b><span>شاهدته</span></button>
+      <button type="button" class="stat" data-stat-nav="want" aria-label="في القائمة: ${state.movies.length-watched.length} — انتقل إلى قائمة المشاهدة">${statIcon("list")}<b>${state.movies.length-watched.length}</b><span>في القائمة</span></button>
+      <button type="button" class="stat" data-stat-nav="profile" aria-label="متوسط تقييمي: ${avg} — افتح إعدادات الملف الشخصي">${statIcon("star")}<b>${avg}</b><span>متوسط تقييمي</span></button>
+      <button type="button" class="stat" data-stat-nav="rated" aria-label="قيّمتها: ${rated.length} — افتح العناوين التي قيّمتها">${statIcon("starFill")}<b>${rated.length}</b><span>قيّمتها</span></button>
     </div>
     <nav class="nav" aria-label="تنقل سريع">
       <a href="#mood"><span class="nav-ic" aria-hidden="true">🍿</span>ترشيحات الليلة</a><a href="#discover"><span class="nav-ic" aria-hidden="true">🔭</span>اكتشف</a><a href="#coming"><span class="nav-ic" aria-hidden="true">🎬</span>صدر حديثًا وقادم</a><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog"><span class="nav-ic" aria-hidden="true">📅</span>تقويمي</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog"><span class="nav-ic" aria-hidden="true">📔</span>يومياتي</button><button type="button" class="navchip" data-view="lists" aria-haspopup="dialog"><span class="nav-ic" aria-hidden="true">📚</span>قوائمي</button><button type="button" class="navchip" data-view="follow" aria-haspopup="dialog"><span class="nav-ic" aria-hidden="true">👥</span>المتابعة</button><button type="button" class="navchip" data-view="arabAsian" aria-haspopup="dialog"><span class="nav-ic" aria-hidden="true">🌏</span>العربية والآسيوية</button><button type="button" class="navchip" data-view="animation" aria-haspopup="dialog"><span class="nav-ic" aria-hidden="true">🎨</span>الأنيميشن</button>

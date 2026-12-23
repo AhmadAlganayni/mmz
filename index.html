@@ -43,7 +43,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=153" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=154" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2637,7 +2637,21 @@ textarea{min-height:88px;line-height:1.6}
 .suggest .badge{flex:0 0 auto}
 .sug-empty{padding:16px;text-align:center;color:var(--dim)}
 @media(max-width:380px){.search-head h2{font-size:19px}#titleInput{height:56px!important;min-height:56px!important;font-size:15px!important;padding:0 50px 0 54px!important}.search-icon{inset-inline-start:15px}.search-clear{left:7px!important;width:40px!important;height:40px!important;min-height:40px!important}}
+
+/* ===== v154 (Ahmad 13:14): quick stats, drawn icons not emoji =====
+   Four equal tiles, one 30px medallion + 18px SVG in the same
+   place on each, number and label on shared baselines. A soft
+   gradient + hairline gold border lifts them from plain boxes. */
+header .stats-4 .stat{position:relative;overflow:hidden;background:linear-gradient(165deg,#241d33,#171221 68%)!important;border:1px solid rgba(232,179,75,.16)!important;border-radius:18px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 10px 24px rgba(0,0,0,.28);min-height:96px!important;padding:10px 2px 9px!important;gap:2px!important}
+header .stats-4 .stat::before{content:"";position:absolute;inset-inline:18%;top:0;height:2px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,transparent,rgba(232,179,75,.75),transparent)}
+header .stats-4 .stat-ic{flex:0 0 30px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--accent);background:radial-gradient(circle at 35% 30%,rgba(232,179,75,.28),rgba(232,179,75,.10) 70%);border:1px solid rgba(232,179,75,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
+header .stats-4 .stat-ic svg{width:18px;height:18px;display:block}
+header .stats-4 .stat b{font-size:21px;line-height:1.15;margin-top:3px}
+header .stats-4 .stat span{line-height:1.25}
+header .stats-4 .stat:active{transform:scale(.97)}
+@media(max-width:340px){header .stats-4 .stat{min-height:90px!important}header .stats-4 .stat b{font-size:19px}}
 </style>
+
 
 </head>
 <body>
@@ -2723,7 +2737,7 @@ textarea{min-height:88px;line-height:1.6}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=153&retry="+Date.now();
+      s.src="app.js?v=154&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -2731,6 +2745,6 @@ textarea{min-height:88px;line-height:1.6}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=153" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=154" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
