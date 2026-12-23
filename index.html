@@ -47,7 +47,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=177" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=178" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2675,6 +2675,11 @@ textarea{min-height:88px;line-height:1.6}
 .disc-active b{color:var(--accent,#e8b34b)}
 .disc-reset{background:none;border:0;padding:2px 4px;font:inherit;font-weight:800;color:var(--accent,#e8b34b);text-decoration:underline;cursor:pointer}
 @media(max-width:360px){.disc-types .chip{font-size:12px;padding:0 2px}.disc-toggles .chip{font-size:12.5px;padding:0 4px}}
+/* ===== v178: category bar on every «عرض الكل» (mirrors app.js) ===== */
+.view-all-categories{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px;margin-top:12px}
+.view-all-categories .chip{width:100%;min-width:0;height:44px;min-height:44px;padding:0 2px;white-space:nowrap;font-size:13px}
+.view-all-categories>*:last-child{grid-column:auto!important}
+@media(max-width:360px){.view-all-categories .chip{font-size:12px;padding:0 1px}}
 /* ===== v156: rating popup (mirrors critical CSS in app.js) ===== */
 body.rate-pop-open{overflow:hidden}
 .rate-pop-wrap{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:18px;background:rgba(5,4,10,.66);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
@@ -3165,6 +3170,18 @@ dialog#detail::backdrop{background:#05040a!important}
 .genre-prefs .chip.on .set-ic,.onb-genres .chip.on .set-ic{color:#ffd76a!important}
 #dFav.fav-on{color:#ffe9b8!important}
 #dFav.fav-on .set-ic{color:#ffd76a!important}
+/* v178 (Ahmad 20:10-20:13): detail actions are the same three
+   doors as the cards — «أضفه لقائمتي» / «شاهدته» / «أين أشاهده؟»,
+   never «أريد مشاهدته». Watched removes the add door (two equal
+   doors remain); unreleased swaps watched for «ذكّرني»; where is
+   fixed in every state. Icon-over-label keeps three equal columns
+   symmetric on narrow phones. */
+.detail-states{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;margin-top:12px!important}
+.detail-states.detail-states-2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.detail-states .detail-state{height:58px!important;min-height:58px!important;padding:7px 4px!important;flex-direction:column!important;gap:3px!important;font-size:14px!important;line-height:1.25!important;white-space:normal!important}
+.detail-states .detail-state .card-act-ic svg{width:19px!important;height:19px!important}
+#dWhereHead{scroll-margin-top:14px}
+@media(max-width:360px){.detail-states .detail-state{font-size:13px!important;padding-inline:2px!important}}
 
 
 
@@ -3255,7 +3272,7 @@ dialog#detail::backdrop{background:#05040a!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=177&retry="+Date.now();
+      s.src="app.js?v=178&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3263,6 +3280,6 @@ dialog#detail::backdrop{background:#05040a!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=177" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=178" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
