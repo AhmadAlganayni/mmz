@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v217-2026-12-24";
+const VERSION = "v218-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -10635,7 +10635,7 @@ function boxOfficeCard(x){
     <span class="money-lines">
       <span class="money-line"><span>نهاية الأسبوع</span><b>${moneyAr(x.weekendGross)}</b></span>
       ${pct?`<span class="race-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>`:""}
-      <span class="money-line"><span>الإجمالي العالمي</span><b>${moneyAr(x.worldwideGross)}</b></span>
+      <span class="money-line"><span>الإجمالي</span><b>${moneyAr(x.worldwideGross)}</b></span>
       ${x.budget?`<span class="money-line"><span>الميزانية</span><b>${moneyAr(x.budget)}</b></span>`:""}
       ${mult&&mult>=1?`<span class="money-line"><span>مقابل الميزانية</span><b dir="ltr">×${mult.toFixed(1)}</b></span>`:""}
     </span></span>

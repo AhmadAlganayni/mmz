@@ -65,7 +65,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=217" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=218" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3795,7 +3795,7 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=217&retry="+Date.now();
+      s.src="app.js?v=218&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3803,6 +3803,6 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=217" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=218" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
