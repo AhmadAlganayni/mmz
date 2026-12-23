@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v175-2026-12-23";
+const VERSION = "v176-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -5350,13 +5350,14 @@ const posterCanon=u=>String(u||"")
    misleads — honest drawn cover while unreleased; once released,
    the real poster is allowed again automatically. */
 const NO_OFFICIAL_POSTER_YET=new Set(["Heat 2"]);
+const posterEnChecked=new Set(store.get("poster-en-checked",[]));
 const posterCandidates=(title,movie)=>{
   if(NO_OFFICIAL_POSTER_YET.has(canonTitle(title))
     &&typeof releaseState==="function"&&!releaseState(title,movie?.year,movie).released) return [];
   const vi=versionIdentity(title,movie?.year);
   const embedded=vi&&vi.type==="anime"?null:POSTERS[title];
   const cached=vi?posterCache[normTitle(canonTitle(title))+"|"+movie.year]:posterCache[metaFor(title).wiki]||posterCache[title];
-  return [embedded,movie?.poster,cached].filter(Boolean); };
+  return (posterEnChecked.has(canonTitle(title))?[cached,embedded,movie?.poster]:[embedded,movie?.poster,cached]).filter(Boolean); };
 const posterFor=(title,movie)=>posterCandidates(title,movie).find(u=>!brokenPosterUrls.has(posterCanon(u)))||null;
 /* v94: Arabic titles are documented under their English name —
    searching Wikipedia/iTunes in Arabic found nothing (باب الحديد,
@@ -5376,10 +5377,13 @@ const LOOKUP_ALIASES={"Insomniacs After School":["Kimi wa Houkago Insomnia","Kim
 "Tokidoki Bosotto Russiago de Dereru Tonari no Alya-san Season 2":["Tokidoki Bosotto Russia-go de Dereru Tonari no Alya-san 2nd Season","Alya Sometimes Hides Her Feelings in Russian Season 2"],
 "Sousou no Frieren 3rd Season":["Frieren: Beyond Journey's End Season 3","Sousou no Frieren Season 3"],
 "Yellow Letters":["Gelbe Briefe"],"Sentimental Value":["Affeksjonsverdi"]};
-/* v170: display title English, original not — poster must match the
-   English title when an English poster exists (iTunes US / en-Wiki
-   first, IMDb original-language art only as fallback). */
+/* v170/v176 (Ahmad 20:05): GLOBAL titles — English poster first
+   (iTunes US / en-Wiki), original-language art only when no English
+   poster exists. General rule, not a title list: every non-anime
+   title displayed in Latin script. Arabic-display titles keep their
+   Arabic/original poster; anime keeps AniList identity authority. */
 const NON_ENGLISH_ORIGINALS=new Set(["Yellow Letters","Sentimental Value"]);
+const wantsEnglishPoster=(title,type)=>type!=="anime"&&!/[\u0600-\u06FF]/.test(String(title||""));
 const titleAliases=t=>[...new Set([canonTitle(t),...(LOOKUP_ALIASES[canonTitle(t)]||[]),titleEn(t)])].filter(Boolean);
 /* v33 speed: cards load w342 (never original), detail w500; lazy below
    fold, first posters eager, async decode, fade-in over shimmer. */
@@ -5391,25 +5395,33 @@ const titleAliases=t=>[...new Set([canonTitle(t),...(LOOKUP_ALIASES[canonTitle(t
    (3) known-CORS hosts load crossorigin so the SW caches the ONE
    response it can verify instead of a failed CORS probe + a second
    opaque fetch (see sw.js). */
+/* v176 ROOT CAUSE of blurry/pixelated posters (Ahmad 20:03): cards
+   shipped w342 and detail w500 to ~180/360 CSS-px frames on DPR~3
+   phones (need ~540/1080 device px), AniList was cut to "large"
+   (~230px) and TVMaze to medium_portrait (~210px). Now every host
+   serves at/above device pixels: TMDB valid sizes only
+   (185/342/500/780), AniList extraLarge, TVMaze original, iTunes
+   stored 1200, Wikipedia thumb 780. Speed kept via srcset: the
+   browser picks by DPR, lazy/eager budgets unchanged. */
 const posterSized=(u,w)=>{ if(!u) return u;
-  if(/image\.tmdb\.org|media\.themoviedb\.org/.test(u)) return u.replace(/\/t\/p\/(w\d+|original)\//,`/t/p/w${w}/`);
+  if(/image\.tmdb\.org|media\.themoviedb\.org/.test(u)){ const tw=w<=185?185:w<=342?342:w<=500?500:780;
+    return u.replace(/\/t\/p\/(w\d+|original)\//,`/t/p/w${tw}/`); }
   if(u.includes("m.media-amazon.com")) return u.replace(/@\._V1_.*\.jpg$/,`@._V1_UX${w}_.jpg`);
   if(/mzstatic\.com/.test(u)) return u.replace(/\/\d+x\d+bb\.(jpg|png)/,`/${w}x${Math.round(w*1.5)}bb.$1`);
-  if(/s4\.anilist\.co/.test(u)) return u.replace(/\/cover\/(?:extraLarge|large|medium)\//,w<=185?"/cover/medium/":"/cover/large/");
-  if(/static\.tvmaze\.com/.test(u)&&w<=342) return u.replace(/original_untouched/,"medium_portrait");
-  if(/i\.ytimg\.com/.test(u)) return u.replace(/\/(?:hqdefault|maxresdefault|sddefault)\.jpg/,w<=342?"/mqdefault.jpg":"/hqdefault.jpg");
+  if(/s4\.anilist\.co/.test(u)) return u.replace(/\/cover\/(?:extraLarge|large|medium)\//,w<=185?"/cover/medium/":"/cover/extraLarge/");
+  if(/i\.ytimg\.com/.test(u)) return u.replace(/\/(?:hqdefault|maxresdefault|sddefault|mqdefault)\.jpg/,w<=342?"/hqdefault.jpg":"/maxresdefault.jpg");
   /* v103: Wikimedia originals are already small; a synthesized thumb
      wider than the original returns 400 (LOTR). Use the original. */
   return u; };
 const posterSrcset=u=>{
   if(!/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.com/.test(u||"")) return "";
-  return ` srcset="${esc(posterSized(u,185))} 185w, ${esc(posterSized(u,342))} 342w, ${esc(posterSized(u,500))} 500w" sizes="(max-width:640px) 46vw, 180px"`;
+  return ` srcset="${esc(posterSized(u,342))} 342w, ${esc(posterSized(u,780))} 500w, ${esc(posterSized(u,780))} 780w" sizes="(max-width:640px) 46vw, 180px"`;
 };
 const posterCors=u=>/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.com|upload\.wikimedia\.org|thumb\.wikimedia\.org/.test(u||"")?' crossorigin="anonymous"':"";
 let posterEagerBudget=4;
 const posterImg=(title,cls,movie)=>{const u=posterFor(title,movie); if(!u) return "";
   const eager=posterEagerBudget-->0;
-  return `<img class="${cls}" src="${esc(posterSized(u,342))}"${posterSrcset(u)} alt="ملصق ${esc(title)}" loading="${eager?"eager":"lazy"}" ${eager?'fetchpriority="high"':""} decoding="async" referrerpolicy="no-referrer"${posterCors(u)} data-poster-title="${esc(title)}" data-poster-year="${movie?.year||""}" data-poster-type="${movie?.type||""}" onload="this.classList.add('loaded')" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`;};
+  return `<img class="${cls}" src="${esc(posterSized(u,780))}"${posterSrcset(u)} alt="ملصق ${esc(title)}" loading="${eager?"eager":"lazy"}" ${eager?'fetchpriority="high"':""} decoding="async" referrerpolicy="no-referrer"${posterCors(u)} data-poster-title="${esc(title)}" data-poster-year="${movie?.year||""}" data-poster-type="${movie?.type||""}" onload="this.classList.add('loaded')" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`;};
 try{ if(!store.get("poster-en-v170",false)){ let ch=false;
   NON_ENGLISH_ORIGINALS.forEach(t=>{ if(posterCache[t]){ delete posterCache[t]; ch=true; } });
   if(ch) store.set("posters",posterCache); store.set("poster-en-v170",true); } }catch{}
@@ -5443,7 +5455,7 @@ const titleVariants=t=>{
 async function fetchPoster(title,year,type,opts={}){
   const bypass=new Set([opts.bypass].flat().filter(Boolean).map(posterCanon));
   const hit=posterFor(title,{year,type});
-  if(hit&&!bypass.has(posterCanon(hit))) return hit;
+  if(hit&&!opts.recheck&&!bypass.has(posterCanon(hit))) return hit;
   const fetchKey=normTitle(canonTitle(title))+"|"+(year||"")+"|"+(type||"");
   if(posterFetching.has(fetchKey)) return posterFetching.get(fetchKey);
   const job=(async()=>{
@@ -5488,12 +5500,12 @@ async function fetchPoster(title,year,type,opts={}){
           const names=[title,...variants];
           const m=res.find(x=>x.artworkUrl100&&names.some(n=>exactTitle(x.trackName||"",n)||exactTitle(x.collectionName||"",n))
             &&(!year||!x.releaseDate||Math.abs(Number(String(x.releaseDate).slice(0,4))-year)<=1));
-          const u=m?.artworkUrl100?.replace("100x100","600x600");
+          const u=m?.artworkUrl100?.replace("100x100","1200x1200");
           if(u&&!bypass.has(posterCanon(u))) return u;
         }
         return null; },
       async()=>{ // Wikipedia pageimages — v94: year AND type must agree
-        const r=await posterFetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc(q)}&gsrlimit=5&prop=pageimages|description&pilicense=any&pithumbsize=500&format=json&origin=*`);
+        const r=await posterFetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc(q)}&gsrlimit=5&prop=pageimages|description&pilicense=any&pithumbsize=780&format=json&origin=*`);
         const pages=Object.values((await r.json()).query?.pages||{}).sort((a,b)=>(a.index||9)-(b.index||9));
         const ok=pg=>{const base=String(pg.title||"").replace(/\s*\([^)]*\)\s*$/,"");
           if(!pg.thumbnail?.source||/logo/i.test(pg.thumbnail.source)) return false;
@@ -5514,10 +5526,13 @@ async function fetchPoster(title,year,type,opts={}){
        won over the correct AniList cover. AniList is the anime
        authority and now wins; TVMaze/Wikipedia next; the IMDb
        proxy is last for anime, never first. */
-    const ordered=type==="anime"?[tries[1],tries[2],tries[4],tries[3],tries[0]]:NON_ENGLISH_ORIGINALS.has(canonTitle(title))?[tries[3],tries[4],tries[0],tries[2]]:tries;
+    const ordered=type==="anime"?[tries[1],tries[2],tries[4],tries[3],tries[0]]:wantsEnglishPoster(title,type)?[tries[3],tries[4],tries[2],tries[0]]:tries;
     const results=await Promise.all(ordered.map(t=>t().catch(()=>null)));
-    for(const u of results){ if(u&&!bypass.has(posterCanon(u))&&!brokenPosterUrls.has(posterCanon(u))){ posterCache[versionIdentity(title,year)?normTitle(canonTitle(title))+"|"+year:title]=u; schedulePosterCacheSave(); return u; } }
-    return null;
+    for(const u of results){ if(u&&!bypass.has(posterCanon(u))&&!brokenPosterUrls.has(posterCanon(u))){ posterCache[versionIdentity(title,year)?normTitle(canonTitle(title))+"|"+year:title]=u; schedulePosterCacheSave();
+      if(wantsEnglishPoster(title,type)){ posterEnChecked.add(canonTitle(title));
+        try{ store.set("poster-en-checked",[...posterEnChecked].slice(-4000)); }catch{} }
+      return u; } }
+    return opts.recheck?hit:null; /* no English poster: original stays */
   })();
   posterFetching.set(fetchKey,job);
   try{ return await job; }finally{ posterFetching.delete(fetchKey); }
@@ -5533,15 +5548,15 @@ window.__mmzPosterRetry=async img=>{
   /* v103: a sized variant failed (e.g. old cached Wikimedia thumb) —
      try the next known candidate/original in place before any fetch. */
   const next=posterFor(title,m);
-  if(next&&posterSized(next,342)!==broken&&img.isConnected&&!img.dataset.triedAlt){
+  if(next&&posterSized(next,500)!==broken&&img.isConnected&&!img.dataset.triedAlt){
     img.dataset.triedAlt="1"; img.classList.remove("loaded");
-    img.src=img.classList.contains("pimg-detail")?posterSized(next,500):posterSized(next,342);
+    img.src=img.classList.contains("pimg-detail")?posterSized(next,780):posterSized(next,500);
     return;
   }
   if(img.dataset.retried){ img.remove(); posterAttempted.set(title,Date.now()-45000); setTimeout(loadPosters,300); return; }
   img.dataset.retried="1";
   const u=await fetchPoster(title,m?.year||Number(img.dataset.posterYear)||null,m?.type||img.dataset.posterType||null,{bypass:[...brokenPosterUrls]});
-  if(u&&img.isConnected){ img.classList.remove("loaded"); img.src=img.classList.contains("pimg-detail")?posterSized(u,500):posterSized(u,342); }
+  if(u&&img.isConnected){ img.classList.remove("loaded"); img.src=img.classList.contains("pimg-detail")?posterSized(u,780):posterSized(u,342); }
   else { img.remove(); posterAttempted.set(title,Date.now()-45000); setTimeout(loadPosters,300); }
   if(u){ paintPoster(title,u); if(m){ m.poster=u; save(); } }
 };
@@ -5566,7 +5581,8 @@ window.__mmzSugPosterRetry=async img=>{
 function paintPoster(title,url){
   if(!url) return;
   document.querySelectorAll("img[data-poster-title]").forEach(img=>{
-    if(img.dataset.posterTitle===title&&img.getAttribute("src")!==posterSized(url,342)) img.src=posterSized(url,342);
+    if(img.dataset.posterTitle===title){ const want=posterSized(url,img.classList.contains("pimg-detail")?780:500);
+      if(img.getAttribute("src")!==want){ img.removeAttribute("srcset"); img.src=want; } }
   });
   const addImg=(box,cls)=>{
     if(!box||box.querySelector("img")) return;
@@ -5575,7 +5591,7 @@ function paintPoster(title,url){
     img.referrerPolicy="no-referrer"; img.dataset.posterTitle=title;
     img.onload=()=>img.classList.add("loaded");
     img.onerror=()=>window.__mmzPosterRetry&&window.__mmzPosterRetry(img);
-    img.src=posterSized(url,342); box.appendChild(img);
+    img.src=posterSized(url,500); box.appendChild(img);
   };
   document.querySelectorAll("[data-open-title]").forEach(btn=>{
     if(btn.dataset.openTitle!==title) return;
@@ -5701,6 +5717,22 @@ async function loadPosters(){
   state.movies.forEach(m=>add(m.title,m.year,m.type));
   (state.watchedSet||[]).forEach(x=>add(x.title,x.year,x.type));
   const now=Date.now();
+  /* v176: posters cached before the English-first rule (Fjord
+     Romanian, Possible Love Korean, Sentimental Value Norwegian)
+     upgrade once, visible titles only, max 6 per pass — English
+     poster if one exists, original kept otherwise. */
+  try{ if(!window.__mmzEnRecheck){ const seen=new Set(),queue=[];
+    document.querySelectorAll("img[data-poster-title]").forEach(img=>{ const t=img.dataset.posterTitle;
+      if(!t||seen.has(t)||posterEnChecked.has(canonTitle(t))) return; seen.add(t);
+      const r=img.getBoundingClientRect(); if(r.bottom<0||r.top>vh+200) return;
+      if(wantsEnglishPoster(t,img.dataset.posterType||"movie")) queue.push([t,Number(img.dataset.posterYear)||null,img.dataset.posterType||"movie"]); });
+    if(queue.length){ window.__mmzEnRecheck=true;
+      (async()=>{ for(const [t,y,ty] of queue.slice(0,6)){ posterEnChecked.add(canonTitle(t));
+          const before=posterFor(t,{year:y,type:ty});
+          const u=await fetchPoster(t,y,ty,{recheck:true}).catch(()=>null);
+          if(u&&posterCanon(u)!==posterCanon(before)) paintPoster(t,u); }
+        try{ store.set("poster-en-checked",[...posterEnChecked].slice(-4000)); }catch{}
+        window.__mmzEnRecheck=false; })(); } } }catch{}
   const missing=[...universe].filter(([t])=>(domMissing.has(t)||!posterFor(t))&&now-(posterAttempted.get(t)||0)>30000);
   if(!missing.length){ postersRequested=false; return; }
   const batch=missing.slice(0,domMissing.size?12:8); /* v164: visible missing first, bigger visible batch */
@@ -6954,7 +6986,7 @@ function openDetail(m,restoring){
   d.innerHTML=`
   <div class="hero detail-hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
     <button type="button" class="btn detail-close" id="dClose" aria-label="أغلق التفاصيل">×</button>
-    ${posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),500))}" decoding="async" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:`<span class="pimg-detail detail-noposter" role="img" aria-label="جارٍ جلب ملصق ${esc(m.title)}"><span aria-hidden="true">🎬</span><small>جارٍ جلب الملصق…</small></span>`}
+    ${posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),500))}"${posterSrcset(posterFor(m.title,m)).replace('46vw, 180px','92vw, 420px')} decoding="async" fetchpriority="high" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:`<span class="pimg-detail detail-noposter" role="img" aria-label="جارٍ جلب ملصق ${esc(m.title)}"><span aria-hidden="true">🎬</span><small>جارٍ جلب الملصق…</small></span>`}
     <span class="font-display detail-title" dir="ltr">${titleHtml(m.title)}</span>
     ${m.originalTitle&&m.originalTitle!==m.title?`<span class="detail-orig" dir="ltr">${esc(m.originalTitle)}</span>`:""}
     ${genreChips(m.title,m)}
@@ -7042,9 +7074,9 @@ function openDetail(m,restoring){
   if(!posterFor(m.title,m)) fetchPoster(m.title,m.year,m.type).then(u=>{
     if(!u||!detailIsOpen(d)||d.dataset.detailTitle!==m.title) return;
     const hero=d.querySelector(".detail-hero .detail-noposter");
-    if(hero) hero.outerHTML=`<img src="${esc(posterSized(u,500))}" decoding="async" fetchpriority="high" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}">`;
+    if(hero) hero.outerHTML=`<img src="${esc(posterSized(u,780))}" decoding="async" fetchpriority="high" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}">`;
     const pb=$("#dTrailerPlay",d);
-    if(pb&&!pb.querySelector("img")) pb.insertAdjacentHTML("afterbegin",`<img src="${esc(posterSized(u,500))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:.55">`);
+    if(pb&&!pb.querySelector("img")) pb.insertAdjacentHTML("afterbegin",`<img src="${esc(posterSized(u,780))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:.55">`);
   }).catch(()=>{});
   { const _info0=titleInfoCache[infoKey(m)]||{};
     if(!_info0.trailerThumb) fetchTrailerId(m,_info0,infoKey(m)).then(id=>{
