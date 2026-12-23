@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v199-2026-12-24";
+const VERSION = "v200-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1078,6 +1078,12 @@ button.toast{gap:8px!important}
 .svc-offers .svc-main bdi{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 .svc-offers .offer-price{flex:0 0 auto!important;font-weight:900!important;color:#ffd76a!important;white-space:nowrap!important}
 .svc-offers .chip.linked .offer-price{color:#241a05!important}
+/* v200 (Ahmad 00:42): topbar edges looked clipped — the sync badge
+   protruded 6px past the gear toward the screen edge and the logo
+   sat flush on the bar's edge. Both now sit inside with breathing
+   room, symmetric on the two sides. */
+.topbar{padding-inline:3px!important}
+.top-gear .pill-badge{top:-6px!important;inset-inline-end:0!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster

@@ -65,7 +65,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=199" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=200" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3622,6 +3622,12 @@ button.toast{gap:8px!important}
 .svc-offers .svc-main bdi{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 .svc-offers .offer-price{flex:0 0 auto!important;font-weight:900!important;color:#ffd76a!important;white-space:nowrap!important}
 .svc-offers .chip.linked .offer-price{color:#241a05!important}
+/* v200 (Ahmad 00:42): topbar edges looked clipped — the sync badge
+   protruded 6px past the gear toward the screen edge and the logo
+   sat flush on the bar's edge. Both now sit inside with breathing
+   room, symmetric on the two sides. */
+.topbar{padding-inline:3px!important}
+.top-gear .pill-badge{top:-6px!important;inset-inline-end:0!important}
 
 </style>
 
@@ -3714,7 +3720,7 @@ button.toast{gap:8px!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=199&retry="+Date.now();
+      s.src="app.js?v=200&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3722,6 +3728,6 @@ button.toast{gap:8px!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=199" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=200" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
