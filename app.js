@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v194-2026-12-24";
+const VERSION = "v195-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -6223,9 +6223,23 @@ const brokenPosterUrls=new Set();
    re-served the same embedded poster sized again and the card
    stayed gradient forever (Paprika / The Thing). Canonical form
    collapses every size of one poster to one identity. */
-const posterCanon=u=>String(u||"")
-  .replace(/@\._V1_[^/]*\.jpg$/,"@._V1_.jpg")
-  .replace(/\/t\/p\/(w\d+|original)\//,"/t/p/original/");
+/* v195 (Ahmad 00:15 «اي ده» — «أنمي يتصدّر» cards blank): AniList
+   CDN (s4.anilist.co) answers hotlinked <img> with 403 «Your
+   request was blocked» (verified live 2026-12-24), so every anime
+   poster that only exists there rendered as an empty gradient.
+   AniList art now loads through the MMZ proxy /poster-img (same
+   official cover, server-fetched, long-cached); if that ever
+   fails the direct CDN URL is tried once, and if the CDN itself
+   is blocked the host is bypassed for the session so TVMaze/
+   iTunes/IMDb art wins instead of every card retrying a dead host.
+   Canon unwraps the proxy URL and collapses AniList sizes, so a
+   broken variant condemns the source, not one size string. */
+let anilistCdnBroken=false;
+const posterCanon=u=>{ let v=String(u||"");
+  try{ const m=v.match(/\/poster-img\?u=([^&]+)/); if(m) v=decodeURIComponent(m[1]); }catch{}
+  return v.replace(/@\._V1_[^/]*\.jpg$/,"@._V1_.jpg")
+    .replace(/\/t\/p\/(w\d+|original)\//,"/t/p/original/")
+    .replace(/\/cover\/(?:extraLarge|large|medium)\//,"/cover/large/"); };
 /* v170 verified 2026-12-23: Heat 2 has NO official film poster yet;
    the image in circulation is the Michael Mann/Meg Gardiner NOVEL
    cover («A NOVEL» on it). Presenting a book cover as a film poster
@@ -6332,7 +6346,8 @@ const posterCandidates=(title,movie)=>{
     ?posterCache[posterIdentityKey(title,movie?.year,movie?.type)]:null;
   const legacy=posterCache[metaFor(title).wiki]||posterCache[title];
   return [idCached,embedded,movie?.poster,legacy]
-    .filter(u=>posterAllowed(title,u,movie)); };
+    .filter(u=>posterAllowed(title,u,movie)
+      &&!(anilistCdnBroken&&/s4\.anilist\.co/i.test(u||""))); };
 const posterFor=(title,movie)=>posterCandidates(title,movie).find(u=>!brokenPosterUrls.has(posterCanon(u)))||null;
 /* v178 one-time heal: title-only cache entries for ambiguous
    titles and any version cache/library poster that is actually
@@ -6500,7 +6515,10 @@ const posterSized=(u,w)=>{ if(!u) return u;
     return u.replace(/\/t\/p\/(w\d+|original)\//,`/t/p/w${tw}/`); }
   if(u.includes("m.media-amazon.com")) return u.replace(/@\._V1_.*\.jpg$/,`@._V1_UX${w}_.jpg`);
   if(/mzstatic\.com/.test(u)) return u.replace(/\/\d+x\d+bb\.(jpg|png)/,`/${w}x${Math.round(w*1.5)}bb.$1`);
-  if(/s4\.anilist\.co/.test(u)) return u.replace(/\/cover\/(?:extraLarge|large|medium)\//,w<=185?"/cover/medium/":"/cover/extraLarge/");
+  if(/s4\.anilist\.co/.test(u)){ const sized=u.replace(/\/cover\/(?:extraLarge|large|medium)\//,w<=185?"/cover/medium/":"/cover/extraLarge/");
+    /* v195: direct AniList CDN hotlinks 403 — serve via proxy */
+    try{ const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+      return base+"/poster-img?u="+encodeURIComponent(sized); }catch{ return sized; } }
   if(/i\.ytimg\.com/.test(u)) return u.replace(/\/(?:hqdefault|maxresdefault|sddefault|mqdefault)\.jpg/,w<=342?"/hqdefault.jpg":"/maxresdefault.jpg");
   /* v103: Wikimedia originals are already small; a synthesized thumb
      wider than the original returns 400 (LOTR). Use the original. */
@@ -6682,6 +6700,7 @@ async function fetchPoster(title,year,type,opts={}){
       results=results.concat(await raceStage(ordered.slice(2)));
     for(const u of results){ if(u&&(posterAllowed(title,u,{year,type})
         ||(anim&&!posterPrintCover(u)&&!posterWikiUnproven(u)))
+        &&!(anilistCdnBroken&&/s4\.anilist\.co/i.test(u))
         &&!bypass.has(posterCanon(u))&&!brokenPosterUrls.has(posterCanon(u))){
       if(anim) markAnimePosterVerified(u);
       /* verified art lives under the full work identity only */
@@ -6697,6 +6716,14 @@ async function fetchPoster(title,year,type,opts={}){
 window.__mmzPosterRetry=async img=>{
   const title=img.dataset.posterTitle; if(!title){ img.remove(); return; }
   const broken=img.currentSrc||img.src;
+  /* v195: proxy-served AniList cover failed -> try the direct CDN
+     URL once (older proxy without /poster-img); direct CDN failure
+     marks the host blocked for the session and alternatives win. */
+  if(broken&&broken.includes("/poster-img?u=")&&!img.dataset.triedDirect){
+    img.dataset.triedDirect="1";
+    try{ img.classList.remove("loaded");
+      img.src=decodeURIComponent(broken.split("/poster-img?u=")[1].split("&")[0]); return; }catch{} }
+  if(broken&&/s4\.anilist\.co/i.test(broken)) anilistCdnBroken=true;
   if(broken) brokenPosterUrls.add(posterCanon(broken));
   const _py=Number(img.dataset.posterYear)||null;
   const _ck=posterIdentityKey(title,_py,img.dataset.posterType||null);
@@ -10086,12 +10113,36 @@ function trendingItems(){
     const buzzAwards=buzzMentions(awardsTexts,x);
     const boxHit=box.find(b=>sameWork(x,b));
     const relHit=rel.find(r=>sameWork(x,r));
-    const buzzRelease=relHit?(Date.parse(relHit.iso+"T00:00:00")<=now?"recent":"soon"):null;
+    /* v195 (Ahmad 00:14: «في حاجات عليها تعليق يصدر قريبًا أو مركز
+       في البوكس أوفيس وفي حاجات معليهاش، ايه السبب»): the release
+       label depended on the title ALSO appearing in the releases
+       feed within ±21 days — Narnia (11 Feb 2027) and Paper Tiger
+       (20 Nov, 34 days ago) got no label at all, which read as a
+       bug. Root fix: every trending card carries ONE truthful
+       status from its OWN date/stage — يصدر قريبًا (≤21d, with
+       date), يصدر {date} (further out), صدر حديثًا (≤60d, the
+       standing definition, with date), لم يصدر بعد (no date) —
+       while box-office/news/awards badges remain extra evidence
+       only when that signal really exists. Buzz qualification
+       («الكل يتحدث عنه») still needs the ±21d window. */
+    const ownIso=x.releaseDate||x.iso||relHit?.iso||null;
+    const ownDays=ownIso?(Date.parse(ownIso+"T00:00:00")-now)/86400000:null;
+    const buzzRelease=(ownDays!=null&&ownDays>=-21&&ownDays<=21)
+      ?(ownDays<=0?"recent":"soon"):null;
+    const unreleased=ownDays!=null?ownDays>0
+      :x.stage==="released"?false
+      :(["pre","filming","post","finished"].includes(x.stage||"")
+        ||(x.year&&x.year>new Date().getFullYear())
+        ||(chart==="anime"&&x.year>=new Date().getFullYear()&&!x.imdbRating));
+    const relStatus=ownDays!=null&&ownDays>21?"future"
+      :ownDays!=null&&ownDays>0?"soon"
+      :ownDays!=null&&ownDays>=-60?"recent"
+      :unreleased?"unreleased":null;
     const climb=(move!=null&&move>=5)||(isNew&&x.rank<=15);
     const buzzScore=buzzNews*3+buzzAwards*3+(boxHit?Math.max(1,11-(boxHit.rank||10)):0)
       +(buzzRelease?2:0)+(climb?2:0)+Math.max(0,11-Math.min(x.rank||99,11))*0.1;
     return {...x,chart,move,isNew,buzzNews,buzzAwards,buzzNewsLink:newsHits[0]?.link||"",buzzNewsHeadline:newsHits[0]?.headline||"",buzzAwardsLink:awardHits[0]?.link||"",buzzAwardsHeadline:awardHits[0]?.headline||"",
-      buzzBox:boxHit?(boxHit.rank||null):null,buzzRelease,buzzScore,
+      buzzBox:boxHit?(boxHit.rank||null):null,buzzRelease,relStatus,relIso:ownIso,buzzScore,
       buzz:!!(buzzNews||buzzAwards||boxHit||buzzRelease||climb),
       taste:(x.genres||[]).some(g=>liked.has(g))};
   }).filter(x=>!isWatchedTitle(x.title,x.year,x)
@@ -10130,8 +10181,9 @@ function trendingCard(x){
     ${x.buzzNews?(x.buzzNewsLink?`<a class="badge match badge-link" href="${esc(safeHref(x.buzzNewsLink))}" target="_blank" rel="noopener noreferrer" aria-label="افتح الخبر عن ${esc(x.title)}${x.buzzNewsHeadline?`: ${esc(x.buzzNewsHeadline)}`:""}">💬 في الأخبار${x.buzzNews>1?` (${x.buzzNews})`:""} ↗</a>`:`<button type="button" class="badge match badge-link" data-view-all="newsAll" data-view-all-title="نبض الشاشة" aria-label="افتح أخبار اليوم عن ${esc(x.title)}">💬 في الأخبار${x.buzzNews>1?` (${x.buzzNews})`:""}</button>`):""}
     ${x.buzzAwards?(x.buzzAwardsLink?`<a class="badge match badge-link" href="${esc(safeHref(x.buzzAwardsLink))}" target="_blank" rel="noopener noreferrer" aria-label="افتح خبر الجوائز عن ${esc(x.title)}">🏆 في حديث الجوائز ↗</a>`:`<button type="button" class="badge match badge-link" data-view-all="awards-headlines" data-view-all-title="حديث الجوائز" aria-label="افتح حديث الجوائز">🏆 في حديث الجوائز</button>`):""}
     ${x.buzzBox?`<button type="button" class="badge match badge-link" data-view-all="boxoffice-race" data-view-all-title="سباق نهاية الأسبوع" aria-label="افتح شباك التذاكر — ${esc(x.title)} في مركز شباك التذاكر ${x.buzzBox}">🎟️ شباك التذاكر: المركز <bdi dir="ltr">#${x.buzzBox}</bdi></button>`:""}
-    ${x.buzzRelease?`<button type="button" class="badge match badge-link" data-view-all="${x.buzzRelease==="recent"?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">${x.buzzRelease==="recent"?"🆕 صدر حديثًا":"📅 يصدر قريبًا"}</button>`:""}
-    ${x.taste?`<span class="badge match">⭐ من أنواعك المفضلة</span>`:""}</span>
+    ${x.relStatus?`<button type="button" class="badge match badge-link" data-view-all="${x.relStatus==="recent"?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">${x.relStatus==="recent"?`🆕 صدر حديثًا · ${dateLabelAr(x.relIso)}`:x.relStatus==="soon"?`📅 يصدر قريبًا · ${dateLabelAr(x.relIso)}`:x.relStatus==="future"?`📅 يصدر ${dateLabelAr(x.relIso)}`:"📅 لم يصدر بعد — موعده غير معلن"}</button>`:""}
+    ${x.taste?`<span class="badge match">⭐ من أنواعك المفضلة</span>`:""}
+    ${!x.buzzNews&&!x.buzzAwards&&!x.buzzBox&&!x.relStatus&&!x.taste&&x.move==null&&!x.isNew?`<span class="badge match">${x.chart==="anime"?"🎌 من متصدّري الأنمي الآن":"🔥 من الأكثر رواجًا الآن"}</span>`:""}</span>
     ${ratingsRow(x.title,x.imdbRating??null,x.year)}
     ${myRatingBox(x.title,x.year)}
     <span class="mini-actions">
