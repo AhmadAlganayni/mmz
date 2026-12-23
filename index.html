@@ -43,7 +43,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=137" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=138" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2313,6 +2313,25 @@ html,body{overscroll-behavior-y:none}
 #mmzPtr.refreshing .ptr-spin{animation:mmzPtrSpin .8s linear infinite}
 @keyframes mmzPtrSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#mmzPtr{transition:none}#mmzPtr.refreshing .ptr-spin{animation:none}}
+
+/* ===== v138 (Ahmad 12:03-12:09): badge clipped on scroll, detail
+   ratings labels clipped/overlapping, empty poster box =====
+   Badge extended above the sticky topbar whose padding-top was
+   env(safe-area)=0, so the viewport cut it while stuck. Reserve
+   room inside the bar; badge sits inside it. */
+.topbar{padding-top:calc(12px + env(safe-area-inset-top))!important;overflow:visible!important}
+.top-gear{overflow:visible!important}
+.top-gear .pill-badge{top:-6px!important;inset-inline-end:-6px!important;z-index:5}
+/* Detail ratings: four cells, labels wrap under icon, never clip */
+.scoregrid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}
+.scoregrid>div{min-width:0!important;min-height:64px!important;padding:8px 3px!important;overflow:hidden}
+.scoregrid b{font-size:13.5px!important;white-space:nowrap}
+.scoregrid .svc-badge{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;white-space:normal!important;flex-wrap:wrap!important;font-size:9.5px!important;line-height:1.15!important;text-align:center;max-width:100%;overflow-wrap:anywhere}
+.scoregrid .svc-badge img,.scoregrid .svc-badge svg{width:16px!important;height:16px!important;flex:0 0 auto}
+@media(max-width:380px){.scoregrid .svc-badge{font-size:8.5px!important}.scoregrid b{font-size:12.5px!important}}
+/* No-poster detail box: real 2/3 frame with label, never empty */
+.detail-hero .detail-noposter{display:flex!important;flex-direction:column;gap:8px;align-items:center;justify-content:center;width:min(100%,360px);aspect-ratio:2/3;margin:0 auto;border-radius:14px;background:rgba(0,0,0,.3);font-size:56px}
+.detail-hero .detail-noposter small{font-size:13px;color:#cfc8dd}
 </style>
 
 </head>
@@ -2399,7 +2418,7 @@ html,body{overscroll-behavior-y:none}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=137&retry="+Date.now();
+      s.src="app.js?v=138&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -2407,6 +2426,6 @@ html,body{overscroll-behavior-y:none}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=137" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=138" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
