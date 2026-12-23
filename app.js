@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v133-2026-12-23";
+const VERSION = "v134-2026-12-23";
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -7652,7 +7652,7 @@ if(sessionStorage.getItem("mmz-updated-to")===VERSION){
   setTimeout(()=>notify("حُدِّث إلى "+VERSION+" وبياناتك كما هي ✓"),300);
 }
 if(!store.get("backup",null)) save(); // first automatic snapshot on this device
-checkUpdate(false);
+idleLater(()=>checkUpdate(false),2500); /* v134: update check never competes with first paint */
 idleLater(()=>lookupEnglishTitles(),6000);
 if(navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
 if(state.dl.status!=="done"&&state.dl.status!=="paused") idleLater(runDownload,8000); // v101: offline shell download must not compete with first load
@@ -7721,3 +7721,62 @@ document.addEventListener("click",e=>{
   const card=e.target.closest?.("[data-card-title]");
   if(card) openTitleDetail(card.dataset.cardTitle,card.dataset.cardYear?Number(card.dataset.cardYear):null,card.dataset.cardType||"movie");
 });
+
+/* v134 (Ahmad 11:48): «الاب ميغيبش وهو بيفتح ولما بسحب الشاشه لتحت
+   عشان اعمل رفرش ميعلقش المفروض زي ما اكون عملت تحديث للصفحه».
+   Native pull-to-refresh did a full reload through SW+network =
+   hang. Ours: pull at top -> indicator follows finger -> release
+   past threshold refreshes IN PAGE like a page refresh (version
+   check, releases, ratings, posters, sync bookkeeping) with a
+   hard time cap, no freeze, exact scroll kept. Works main page
+   only; overlays/drawer/detail keep their own scroll. */
+(function pullToRefresh(){
+  const el=document.getElementById("mmzPtr"), txt=document.getElementById("mmzPtrText");
+  if(!el||!txt) return;
+  let startY=null,pull=0,refreshing=false,armed=false;
+  const TH=72,MAX=120;
+  const busy=()=>refreshing||state.drawer||state.view||state.where||state.show
+    ||detailIsOpen(document.querySelector("#detail"));
+  const paint=()=>{
+    el.classList.toggle("show",pull>8||refreshing);
+    el.style.transform="translateY("+Math.min(pull,MAX)*0.55+"px)";
+    const spin=el.querySelector(".ptr-spin");
+    if(spin&&!refreshing) spin.style.transform="rotate("+Math.min(pull,MAX)*3+"deg)";
+    txt.textContent=refreshing?"جارٍ التحديث…":pull>=TH?"اترك للتحديث":"اسحب للتحديث";
+  };
+  const reset=()=>{ pull=0;armed=false;el.classList.remove("refreshing");paint(); };
+  async function doRefresh(){
+    refreshing=true; pull=TH; el.classList.add("refreshing"); paint();
+    const y=window.scrollY||0, t0=performance.now();
+    const cap=p=>Promise.race([Promise.resolve().then(p).catch(()=>{}),
+      new Promise(r=>setTimeout(r,6000))]); /* never hang the gesture */
+    try{
+      await Promise.all([cap(()=>checkUpdate(true)),cap(()=>refreshReleases(true))]);
+      try{ processSync("pull-refresh"); }catch{}
+      scheduleRtLb(0); loadPosters(); checkReleaseReminders();
+      if(!busy()||true) backgroundRender();
+      window.scrollTo(0,y);
+      notify("حُدِّثت الصفحة ✓");
+    }catch{ notify("تعذّر التحديث الآن — بياناتك كما هي."); }
+    window.__mmzPtrMs=Math.round(performance.now()-t0);
+    refreshing=false; reset();
+  }
+  document.addEventListener("touchstart",e=>{
+    if(busy()||e.touches.length!==1||(window.scrollY||0)>0){ startY=null; return; }
+    startY=e.touches[0].clientY; pull=0; armed=false;
+  },{passive:true});
+  document.addEventListener("touchmove",e=>{
+    if(startY===null||busy()) return;
+    const dy=e.touches[0].clientY-startY;
+    if(dy<=0||(window.scrollY||0)>0){ if(pull){pull=0;paint();} return; }
+    pull=Math.min(dy*0.55,MAX); armed=pull>=TH; paint();
+    if(pull>8&&e.cancelable) e.preventDefault(); /* own the gesture, no native reload */
+  },{passive:false});
+  const end=()=>{ if(startY===null) return; startY=null;
+    if(armed&&!refreshing) doRefresh(); else reset(); };
+  document.addEventListener("touchend",end,{passive:true});
+  document.addEventListener("touchcancel",()=>{ startY=null; if(!refreshing) reset(); },{passive:true});
+  window.__mmzPullRefresh=doRefresh; /* test hook */
+})();
+/* v134 boot timing (diagnostic): ms from navigation to booted. */
+try{ window.__mmzBootMs=Math.round(performance.now()); }catch{}

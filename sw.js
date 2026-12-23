@@ -8,9 +8,9 @@
 //   stale-while-revalidate keeps it fresh, version check reloads.
 // - posters: cache-first, capped so they cannot eat the quota.
 // - version.json / non-GET / range / other cross-origin: untouched.
-const CACHE = "mmz-v133-2026-12-23";
+const CACHE = "mmz-v134-2026-12-23";
 const POSTER_CACHE = "mmz-posters-v2";
-const ASSETS = ["./", "index.html", "app.js?v=133", "icon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
+const ASSETS = ["./", "index.html", "app.js?v=134", "icon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
 const POSTER_HOSTS = ["upload.wikimedia.org","thumb.wikimedia.org","media.themoviedb.org","image.tmdb.org","is1-ssl.mzstatic.com","is2-ssl.mzstatic.com","is3-ssl.mzstatic.com","is4-ssl.mzstatic.com","is5-ssl.mzstatic.com","static.tvmaze.com","s4.anilist.co","m.media-amazon.com","images-na.ssl-images-amazon.com","ia.media-imdb.com"];
 const settled = p => Promise.resolve(p).catch(() => null);
 self.addEventListener("install", e => {
@@ -65,19 +65,22 @@ self.addEventListener("fetch", e => {
   const isApp = /\/app\.js$/.test(url.pathname);
   const network = () => fetch(e.request, { cache: "no-store" });
   if (isNav) {
+    // v134: instant open — cached shell served immediately (no 2.5s
+    // network wait = app "غياب" on open / pull-refresh hang), fresh
+    // shell fetched behind it; version check reloads if newer.
     e.respondWith((async () => {
-      try {
-        const res = await Promise.race([network(),
-          new Promise((_, rej) => setTimeout(() => rej(new Error("t")), 2500))]);
-        if (res.ok && isHtml(res)) { e.waitUntil(putCache("index.html", res)); return res; }
-        throw new Error("bad-nav " + res.status);
-      } catch {
-        const hit = await settled(caches.match("index.html", { ignoreSearch: true }));
-        if (hit) return hit;
-        try { const res = await network(); if (res.ok) return res; } catch {}
-        return new Response("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body style='background:#0b0a12;color:#f5efe0;font-family:sans-serif;text-align:center;padding:40px 20px'><h2>MMZ</h2><p>لا اتصال الآن ولا نسخة محفوظة بعد. تحقق من الاتصال ثم أعد المحاولة — بياناتك على جهازك كما هي.</p><button onclick='location.reload()' style='padding:12px 22px;border:0;border-radius:999px;background:#e8b34b;font-weight:800'>إعادة المحاولة</button>",
-          { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
-      }
+      const hit = await settled(caches.match("index.html", { ignoreSearch: true }));
+      const net = (async () => {
+        try { const res = await network();
+          if (res.ok && isHtml(res)) { await putCache("index.html", res.clone()); return res; }
+        } catch {}
+        return null;
+      })();
+      if (hit) { e.waitUntil(net); return hit; }
+      const res = await net;
+      if (res) return res;
+      return new Response("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body style='background:#0b0a12;color:#f5efe0;font-family:sans-serif;text-align:center;padding:40px 20px'><h2>MMZ</h2><p>لا اتصال الآن ولا نسخة محفوظة بعد. تحقق من الاتصال ثم أعد المحاولة — بياناتك على جهازك كما هي.</p><button onclick='location.reload()' style='padding:12px 22px;border:0;border-radius:999px;background:#e8b34b;font-weight:800'>إعادة المحاولة</button>",
+        { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
     })());
     return;
   }

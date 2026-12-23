@@ -28,7 +28,7 @@ window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=nu
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=133">
+<link rel="preload" as="script" href="app.js?v=134">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2289,10 +2289,20 @@ input,textarea,select{max-width:100%}
 .filters{flex-wrap:wrap;max-width:100%}
 .follow-head,.follow-row{max-width:100%}
 img{max-width:100%}
+/* v134 pull-to-refresh: native Chrome PTR reload hung on SW/network;
+   ours is in-page, smooth, no freeze, scroll preserved. */
+html,body{overscroll-behavior-y:none}
+#mmzPtr{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);inset-inline:0;margin-inline:auto;width:max-content;max-width:86vw;z-index:200;display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:#211b2e;color:#f3efe6;border:1px solid #e8b34b66;box-shadow:0 10px 30px #0009;font-size:14px;font-weight:700;opacity:0;transform:translateY(-64px);pointer-events:none;transition:opacity .18s ease,transform .18s ease}
+#mmzPtr.show{opacity:1}
+#mmzPtr .ptr-spin{display:inline-block;transition:transform .15s ease}
+#mmzPtr.refreshing .ptr-spin{animation:mmzPtrSpin .8s linear infinite}
+@keyframes mmzPtrSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#mmzPtr{transition:none}#mmzPtr.refreshing .ptr-spin{animation:none}}
 </style>
 
 </head>
 <body>
+<div id="mmzPtr" role="status" aria-live="polite"><span class="ptr-spin" aria-hidden="true">↻</span><span id="mmzPtrText">اسحب للتحديث</span></div>
 <main id="app"><!-- v101 instant shell: visible before app.js downloads/parses, replaced by the first render. Never a blank page. -->
 <div id="mmzShell" style="padding:28px 4px;text-align:center" role="status" aria-label="جارٍ تحميل MMZ">
 <div dir="ltr" style="font-family:Georgia,serif;font-size:44px;font-weight:900;letter-spacing:.06em;color:#e8b34b">MMZ</div>
@@ -2374,7 +2384,7 @@ img{max-width:100%}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=133&retry="+Date.now();
+      s.src="app.js?v=134&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -2382,6 +2392,6 @@ img{max-width:100%}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=133" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=134" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
