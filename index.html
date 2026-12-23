@@ -43,7 +43,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=154" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=155" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2638,6 +2638,9 @@ textarea{min-height:88px;line-height:1.6}
 .sug-empty{padding:16px;text-align:center;color:var(--dim)}
 @media(max-width:380px){.search-head h2{font-size:19px}#titleInput{height:56px!important;min-height:56px!important;font-size:15px!important;padding:0 50px 0 54px!important}.search-icon{inset-inline-start:15px}.search-clear{left:7px!important;width:40px!important;height:40px!important;min-height:40px!important}}
 
+/* ===== v155: nav drawn icons (same line set as v154 stats) ===== */
+.nav-ic{color:var(--accent)}
+.nav-ic svg{display:block}
 /* ===== v154 (Ahmad 13:14): quick stats, drawn icons not emoji =====
    Four equal tiles, one 30px medallion + 18px SVG in the same
    place on each, number and label on shared baselines. A soft
@@ -2737,7 +2740,7 @@ header .stats-4 .stat:active{transform:scale(.97)}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=154&retry="+Date.now();
+      s.src="app.js?v=155&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -2745,6 +2748,6 @@ header .stats-4 .stat:active{transform:scale(.97)}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=154" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=155" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

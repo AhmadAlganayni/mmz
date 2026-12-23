@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v154-2026-12-23";
+const VERSION = "v155-2026-12-23";
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -60,7 +60,17 @@ body.drawer-open{overscroll-behavior:none}
 .lib-card,.watched-card{content-visibility:auto;contain-intrinsic-size:auto 540px}
 .card-leaving{overflow:hidden!important}
 .card-collapse{transition:width .24s ease,min-width .24s ease,max-width .24s ease,height .24s ease,padding .24s ease,margin .24s ease,opacity .2s ease!important}
-@media(prefers-reduced-motion:reduce){.card-collapse{transition:none!important}}`;
+@media(prefers-reduced-motion:reduce){.card-collapse{transition:none!important}}
+/* v155 (Ahmad 13:19 giant black circle): search icons must never
+   depend on index.html CSS alone — a one-version cache mismatch
+   left the bare SVG unsized with default black fill. Critical
+   rules travel with the markup in app.js. */
+.search-head{display:flex;align-items:center;gap:12px}
+.search-head-icon{flex:0 0 46px;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#e8b34b,#b97f22);color:#241a05;overflow:hidden}
+.search-head-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.suggest-wrap{position:relative}
+.search-icon{position:absolute;inset-inline-start:18px;top:50%;transform:translateY(-50%);z-index:3;display:grid;place-items:center;color:var(--accent,#e8b34b);pointer-events:none}
+.search-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}`;
 document.head.appendChild(_cs); }catch{}
 
 /* v47 export/import arrows (Ahmad): one symmetric icon set everywhere —
@@ -90,6 +100,21 @@ const STAT_ICONS={
  starFill:'<path d="m12 3.6 2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.62l-5.1 2.68.97-5.68L3.75 9.6l5.7-.83Z" fill="currentColor" stroke="none"/>'
 };
 const statIcon=k=>`<span class="stat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${STAT_ICONS[k]}</svg></span>`;
+/* v155 (Ahmad 13:15): drawn icons are worthwhile on the main nav
+   too — same 17px line set, gold, no emoji cheapness. Only here
+   and the stats; deeper surfaces keep their text labels. */
+const NAV_ICONS={
+ tonight:'<path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5A6.8 6.8 0 0 1 12 3.5Z"/><path d="m17.5 3.5.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6Z"/>',
+ discover:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
+ releases:'<rect x="3" y="5" width="18" height="15" rx="2.5"/><path d="M3 9.5h18M7.5 5l2.5 4.5M13 5l2.5 4.5"/>',
+ calendar:'<rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+ diary:'<path d="M6 3.5h13v17H6.5A2.5 2.5 0 0 1 4 18V6A2.5 2.5 0 0 1 6 3.5Z"/><path d="M4 18a2.5 2.5 0 0 1 2.5-2.5H19"/>',
+ lists:'<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5Z"/><path d="M5 19.5V4.5M19 18v3H6.5"/>',
+ follow:'<circle cx="9" cy="8.5" r="3.5"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><path d="M16 5.6a3.5 3.5 0 0 1 0 5.8M17.5 14.9A5.5 5.5 0 0 1 20.5 20"/>',
+ globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5S9.6 5.8 12 3.5Z"/>',
+ palette:'<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-.8-.6-1.3-.6-2.1 0-1 .8-1.7 1.9-1.7H17a4 4 0 0 0 4-4c0-4.2-4-7.5-9-7.5Z"/><circle cx="7.5" cy="10.5" r="1" fill="currentColor"/><circle cx="11" cy="7" r="1" fill="currentColor"/><circle cx="15.5" cy="9" r="1" fill="currentColor"/>'
+};
+const navIcon=k=>`<span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${NAV_ICONS[k]}</svg></span>`;
 
 
 const store = {
@@ -900,6 +925,36 @@ function harvestKnown(){
    Explicit removals carry removedTitles tombstones, so union cannot
    resurrect a title he deliberately removed in either copy. */
 let mergingStored=false;
+/* v155 ROOT CAUSE (Ahmad 13:17, Pluto STILL appearing): v145 added
+   mergeCriticalBeforeSave() calls to saveNow/saveKeys/storage-event
+   but the function was NEVER DEFINED. Every save threw
+   ReferenceError before writing a single key — imported watched
+   evidence lived only in memory (and the registry union), so on
+   the next open Pluto was recommendable again until the async
+   platform import re-landed minutes later. Defined now: every
+   save first unions the permanent watched registry, linked
+   accounts, known-title flags, watched set and removal tombstones
+   from storage, so no copy can erase another copy's evidence. */
+function mergeCriticalBeforeSave(){
+  try{
+    unionWatchedRegistry(store.get("watched-registry",[])||[]);
+    const storedAccts=store.get("accounts",{})||{};
+    for(const k of Object.keys(storedAccts)){
+      const s=storedAccts[k], cur=state.accounts[k];
+      if(s&&typeof s==="object"&&(s.username||s.profileUrl)&&!(cur&&(cur.username||cur.profileUrl||cur.unlinkedAt)))
+        state.accounts[k]=s;
+    }
+    for(const k of store.get("known-titles",[])||[])
+      if(k&&k.title) rememberKnown(k.title,k.year,k.type,{originalTitle:k.originalTitle,
+        imdbId:k.imdbId,inLibrary:k.inLibrary||undefined,watched:k.watched||undefined});
+    const seenW=new Set((state.watchedSet||[]).map(x=>titleKey(x.title)+"|"+(x.year||"")));
+    for(const x of store.get("watched-set",[])||[])
+      if(x&&x.title&&!seenW.has(titleKey(x.title)+"|"+(x.year||""))){ state.watchedSet.push(x); seenW.add(titleKey(x.title)+"|"+(x.year||"")); }
+    const seenR=new Set((state.removedTitles||[]).map(x=>titleKey(x.title)+"|"+(x.year||"")));
+    for(const x of store.get("removed-titles",[])||[])
+      if(x&&x.title&&!seenR.has(titleKey(x.title)+"|"+(x.year||""))){ state.removedTitles.push(x); seenR.add(titleKey(x.title)+"|"+(x.year||"")); }
+  }catch{}
+}
 function mergeStoredBeforeSave(force){
   if(mergingStored) return;
   /* v138: merging (harvest+union over the whole library) ran inside
@@ -2484,7 +2539,7 @@ function render(){
       <button type="button" class="stat" data-stat-nav="rated" aria-label="قيّمتها: ${rated.length} — افتح العناوين التي قيّمتها">${statIcon("starFill")}<b>${rated.length}</b><span>قيّمتها</span></button>
     </div>
     <nav class="nav" aria-label="تنقل سريع">
-      <a href="#mood"><span class="nav-ic" aria-hidden="true">🍿</span>ترشيحات الليلة</a><a href="#discover"><span class="nav-ic" aria-hidden="true">🔭</span>اكتشف</a><a href="#coming"><span class="nav-ic" aria-hidden="true">🎬</span>صدر حديثًا وقادم</a><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog"><span class="nav-ic" aria-hidden="true">📅</span>تقويمي</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog"><span class="nav-ic" aria-hidden="true">📔</span>يومياتي</button><button type="button" class="navchip" data-view="lists" aria-haspopup="dialog"><span class="nav-ic" aria-hidden="true">📚</span>قوائمي</button><button type="button" class="navchip" data-view="follow" aria-haspopup="dialog"><span class="nav-ic" aria-hidden="true">👥</span>المتابعة</button><button type="button" class="navchip" data-view="arabAsian" aria-haspopup="dialog"><span class="nav-ic" aria-hidden="true">🌏</span>العربية والآسيوية</button><button type="button" class="navchip" data-view="animation" aria-haspopup="dialog"><span class="nav-ic" aria-hidden="true">🎨</span>الأنيميشن</button>
+      <a href="#mood">${navIcon("tonight")}ترشيحات الليلة</a><a href="#discover">${navIcon("discover")}اكتشف</a><a href="#coming">${navIcon("releases")}صدر حديثًا وقادم</a><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">${navIcon("calendar")}تقويمي</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">${navIcon("diary")}يومياتي</button><button type="button" class="navchip" data-view="lists" aria-haspopup="dialog">${navIcon("lists")}قوائمي</button><button type="button" class="navchip" data-view="follow" aria-haspopup="dialog">${navIcon("follow")}المتابعة</button><button type="button" class="navchip" data-view="arabAsian" aria-haspopup="dialog">${navIcon("globe")}العربية والآسيوية</button><button type="button" class="navchip" data-view="animation" aria-haspopup="dialog">${navIcon("palette")}الأنيميشن</button>
     </nav>
     ${!isInstalled()&&!state.installBannerDismissed?`<div class="notice install-banner" role="status">
       ${logoHtml("top-logo",36)}
@@ -2765,11 +2820,11 @@ document.addEventListener("keydown",e=>{
 
 function addSection(){ return `
 <section class="card search-card" id="add" aria-label="ابحث عن عنوان">
-  <div class="search-head"><span class="search-head-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span><div><h2>ما الذي تبحث عنه الليلة؟</h2><p class="dim">فيلم، مسلسل أو أنمي — اكتب الاسم واختر من الاقتراحات.</p></div></div>
+  <div class="search-head"><span class="search-head-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span><div><h2>ما الذي تبحث عنه الليلة؟</h2><p class="dim">فيلم، مسلسل أو أنمي — اكتب الاسم واختر من الاقتراحات.</p></div></div>
   <form id="addForm">
     <div class="row">
       <div class="suggest-wrap">
-        <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span>
+        <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span>
         <input id="titleInput" enterkeyhint="search" aria-label="اسم العنوان" role="combobox" aria-expanded="false" aria-controls="suggestList" autocomplete="off" dir="auto" placeholder="اكتب اسم الفيلم أو المسلسل أو الأنمي…">
         <button type="button" id="searchClear" class="search-clear" aria-label="مسح البحث" hidden>✕</button><ul class="suggest" id="suggestList" role="listbox" aria-label="اقتراحات" hidden></ul>
       </div>
@@ -6004,7 +6059,7 @@ function discoverySection(){
     .map(m=>({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,_ownWant:true})),24);
   const fresh=take(UPDATES.filter(u=>u[2]==="recent"&&isReleasedTitle(u[0],u[4])&&!state.notForMe.includes(u[0].toLowerCase())&&!isWatchedTitle(u[0],u[4])&&!inLibraryTitle(u[0]))
     .map(u=>({title:u[0],year:u[4],type:"movie",imdb:null,why:u[3],venue:u[6]}))
-    .filter(x=>!state.discFilter.platform||x.venue==="streaming"),18);
+,18);
   const moodTuples=[...(REC_POOL[state.mood]||[]),...(MOOD_RELATED[state.mood]||[]).flatMap(k=>REC_POOL[k]||[])];
   const moodRow=take(fillRow(moodTuples,36,used),18);
   const mixed=take(fillRow([...(typeof ARAB_ASIAN_POOL!=="undefined"?ARAB_ASIAN_POOL:[]).map(([t,y,ty,cat,w])=>[t,y,ty,86,`${CAT_AR[cat]} · ${w}`]),
@@ -6015,12 +6070,10 @@ function discoverySection(){
   return `<section class="plain" id="discover" aria-label="اكتشف">
     <h2>${topRated?"اكتشف وفق ذوقك 🎬":"اكتشف — ترشيحات قوية ⭐"}</h2>
     ${topRated?"":`<p class="dim">ترشيحات قوية عالية التقييم. أضف وقيّم، وسيتشكل ذوقك هنا تدريجيًا.</p>`}
-    <div class="filters" role="group" aria-label="فلاتر الاكتشاف">
+    <div class="filters" role="group" aria-label="فلاتر الاكتشاف"><!-- v155: «بثّ فقط» removed (pool has no venue data — it filtered almost nothing) and «لم أشاهده بعد» removed (watched is ALWAYS excluded, toggle was a lie). Remaining six all really filter. -->
       ${[["all","الكل"],["movie","أفلام"],["series","مسلسلات"],["anime","أنمي"]].map(([k,l])=>`<button class="chip${f.type===k?" on":""}" data-disc-type="${k}" aria-pressed="${f.type===k}">${l}</button>`).join("")}
       <button class="chip${f.minRating?" on":""}" data-disc-rating aria-pressed="${!!f.minRating}">★ 8+</button>
       <button class="chip${f.minYear?" on":""}" data-disc-year aria-pressed="${!!f.minYear}">من 2010</button>
-      <button class="chip${f.platform?" on":""}" data-disc-platform aria-pressed="${f.platform}">📺 بثّ فقط</button>
-      <button class="chip${f.notWatched?" on":""}" data-disc-notwatched aria-pressed="${f.notWatched}">لم أشاهده بعد</button>
     </div>
     ${topRated?row(`لأنك منحت <span dir="ltr">${esc(anchor)}</span> ${anchorRating} ⭐`,because):row("⭐ ترشيحات قوية",strongRow)}
     ${genreRow.length>=4?row(`من أنواعك المفضلة: ${esc(genreLabelAr||"")} ♥`,genreRow):""}
@@ -6709,34 +6762,54 @@ function proxyHostChain(url){
   const hosts=[origin,...PROXY_HOSTS].filter(Boolean);
   return [...new Set(hosts)];
 }
-async function fetchProxyJson(url,timeoutMs=20000){
+async function fetchProxyJson(url,timeoutMs=20000,opts={}){
   /* v61: build every target from endpoint path+query only, on a
-     validated proxy host — never origin-swap an arbitrary URL. */
+     validated proxy host — never origin-swap an arbitrary URL.
+     v155: opts.attempts / opts.race / opts.cacheBust / opts.signal —
+     search + platform refresh race both hosts with ONE attempt and
+     no cache-bust, instead of 3 retries x 2 hosts sequential with
+     a cache-defeating &_= stamp (search took 12-24s on weak 4G). */
   let parsed; try{ parsed=new URL(url); }catch{ throw new Error("رابط خادم الاستيراد غير صالح"); }
   if(!PROXY_ENDPOINTS.has(parsed.pathname))
     throw new Error("مسار استيراد غير معروف: "+parsed.pathname);
   const pathQuery=parsed.pathname+parsed.search;
-  const errors=[];
-  for(const host of proxyHostChain(url)){
-    const target=host+pathQuery;
-    for(let attempt=0;attempt<3;attempt++){
+  const attempts=opts.attempts||3;
+  const oneHost=async host=>{
+    let lastErr=null;
+    for(let attempt=0;attempt<attempts;attempt++){
+      if(opts.signal?.aborted) throw new DOMException("aborted","AbortError");
       const ctl=new AbortController(); const timer=setTimeout(()=>ctl.abort(),timeoutMs);
+      const onAbort=()=>ctl.abort();
+      if(opts.signal) opts.signal.addEventListener("abort",onAbort,{once:true});
       try{
-        const sep=target.includes("?")?"&":"?";
-        const res=await fetch(target+sep+"_="+Date.now()+attempt,{credentials:"omit",cache:"no-store",signal:ctl.signal});
+        const bust=opts.cacheBust===false?"":((pathQuery.includes("?")?"&":"?")+"_="+Date.now()+attempt);
+        const res=await fetch(host+pathQuery+bust,{credentials:"omit",
+          cache:opts.cacheBust===false?"default":"no-store",signal:ctl.signal});
         const text=await res.text(); clearTimeout(timer);
         let j=null; try{j=JSON.parse(text)}catch{}
-        if(res.status===202||(!j&&res.ok)){ if(attempt===2) errors.push(host+" HTTP 202"); await new Promise(r=>setTimeout(r,700*(attempt+1))); continue; }
-        if(!res.ok||!j?.ok){
-          errors.push(host+" "+(j?.error||("HTTP "+res.status)));
-          break; // real answer (4xx/5xx JSON): next host, no retry storm
-        }
+        if(res.status===202||(!j&&res.ok)){ lastErr=new Error(host+" HTTP 202");
+          if(attempt<attempts-1) await new Promise(r=>setTimeout(r,700*(attempt+1))); continue; }
+        if(!res.ok||!j?.ok) throw new Error(host+" "+(j?.error||("HTTP "+res.status)));
         j._host=host; return j;
-      }catch(e){ clearTimeout(timer);
-        if(e?.name==="AbortError"){ errors.push(host+" timeout"); break; }
-        if(attempt===2) errors.push(host+" "+(e?.message||"error"));
-        else await new Promise(r=>setTimeout(r,700*(attempt+1))); }
+      }catch(e){ clearTimeout(timer); lastErr=e;
+        if(opts.signal?.aborted) throw e;
+        if(e?.name==="AbortError") break;
+        if(attempt<attempts-1&&!/HTTP \d/.test(e?.message||""))
+          await new Promise(r=>setTimeout(r,700*(attempt+1)));
+        else break; }
+      finally{ if(opts.signal) opts.signal.removeEventListener("abort",onAbort); }
     }
+    throw lastErr||new Error(host+" failed");
+  };
+  const hosts=proxyHostChain(url);
+  if(opts.race&&hosts.length>1){
+    try{ return await Promise.any(hosts.map(oneHost)); }
+    catch(e){ throw new Error("تعذّر من خوادم MMZ بعد إعادة المحاولة"); }
+  }
+  const errors=[];
+  for(const host of hosts){
+    try{ return await oneHost(host); }
+    catch(e){ if(opts.signal?.aborted) throw e; errors.push(e?.message||"error"); }
   }
   throw new Error("تعذّر من خوادم MMZ ["+[...new Set(errors)].join("؛ ")+"] بعد إعادة المحاولة");
 }
@@ -7207,7 +7280,7 @@ async function fetchPlatformWatched(key,account){
   else if(key==="letterboxd"){ const w=proxyImportUrl("letterboxd",account); if(!w) return null; url=w+"&kind=watched"; }
   else if(key==="anilist"||key==="mal"){ const w=proxyImportUrl(key,account); if(!w) return null; url=w+"&kind=watched"; }
   else return null;
-  const j=await fetchProxyJson(url,60000);
+  const j=await fetchProxyJson(url,25000,{attempts:1,race:true});
   return (j.items||[]).map(it=>({title:it.title,year:it.year||null,
     type:/tv|series|episode/i.test(it.type||"")?"series":(it.type==="anime"?"anime":"movie"),
     poster:it.poster||null,genres:it.genres||[],imdb:it.imdbRating??it.imdb??null,
@@ -7217,7 +7290,7 @@ async function fetchImdbRatings(account){
   const watchUrl=proxyImportUrl("imdb",account);
   if(!watchUrl||watchUrl.includes("/list?")) return null;
   const url=watchUrl.replace("/watchlist?","/ratings?");
-  const j=await fetchProxyJson(url,60000);
+  const j=await fetchProxyJson(url,25000,{attempts:1,race:true});
   return (j.items||[]).map(it=>({title:it.title,year:it.year||null,
     type:/tv|series|episode/i.test(it.type||"")?"series":"movie",
     poster:it.poster||null,genres:it.genres||[],imdb:it.imdbRating??null,
@@ -7693,9 +7766,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
   root.querySelectorAll("[data-disc-type]").forEach(b=>b.onclick=()=>{ state.discFilter.type=b.dataset.discType; refreshSectionById("discover",discoverySection); });
   const dr=root.querySelector("[data-disc-rating]"); if(dr) dr.onclick=()=>{ state.discFilter.minRating=state.discFilter.minRating?0:8; refreshSectionById("discover",discoverySection); };
   const dy=root.querySelector("[data-disc-year]"); if(dy) dy.onclick=()=>{ state.discFilter.minYear=state.discFilter.minYear?0:2010; refreshSectionById("discover",discoverySection); };
-  const dp=root.querySelector("[data-disc-platform]"); if(dp) dp.onclick=()=>{ state.discFilter.platform=!state.discFilter.platform; refreshSectionById("discover",discoverySection); };
-  const dres=root.querySelector("[data-disc-reset]"); if(dres) dres.onclick=()=>{ state.discFilter={type:"all",minYear:0,minRating:0,platform:false,notWatched:true}; refreshSectionById("discover",discoverySection); };
-  const dn=root.querySelector("[data-disc-notwatched]"); if(dn) dn.onclick=()=>{ state.discFilter.notWatched=!state.discFilter.notWatched; refreshSectionById("discover",discoverySection); };
+  const dres=root.querySelector("[data-disc-reset]"); if(dres) dres.onclick=()=>{ state.discFilter={type:"all",minYear:0,minRating:0}; refreshSectionById("discover",discoverySection); };
   root.querySelectorAll("[data-next-ep]").forEach(b=>b.onclick=()=>{
     const m=state.movies.find(x=>String(x.id)===b.dataset.nextEp); if(m) bumpEpisode(m); });
   root.querySelectorAll("[data-genre-pref]").forEach(b=>b.onclick=()=>{
@@ -7930,7 +8001,15 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     picked=s; titleInput.value=s.title;
     list.hidden=true; titleInput.setAttribute("aria-expanded","false"); titleInput.focus();
   }
-  let debounce=null, seq=0;
+  let debounce=null, seq=0, searchCtl=null;
+  /* v155 (Ahmad 13:16): suggestions were SLOW — local pool matched
+     exact substring only, remote waited 220ms then fetchProxyJson
+     retried 3x per host sequentially with cache-bust. Now: token
+     local match (library+original+known+diary+pool) painted in the
+     same frame, 120ms debounce, previous request aborted, both
+     proxy hosts raced one attempt, results cached per query and
+     prefix-filtered instantly while the fresh fetch runs. */
+  if(!window.__mmzSearchCache) window.__mmzSearchCache=new Map();
   const searchClear=$("#searchClear");
   const exitSearch=()=>{ titleInput.value=""; picked=null; suggestions=[];
     list.hidden=true; titleInput.setAttribute("aria-expanded","false");
@@ -7951,18 +8030,34 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       ...releasesItems().map(x=>[x.title,x.year,x.type])];
     const poolTitles=window.__mmzSearchPool;
     const aliasHit=canonTitle(q), aliasQl=aliasHit.toLowerCase();
-    const seenSug=new Set(), local=[];
-    const pushSug=v=>{ const k=v.title.toLowerCase()+"|"+(v.year||"");
-      if(seenSug.has(k)||local.length>=8) return; seenSug.add(k); local.push(v); };
-    for(const m of state.movies){ if(local.length>=8) break;
-      const lt=m.title.toLowerCase();
-      if(lt.includes(ql)||lt===aliasQl)
-        pushSug({title:m.title,year:m.year,type:m.type,sub:"في مكتبتك",poster:posterFor(m.title,m),genres:m.genres}); }
-    for(const [t,y,ty] of poolTitles){ if(local.length>=8) break;
-      const lt=t.toLowerCase();
-      if(lt.includes(ql)||lt===aliasQl)
-        pushSug({title:canonTitle(t),year:y,type:ty,sub:"",poster:posterFor(canonTitle(t))}); }
-    showSuggestions(local,local.length?null:"جارٍ البحث…");
+    const toks=ql.split(/\s+/).filter(Boolean);
+    const matchScore=lt=>{ if(lt===ql||lt===aliasQl) return 0;
+      if(lt.startsWith(ql)) return 1;
+      if(toks.every(t=>lt.includes(t))) return 2; return -1; };
+    const seenSug=new Set(), cand=[];
+    const pushCand=(v,score)=>{ const k=v.title.toLowerCase()+"|"+(v.year||"");
+      if(seenSug.has(k)||score<0) return; seenSug.add(k); cand.push({...v,_s:score}); };
+    for(const m of state.movies){
+      const s=Math.min(...[m.title,m.originalTitle].filter(Boolean)
+        .map(t=>matchScore(t.toLowerCase())).filter(x=>x>=0),99);
+      if(s<99) pushCand({title:m.title,year:m.year,type:m.type,sub:"في مكتبتك",poster:posterFor(m.title,m),genres:m.genres},s); }
+    for(const k of state.knownTitles||[]){
+      const s=matchScore(String(k.title||"").toLowerCase());
+      if(s>=0) pushCand({title:k.title,year:k.year,type:k.type||"movie",sub:"",poster:posterFor(k.title)},s+1); }
+    for(const [t,y,ty] of poolTitles){
+      const s=matchScore(t.toLowerCase());
+      if(s>=0) pushCand({title:canonTitle(t),year:y,type:ty,sub:"",poster:posterFor(canonTitle(t))},s+1); }
+    cand.sort((a,b)=>a._s-b._s);
+    const local=cand.slice(0,8).map(({_s,...v})=>v);
+    /* cached remote for this/prefix query paints instantly too */
+    const cache=window.__mmzSearchCache;
+    let cached=cache.get(ql);
+    if(!cached) for(const [cq,items] of cache)
+      if(ql.startsWith(cq)&&cq.length>=3){ cached=items.filter(v=>matchScore(v.title.toLowerCase())>=0); break; }
+    const instant=[...local,...(cached||[])].filter((v,i,a)=>
+      a.findIndex(x=>x.title.toLowerCase()===v.title.toLowerCase()&&(!x.year||!v.year||Math.abs(x.year-v.year)<=1))===i).slice(0,8);
+    showSuggestions(instant,instant.length?null:"جارٍ البحث…");
+    if(cache.has(ql)) return; /* exact query already answered */
     clearTimeout(debounce);
     const mySeq=++seq;
     debounce=setTimeout(async()=>{
@@ -7992,14 +8087,20 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
            with year/releaseDate/poster/genres/stage. */
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
         const aliasQ=TITLE_EN[q]||q;
-        const j=await fetchProxyJson(`${base}/search?q=${enc(aliasQ)}`,12000);
+        searchCtl?.abort(); searchCtl=new AbortController();
+        const j=await fetchProxyJson(`${base}/search?q=${enc(aliasQ)}`,7000,
+          {attempts:1,race:true,cacheBust:false,signal:searchCtl.signal});
         const remote=(j.items||[]).map(x=>({...x,title:canonTitle(x.title),
           poster:posterFor(canonTitle(x.title))||x.poster,sub:subFor(x)}));
-        if(remote.length){ mergeShow(remote); return; }
+        if(remote.length){ window.__mmzSearchCache.set(ql,remote);
+          if(window.__mmzSearchCache.size>60) window.__mmzSearchCache.delete(window.__mmzSearchCache.keys().next().value);
+          mergeShow(remote); return; }
         throw new Error("no imdb hits");
       }catch{
         try{ /* fallback: Wikipedia, film/TV/anime pages ONLY — never people */
-          const r=await fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc(q+" film")}&gsrlimit=8&prop=pageimages|description&pilicense=any&pithumbsize=200&format=json&origin=*`);
+          const wc=new AbortController(); const wt=setTimeout(()=>wc.abort(),4000);
+          const r=await fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc(q+" film")}&gsrlimit=8&prop=pageimages|description&pilicense=any&pithumbsize=200&format=json&origin=*`,{signal:wc.signal});
+          clearTimeout(wt);
           const j=await r.json();
           const remote=Object.values(j.query?.pages||{}).sort((a,b)=>(a.index||9)-(b.index||9))
             .filter(pg=>/\bfilm\b|television series|tv series|anime/i.test(pg.description||"")
@@ -8013,7 +8114,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
           mergeShow(remote);
         }catch{ mergeShow([]); }
       }
-    },220);
+    },120);
   });
   wireOnce(titleInput,"keydown",e=>{
     if(list.hidden||!suggestions.length) return;
@@ -8026,6 +8127,9 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
   });
   wireOnce(titleInput,"blur",()=>setTimeout(()=>list.hidden=true,120));
   wireOnce(titleInput,"focus",()=>{ if(titleInput.value.trim().length>=2) titleInput.dispatchEvent(new Event("input",{bubbles:true})); }); /* v151 restored query reopens suggestions */
+  titleInput.addEventListener("focus",()=>{ /* v155: warm the proxy while he types */
+    try{ const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+      fetchProxyJson(base+"/health",3000,{attempts:1,race:true,cacheBust:false}).catch(()=>{}); }catch{} },{passive:true});
   wireOnce($("#addForm"),"submit",e=>{
     /* v148 (Ahmad 12:52): clean search — no «أريد مشاهدته/شاهدته»
        buttons under the bar. Enter opens the picked/first suggestion
@@ -8563,7 +8667,7 @@ setTimeout(resumePendingLink,500);
    ONCE and ask for one paste — never invent an account. */
 idleLater(async()=>{ try{
   if(!navigator.onLine) return;
-  const stamps=store.get("platform-refresh-v150",{})||{}; /* v150: one forced refresh so rated/watched evidence lands now */
+  const stamps=store.get("platform-refresh-v155",{})||{}; /* v150: one forced refresh so rated/watched evidence lands now */
   const now=Date.now(); let changed=false, stampDirty=false;
   const watchedKeys=()=>new Set([...state.movies.filter(m=>m.status==="watched"||m.rating)
     .map(m=>titleKey(m.title)+"|"+(m.year||"")),
@@ -8571,8 +8675,8 @@ idleLater(async()=>{ try{
   for(const key of ["imdb","letterboxd","anilist","mal"]){
     const acct=state.accounts[key];
     if(!acct||(!acct.username&&!acct.profileUrl)){
-      if(key==="imdb"&&linkEvidence(key)&&!store.get("relink-notice-v147",false)){
-        store.set("relink-notice-v147",true);
+      if(key==="imdb"&&linkEvidence(key)&&!store.get("relink-notice-v155",false)){
+        store.set("relink-notice-v155",true);
         setTimeout(()=>notify("حساب IMDb كان مرتبطًا لكن رابط ملفك ضاع من الجهاز — الصقه مرة واحدة من بلاطة IMDb بالأعلى وسنستورد ما شاهدته وقيّمته فورًا ولن يضيع مجددًا 🔗"),1200);
       }
       continue;
@@ -8582,22 +8686,23 @@ idleLater(async()=>{ try{
     if(now-(st.tryAt||0)<10*60*1000) continue;
     stamps[key]={...st,tryAt:now}; stampDirty=true;
     const before=watchedKeys(); let fetched=false;
-    if(key==="imdb"){
-      try{ const items=await fetchImdbRatings(acct); if(items){ fetched=true;
-        if(items.length) mergeImportedRatings(items); } }catch{}
-    }
-    try{ const w=await fetchPlatformWatched(key,acct); if(w){ fetched=true;
-      if(w.length) mergeImportedWatched(w,svcByKey(key)?.name||key); } }catch{}
+    /* v155: ratings + check-ins in PARALLEL (was sequential — on
+       weak 4G Pluto stayed visible for minutes before purge). */
+    const jobs=[fetchPlatformWatched(key,acct).then(w=>{ if(w){ fetched=true;
+      if(w.length) mergeImportedWatched(w,svcByKey(key)?.name||key); } }).catch(()=>{})];
+    if(key==="imdb") jobs.push(fetchImdbRatings(acct).then(items=>{ if(items){ fetched=true;
+      if(items.length) mergeImportedRatings(items); } }).catch(()=>{}));
+    await Promise.allSettled(jobs);
     if(fetched){ stamps[key]={tryAt:now,okAt:Date.now()}; stampDirty=true; }
     const after=watchedKeys();
     if([...after].some(k=>!before.has(k))) changed=true;
   }
-  if(stampDirty) store.set("platform-refresh-v150",stamps);
+  if(stampDirty) store.set("platform-refresh-v155",stamps);
   if(changed){ harvestKnown();
     state.recs=(state.recs||[]).filter(r=>!isExcludedTitle(r.title,r.year,r.type,r));
     commitSave(); purgeExcludedCards(); backgroundRender();
     notify("حُدِّث ما شاهدته من حساباتك المرتبطة ✓ ولن يُرشَّح لك مجددًا"); }
-}catch{} },3000); /* v147: idle but prompt — never vs first paint */
+}catch{} },900); /* v155: prompt — evidence must land before he scrolls to it */
 if(sessionStorage.getItem("mmz-updated-to")===VERSION){
   sessionStorage.removeItem("mmz-updated-to");
   sessionStorage.removeItem("mmz-update-at");
