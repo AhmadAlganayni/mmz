@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v178-2026-12-23";
+const VERSION = "v179-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -5522,12 +5522,31 @@ const animePosterVerified=new Set((store.get("poster-anime-verified",[])||[]).ma
 const markAnimePosterVerified=u=>{ if(!u||posterPrintCover(u)) return;
   animePosterVerified.add(posterCanon(u));
   try{ store.set("poster-anime-verified",[...animePosterVerified].slice(-4000)); }catch{} };
+/* v179 ROOT RULE (Ahmad 20:24-20:27): identity is title+year+type
+   +animation-ness, never title alone. Avatar: The Last Airbender is
+   type "series" with Animation genre, so the old type==="anime"
+   guard never fired and the 2009 live-action Avatar film poster
+   posed as the 2005 animated series; Fullmetal Alchemist:
+   Brotherhood got the live-action film art the same way. Any work
+   whose genres/pool say Animation is an animation work whatever
+   its type label, and its art must prove animation. */
 const isAnimePosterWork=(title,movie)=>{
   if(movie?.type==="anime") return true;
-  if((movie?.genres||[]).some(g=>/^(anime|أنمي|انمي)$/i.test(String(g)))) return true;
+  const gs=[...(movie?.genres||[]),...((typeof GENRE_OF!=="undefined"&&GENRE_OF[canonTitle(title)])||[])];
+  if(gs.some(g=>/^(anime|animation|أنمي|انمي|أنيميشن|انيميشن)$/i.test(String(g)))) return true;
   try{ return typeof ANIMATION_POOL!=="undefined"
-    &&ANIMATION_POOL.some(([t,y,ty])=>ty==="anime"&&normTitle(canonTitle(t))===normTitle(canonTitle(title))
+    &&ANIMATION_POOL.some(([t,y])=>normTitle(canonTitle(t))===normTitle(canonTitle(title))
       &&(!movie?.year||!y||Math.abs(y-movie.year)<=1)); }catch{ return false; } };
+/* v179: art fetched through the guarded identity chain below is
+   VERIFIED for one work identity; embedded/title-only-cache/library
+   art is only provisional until that chain proves it (the batch-
+   embedded TMDB art was gathered by title search: Ethos got the
+   documentary DVD, Ertugrul the 1974 Dirilis film, The Wire a
+   same-name film). Visible provisional art is re-proven in place. */
+const posterIdentityKey=(title,year,type)=>normTitle(canonTitle(title))+"|"+(year||"")+"|"+(type||"");
+const posterVerified=new Set(store.get("poster-verified-v179",[])||[]);
+const markPosterVerified=(title,year,type)=>{ posterVerified.add(posterIdentityKey(title,year,type));
+  try{ store.set("poster-verified-v179",[...posterVerified].slice(-4000)); }catch{} };
 const animePosterTrusted=u=>!!u&&!posterPrintCover(u)
   &&(/s4\.anilist\.co/i.test(u)||animePosterVerified.has(posterCanon(u)));
 /* v178 (Ahmad 20:23): «English poster» means the TITLE IS WRITTEN
@@ -5567,8 +5586,15 @@ const posterCandidates=(title,movie)=>{
       ?!posterPrintCover(u):posterAllowed(title,u,movie))); }
   if(hasVersionIdentity(title)) return [];
   const embedded=POSTERS[title];
-  const cached=posterCache[metaFor(title).wiki]||posterCache[title];
-  return (posterEnChecked.has(canonTitle(title))?[cached,embedded,movie?.poster]:[embedded,movie?.poster,cached])
+  /* v179: verified art is cached under the full work identity and
+     outranks everything; legacy title-only cache entries are
+     provisional fallback only, never proof (a same-name work's art
+     sat under the bare title and won after the old English recheck
+     marked the title "checked" before fetching). */
+  const idCached=posterVerified.has(posterIdentityKey(title,movie?.year,movie?.type))
+    ?posterCache[posterIdentityKey(title,movie?.year,movie?.type)]:null;
+  const legacy=posterCache[metaFor(title).wiki]||posterCache[title];
+  return [idCached,embedded,movie?.poster,legacy]
     .filter(u=>posterAllowed(title,u,movie)); };
 const posterFor=(title,movie)=>posterCandidates(title,movie).find(u=>!brokenPosterUrls.has(posterCanon(u)))||null;
 /* v178 one-time heal: title-only cache entries for ambiguous
@@ -5623,6 +5649,14 @@ try{ if(!store.get("poster-v178-wrong-art",false)){ let changed=false;
   if(changed){ store.set("posters",posterCache); save(); }
   store.set("poster-v178-wrong-art",true);
 } }catch{}
+/* v179 one-time heal: the old English recheck marked titles
+   "checked" BEFORE fetching and cached whatever same-name art came
+   back under the bare title; that set is poisoned. Clear it — the
+   identity verification queue below re-proves visible art through
+   the guarded chain and only then marks it verified. */
+try{ if(!store.get("poster-v179-identity",false)){
+  posterEnChecked.clear(); store.set("poster-en-checked",[]);
+  store.set("poster-v179-identity",true); } }catch{}
 const TITLE_EN={"المومياء":"The Night of Counting the Years","باب الحديد":"Cairo Station","الأرض":"The Land","الكيت كات":"Kit Kat","عمارة يعقوبيان":"The Yacoubian Building","الفيل الأزرق":"The Blue Elephant","تراب الماس":"Diamond Dust","كفرناحوم":"Capernaum","ذيب":"Theeb","عمر":"Omar","الجنة الآن":"Paradise Now","على كف عفريت":"Beauty and the Dogs","يد إلهية":"Divine Intervention","بحب السيما":"I Love Cinema","سهر الليالي":"Sleepless Nights","أسماء":"Asmaa"};
 const titleEn=t=>TITLE_EN[canonTitle(t)]||metaFor(t).wiki||t;
 /* v108 ROOT CAUSE of still-missing posters: lookup used ONE name —
@@ -5645,7 +5679,12 @@ const LOOKUP_ALIASES={"Insomniacs After School":["Kimi wa Houkago Insomnia","Kim
    anime keeps AniList identity authority. */
 const NON_ENGLISH_ORIGINALS=new Set(["Yellow Letters","Sentimental Value"]);
 const wantsEnglishPoster=(title,type)=>type!=="anime"&&!/[\u0600-\u06FF]/.test(String(title||""));
-const titleAliases=t=>[...new Set([canonTitle(t),...(LOOKUP_ALIASES[canonTitle(t)]||[]),titleEn(t)])].filter(Boolean);
+/* v179: the documented original/wiki name is an identity alias
+   (Diriliş: Ertuğrul for Resurrection Ertugrul; "Ethos (TV series)"
+   stripped to Ethos) — without it TVMaze/IMDb exact-name checks
+   could never prove the Turkish series and same-name art stayed. */
+const titleAliases=t=>[...new Set([canonTitle(t),...(LOOKUP_ALIASES[canonTitle(t)]||[]),
+  String(titleEn(t)||"").replace(/\s*\([^)]*\)\s*$/,"").trim()])].filter(Boolean);
 /* v33 speed: cards load w342 (never original), detail w500; lazy below
    fold, first posters eager, async decode, fade-in over shimmer. */
 /* v164 poster-speed audit (Ahmad 14:32: posters sometimes lag):
@@ -5717,119 +5756,117 @@ async function fetchPoster(title,year,type,opts={}){
   if(hasVersionIdentity(title)&&!year) return null; /* v178: which version? never guess */
   const bypass=new Set([opts.bypass].flat().filter(Boolean).map(posterCanon));
   const hit=posterFor(title,{year,type});
-  if(hit&&!opts.recheck&&!bypass.has(posterCanon(hit))) return hit;
-  const fetchKey=normTitle(canonTitle(title))+"|"+(year||"")+"|"+(type||"");
+  /* v179: opts.verify re-proves provisional (embedded/title-cache/
+     library) art through the guarded chain even when art is showing;
+     a plain fetch returns the showing art. */
+  if(hit&&!opts.recheck&&!opts.verify&&!bypass.has(posterCanon(hit))) return hit;
+  const fetchKey=posterIdentityKey(title,year,type)+(opts.verify||opts.recheck?"|verify":"");
   if(posterFetching.has(fetchKey)) return posterFetching.get(fetchKey);
   const job=(async()=>{
-    const alias=titleEn(title);
-    const variants=[...new Set(titleAliases(title).flatMap(a=>titleVariants(a)))];
+    /* v179 identity: animation-ness from genres/pool, not the type
+       label (Avatar series, FMA anime); acceptance names are FULL
+       titles/aliases only — a colon-prefix variant ("Avatar") is a
+       search term, never proof, or the Avatar film poses as the
+       series. A missing year is NOT a match: same-name works of
+       another decade (Ethos documentary, 1974 Dirilis) passed the
+       old "!year || ±1" checks whenever a source omitted its date. */
+    const anim=isAnimePosterWork(title,{year,type});
+    const names=titleAliases(title);
+    const alias=names[names.length-1]||title;
+    const variants=[...new Set(names.flatMap(a=>titleVariants(a)))];
     const q=year?`${alias} ${year}`:alias;
+    const yearOk=y=>!year||(!!y&&Math.abs(y-year)<=1);
     const tries=[
-      async()=>{ // v94: IMDb official poster via MMZ proxy, exact title+year+type
+      async()=>{ // IMDb official poster via MMZ proxy, exact title+year+type(+Animation)
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-        for(const v of variants){
-          const j=await fetchProxyJson(`${base}/poster?title=${enc(v)}&year=${year||""}&type=${type||"movie"}`,7000);
+        for(const v of names){
+          const j=await fetchProxyJson(`${base}/poster?title=${enc(v)}&year=${year||""}&type=${anim?"anime":(type||"movie")}`,7000);
           if(j?.poster&&!bypass.has(posterCanon(j.poster))) return j.poster;
         }
         return null; },
-      async()=>{ // AniList cover (anime)
-        if(type!=="anime") return null;
+      async()=>{ // AniList cover (animation authority)
+        if(!anim) return null;
         /* v165: single Media(search) returns season 1 for a season-3
            query (Frieren) and exact-check then rejects its poster.
            Scan the top matches and accept the exact season. */
         const r=await posterFetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify({query:"query($s:String){Page(page:1,perPage:10){media(search:$s,type:ANIME,sort:SEARCH_MATCH){title{english romaji} synonyms seasonYear startDate{year} coverImage{extraLarge large}}}}",variables:{s:title}})});
         const j=await r.json(); const list=j.data?.Page?.media||[];
-        const names=[title,...titleAliases(title)];
         const md=list.find(x=>names.some(n=>exactTitle(x.title?.english||"",n)||exactTitle(x.title?.romaji||"",n)||(x.synonyms||[]).some(sy=>exactTitle(sy,n)))
-          &&(!year||!(x.seasonYear||x.startDate?.year)||Math.abs((x.seasonYear||x.startDate.year)-year)<=1));
+          &&yearOk(x.seasonYear||x.startDate?.year));
         if(!md) return null;
         const c=md.coverImage, cover=c?.extraLarge||c?.large;
         return cover&&!/\/default\.(?:jpg|png)/i.test(cover)?cover:null; },
-      async()=>{ // TVMaze (series/anime key art), year-checked
-        if(type==="movie") return null;
-        const r=await posterFetch(`https://api.tvmaze.com/singlesearch/shows?q=${enc(alias)}`);
-        if(!r.ok) return null; const j=await r.json();
-        if(!exactTitle(j.name||"",alias)&&!exactTitle(j.name||"",title)) return null;
-        /* v178: anime art must prove animation — a same-name
-           live-action show can never pose as the anime. */
-        if(type==="anime"&&!(j.genres||[]).some(g=>/anime|animation/i.test(g))) return null;
-        const y=Number(String(j.premiered||"").slice(0,4))||null;
-        if(year&&y&&Math.abs(y-year)>1) return null; // v94: The Thing cartoon (1979) can never pose as the 1982 film
-        return j.image?.original||j.image?.medium; },
-      async()=>{ // iTunes artwork, year-checked, variants accepted
+      async()=>{ // TVMaze (series/animation key art), exact name+year+animation-ness
+        if(type==="movie"&&!anim) return null;
+        for(const n of names){
+          const r=await posterFetch(`https://api.tvmaze.com/singlesearch/shows?q=${enc(n)}`);
+          if(!r.ok) continue; const j=await r.json();
+          if(!names.some(nn=>exactTitle(j.name||"",nn))) continue;
+          const isAnim=(j.genres||[]).some(g=>/anime|animation/i.test(g));
+          if(anim!==isAnim&&(anim||(typeof GENRE_OF!=="undefined"&&GENRE_OF[canonTitle(title)]))) continue;
+          const y=Number(String(j.premiered||"").slice(0,4))||null;
+          if(!yearOk(y)) continue;
+          if(j.image?.original||j.image?.medium) return j.image.original||j.image.medium;
+        }
+        return null; },
+      async()=>{ // iTunes US artwork: title written in English, strict identity
         const media=type==="movie"?"movie":"tvShow";
         for(const v of variants){
-          const r=await posterFetch(`https://itunes.apple.com/search?term=${enc(v)}&media=${media}&country=US&limit=8`);
+          const r=await posterFetch(`https://itunes.apple.com/search?term=${enc(v)}&media=${media}&country=US&limit=25`);
           const res=(await r.json()).results||[];
-          const names=[title,...variants];
-          const m=res.find(x=>x.artworkUrl100&&names.some(n=>exactTitle(x.trackName||"",n)||exactTitle(x.collectionName||"",n))
-            &&(type!=="anime"||/anime|animation/i.test(x.primaryGenreName||""))
-            &&(!year||!x.releaseDate||Math.abs(Number(String(x.releaseDate).slice(0,4))-year)<=1));
+          /* v179: kind must match the work (a feature-movie result
+             can never pose as a series — Ethos documentary DVD on
+             the 2020 Turkish series), TV identity is the collection
+             name, film identity the track name, full title only,
+             release year present and within ±1 (a later season's
+             date does not prove the premiere work). */
+          const m=res.find(x=>x.artworkUrl100
+            &&(media==="movie"
+              ?x.kind==="feature-movie"&&names.some(n=>exactTitle(x.trackName||"",n))
+              :/^tv-(episode|season)$/.test(x.kind||"")&&names.some(n=>exactTitle(x.collectionName||"",n)))
+            &&(anim?/anime|animation/i.test(x.primaryGenreName||"")
+                   :!(typeof GENRE_OF!=="undefined"&&GENRE_OF[canonTitle(title)]&&/anime|animation/i.test(x.primaryGenreName||"")))
+            &&yearOk(Number(String(x.releaseDate||"").slice(0,4))||null));
           const u=m?.artworkUrl100?.replace("100x100","1200x1200");
           if(u&&!bypass.has(posterCanon(u))) return u;
         }
         return null; },
-      async()=>{ // Wikipedia pageimages — v94: year AND type must agree
+      async()=>{ // Wikipedia pageimages — strict file+page+year+type
         const r=await posterFetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc(q)}&gsrlimit=5&prop=pageimages|description&pilicense=any&pithumbsize=780&format=json&origin=*`);
         const pages=Object.values((await r.json()).query?.pages||{}).sort((a,b)=>(a.index||9)-(b.index||9));
         const ok=pg=>{const base=String(pg.title||"").replace(/\s*\([^)]*\)\s*$/,"");
-          /* v178: pageimage != poster. File must SAY poster/
-             theatrical/key-art; painting/mosaic/logo/still never. */
           if(!pg.thumbnail?.source||posterWikiUnproven(pg.thumbnail.source)||posterPrintCover(pg.thumbnail.source)) return false;
-          if(![title,...variants].some(n=>exactTitle(base,n.replace(/\s*\([^)]*\)\s*$/,"")))) return false;
+          if(!names.some(n=>exactTitle(base,n))) return false;
           const hint=(String(pg.title)+" "+String(pg.description||"")).toLowerCase();
-          /* v178: print pages never supply screen art. A manga page
-             whose description merely mentions an anime adaptation
-             (Frieren / Spy x Family) passed the old loose /anime/
-             hint and its pageimage WAS the manga volume cover. */
           if(/\b(manga|manhwa|manhua|light novel|novel|comic book|graphic novel)\b/.test(hint)) return false;
-          /* v178: for anime the page itself must BE the anime work,
-             explicitly — not a source book that mentions one. */
-          if(type==="anime"&&!/anime (television series|tv series|film|feature film)|animated (film|television series|tv series|feature)|japanese animated/.test(hint)) return false;
-          /* v178: the page must BE the screen work — «Gladiator»
-             the Roman fighter and «Chef» the cook pass exact-title
-             alone; a film/series description is required. */
+          if(anim&&!/anime (television series|tv series|film|feature film)|animated (film|television series|tv series|feature)|japanese animated/.test(hint)) return false;
           if(type==="movie"&&!/\b(film|movie)\b/.test(hint)) return false;
-          if(type==="series"&&!/tv series|television/.test(hint)&&!/\(tv series\)/i.test(pg.title)) return false;
+          if(type!=="movie"&&!/tv series|television/.test(hint)&&!/\(tv series\)/i.test(pg.title)) return false;
           const y=Number((hint.match(/\b(19|20)\d{2}\b/)||[])[0])||null;
-          if(year&&y&&Math.abs(y-year)>1) return false;
+          if(!yearOk(y)) return false;
           return true;};
         return pages.find(ok)?.thumbnail.source; },
     ];
-    /* v108: sources race in parallel (priority order kept) — a
-       sequential chain could take 20s+ per visible card.
-       v165: for ANIME the priority order itself was the bug —
-       IMDb/proxy came first and a same-title same-year live-action
-       adaptation (Insomniacs After School, 2023 film vs 2023 anime)
-       won over the correct AniList cover. AniList is the anime
-       authority and now wins; TVMaze/Wikipedia next; the IMDb
-       proxy is last for anime, never first. */
-    /* v178: English upgrade (recheck) = iTunes US ONLY — the one
-       source whose art carries the title written in English; if it
-       has none, the official/original poster stays untouched.
-       Fresh fetch: iTunes US, then official IMDb, TVMaze, strict
-       Wikipedia LAST (it outranked IMDb in v176: mosaic/painting).
-       Anime: AniList, TVMaze, iTunes, IMDb, strict Wikipedia last. */
-    const ordered=opts.recheck?[tries[3]]
-      :type==="anime"?[tries[1],tries[2],tries[3],tries[0],tries[4]]
-      :wantsEnglishPoster(title,type)?[tries[3],tries[0],tries[2],tries[4]]:tries;
+    /* Priority: Japanese anime -> AniList authority first (live-
+       action adaptation can never win). Global/animation-series ->
+       iTunes US (title written in English) first, then IMDb
+       official (original-language art is the honest fallback when
+       no English-written poster exists), TVMaze, strict Wikipedia
+       last. Arabic-display -> official IMDb first. */
+    const ordered=type==="anime"||(anim&&type==="movie")?[tries[1],tries[2],tries[3],tries[0],tries[4]]
+      :wantsEnglishPoster(title,type)?[tries[3],tries[0],tries[2],tries[1],tries[4]]
+      :[tries[0],tries[2],tries[3],tries[4]];
     const results=await Promise.all(ordered.map(t=>t().catch(()=>null)));
-    /* anime chain sources are animation-guarded above, so their art
-       earns provenance here (marked verified below); every other
-       candidate must pass posterAllowed. */
     for(const u of results){ if(u&&(posterAllowed(title,u,{year,type})
-        ||(type==="anime"&&!posterPrintCover(u)&&!posterWikiUnproven(u)))
+        ||(anim&&!posterPrintCover(u)&&!posterWikiUnproven(u)))
         &&!bypass.has(posterCanon(u))&&!brokenPosterUrls.has(posterCanon(u))){
-      /* every source in this chain is type-guarded (AniList ANIME,
-         TVMaze animation, iTunes anime/animation, strict Wikipedia,
-         IMDb Animation) — record provenance for anime art. */
-      if(type==="anime") markAnimePosterVerified(u);
-      posterCache[versionIdentity(title,year)?normTitle(canonTitle(title))+"|"+year:title]=u; schedulePosterCacheSave();
-      if(wantsEnglishPoster(title,type)){ posterEnChecked.add(canonTitle(title));
-        try{ store.set("poster-en-checked",[...posterEnChecked].slice(-4000)); }catch{} }
+      if(anim) markAnimePosterVerified(u);
+      /* verified art lives under the full work identity only */
+      posterCache[posterIdentityKey(title,year,type)]=u; schedulePosterCacheSave();
+      markPosterVerified(title,year,type);
       return u; } }
-    return opts.recheck?hit:null; /* no English poster: original stays */
+    return (opts.recheck||opts.verify)?hit:null; /* unproven: showing art stays, retry later */
   })();
   posterFetching.set(fetchKey,job);
   try{ return await job; }finally{ posterFetching.delete(fetchKey); }
@@ -5840,8 +5877,8 @@ window.__mmzPosterRetry=async img=>{
   const broken=img.currentSrc||img.src;
   if(broken) brokenPosterUrls.add(posterCanon(broken));
   const _py=Number(img.dataset.posterYear)||null;
-  const _ck=hasVersionIdentity(title)?(_py?normTitle(canonTitle(title))+"|"+_py:null):title;
-  if(_ck&&posterCache[_ck]===broken) delete posterCache[_ck];
+  const _ck=posterIdentityKey(title,_py,img.dataset.posterType||null);
+  if(posterCache[_ck]===broken){ delete posterCache[_ck]; posterVerified.delete(_ck); }
   const m=libByTitle(title,_py); /* v178: same version only */
   if(m&&m.poster===broken) delete m.poster;
   /* v103: a sized variant failed (e.g. old cached Wikimedia thumb) —
@@ -5931,11 +5968,12 @@ function paintPoster(title,url,year,type){
   }
 }
 async function enrichPoster(m){
-  if(!m||posterAllowed(m.title,m.poster,m)) { if(m?.poster&&posterAllowed(m.title,m.poster,m)){ const k=hasVersionIdentity(m.title)
-    ?(m.year?normTitle(canonTitle(m.title))+"|"+m.year:null):m.title;
-    if(k) posterCache[k]=m.poster; } return; }
-  const u=await fetchPoster(m.title,m.year,m.type);
-  if(u){ m.poster=u; save(); paintPoster(m.title,u,m.year,m.type); }
+  if(!m) return;
+  /* v179: library art is provisional until identity-verified */
+  if(m.poster&&posterAllowed(m.title,m.poster,m)
+    &&posterVerified.has(posterIdentityKey(m.title,m.year,m.type))) return;
+  const u=await fetchPoster(m.title,m.year,m.type,{verify:!!m.poster});
+  if(u&&posterCanon(u)!==posterCanon(m.poster)){ m.poster=u; save(); paintPoster(m.title,u,m.year,m.type); }
 }
 let postersRequested=false;
 const posterAttempted=new Map(); // title -> last fail time (retry after 60s)
@@ -5997,8 +6035,8 @@ async function loadPosters(){
      type), never title alone — Look Back 2026 (live-action) used
      to claim the slot and its art painted the 2024 anime card. */
   state.movies.forEach(m=>{ if(!m.poster||!posterAllowed(m.title,m.poster,m)) return;
-    const k=hasVersionIdentity(m.title)?(m.year?normTitle(canonTitle(m.title))+"|"+m.year:null):m.title;
-    if(k&&!posterCache[k]) posterCache[k]=m.poster; });
+    const k=posterIdentityKey(m.title,m.year,m.type);
+    if(posterVerified.has(k)&&!posterCache[k]) posterCache[k]=m.poster; });
   const universe=new Map();
   const pkey=(t,y,ty)=>normTitle(canonTitle(t))+"|"+(y||"")+"|"+(ty||"");
   const add=(t,y,ty)=>{ if(!t) return; const k=pkey(t,y,ty);
@@ -6035,22 +6073,31 @@ async function loadPosters(){
   state.movies.forEach(m=>add(m.title,m.year,m.type));
   (state.watchedSet||[]).forEach(x=>add(x.title,x.year,x.type));
   const now=Date.now();
-  /* v176: posters cached before the English-first rule (Fjord
-     Romanian, Possible Love Korean, Sentimental Value Norwegian)
-     upgrade once, visible titles only, max 6 per pass — English
-     poster if one exists, original kept otherwise. */
-  try{ if(!window.__mmzEnRecheck){ const seen=new Set(),queue=[];
+  /* v179 identity verification: EVERY visible poster that is not
+     yet proven for its work identity (embedded batch art, legacy
+     title-only cache, library art) is re-proven through the guarded
+     chain — English-written iTunes US art first for global titles,
+     AniList for anime, IMDb official exact title+year+type — and
+     swapped in place when the showing art was a same-name work
+     (Ethos/Ertugrul/The Wire/FMA/Avatar) or original-language where
+     an English-written poster exists (Crouching Tiger/Godzilla).
+     Marked verified ONLY on an authoritative return; failure
+     retries on a later pass, never poisoned as "checked". */
+  try{ if(!window.__mmzPosterVerify){ const seen=new Set(),queue=[];
     document.querySelectorAll("img[data-poster-title]").forEach(img=>{ const t=img.dataset.posterTitle;
-      if(!t||seen.has(t)||posterEnChecked.has(canonTitle(t))) return; seen.add(t);
+      const y=Number(img.dataset.posterYear)||null,ty=img.dataset.posterType||"movie";
+      const k=posterIdentityKey(t,y,ty);
+      if(!t||seen.has(k)||posterVerified.has(k)) return; seen.add(k);
       const r=img.getBoundingClientRect(); if(r.bottom<0||r.top>vh+200) return;
-      if(wantsEnglishPoster(t,img.dataset.posterType||"movie")) queue.push([t,Number(img.dataset.posterYear)||null,img.dataset.posterType||"movie"]); });
-    if(queue.length){ window.__mmzEnRecheck=true;
-      (async()=>{ for(const [t,y,ty] of queue.slice(0,6)){ posterEnChecked.add(canonTitle(t));
+      queue.push([t,y,ty]); });
+    if(queue.length){ window.__mmzPosterVerify=true;
+      (async()=>{ for(const [t,y,ty] of queue.slice(0,6)){
           const before=posterFor(t,{year:y,type:ty});
-          const u=await fetchPoster(t,y,ty,{recheck:true}).catch(()=>null);
-          if(u&&posterCanon(u)!==posterCanon(before)) paintPoster(t,u,y,ty); }
-        try{ store.set("poster-en-checked",[...posterEnChecked].slice(-4000)); }catch{}
-        window.__mmzEnRecheck=false; })(); } } }catch{}
+          const u=await fetchPoster(t,y,ty,{verify:true}).catch(()=>null);
+          if(u&&posterCanon(u)!==posterCanon(before)){ paintPoster(t,u,y,ty);
+            const m=libByTitle(t,y); if(m&&posterCanon(m.poster)!==posterCanon(u)){ m.poster=u; save(); } } }
+        window.__mmzPosterVerify=false;
+        if(queue.length>6) setTimeout(loadPosters,700); })(); } } }catch{}
   const missing=[...universe].filter(([k,[t,y,ty]])=>(domMissing.has(k)||!posterFor(t,{year:y,type:ty}))&&now-(posterAttempted.get(k)||0)>30000);
   if(!missing.length){ postersRequested=false; return; }
   const batch=missing.slice(0,domMissing.size?12:8); /* v164: visible missing first, bigger visible batch */
