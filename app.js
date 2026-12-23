@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v218-2026-12-24";
+const VERSION = "v219-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -11171,7 +11171,7 @@ function viewAllData(key){
     const list=key==="boxoffice-world"?[...items].filter(x=>x.worldwideGross!=null).sort((a,b)=>b.worldwideGross-a.worldwideGross)
       :key==="boxoffice-miles"?items.filter(x=>x.milestone):items;
     return {items:list,kind:"boxoffice",context:null,endless:false,
-      note:"الأحمر «شباك #…» مركز الأسبوع (أمريكا وكندا) — والشريط الذهبي نسبة كل فيلم للمتصدر.",empty:"جارٍ رصد شباك التذاكر تلقائيًا… سيظهر الجدول هنا فور وصوله."};
+      note:"الأحمر «شباك #…» مركز الأسبوع، والشريط الذهبي نسبة كل فيلم للمتصدر.",empty:"جارٍ رصد شباك التذاكر تلقائيًا… سيظهر الجدول هنا فور وصوله."};
   }
   if(key.startsWith("onday")){
     const items=onThisDayItems();
@@ -11306,7 +11306,7 @@ function viewAllSection(){
   const personal=data.kind==="library"||data.kind==="watched"||data.context==="own";
   const ulClass=personal&&listIsRows()?"condensed-list":data.kind==="library"?"grid lib-grid":data.kind==="watched"?"list list2":["boxoffice","onday","awards"].includes(data.kind)?"hrow box-hrow":"sec-grid"; /* v213: box office swipes sideways, films in a row */
   const catLabel=(CATEGORY_OPTIONS.find(([k])=>k===category)||[])[1]||"الكل";
-  const catNote=category==="all"?"كل عناوين هذا القسم."
+  const catNote=category==="all"?""
     :category==="anime"?`المعروض الآن: أنمي وأنيميشن — ياباني وعالمي، أفلامًا ومسلسلات${data.endless?" مخلوطة وفق ذوقك":""} داخل هذا القسم.`
     :`المعروض الآن: ${catLabel} فقط داخل هذا القسم.`;
   const emptyText=category!=="all"
