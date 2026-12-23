@@ -47,7 +47,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=184" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=185" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3392,6 +3392,23 @@ dialog#detail::backdrop{background:#05040a!important}
 .search-hint{margin-top:8px!important;font-size:12px!important}
 @media(max-width:380px){.search-card{padding:14px!important}.search-head-icon{flex-basis:36px!important;width:36px!important;height:36px!important;border-radius:12px!important}.search-head h2{font-size:17.5px!important}#titleInput{height:52px!important;min-height:52px!important;padding-right:52px!important;padding-left:48px!important}.search-icon{right:6px!important;width:36px!important;height:36px!important}.search-clear{left:6px!important;width:36px!important;height:36px!important;min-height:36px!important}}
 
+/* v185 (Ahmad 21:58, clarified): «لأنك منحت» itself leaves the
+   badge entirely — it sits OUTSIDE/above it, in the empty space
+   between the «المعروض الآن: كل الأنواع» summary line and the
+   film name. The badge contains ONLY the film name (complete,
+   balanced wrap, never ellipsis) and its rating chip; «عرض الكل»
+   stays opposite the badge, bottom-aligned with it. */
+.row-head:has(.because-head){display:flex!important;flex-wrap:nowrap!important;align-items:flex-end!important;gap:10px!important}
+.row-head .row-title:has(.because-head){flex:1 1 auto!important;min-width:0!important}
+.because-wrap{display:block!important;min-width:0!important}
+.because-lead{display:flex!important;align-items:center!important;gap:8px!important;grid-area:auto!important;margin:0 3px 5px!important;color:var(--accent,#e8b34b)!important;font-size:13px!important;font-weight:900!important;line-height:1.35!important;white-space:nowrap!important;text-shadow:0 0 12px rgba(232,179,75,.18)!important}
+.because-lead::before{content:""!important;flex:0 0 16px!important;width:16px!important;height:2px!important;border-radius:999px!important;background:linear-gradient(90deg,#f5c86b,var(--accent,#e8b34b))!important;box-shadow:0 0 8px rgba(232,179,75,.35)!important}
+.because-lead::after{content:""!important;flex:1 1 auto!important;min-width:18px!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(232,179,75,.38))!important}
+.because-head{grid-template-areas:"anchor rate"!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;width:100%!important;box-sizing:border-box!important}
+.row-head:has(.because-head) .view-all-btn{position:static!important;align-self:flex-end!important;margin-bottom:4px!important}
+.because-anchor{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+@media(max-width:360px){.because-lead{font-size:12.5px!important;margin-bottom:4px!important}.row-head:has(.because-head){gap:8px!important}}
+
 
 </style>
 
@@ -3480,7 +3497,7 @@ dialog#detail::backdrop{background:#05040a!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=184&retry="+Date.now();
+      s.src="app.js?v=185&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3488,6 +3505,6 @@ dialog#detail::backdrop{background:#05040a!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=184" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=185" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

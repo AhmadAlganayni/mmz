@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v184-2026-12-23";
+const VERSION = "v185-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -859,6 +859,23 @@ dialog#detail::backdrop{background:#05040a!important}
 .search-clear{left:7px!important;right:auto!important;width:40px!important;height:40px!important;min-height:40px!important}
 .search-hint{margin-top:8px!important;font-size:12px!important}
 @media(max-width:380px){.search-card{padding:14px!important}.search-head-icon{flex-basis:36px!important;width:36px!important;height:36px!important;border-radius:12px!important}.search-head h2{font-size:17.5px!important}#titleInput{height:52px!important;min-height:52px!important;padding-right:52px!important;padding-left:48px!important}.search-icon{right:6px!important;width:36px!important;height:36px!important}.search-clear{left:6px!important;width:36px!important;height:36px!important;min-height:36px!important}}
+
+/* v185 (Ahmad 21:58, clarified): «لأنك منحت» itself leaves the
+   badge entirely — it sits OUTSIDE/above it, in the empty space
+   between the «المعروض الآن: كل الأنواع» summary line and the
+   film name. The badge contains ONLY the film name (complete,
+   balanced wrap, never ellipsis) and its rating chip; «عرض الكل»
+   stays opposite the badge, bottom-aligned with it. */
+.row-head:has(.because-head){display:flex!important;flex-wrap:nowrap!important;align-items:flex-end!important;gap:10px!important}
+.row-head .row-title:has(.because-head){flex:1 1 auto!important;min-width:0!important}
+.because-wrap{display:block!important;min-width:0!important}
+.because-lead{display:flex!important;align-items:center!important;gap:8px!important;grid-area:auto!important;margin:0 3px 5px!important;color:var(--accent,#e8b34b)!important;font-size:13px!important;font-weight:900!important;line-height:1.35!important;white-space:nowrap!important;text-shadow:0 0 12px rgba(232,179,75,.18)!important}
+.because-lead::before{content:""!important;flex:0 0 16px!important;width:16px!important;height:2px!important;border-radius:999px!important;background:linear-gradient(90deg,#f5c86b,var(--accent,#e8b34b))!important;box-shadow:0 0 8px rgba(232,179,75,.35)!important}
+.because-lead::after{content:""!important;flex:1 1 auto!important;min-width:18px!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(232,179,75,.38))!important}
+.because-head{grid-template-areas:"anchor rate"!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;width:100%!important;box-sizing:border-box!important}
+.row-head:has(.because-head) .view-all-btn{position:static!important;align-self:flex-end!important;margin-bottom:4px!important}
+.because-anchor{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+@media(max-width:360px){.because-lead{font-size:12.5px!important;margin-bottom:4px!important}.row-head:has(.because-head){gap:8px!important}}
 
 
 `;
@@ -8378,24 +8395,49 @@ const nationalCatOf=x=>{ const cat=x?.cat||categoryOf(x?.title||"");
   return NATIONAL_CATS.includes(cat)?cat:null; };
 function shareEligible(x,out){
   const cat=nationalCatOf(x); if(!cat) return true;
+  /* v185: global titles lead every personalized row — a national
+     cinema, even a loved one, never opens the row. */
+  if(out.length<4) return false;
+  const nationals=out.filter(y=>nationalCatOf(y)).length;
+  if(nationals>=Math.max(1,Math.floor(out.length/4))) return false;
   if((tasteProfile().catLearn[cat]||0)>=6) return true;
   const have=out.filter(y=>nationalCatOf(y)===cat).length;
   return have<Math.ceil((out.length+1)/8);
 }
-function nationalShareOrder(items){
-  const rest=[...(items||[])], out=[], counts={};
-  const learn=tasteProfile().catLearn; /* once: no per-item profile/filter scans (v180 lag lesson) */
-  const eligible=x=>{ const cat=nationalCatOf(x);
-    return !cat||(learn[cat]||0)>=6||(counts[cat]||0)<Math.ceil((out.length+1)/8); };
-  while(rest.length){
-    const i=rest.findIndex(eligible);
-    if(i<0){ out.push(...rest); break; } /* only deferred excess left: tail, in rank order */
-    const x=rest.splice(i,1)[0], cat=nationalCatOf(x);
-    if(cat) counts[cat]=(counts[cat]||0)+1;
-    out.push(x);
+/* v185 (Ahmad 21:56): recommendation priority is a GRADIENT —
+   «العالمية الأول وبعد كده اشوف ايه الحاجة اللي انا بحبها اكتر…
+   بالتدريج كده من العالمي للي بحبه اكتر». Global titles lead;
+   national cinemas then enter in small, growing doses (4 global,
+   then gaps of 3/2/2/1…), ordered among themselves by how much
+   THIS user actually loves each one (catLearn from his ratings/
+   favourites/watchlist), round-robin across categories so the
+   most-loved comes first each cycle and none forms a wall. A
+   cinema with no evidence (Indian for Ahmad) enters last and
+   sparsest; the explicit «تنويعة الليلة»/العربية والآسيوية lane
+   opts out — there the user chose it himself. */
+function globalTasteOrder(items){
+  const learn=tasteProfile().catLearn; /* once: no per-item profile scans (v180 lag lesson) */
+  const global=[], byCat=new Map();
+  (items||[]).forEach(x=>{ const cat=nationalCatOf(x);
+    if(!cat) global.push(x);
+    else { if(!byCat.has(cat)) byCat.set(cat,[]); byCat.get(cat).push(x); } });
+  const cats=[...byCat.keys()].sort((a,b)=>((learn[b]||0)-(learn[a]||0)));
+  const national=[];
+  let progressed=true;
+  while(progressed){ progressed=false;
+    for(const cat of cats){ const q=byCat.get(cat);
+      if(q.length){ national.push(q.shift()); progressed=true; } } }
+  const out=[], gaps=[4,3,2,2,1,1];
+  let gi=0, ni=0, round=0;
+  while(gi<global.length||ni<national.length){
+    const gap=gaps[Math.min(round,gaps.length-1)]; round++;
+    for(let k=0;k<gap&&gi<global.length;k++) out.push(global[gi++]);
+    if(ni<national.length) out.push(national[ni++]);
+    if(gi>=global.length){ while(ni<national.length) out.push(national[ni++]); }
   }
   return out;
 }
+const nationalShareOrder=globalTasteOrder;
 const personalizeCache=new WeakMap();
 function personalize(pool,opts){
   const ck=(opts?.proportion===false?"lane|":"") + dataVersion+"|"+state.movies.length+"|"+state.watchedSet.length+"|"+(state.diary||[]).length+"|"+(state.knownTitles||[]).length+"|"+(state.watchedRegistry||[]).length+"|"+(state.unwatchedTitles||[]).length+"|"+(state.sync||[]).length+"|"+state.genrePrefs.liked.join(",")+"|"+state.genrePrefs.disliked.join(",")+"|"+state.notForMe.join(",");
@@ -8504,15 +8546,15 @@ function diverseOrder(items,limit){
   }
   return out;
 }
-function fillRow(primaryTuples,limit,exclude){
+function fillRow(primaryTuples,limit,exclude,opts){
   const seen=new Set(exclude||[]), out=[];
   const push=list=>{ for(const r of list){ const k=normTitle(r.title);
     if(seen.has(k)||out.some(x=>sameWork(x,r))||isExcludedTitle(r.title,r.year,r.type,r)) continue; seen.add(k); out.push(r); if(out.length>=limit*2) return; } };
-  push(personalize(primaryTuples));
-  if(out.length<limit) push(personalize(REC_POOL.strong||[]).map(r=>({...r,strong:true})));
-  if(out.length<limit) push(personalize(allPoolTuples()));
+  push(personalize(primaryTuples,opts));
+  if(out.length<limit) push(personalize(REC_POOL.strong||[],opts).map(r=>({...r,strong:true})));
+  if(out.length<limit) push(personalize(allPoolTuples(),opts));
   const head=out.slice(0,3), rest=diverseOrder(out.slice(3),Math.max(0,limit-head.length));
-  return nationalShareOrder([...head,...rest]).slice(0,limit);
+  return (opts?.proportion===false?[...head,...rest]:globalTasteOrder([...head,...rest])).slice(0,limit);
 }
 /* Taste first; when it runs dry, strong titles continue seamlessly. */
 function recommendForMood(){
@@ -10017,7 +10059,7 @@ function discoverySection(){
     freshNew:eligible(fillRow(allPoolTuples(),48,new Set())),
     moodRow:eligible(fillRow(moodTuples,36,new Set())),
     mixed:eligible(fillRow([...(typeof ARAB_ASIAN_POOL!=="undefined"?ARAB_ASIAN_POOL:[]).map(([t,y,ty,cat,w])=>[t,y,ty,86,`${CAT_AR[cat]} · ${w}`]),
-      ...(typeof ANIMATION_POOL!=="undefined"?ANIMATION_POOL:[]).map(([t,y,ty,cat,w])=>[t,y,ty,86,`${CAT_AR[cat]} · ${w}`])],36,new Set())),
+      ...(typeof ANIMATION_POOL!=="undefined"?ANIMATION_POOL:[]).map(([t,y,ty,cat,w])=>[t,y,ty,86,`${CAT_AR[cat]} · ${w}`])],36,new Set(),{proportion:false})),
     strong:eligible(fillRow(REC_POOL.strong||[],36,new Set()))
       .map(r=>({...r,why:r.imdb?`ترشيح قوي بتقييم IMDb ${Number(r.imdb).toFixed(1)} — ${r.why}`:r.why})),
   };
@@ -10049,8 +10091,13 @@ function discoverySection(){
            so other rows taking world titles can never leave this
            row as an Indian/Korean/… wall. «تنويعة الليلة» is the
            labelled mixed lane and keeps its own balance. */
-        const i=list.findIndex(x=>!taken.has(normTitle(x.title))
+        let i=list.findIndex(x=>!taken.has(normTitle(x.title))
           &&(key==="mixed"||shareEligible(x,allocated[key])));
+        /* v185: global-first must never starve a row — when no
+           global title remains untaken in this list, the loved
+           national titles may fill it. */
+        if(i<0&&key!=="mixed"&&!list.some(x=>!taken.has(normTitle(x.title))&&!nationalCatOf(x)))
+          i=list.findIndex(x=>!taken.has(normTitle(x.title)));
         if(i<0) continue;
         taken.add(normTitle(list[i].title));
         allocated[key].push(list[i]); progressed=true;
@@ -10083,7 +10130,7 @@ function discoverySection(){
      v163: every row carries «عرض الكل» — endless taste recs in a
      side page, back to this exact place. */
   const rowsHtml=[
-    topRated?row("because",`<span class="because-head"><span class="because-lead">لأنك منحت</span><bdi class="because-anchor" dir="auto" title="${esc(anchor)}">${esc(anchor)}</bdi><span class="because-rate" dir="ltr">${anchorRating}&nbsp;⭐</span></span>`,`لأنك منحت ${anchor} ${anchorRating} ⭐`,because):row("strong","⭐ ترشيحات قوية","ترشيحات قوية ⭐",strongRow),
+    topRated?row("because",`<span class="because-wrap"><span class="because-lead">لأنك منحت</span><span class="because-head"><bdi class="because-anchor" dir="auto" title="${esc(anchor)}">${esc(anchor)}</bdi><span class="because-rate" dir="ltr">${anchorRating}&nbsp;⭐</span></span></span>`,`لأنك منحت ${anchor} ${anchorRating} ⭐`,because):row("strong","⭐ ترشيحات قوية","ترشيحات قوية ⭐",strongRow),
     genreRow.length?row("genre",`من أنواعك المفضلة: ${esc(genreLabelAr||"")} ♥`,`من أنواعك المفضلة: ${genreLabelAr||""} ♥`,genreRow):"",
     row("want","من قائمة مشاهدتك 🍿","من قائمة مشاهدتك 🍿",want,"own"),
     row("fresh","صدر حديثًا 📺","صدر حديثًا 📺",fresh),
@@ -10149,7 +10196,7 @@ function vaDedupPush(out,seen,list,pass){
     seen.add(normTitle(canonTitle(x.title))+"|"+(x.year||"")); out.push(x); }
   return out;
 }
-function vaEndless(primary,useDiscFilter,onlyFn){
+function vaEndless(primary,useDiscFilter,onlyFn,opts){
   const seen=new Set(), out=[];
   const pass=x=>!isExcludedTitle(x.title,x.year,x.type,x)
     &&isReleasedTitle(x.title,x.year,x)
@@ -10181,7 +10228,7 @@ function vaEndless(primary,useDiscFilter,onlyFn){
     genres:x.genres||null,imdb:x.imdbRating??x.imdb??null,poster:x.poster||null,
     why:x.why||"عنوان مرتبط من أقسام الموقع الحية."}));
   vaDedupPush(out,seen,feedTitles,pass);
-  return nationalShareOrder(out);
+  return opts?.proportion===false?out:globalTasteOrder(out);
 }
 function viewAllData(key){
   const rec=(items,note)=>({items,kind:"mini",context:null,endless:true,note});
@@ -10295,8 +10342,8 @@ function viewAllData(key){
   if(key==="mixed"){
     const primary=personalize([
       ...ARAB_ASIAN_POOL.map(([t,y,ty,cat,w])=>[t,y,ty,86,`${CAT_AR[cat]} · ${w}`]),
-      ...ANIMATION_POOL.map(([t,y,ty,cat,w])=>[t,y,ty,86,`${CAT_AR[cat]} · ${w}`])]);
-    return rec(vaEndless(primary,true,x=>!!categoryOf(x.title)),
+      ...ANIMATION_POOL.map(([t,y,ty,cat,w])=>[t,y,ty,86,`${CAT_AR[cat]} · ${w}`])],{proportion:false});
+    return rec(vaEndless(primary,true,x=>!!categoryOf(x.title),{proportion:false}),
       "عربي وآسيوي وأنيميشن وفق ذوقك فقط — «المزيد» يجلب عناوين جديدة منها حتى تنفد المعروفة.");
   }
   if(key==="moodAll"||key==="moodRow"){
