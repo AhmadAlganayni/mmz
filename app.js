@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v190-2026-12-23";
+const VERSION = "v191-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1038,16 +1038,16 @@ try{
    flip icon position between the two buttons again. */
 const ioIcon=dir=>`<span class="io-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${dir==="down"?'<path d="M12 3v11"/><path d="m7 10 5 5 5-5"/>':'<path d="M12 14V3"/><path d="m7 7 5-5 5 5"/>'}<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>`;
 const ICON_EXPORT=ioIcon("down"), ICON_IMPORT=ioIcon("up");
-/* v140 (Ahmad 12:14 broken top logo): ROOT CAUSE — v137 dropped the
-   icons from precache to speed takeover, and activate deletes the old
-   shell cache (where the runtime-cached icon lived), so after EVERY
-   update the 34KB icon-192 had to refetch; on weak 4G the SW answered
-   504 and Chrome showed its broken-image glyph. Fix, three layers:
-   (1) inline SVG logo painted instantly underneath, (2) PNG on top
-   removes itself on error revealing the SVG, (3) SW keeps icons in a
-   persistent asset cache that updates never delete + precaches 192. */
-const LOGO_SVG=`<svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#04122e"/><path d="M84 428 L84 96 L150 96 L256 300 L256 392 L196 268 L196 428 Z" fill="#f5b93f"/><path d="M428 428 L428 96 L362 96 L256 300 L256 392 L316 268 L316 428 Z" fill="#e0232e"/><path d="M240 330 L282 352 L240 374 Z" fill="#ffd76a"/></svg>`;
-const logoHtml=(cls,size,alt)=>`<span class="logo-wrap ${cls}" style="width:${size}px;height:${size}px" role="img" aria-label="${alt||"شعار MMZ"}">${LOGO_SVG}<img class="logo-img" src="icon-192.png?v=92" alt="" width="${size}" height="${size}" decoding="async" onerror="this.remove()"></span>`;
+/* v191 (Ahmad 22:49 old-logo flash): ROOT CAUSE — the v140 inline
+   SVG underneath was the OLD drawn logo, so it painted instantly and
+   stayed visible until the modern PNG loaded/decoded, especially
+   right after an update. A placeholder must never be a different
+   logo. The exact supplied modern logo is embedded below (192px
+   WebP derived from icon-512, ~5KB), so the first paint is already
+   the current logo: no old flash, no blank box, no network wait.
+   The versioned PNG remains only as a decode fallback. */
+const LOGO_DATA="data:image/webp;base64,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";
+const logoHtml=(cls,size,alt)=>`<span class="logo-wrap ${cls}" style="width:${size}px;height:${size}px" role="img" aria-label="${alt||"شعار MMZ"}"><img class="logo-img" src="${LOGO_DATA}" alt="" width="${size}" height="${size}" decoding="sync" fetchpriority="high" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='icon-192.png?v=92'}else this.remove()"></span>`;
 /* v189: Ahmad asked users to know MMZ is his design, in English and
    in the site's own visual identity — simple, unique, quiet and
    centred: the real logo, MY MOVIE ZONE above DESIGNED BY, his name
@@ -8611,8 +8611,13 @@ function shareEligible(x,out){
    opts out — there the user chose it himself. */
 function globalTasteOrder(items){
   /* v188: kinship tiers first — the global/national gradient runs
-     INSIDE each tier, never across them. */
-  if((items||[]).some(x=>x._tier===2))
+     INSIDE each tier, never across them.
+     v190 (Ahmad 22:48 «اي ده»): split ONLY when both tiers are
+     present. The old guard re-split a tier-2-only list forever
+     (its tier-2 half is itself), overflowing the stack and
+     dropping the whole discovery section into the error card. */
+  const tiers=new Set((items||[]).map(x=>x._tier||1));
+  if(tiers.has(1)&&tiers.has(2))
     return [1,2].flatMap(t=>globalTasteOrder(items.filter(x=>(x._tier||1)===t)));
   const learn=tasteProfile().catLearn; /* once: no per-item profile scans (v180 lag lesson) */
   const global=[], byCat=new Map();
@@ -8766,7 +8771,7 @@ function recommendForMood(){
     .map(r=>r.strong&&r.imdb?{...r,why:`ترشيح قوي بتقييم IMDb ${Number(r.imdb).toFixed(1)} — ${r.why}`}:r);
 }
 let dlTimer=null;
-const RESOURCES=["./","index.html","app.js","icon.svg","icon-192.png","icon-512.png","manifest.webmanifest"];
+const RESOURCES=["./","index.html","app.js","icon-192.png?v=92","icon-512.png?v=92","manifest.webmanifest"];
 function dlPaint(){
   const dl=state.dl, pct=dl.total?Math.round(dl.done/dl.total*100):0;
   const bar=$("#dlBar"), cnt=$("#dlCount"), lbl=$("#dlLabel");
@@ -9178,7 +9183,7 @@ function checkReleaseReminders(){
   due.forEach(r=>{
     r.notifiedAt=new Date().toISOString();
     if(typeof Notification!=="undefined"&&Notification.permission==="granted"){
-      try{ new Notification("صدر الآن 🎬 — MMZ",{body:`«${r.title}» صدر${r.iso?` (${r.dateLabel||dateLabelAr(r.iso)})`:""}. افتح MMZ لمعرفة أين تشاهده.`,icon:"icon-192.png",tag:"mmz-release-"+normTitle(r.title)}); }catch{}
+      try{ new Notification("صدر الآن 🎬 — MMZ",{body:`«${r.title}» صدر${r.iso?` (${r.dateLabel||dateLabelAr(r.iso)})`:""}. افتح MMZ لمعرفة أين تشاهده.`,icon:"icon-192.png?v=92",tag:"mmz-release-"+normTitle(r.title)}); }catch{}
     }
   });
   save();
@@ -9263,7 +9268,7 @@ async function checkNewInstallments(){
     if(alerts.length){
       const shown=alerts.slice(0,3);
       if(typeof Notification!=="undefined"&&Notification.permission==="granted")
-        shown.forEach(a=>{ try{ new Notification("🔔 "+a.kind+" — MMZ",{body:`«${a.title}»${a.dateLabel?" · "+a.dateLabel:""}`,icon:"icon-192.png",tag:"mmz-inst-"+normTitle(a.title)}); }catch{} });
+        shown.forEach(a=>{ try{ new Notification("🔔 "+a.kind+" — MMZ",{body:`«${a.title}»${a.dateLabel?" · "+a.dateLabel:""}`,icon:"icon-192.png?v=92",tag:"mmz-inst-"+normTitle(a.title)}); }catch{} });
       notify(`🔔 ${shown.map(a=>`${a.kind}: «${a.title}»${a.iso?(daysUntil(a.iso)>0?" — يصدر "+(a.dateLabel||a.iso):" — صدر "+(a.dateLabel||a.iso)):""}`).join(" · ")}${alerts.length>3?` · و${alerts.length-3} غيرها`:""} في «صدر حديثًا وقادم».`,
         {label:"افتح الإصدارات",run:()=>openViewAll("comingAll","صدر حديثًا وقادم قريبًا 🎬")});
     }
@@ -9457,7 +9462,7 @@ function comingSoonSection(){
     <div class="sec-head"><h2>صدر حديثًا وقادم قريبًا 🎬${due.length?` <button type="button" class="badge match badge-link" data-view-all="coming-released" data-view-all-title="صدر حديثًا" aria-label="افتح ما صدر حديثًا">🎉 ${due.length} صدر الآن</button>`:""}</h2>${viewAllBtn("comingAll","صدر حديثًا وقادم قريبًا 🎬")}</div>
     ${remBanner}
     <div class="filters" role="group" aria-label="فلتر الجديد والقادم" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[["all","الكل"],["cinema","سينما"],["streaming","بثّ"]].map(([k,l])=>`<button type="button" class="chip ${state.updFilter===k?"on":""}" data-upd-filter="${k}" aria-pressed="${state.updFilter===k}">${l}</button>`).join("")}</div>
-    <p class="dim releases-note">يُحدَّث تلقائيًا من IMDb وAniList (${upd})، وقد تتغير التواريخ. «ذكّرني» أو «أضفه» يفعّل التذكير. 🆕 صدر خلال 60 يومًا · ⏳ قادم بتاريخ معلن · 🎬 لم يصدر بعد. فلتر سينما/بثّ يظهر المعروف مكان عرضه فقط.</p>
+    <p class="dim releases-note">يُحدَّث تلقائيًا (${upd}) وقد تتغير التواريخ. «صدر حديثًا» = خلال 60 يومًا، وفلتر سينما/بثّ للمعروف مكان عرضه فقط.</p>
     ${due.length?`<button type="button" class="notice notice-action" data-view="calendar" aria-label="صدر الآن من قائمتك — افتح تقويمك">🎉 صدر الآن من قائمتك: ${due.map(r=>`<b dir="ltr">${esc(r.title)}</b>`).join(" · ")} — افتح تقويمك ←</button>`:""}
     ${grp("coming-released",released,true,"🆕 صدر حديثًا")}
     ${grp("coming-finished",finished,false,"⏳ قادم قريبًا")}
@@ -9527,7 +9532,7 @@ function newsSection(){
   const grp=(key,items,title)=>items.length?`<div class="row-head"><h3 class="row-title">${glueEmoji(title)} (${items.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${items.map(newsCard).join("")}</ul>`:"";
   return `<section class="plain" id="news" aria-label="نبض الشاشة — تريلرات وخلف الكاميرا وحديث السينما">
     <div class="sec-head"><h2>نبض الشاشة&nbsp;🗞️</h2>${viewAllBtn("newsAll","نبض الشاشة 🗞️")}</div>
-    ${scopeChips("news")}<p class="dim releases-note">مجلة MMZ الحية (${upd}): «وصل للتو» لأحدث التريلرات، «خلف الكاميرا» لبدء التصوير وما بعد الإنتاج، و«حديث السينما» للأخبار المؤكدة — من Collider و/Film وScreen Rant وحالات إنتاج IMDb. الشائعات مستبعدة، وكل بطاقة بمصدرها وتاريخها.</p>
+    ${scopeChips("news")}<p class="dim releases-note">أخبار مؤكدة بمصدرها وتاريخها (${upd}) — الشائعات مستبعدة.</p>
     ${(trailers.length||production.length||headlines.length)?grp("news-trailer",trailers,"▶️ وصل للتو — أحدث التريلرات")+grp("news-production",production,"🎬 خلف الكاميرا — تصوير وما بعد الإنتاج")+grp("news-headlines",headlines,"🗞️ حديث السينما — أخبار مؤكدة")
       :scopeEmpty("news")||`<p class="notice">جارٍ رصد نبض الشاشة تلقائيًا… ستظهر هنا فور وصولها.</p>`}
   </section>`;
@@ -9746,7 +9751,7 @@ function trendingSection(){
   return `<section class="plain" id="trending" aria-label="الأكثر رواجًا الآن">
     <div class="sec-head"><h2>الأكثر رواجًا الآن&nbsp;${flameIcon()}</h2>${viewAllBtn("trendingAll","الأكثر رواجًا الآن 🔥")}</div>
     <div class="filters upd-filters" role="group" aria-label="فلتر الأكثر رواجًا">${[["all","الكل"],["movie","أفلام"],["series","مسلسلات"],["anime","أنمي"]].map(([k,l])=>`<button type="button" class="chip ${f===k?"on":""}" data-trend-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
-    ${scopeChips("trending")}<p class="dim releases-note">الشارة الذهبية على البوستر «رواج #…» هي مركز العنوان في قائمة IMDb الأكثر شعبية (الأنمي من AniList)، وليست شباك التذاكر؛ مركز الشباك مكتوب وحده في الشارة الحمراء «شباك التذاكر: المركز #…». و«الكل يتحدث عنه» هي العناوين الرائجة التي عليها كلام حقيقي الآن — خبر أو جوائز أو شباك تذاكر أو صدور قريب/حديث أو صعود سريع — مرتّبة من الأقوى كلامًا إلى الأقل، لا برقم الرواج؛ لذلك قد ترى «رواج #1» وبجواره «رواج #39». (${upd}) ما شاهدته أو قيّمته لا يظهر هنا.</p>
+    ${scopeChips("trending")}<p class="dim releases-note">«رواج #…» الذهبية = مركز الشعبية (IMDb، والأنمي AniList) لا شباك التذاكر — الأحمر للشباك. و«الكل يتحدث عنه» مرتّب بقوة الكلام، فأرقام الرواج تقفز. (${upd})</p>
     ${rows||scopeEmpty("trending")||`<p class="notice">جارٍ رصد الأكثر رواجًا تلقائيًا… سيظهر هنا فور وصوله، دون أي ضغط منك.</p>`}
   </section>`;
 }
@@ -9939,7 +9944,7 @@ function awardsSection(){
   return `<section class="plain" id="awards" aria-label="موسم الجوائز — الأوسكار والإيمي والمهرجانات">
     <div class="sec-head"><h2>موسم الجوائز&nbsp;🏆</h2>${viewAllBtn("awardsAll","موسم الجوائز 🏆")}</div>
     <div class="filters" role="group" aria-label="فلتر الجوائز" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[["all","الكل"],["season","سباق الموسم"],["oscars","الأوسكار"],["emmys","الإيمي"],["festivals","المهرجانات"],["headlines","حديث الجوائز"]].map(([k,l])=>`<button type="button" class="chip ${f===k?"on":""}" data-award-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
-    ${scopeChips("awards")}<p class="dim releases-note">سجل موثّق لا ترشيحات: أبرز مرشحي الغولدن غلوب واختيار النقاد 2027، وأبرز فائزي الأوسكار والإيمي 2026، والجوائز الكبرى في كان وفينيسيا وبرلين وتورونتو وسان سيباستيان — و«حديث الجوائز» يرصده الموقع بنفسه (${upd}) من مصادر الناشرين، كل خبر بمصدره وتاريخه.</p>
+    ${scopeChips("awards")}<p class="dim releases-note">سجل موثّق لا ترشيحات — أبرز المرشحين والفائزين، وحديث الجوائز بمصدره وتاريخه (${upd}).</p>
     ${rows||scopeEmpty("awards")||`<p class="notice">جارٍ رصد حديث الجوائز تلقائيًا… سيظهر هنا فور وصوله.</p>`}
   </section>`;
 }
@@ -10060,7 +10065,7 @@ function boxOfficeSection(){
   return `<section class="plain" id="boxoffice" aria-label="شباك التذاكر">
     <div class="sec-head"><h2>شباك التذاكر&nbsp;🎟️</h2>${viewAllBtn("boxofficeAll","شباك التذاكر 🎟️")}</div>
     <div class="filters upd-filters" role="group" aria-label="فلتر شباك التذاكر">${[["all","الكل"],["race","السباق"],["world","العالمي"],["miles","الإنجازات"]].map(([k,l])=>`<button type="button" class="chip ${f===k?"on":""}" data-box-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
-    ${scopeChips("boxoffice")}<p class="dim releases-note">${weekend} (${upd}): رقم نهاية الأسبوع لأمريكا وكندا من جدول IMDb، والإجمالي العالمي والمحلي والدولي من IMDb أيضًا — الشريط الذهبي نسبة كل فيلم إلى متصدر الأسبوع. الشارة الحمراء على البوستر «شباك #…» هي مركز الفيلم في شباك التذاكر هذا الأسبوع. ما شاهدته يبقى ظاهرًا وعليه «شاهدته» لأنه جدول لا ترشيح.</p>
+    ${scopeChips("boxoffice")}<p class="dim releases-note">${weekend} (${upd}) — أرقام أمريكا وكندا من IMDb، والشريط الذهبي نسبة كل فيلم للمتصدر. الأحمر «شباك #…» مركز الأسبوع، وما شاهدته يبقى ظاهرًا لأنه جدول لا ترشيح.</p>
     ${rows||scopeEmpty("boxoffice")||`<p class="notice">جارٍ رصد شباك التذاكر تلقائيًا… سيظهر هنا فور وصوله، دون أي ضغط منك.</p>`}
   </section>`;
 }
@@ -10136,7 +10141,7 @@ function onThisDaySection(){
   return `<section class="plain" id="onday" aria-label="في مثل هذا اليوم">
     <div class="sec-head"><h2>في مثل هذا اليوم&nbsp;📅</h2>${viewAllBtn("ondayAll","في مثل هذا اليوم 📅")}</div>
     <div class="filters upd-filters" role="group" aria-label="فلتر في مثل هذا اليوم">${[["all","الكل"],["miles","محطات"],["modern","حديثة"],["classic","كلاسيكية"]].map(([k,l])=>`<button type="button" class="chip ${f===k?"on":""}" data-onday-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
-    ${scopeChips("onday")}<p class="dim releases-note">${today}: أفلام صدرت أول مرة في هذا اليوم من سنوات مضت، مرتبة بالأشهر — التاريخ من Wikidata (أول إصدار/عرض موثق، وقد تختلف دولة الإصدار الأول) والبوستر والتقييم من IMDb. يتجدد وحده كل يوم.</p>
+    ${scopeChips("onday")}<p class="dim releases-note">${today}: أفلام صدرت أول مرة في هذا اليوم، بالأشهر — التاريخ من Wikidata وقد تختلف دولة الإصدار الأول.</p>
     ${rows||scopeEmpty("onday")||`<p class="notice">جارٍ جمع ذكريات اليوم تلقائيًا… ستظهر هنا فور وصولها، دون أي ضغط منك.</p>`}
   </section>`;
 }
@@ -10529,7 +10534,7 @@ function viewAllData(key){
   if(key==="watchedAll") return {items:watchedItems(),kind:"watched",context:null,endless:false,
     note:"كل ما شاهدته — ولن يظهر في الترشيحات مجددًا."};
   if(key==="libraryAll") return {items:libraryList(true),kind:"library",context:null,endless:false,
-    note:"مكتبتك كاملة — شريط التصنيف أعلى الصفحة يختار الكل أو الأفلام أو المسلسلات أو الأنمي، وترتيبك الحالي محفوظ."};
+    note:"مكتبتك كاملة بترتيبك الحالي."};
   if(key.startsWith("trending")){
     const {movies,series,anime}=trendingItems();
     const buzz=trendingBuzz([...movies,...series,...anime]);
@@ -10537,8 +10542,8 @@ function viewAllData(key){
       :key==="trending-anime"?anime:key==="trending-buzz"?buzz:[...movies,...series,...anime];
     return {items,kind:"trending",context:null,endless:false,
       note:key==="trending-buzz"
-        ?"هذه قائمة أكثر ما يتكلم عنه الناس الآن: عناوين رائجة عليها خبر أو جوائز أو شباك تذاكر أو صدور قريب/حديث أو صعود سريع، مرتّبة من الأقوى كلامًا إلى الأقل. الشارة الذهبية «رواج #…» على البوستر هي مركز الرواج في IMDb (الأنمي من AniList) وليست شباك التذاكر، ومركز الشباك مكتوب في الشارة الحمراء؛ لذلك أرقام الرواج لا تمشي بالترتيب هنا."
-        :"مرتّبة برقم الرواج نفسه: الشارة الذهبية «رواج #…» هي مركز العنوان في IMDb (الأنمي من AniList)، وليست شباك التذاكر. ▲▼ حركته منذ آخر تحديث على جهازك."};
+        ?"مرتّب بقوة الكلام الآن لا برقم الرواج، فالأرقام تقفز. الذهبي «رواج #…» للشعبية، والأحمر لشباك التذاكر."
+        :"مرتّب برقم الرواج: الذهبي «رواج #…» للشعبية لا الشباك. ▲▼ حركته منذ آخر تحديث."};
   }
   if(key.startsWith("news")){
     const all=newsItems();
@@ -10554,14 +10559,14 @@ function viewAllData(key){
       :key==="awardsAll"?[...mergeAwardTitles(AWARDS_RECORD),...headlines]
       :mergeAwardTitles(AWARDS_RECORD.filter(x=>"awards-"+x.row===key));
     return {items,kind:"awards",context:null,endless:false,
-      note:"سجل موثّق لأبرز المرشحين والفائزين والنجوم — الأوسكار والإيمي والمهرجانات وسباق الموسم، وحديث الجوائز بمصدره وتاريخه."};
+      note:"سجل موثّق لأبرز المرشحين والفائزين — وحديث الجوائز بمصدره وتاريخه."};
   }
   if(key.startsWith("boxoffice")){
     const items=boxOfficeItems();
     const list=key==="boxoffice-world"?[...items].filter(x=>x.worldwideGross!=null).sort((a,b)=>b.worldwideGross-a.worldwideGross)
       :key==="boxoffice-miles"?items.filter(x=>x.milestone):items;
     return {items:list,kind:"boxoffice",context:null,endless:false,
-      note:"الشارة الحمراء «شباك #…» هي مركز الفيلم في شباك التذاكر هذا الأسبوع (أمريكا وكندا)، والإجمالي العالمي من IMDb — الشريط الذهبي نسبة كل فيلم إلى متصدر الأسبوع.",empty:"جارٍ رصد شباك التذاكر تلقائيًا… سيظهر الجدول هنا فور وصوله."};
+      note:"الأحمر «شباك #…» مركز الأسبوع (أمريكا وكندا) — والشريط الذهبي نسبة كل فيلم للمتصدر.",empty:"جارٍ رصد شباك التذاكر تلقائيًا… سيظهر الجدول هنا فور وصوله."};
   }
   if(key.startsWith("onday")){
     const items=onThisDayItems();
@@ -10596,7 +10601,7 @@ function viewAllData(key){
           why:r._shared.length?`${r.why} يشاركه ${r._shared.map(g=>(GENRES.find(([k])=>k===g)||[])[1]||g).join(" و")}.`:r.why}));
       const primaryOrdered=nationalShareOrder(primary);
       return rec(vaEndless(primaryOrdered,true,x=>relatedToAnchor(genresFor(x.title,x).map(l=>GENRE_KEYS[l]||l),anchorGenreList).ok),
-        "كلها قريبة منه في النوع والأجواء — «المزيد» يجلب عناوين جديدة مرتبطة به فقط حتى تنفد كل العناوين المرتبطة المعروفة، وما شاهدته أو قيّمته أو في قائمتك لا يظهر هنا.");
+        "قريبة منه في النوع والأجواء فقط — «المزيد» يجلب جديدًا مرتبطًا به.");
     }
     key="strong";
   }

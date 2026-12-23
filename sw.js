@@ -8,14 +8,15 @@
 //   stale-while-revalidate keeps it fresh, version check reloads.
 // - posters: cache-first, capped so they cannot eat the quota.
 // - version.json / non-GET / range / other cross-origin: untouched.
-const CACHE = "mmz-v190-2026-12-23";
+const CACHE = "mmz-v191-2026-12-23";
 const POSTER_CACHE = "mmz-posters-v3"; /* v139: v2 could hold poisoned opaque errors */
 const ASSET_CACHE = "mmz-assets-v1"; /* v140: icons live here, updates NEVER delete it */
 /* v137: precache the SHELL ONLY. icon-192+512 = 198KB used to
    compete with index+app on Ahmad's weak 4G during every update
    install, delaying takeover (stuck splash). Icons are runtime
    stale-while-revalidate below + fetched by Chrome for install. */
-const ASSETS = ["./", "index.html", "app.js?v=190", "icon.svg", "icon-192.png?v=92", "manifest.webmanifest"];
+const ASSETS = ["./", "index.html", "app.js?v=191", "icon-192.png?v=92", "manifest.webmanifest"];
+const LOGO_DATA = "data:image/webp;base64,UklGRgITAABXRUJQVlA4IPYSAADQSgCdASrAAMAAPj0ejEQiIaGTmoV0IAPEsTdur15R+JIzv338mfZosD9i/F39e5SqnfLH5Y/6v9//MD5p/531bfpD2Cv0//1H86/v3ZK/bf1H/03/Zern/tv2i97f+T/zfsL/63qY/RF8uz9wvhT/br94fZt///Z677T6H+nfiT5yfd3uFvBOpr8o/EX8Xjd4B34z/Pv8r+RX5ic6BaT9YvOV+kf6/7ked7xAOGAhe+zJ/T/9z/Qeff85/wX/Y/y3+Y+QT+U/1H/V/3r++/9r/Mf///6/eZ7TP2g9mT9tv/+ZwTeYL5aVN55jz7BaVqtxvN64fAdtt9l3nQ+EBfmgn4NwaPEt8XwRyc4sIkSw9amyg1LSm+OIPVECnhAknim+XsDs4sZyycyot0WpLMQ+6WCNoLRDxySPeFxWf66oxJ8jd36dxE/4lfs5MJaadQ9sizzj6OTXQCsBUgxO+AyCgYWSQKc6DjVDjrPfd3/Wyqqog9PZG8mDF7dJpWYAx4LFMDhVaNdzf3HKEWa3X5UYVS5n2tQaASDkrTe/j148/Qo7pvaSOV/aQA2amwjWFhAyW7AfK5v2M7yCqzl2v5kVbWxnvF/QJZ5GmFLMuWEetQwHElW5XNJsqv65xMudawgW9pPLkYZA/m3wh5MkyGT8KpS/zInTYLSwtWMPoKp9lJDjuNnCyLH15kcnjWJv5Dw+RmcrLdy/uRf8iu7kdRdTwJ2zhLiFHpVOihsy6tFi9ggPwx2n018IV11aEU+2xSLXYTEOgbDRW1oYSZvrdajwo97ghlP7onQrkMNPMDgAAP797vL8Vd58UlP5FC+N/IAAAVGhQuIVDgiirmoYElHQIhfsqI0WI2H2QbAZPt/5RF3EevBl4mM5P9f5BWXCDUSSWLzfzu3wjuyowRxKZ8Q09bzVkFE46e3D5KwCSgYvW8xBatPdxoqhsAd9il24cQAY6x4lw3EaNuZIGXz79lp0QgD+uS5Sbcr6P2YQF1WKO1B4o8H/xxX4SqDxnZAbqScv4vR9O8Qnmr6eaiB7svGhBhumJ3CJHY6f+uKEHngkt9xbhOrZa7OlGKvM0frklu1cTy3L9OwAN59NN974U9aSi0Gv8RGxwWUcT37GqqJ930XwR6MmAitRPyRDO7ZORlhF3pmVf2Cu8Qecjcn2vbWl+zoXKDwTHzsDaxiYHbJ9jNzlRKjn2gZ/w/iWEVx+Cnw0iydUd7Ev8IkZgKdRhK9iazVzAC0fsdvzDElRPRJCFNZgWoER9g81bI1x47oTkyNlsHaCK/HXLyYwHKSHzPA8JGlk0wIbxuBmfrsGnaQL6YCOdquzREMoIxLFNeTmGWJ1EJ6wU3Va38cMJdH9GzgXpgnhbi8KelYxbvbVvbmaRJFu7rdDWjmaLGaTP/sG4BUgt5TkyieEGCFKXi7xZSmNPTVfdLurwN0AQFmgZxYB1VaO8q71EolX+eHa+6ughZMvSR+hr82UXZVn1HsBbHqrnX9BvA4tBnx8tXWB8cOLJJZTqRxuP60QV/aPYHgu7JHG+RSSoiF4kQUUPBasLt8BNdW8ABuUCuLJe/tdtnqN2dObW5UbotSvsNPGhK0WCK2REvH27i78r6gsxxCUBN11bcdFC0y9GwRmJEo1L0p3tTz8zX0KFXmbUzBLOEp0/bm7taPGqPxtok7aypW4q++M4A7FaVxSA5g0oclbndqyfyJRp1g8hX7bD45PIqEkLFk7ADcqSgKfYeNHC8IGvx7ZtVTxSoh6moHHkjkgrL1RaJe032P9cSIshuxSB4iAhFTxgpZ2ZuN7PwRU35prEqsuUy+VSd73hlhRosd5GKioj8eFbl9/A04uwBeu499EQqrDtaTYxvtPuzJbGeiCiwWqXT0/h5oNcHMy/ud7+rA5PkEnS55B8kgDkPNem0bGI0pjgQvwaWCTBwRLrQkVzbkkV9suhJnaPi4hMjfyM8/YoizPPEH5ZTDMvOub+EVwk7hhO2wjjTqaNISbHyTIyButsbRSYkc0H0SukmwdQrqIiYjMHF8gw8Z50AmH4Rv+jSZ35q+jb30zXnI7+/wJFkLkKR2uw1c6U6d04Rm47ZTI5J2xwKHUCPwBGvQbOb9wcHu2uu7kPmOreqRuiESkTDH/Mh+hMrS3rHA3z3Df1z2n0jr/zDXH2SgWMTcj/riovEiPfalH6FYPvC1op/W+9HbGbu3TILWxt1aYDlgQ5rbmSdmoiLkwGVVP4Us9MZcIhuxneb+Kv/xISpN5GhJPj5l9n1O0A46WFvn3nIRP4yPq87ZMyyicgXdsXD8Nuc0FGJ3tJv/ZGgw8n1UQiH3CspCsFMdcsI3idzeMxRHJ7xz0nc/ZJQJ3HnNtYu5Ep8GQvquAW9neQchY9dMJ3IAvSYj+aEat3gs3BM43GiPe3hw2QwMfUiACe+H70svZlU/zjQYCo3K3niDvXcH6WMHb8xBqaTpvZ46fy8Tirv1+GvZ/MTQRrJWEUBCh6a7Qq6Y6Yq5rktuSoD9owL3VZsxzMIt6tTX9CWau+KQs5znZfTCfPgSduTszPcBG0s112o0Y8wlCRSMGVyvQjcvp1Z/GQFMHP08bEUems/XTADp7Zn2PGlW7f9PljEfl0dIx3L6UnLTe01bSAtff746lpWIQaV2b3H8xZHBNygpcyQaQjKzz0XN9kzn3A5wnJU6/xmJaszRlM9Hoe0cjxomRGcI3Jg6+6vhiP8c1whxEU6ivGzbFgeJ+qJOlps+6D7gCSAUXlJd2GwLn/LDt2ZJgV6nktzaRWQZ+xIHZIwCwQdcwzbPKsnoyJ229faoLC/l2hFkIycsjamS/W12vOfe6vTHqtbjx7+a7uTvfCXiF2f9nlTRps68aYm+mvQuiWSnSeyqg28+0BE8BJFBubN9ZYQCtUBaoZoT6uM5uh8DCqVyxce7tUMAhkOcdlkLuJnY5OU3b55d6gCdLH67udYvchwFGCCmAvW9OLexIfdMYJS47UHVV/TtexXf6DZ1GzynujLx5AzA0ce73K5QESXsBvyup7D/Pj+4H0xD6CpaFM8tR4kWAadR/bfJ1fI+g9iUXR9nLg7+micD21heeAqCanxMWSYekAtkm/nrRz8BuPrQo3czqNNiF53nN0/N/jSGFrqRy9ot2yHXnAa5yEwmvCDnvpzQvFI4QwM6tRyCTRRRA7pPjcb/jsT/WC/r1RIo7801BZXcqyxNHiBX0eLER5tGNo2qqCMHh/b1OB7j09gHAbua2HpeuySFXUL0s7c3xCf8QsWSQ+6pYHqK6cambnDXLTPcjH+Up8JXaduXUf3f7+ey6LXWnXWHgoqaQgwQhzNRct6VdO0OM4vDj3tlc5GrgDXx0UhdsyJjcckjWWB7HLj7ko1otWgQwi4kyWsV+PpoQ7RhRjxxH9Vv8KKx3efsYjzSLOYqYJWhizw4J+PZy79U2KE3ipPGEowWHU0gChLxgcgXqTFBfvB468mLm/RSZUrBdgzKHsvfiw6FUE8YhQTcmcHbNDCw2jpyhdgX5/s4aaA22tY8GAwS16bUpaj/vmLw/8nAxqVCIBzY4e8YwkL048Jdq/F1iMOhnnHkXA8s1BidPQ/I1Jay6MdyleZWbqXSOHe3gqxciskJ2C+vpvirmS7b9S0lo3CRKC1NvpD+MpvrdV7fuo4sjjnAvDFRIN8l5+lZvA9vnltvjZbby72xiozZZNq1ww3x/lfDth4Muwzso2nqfFHTCfMBc5thGI2z7zW4Hef9EKuDKtV/3Qcbij+p2KKyPFCd9f9m3kcX5ez2oWD8F/+5p/ftn/n9OjtgHTj4XbNyoWIH7exwsDad2tupAWlpsXodSVKW4/lTxjVXR+dq70Tyrqe3l4KVFx1kotFGqYL/YanXmpCdo6qR6J4Q5ylqwlZWErFXVEOHN2gW7geWaKiX3PUFZYxF7Plq4bEFTzp+ZemJFkhGaRi3qcA3gbt5zYeSD2a0/AZA5jsrhvdZ78LaTQ1vIrK6usu8uevpl9vf5tVGhl7AzFHj4rJ2kN9Y0CP74HXivVVNhNvhNbYmNOb+v1Tj55eOtO6rX5O9NiUTw0CEta3mf/LmIag3wtH0ji+eGnm4Qo4vAONn+j3/NXLHk32HDkLOFySy/Fd6D0aNDUd+TrS8cyQ5QViUITdmzKgTbhEMGZlTN7AfrNSpyNMp5dP2qxbpxnCgw6W27hN1WvzyGViWFdPrBhxWLo68XHFaj66+0/su0OFMcDuNUN5lhLLSvVakF2H5jecuz7bovwi3/Yvi1iTsKgq9Dm7aa/2o4yJS5eyGk+U09LEfg/0orowYJTPil4EtEQ65yGQuUG1/xi+LNiwOcudDgl5XwsCWo8R3/2j+P1ULGm/YLFfv7LXWjtKL0N6OQ41XZFCXJZcBxuZcuyP29N2THubknexamvhTLwjCQE6/cnModWL2loAYdprEVF16vn44S200BdGoXIV/24qcRfEW5y6UUtNBhYVbPUrGP+6Kq2t/c3gR991UUW6I8Rle6DuoDBrHA0uRqeHhQymlMbHfsE+rp3G20yNZMxqxMXaRDjgVVX1qUMM/1gy98YQ30AsCFylJDEhCvYA7scwMFEvdqgwsCVlkY/+GZD0k7WpPcYR56GScc9GtjDK6JkNjLRVf3mrKcqDe+jSeoczZ3FYSzlCspW2dKmW1fOmAxhXoPNVrmFvT6vFElgKJIxdSvzYit2AAHZgkuhj6yR+XDaBCt61odK2g5poCe06ErZlCgKt11aq4sB/b17AXg0aRERYa6oFJhXnsQfnMtgV+u0GHsRPrcwEP4L9ITY8k6jXPw/siWqaVU9aPToXVmJnbvYubq3en9j04FtMu3sfSf0KbUan8AT8nXb22hY5lz9QClbOisy9XyxDOOLAdmuEiQWkWXRpje5Uvxa9FSfHuq9duuzv5H1IsrAGRKGftDVN6Ux6dwERL/mFZ9qswNRdxEpnAxHcb/71FrbmrWFJFpWJRgsw3riElGh+Ce3D4pTsKJOANj/3XjTtf79pznnsd4JfnzYdF7j+QrERbDNNOJxz8Li9vIV2npjRxC1mQICCUdbrmlROiRE1V9glxyQKrof1m9LJMatL6ZkWCpO9GGKaoCwMdL2w32C3gcEtkr7AABzNqYH4DXrNDJRH2iBSkKIyja9ZbrWXcWGoMrhiYGlos2Kz/hRiOEhn64gb+LxbE/bjY04SQglEOuIQRoPvxZxvDTCi+ZHUYFNmqgjp9WG9RLrlLugDfEy5Twn5cBeq8I981U6A/boWAVFhLIOcoLbhmEwWPGE32MeW3vUZ234CmRJr++nKzkRGFZqTws0G3jJQzvKzAigCnlYvUQQdPNu3LZoIetmx1icPWeOQWG5zBwcZOyGHbvViR1B4Quzv5OHgS9JjmIMOpC2p6S9cM2ovnjiboh2lpCOwaT2JfAIFdPDxYyl3jgrW1qcjkofZ4AhvM0ZsPJWr42vBLQIM0g48+P+XOyUlSYn9nnW+1KVFZ+ea2ek7K80quUmWUW3GGTNq247ooJOI6T1kh13byGqjz2XX/tAU0uh1oP5X/nFfsjSKOH13qC8BIvBdxRXTePZHudFoAvpHel8gdNg1AYzow8tjNcUSf15Um012oDvJYl8/7apTWh+bGi3w+V4GaWb2b7cnNbu3M6ACZJqYedqCzvKYuNyVDGAlxilysngbQ3ZzclMEdXNJPak0spRmrSA6iQJkS42VtFlNxADnHffwWgjO8rtfVy3EaZcqssAeudSahYbGY3vCL5zknw7SSlPyttYB+CQAzT3ZNaIvsVvUZ5tXGuE4sVgBdJlTkxD+CRmvQwFfhWzGsLH9HSN6QDNf8YCGV9Qd+7Mvz7iL8SWF6+oBDyr1Ufqo1WPg/uQmoGsQA+OXVLTjqW1o6YoJGSnVY1naF1OXwtdJh9mHeSWV/fpQOa6oT14HcYVHrDM7/lgNAgT/cgow80/3fLrqiLluRTV6+n/hdjeanqkkrqNzhU4ZkMyhqn0n5O/ubgLY7DGJsSAcWOZJh5Cllj+VgQiYJfaf3c/HMlRBcYKD/Ye/t5YUcJtJS4W2NlNDTZopfDZSsWvukhe5Pi06blHvnm1N57IufB4cZO66yWxVxYadvY3i1QfUet1Ka1uAJ+K5FC2Sk/E8rUVg9xYqY0Sw+p5832Su/Uo0BXufvd/zQJorjYiQJ4KpVVKXfgOhFxLbrAIE4flDh19JmZrUHwU0cSYkg9dllkQ98RsRAP6daT7182vcspFoVrJz0ckxUF6tfu10g/oMzGqu5e2ov2jc7xhfYKUNU7ePsPdAZgDnNYXGMhvsAS/8juulXZyyfTKYi1fIYk/+a+YbgrL19GcqS+DCUWDtXs2ql0+h4suSzO/oQ9/Xdo9FuJ58MX4/jijLoDbaNmtGRoULvGIKCynIpHiiWViwuH1I0YBYad3C7lyn0vRTXOXfk8gEPyom7Y4pds7Zfj8pzwAi+daacDtwAAAAAAAAA="; /* v191: exact modern logo; legacy icon.svg requests answer with this, never the old drawing */
 const POSTER_HOSTS = ["upload.wikimedia.org","thumb.wikimedia.org","media.themoviedb.org","image.tmdb.org","is1-ssl.mzstatic.com","is2-ssl.mzstatic.com","is3-ssl.mzstatic.com","is4-ssl.mzstatic.com","is5-ssl.mzstatic.com","static.tvmaze.com","s4.anilist.co","m.media-amazon.com","images-na.ssl-images-amazon.com","ia.media-imdb.com"];
 const settled = p => Promise.resolve(p).catch(() => null);
 self.addEventListener("install", e => {
@@ -46,6 +47,17 @@ self.addEventListener("activate", e => {
       await Promise.allSettled(keys.filter(k => k !== CACHE && k !== POSTER_CACHE && k !== ASSET_CACHE)
         .map(k => caches.delete(k)));
     }
+    /* v191 old-logo flash: the persistent asset cache could still
+       hold the pre-v92 icon (or old icon.svg); with ignoreSearch
+       matching it answered the modern versioned request first and
+       revalidated behind it — old logo, then modern. Purge every
+       legacy icon entry; only ?v=92 PNGs may survive an update. */
+    try { const ac = await settled(caches.open(ASSET_CACHE));
+      if (ac) { const ks = await settled(ac.keys()) || [];
+        await Promise.allSettled(ks.filter(r => { try { const u = new URL(r.url);
+          return /\/icon\.svg$/.test(u.pathname) || (/\/icon-(192|512)\.png$/.test(u.pathname) && u.search !== "?v=92");
+        } catch { return false; } }).map(r => ac.delete(r))); }
+    } catch {}
     await settled(self.clients.claim());
   })());
 });
@@ -160,12 +172,22 @@ self.addEventListener("fetch", e => {
     return;
   }
   // other same-origin assets (icons/manifest): stale-while-revalidate
-  // v140: stored in ASSET_CACHE (survives shell updates); an icon that
-  // cannot load answers with the inline SVG logo, never a broken glyph.
+  // v140: stored in ASSET_CACHE (survives shell updates).
+  // v191 old-logo flash, root fix: (1) a legacy icon.svg request from
+  // an old cached page answers with the MODERN logo embedded above,
+  // never the old drawing; (2) icon PNGs match the cache EXACTLY
+  // (query included) — ignoreSearch let an unversioned pre-v92 icon
+  // answer the ?v=92 request first while revalidating behind it.
+  const isIcon = /\/icon-(192|512)\.png$/.test(url.pathname);
   e.respondWith((async () => {
+    if (/\/icon\.svg$/.test(url.pathname))
+      return new Response('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#04122e"/><image href="' + LOGO_DATA + '" width="512" height="512"/></svg>',
+        { status: 200, headers: { "Content-Type": "image/svg+xml" } });
     const ac = await settled(caches.open(ASSET_CACHE));
-    const hit = (ac && await settled(ac.match(e.request, { ignoreSearch: true })))
-      || await settled(caches.match(e.request, { ignoreSearch: true }));
+    const hit = isIcon
+      ? ((ac && await settled(ac.match(e.request))) || await settled(caches.match(e.request)))
+      : ((ac && await settled(ac.match(e.request, { ignoreSearch: true })))
+        || await settled(caches.match(e.request, { ignoreSearch: true })));
     const net = network().then(res => {
       if (res.ok && ac) e.waitUntil(settled(ac.put(e.request, res.clone())));
       return res;
@@ -173,8 +195,8 @@ self.addEventListener("fetch", e => {
     if (hit) { e.waitUntil(net); return hit; }
     const res = await net;
     if (res && res.ok) return res;
-    if (/icon.*\.(png|svg)$/.test(url.pathname))
-      return new Response('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#0b1e3d"/><path d="M84 428 L84 96 L150 96 L256 300 L256 392 L196 268 L196 428 Z" fill="#f5b93f"/><path d="M428 428 L428 96 L362 96 L256 300 L256 392 L316 268 L316 428 Z" fill="#e0232e"/><path d="M240 330 L282 352 L240 374 Z" fill="#ffd76a"/></svg>',
+    if (isIcon)
+      return new Response('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#04122e"/><image href="' + LOGO_DATA + '" width="512" height="512"/></svg>',
         { status: 200, headers: { "Content-Type": "image/svg+xml" } });
     return res || new Response("", { status: 504 });
   })());
