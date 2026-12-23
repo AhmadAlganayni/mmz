@@ -43,7 +43,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=142" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=143" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2357,6 +2357,24 @@ html,body{overscroll-behavior-y:none}
 .film-card .film-rate .brand-logo{width:28px;flex-basis:28px;height:16px}
 .film-card .film-rate .brand-logo svg{width:28px;height:16px}
 @media(max-width:380px){.rate-cell{font-size:10px!important;gap:3px!important}.rate-cell .brand-logo{width:23px;flex-basis:23px}.rate-cell .brand-logo svg{width:23px}.scoregrid .svc-badge{font-size:8.5px!important}.scoregrid>div>b{font-size:12.5px!important}}
+
+/* ===== v143 (Ahmad 12:23-12:25): compact elegant service tiles,
+   chain beside name, linked yellow, nav emoji one side ===== */
+.quick-row{margin-top:10px}
+.quick-row .topshort{gap:7px}
+.quick-row .qchip{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;height:50px!important;min-height:50px!important;padding:5px 3px!important;border-radius:14px!important;font-size:12px!important;line-height:1.15!important}
+.quick-row .qchip .brand-ic{width:26px;height:16px;flex:0 0 16px}
+.quick-row .qchip .brand-logo{width:26px;flex-basis:26px;height:16px}
+.quick-row .qchip .brand-logo svg{width:26px;height:16px}
+.quick-row .qchip .brand-logo.brand-rottentomatoes{width:16px;flex-basis:16px}
+.quick-row .qchip .brand-logo.brand-rottentomatoes svg{width:16px;height:16px}
+.quick-row .qname{display:inline-flex!important;align-items:center;gap:4px;height:auto!important;min-height:0!important;line-height:1.15!important;white-space:nowrap!important;overflow:visible!important;font-size:clamp(10.5px,3vw,12.5px)!important}
+.qchain{font-size:11px;line-height:1;opacity:.45;filter:grayscale(1)}
+.qchain.on{opacity:1;filter:none}
+.quick-row .qchip.linked{background:var(--accent)!important;color:var(--on-accent)!important;border-color:transparent!important;box-shadow:0 0 0 1px rgba(232,179,75,.55),0 4px 14px rgba(232,179,75,.22)}
+.nav a,.nav .navchip{gap:6px}
+.nav-ic{display:inline-flex;align-items:center;justify-content:center;width:20px;flex:0 0 20px;font-size:15px;line-height:1}
+@media(max-width:340px){.quick-row .qchip{height:47px!important;min-height:47px!important}.nav-ic{width:17px;flex-basis:17px;font-size:13px}}
 </style>
 
 </head>
@@ -2443,7 +2461,7 @@ html,body{overscroll-behavior-y:none}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=142&retry="+Date.now();
+      s.src="app.js?v=143&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -2451,6 +2469,6 @@ html,body{overscroll-behavior-y:none}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=142" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=143" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

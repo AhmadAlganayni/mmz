@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v142-2026-12-23";
+const VERSION = "v143-2026-12-23";
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -324,7 +324,22 @@ mmzGuard("sanitize",()=>{
   state.knownTitles=state.knownTitles.filter(t=>t&&typeof t==="object"&&t.title);
   state.watchedRegistry=state.watchedRegistry.filter(t=>t&&typeof t==="object"&&t.title);
   state.unwatchedTitles=state.unwatchedTitles.filter(t=>t&&typeof t==="object"&&t.title);
-  for(const k of Object.keys(state.accounts)) if(typeof state.accounts[k]!=="string") delete state.accounts[k];
+  /* v143 ROOT CAUSE (Ahmad 12:23): accounts are OBJECTS
+     {username,profileUrl,at}; v133 sanitize deleted every
+     non-string value, so linked IMDb vanished after update and
+     the next save overwrote storage + backup. Normalize, never
+     delete a real link; recover missing links from snapshot. */
+  const normAcct=v=>{
+    if(typeof v==="string"&&v.trim()) return /^https?:\/\//i.test(v.trim())?{username:"",profileUrl:v.trim()}:{username:v.trim(),profileUrl:""};
+    if(v&&typeof v==="object"&&!Array.isArray(v)){
+      const username=typeof v.username==="string"?v.username.trim():"", profileUrl=typeof v.profileUrl==="string"?v.profileUrl.trim():"";
+      if(username||profileUrl) return {...v,username,profileUrl};
+    }
+    return null; };
+  for(const k of Object.keys(state.accounts)){ const n=normAcct(state.accounts[k]); if(n) state.accounts[k]=n; else delete state.accounts[k]; }
+  try{ const snapAccts=store.get("backup",null)?.data?.accounts;
+    if(snapAccts&&typeof snapAccts==="object") for(const k of Object.keys(snapAccts)){
+      if(state.accounts[k]) continue; const n=normAcct(snapAccts[k]); if(n) state.accounts[k]=n; } }catch{}
   if(typeof state.profileName!=="string") state.profileName="";
   if(state.profileAvatar&&typeof state.profileAvatar!=="string") state.profileAvatar=null;
   if(state.profileAvatar&&state.profileAvatar.length>300000) state.profileAvatar=null; /* giant avatar = quota bomb */
@@ -879,6 +894,8 @@ function mergeStoredBeforeSave(){
       rememberKnown(k.title,k.year,k.type,{originalTitle:k.originalTitle,
         imdbId:k.imdbId,inLibrary:k.inLibrary||undefined,watched:k.watched||undefined});
     unionWatchedRegistry(store.get("watched-registry",[])||[]);
+    const storedAccts=store.get("accounts",{})||{};
+    for(const k of Object.keys(storedAccts)) if(!state.accounts[k]&&storedAccts[k]&&typeof storedAccts[k]==="object") state.accounts[k]=storedAccts[k];
     harvestKnown();
     /* saved recommendations can never outlive exclusion */
     state.recs=(state.recs||[]).filter(r=>!isExcludedTitle(r.title,r.year,r.type,r));
@@ -1574,11 +1591,14 @@ async function enrichExt(m){
 }
 /* v85: service row lives ONLY inside the title detail page
    (serviceGroups) — cards stay short (Ahmad 18:49). */
+/* v143 (Ahmad 12:23-12:25): no «اربط» word — a chain 🔗 beside
+   the service name; linked = yellow tile + filled chain, unlinked
+   = dim chain. Whole tile compact/elegant (CSS below). */
 const topShortcuts=()=>`<span class="qrow topshort" role="group" aria-label="اختصارات سريعة">${QUICK.map(([key,label])=>{
   const svc=SERVICES.find(x=>x.key===key), url=profileUrl(key);
   return url
-    ?`<a class="qchip linked" target="_blank" rel="noreferrer" href="${esc(url)}" aria-label="صفحتك على ${esc(svc.name)}" title="صفحتك على ${esc(svc.name)}">${brandIcon(key)}<span class="qname"><bdi dir="ltr">${label}</bdi> ↗</span><span class="qsub">مرتبط ✓</span></a>`
-    :`<button type="button" class="qchip" data-link-service="${key}" aria-label="اربط حسابك على ${esc(svc.name)}" title="اربط ${esc(svc.name)}">${brandIcon(key)}<span class="qname"><bdi dir="ltr">${label}</bdi></span><span class="qsub">اربط</span></button>`;
+    ?`<a class="qchip linked" target="_blank" rel="noreferrer" href="${esc(url)}" aria-label="صفحتك المرتبطة على ${esc(svc.name)}" title="مرتبط — صفحتك على ${esc(svc.name)}">${brandIcon(key)}<span class="qname"><span class="qchain on" aria-hidden="true">🔗</span><bdi dir="ltr">${label}</bdi></span></a>`
+    :`<button type="button" class="qchip" data-link-service="${key}" aria-label="اربط حسابك على ${esc(svc.name)}" title="اربط ${esc(svc.name)}">${brandIcon(key)}<span class="qname"><span class="qchain" aria-hidden="true">🔗</span><bdi dir="ltr">${label}</bdi></span></button>`;
 }).join("")}</span>`;
 
 /* v86 actual availability (Ahmad 18:57): «أين أشاهده؟» shows where it
@@ -2289,7 +2309,7 @@ function render(){
       <button type="button" class="stat" data-stat-nav="rated" aria-label="قيّمتها: ${rated.length} — افتح العناوين التي قيّمتها"><b>${rated.length}</b><span>قيّمتها ⭐</span></button>
     </div>
     <nav class="nav" aria-label="تنقل سريع">
-      <a href="#mood">🍿 ترشيحات الليلة</a><a href="#discover">اكتشف</a><a href="#coming">صدر حديثًا وقادم 🎬</a><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">تقويمي 📅</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">يومياتي 📔</button><button type="button" class="navchip" data-view="lists" aria-haspopup="dialog">قوائمي 📚</button><button type="button" class="navchip" data-view="follow" aria-haspopup="dialog">المتابعة 👥</button><button type="button" class="navchip" data-view="arabAsian" aria-haspopup="dialog">العربية والآسيوية 🌏</button><button type="button" class="navchip" data-view="animation" aria-haspopup="dialog">الأنيميشن 🎨</button>
+      <a href="#mood"><span class="nav-ic" aria-hidden="true">🍿</span>ترشيحات الليلة</a><a href="#discover"><span class="nav-ic" aria-hidden="true">🔭</span>اكتشف</a><a href="#coming"><span class="nav-ic" aria-hidden="true">🎬</span>صدر حديثًا وقادم</a><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog"><span class="nav-ic" aria-hidden="true">📅</span>تقويمي</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog"><span class="nav-ic" aria-hidden="true">📔</span>يومياتي</button><button type="button" class="navchip" data-view="lists" aria-haspopup="dialog"><span class="nav-ic" aria-hidden="true">📚</span>قوائمي</button><button type="button" class="navchip" data-view="follow" aria-haspopup="dialog"><span class="nav-ic" aria-hidden="true">👥</span>المتابعة</button><button type="button" class="navchip" data-view="arabAsian" aria-haspopup="dialog"><span class="nav-ic" aria-hidden="true">🌏</span>العربية والآسيوية</button><button type="button" class="navchip" data-view="animation" aria-haspopup="dialog"><span class="nav-ic" aria-hidden="true">🎨</span>الأنيميشن</button>
     </nav>
     ${!isInstalled()&&!state.installBannerDismissed?`<div class="notice install-banner" role="status">
       ${logoHtml("top-logo",36)}
@@ -2632,7 +2652,7 @@ function syncSection(pending){
       ${linked.map(x=>{const u=accountDisplay(x.key),on=targets.includes(x.key);return `<button class="chip${on?" on":""}" data-sync-target="${x.key}" aria-pressed="${on}" title="${esc(x.name)}">${brandIcon(x.key)}${on?"✓ ":""}${u?`<bdi dir="ltr">${esc(u)}</bdi>`:esc(x.name)}</button>`;}).join("")}
     </div>`
     :`<div class="notice" style="margin-top:10px"><p style="margin:0 0 10px">لم تربط حساب تقييم بعد — اربط واحدًا لتتم المزامنة عليه:</p>
-      <div class="link-grid">${QUICK.map(([k,l])=>`<button class="chip link-chip" data-link-service="${k}" aria-label="اربط حسابك على ${esc(l)}">${brandIcon(k)}<span class="qname"><bdi dir="ltr">${l}</bdi></span><span class="qsub">اربط</span></button>`).join("")}</div></div>`;
+      <div class="link-grid">${QUICK.map(([k,l])=>`<button class="chip link-chip" data-link-service="${k}" aria-label="اربط حسابك على ${esc(l)}">${brandIcon(k)}<span class="qname"><bdi dir="ltr">${l}</bdi></span><span class="qchain" aria-hidden="true">🔗</span></button>`).join("")}</div></div>`;
   const readyPending=pending.filter(i=>i.target);
   const heldPending=pending.filter(i=>!i.target);
   const status=!pending.length?"لا شيء في الانتظار ✓"
@@ -8156,7 +8176,8 @@ window.addEventListener("storage",e=>{
   unionWatchedRegistry(store.get("watched-registry",[])||[]); /* v141 union, never replace */
   harvestKnown();
   state.removedTitles=store.get("removed-titles",state.removedTitles);
-  state.accounts=store.get("accounts",state.accounts);
+  { const storedAccts=store.get("accounts",{})||{};
+    for(const k of Object.keys(storedAccts)) if(storedAccts[k]&&typeof storedAccts[k]==="object") state.accounts[k]=storedAccts[k]; }
   state.customLists=store.get("custom-lists",state.customLists);
   state.reminders=store.get("reminders",state.reminders);
   state.notForMe=store.get("not-for-me",state.notForMe);
