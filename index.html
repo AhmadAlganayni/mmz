@@ -47,7 +47,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=166" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=167" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2747,6 +2747,18 @@ header .stats-4 .stat:active{transform:scale(.97)}
 .filters.act-count-4,.filters.act-count-8{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 .filters.act-count-6{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
+
+/* v167 (mirrors app.js critical) */
+.to-top{width:40px!important;height:40px!important;min-height:40px!important;font-size:18px!important;inset-inline-end:12px!important;bottom:calc(54px + env(safe-area-inset-bottom))!important;z-index:60!important}
+.row-head .row-title,.sec-head h2{flex:1 1 auto;text-wrap:balance;line-height:1.4}
+.view-all-btn{padding:6px 12px}
+#coming .rem-banner{margin:14px 0 2px!important}
+section.plain>.filters{margin-top:14px}
+.entry-quad{grid-template-columns:1fr 1fr}
+.entry-quad .watch-now-entry{font-size:13.5px;white-space:nowrap;overflow:hidden}
+.award-badge{align-self:flex-start}
+.award-person{font-weight:900;color:var(--accent,#e8b34b);font-size:13.5px;line-height:1.5}
+.award-cat{font-size:12.5px;color:var(--dim,#a79fb5);line-height:1.6}
 </style>
 
 
@@ -2834,7 +2846,7 @@ header .stats-4 .stat:active{transform:scale(.97)}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=166&retry="+Date.now();
+      s.src="app.js?v=167&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -2842,6 +2854,6 @@ header .stats-4 .stat:active{transform:scale(.97)}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=166" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=167" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
