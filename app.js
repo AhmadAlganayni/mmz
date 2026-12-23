@@ -9,7 +9,14 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v132-2026-12-23";
+const VERSION = "v133-2026-12-23";
+/* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
+   ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
+   markers feed the index.html watchdog diagnostics; every boot
+   step is isolated so one failure can never black-screen the app. */
+try{ window.__mmzStage="app-parse"; }catch{}
+const mmzDiag=(where,e)=>{ try{ (window.__mmzErrors=window.__mmzErrors||[]).push(where+": "+(e&&e.message||e)); if(window.__mmzErrors.length>8)window.__mmzErrors.shift(); }catch{} try{console.error(where,e);}catch{} };
+const mmzGuard=(where,fn,fb)=>{ try{ return fn(); }catch(e){ mmzDiag(where,e); return fb; } };
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -62,7 +69,15 @@ const ioIcon=dir=>`<span class="io-icon" aria-hidden="true"><svg viewBox="0 0 24
 const ICON_EXPORT=ioIcon("down"), ICON_IMPORT=ioIcon("up");
 
 const store = {
-  get(k, d){ try { const v = localStorage.getItem("mmz-"+k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  get(k, d){ let v=null; try { v = localStorage.getItem("mmz-"+k); } catch { return d; }
+    if(!v) return d;
+    try { return JSON.parse(v); } catch {
+      /* v133: corrupt JSON — quarantine the raw bytes once (data is
+         never silently destroyed), then boot on the default. */
+      try{ const q="mmz-quarantine-"+k;
+        if(!localStorage.getItem(q)&&v.length<400000) localStorage.setItem(q,v); }catch{}
+      mmzDiag("corrupt-json:"+k,"quarantined");
+      return d; } },
   /* v100: a failed write (quota) must NEVER be silent — the action
      looked done, then vanished on reload (watched 402 -> 397). */
   set(k, v){ try { localStorage.setItem("mmz-"+k, JSON.stringify(v)); return true; } catch { return false; } },
@@ -267,6 +282,43 @@ for(const k of ["accounts","watchlistImports"]) if(!state[k]||typeof state[k]!==
 if(!state.genrePrefs||typeof state.genrePrefs!=="object") state.genrePrefs={liked:[],disliked:[]};
 if(!Array.isArray(state.genrePrefs.liked)) state.genrePrefs.liked=[]; if(!Array.isArray(state.genrePrefs.disliked)) state.genrePrefs.disliked=[];
 state.movies=Array.isArray(state.movies)?state.movies.filter(m=>m&&typeof m==="object"&&m.title):null;
+/* v133: DEEP shape sanitization — a wrong-typed field (genres as a
+   string, year as text, ext as array, diary rows as strings…) used
+   to pass the shallow checks and explode inside render/migrations.
+   Coerce or drop ONLY the broken field; user data is preserved. */
+mmzGuard("sanitize",()=>{
+  const num=v=>{ const n=Number(v); return Number.isFinite(n)&&n>0?n:null; };
+  const strArr=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
+  const obj=v=>(v&&typeof v==="object"&&!Array.isArray(v))?v:{};
+  for(const m of state.movies||[]){
+    m.title=String(m.title); m.year=num(m.year);
+    m.genres=strArr(m.genres); m.sources=strArr(m.sources);
+    m.ext=obj(m.ext); m.rating=num(m.rating);
+    if(m.poster&&typeof m.poster!=="string") m.poster=null;
+    if(m.originalTitle&&typeof m.originalTitle!=="string") m.originalTitle=null;
+    if(m.status!=="watched"&&m.status!=="want") m.status=m.rating?"watched":"want";
+  }
+  state.sync=state.sync.filter(i=>i&&typeof i==="object"&&typeof i.action==="string");
+  state.diary=state.diary.filter(i=>i&&typeof i==="object"&&i.title);
+  state.reminders=state.reminders.filter(i=>i&&typeof i==="object"&&i.title);
+  state.following=state.following.filter(i=>i&&typeof i==="object");
+  state.customLists=state.customLists.filter(l=>l&&typeof l==="object")
+    .map(l=>({...l,items:Array.isArray(l.items)?l.items.filter(i=>i&&typeof i==="object"&&i.title):[]}));
+  state.top4=state.top4.filter(t=>typeof t==="string");
+  state.notForMe=state.notForMe.filter(t=>typeof t==="string");
+  state.watchedSet=state.watchedSet.filter(t=>t&&(typeof t==="string"||typeof t==="object"));
+  state.removedTitles=state.removedTitles.filter(t=>t&&(typeof t==="string"||typeof t==="object"));
+  state.knownTitles=state.knownTitles.filter(t=>t&&typeof t==="object"&&t.title);
+  for(const k of Object.keys(state.accounts)) if(typeof state.accounts[k]!=="string") delete state.accounts[k];
+  if(typeof state.profileName!=="string") state.profileName="";
+  if(state.profileAvatar&&typeof state.profileAvatar!=="string") state.profileAvatar=null;
+  if(state.profileAvatar&&state.profileAvatar.length>300000) state.profileAvatar=null; /* giant avatar = quota bomb */
+  state.location=obj(state.location); if(!state.location.country) state.location={country:"EG",city:"",label:"مصر"};
+  state.dl=obj(state.dl); if(!state.dl.status) state.dl={status:"idle",done:0,total:0,at:null};
+  if(state.releasesCache&&typeof state.releasesCache!=="object") state.releasesCache=null;
+  if(state.syncTargets&&!Array.isArray(state.syncTargets)) state.syncTargets=null;
+  window.__mmzStage="sanitized";
+});
 if(normalizeProxyUrl(store.get("proxy-url", ""))!==String(store.get("proxy-url", "")||"").trim().replace(/\/+$/,"")){
   state.proxyHealth=null;
   store.set("proxy-url",state.proxyUrl); store.set("proxy-health",null);
@@ -446,7 +498,7 @@ function scheduleRender(){ if(renderQueued) return; renderQueued=true;
        drawer node mid-scroll-gesture and the release click could
        land on the backdrop, closing settings to home. Defer. */
     if(typeof modalOpen==="function"&&modalOpen()){ pendingBackgroundRender=true; return; }
-    render();}); }
+    mmzGuard("scheduleRender",()=>render());}); }
 const PAGE_SIZE=30;
 const loadMoreHtml=(key,shown,total)=>shown<total?
   `<div class="load-more" data-load-sentinel="${key}" style="text-align:center;padding:14px 0"><button type="button" class="btn" data-load-more="${key}">عرض المزيد (${shown} من ${total})</button></div>`:"";
@@ -746,12 +798,12 @@ function migrateLibraryV21(){
   save();
   return removed;
 }
-migrateLibraryV21();
+mmzGuard("migrateV21",()=>migrateLibraryV21());
 /* v39: merge spelling-variant duplicates already on device
    («الكتكات» + «الكيت كات» -> one «الكيت كات», richer record kept),
    canonicalise diary/top4/watched names, and purge any stale
    wrong poster cached for «الأرض» (embedded correct art wins). */
-(function migrateV39(){
+mmzGuard("migrateV39",function migrateV39(){
   let changed=false;
   const byKey=new Map();
   for(const m of state.movies){
@@ -777,7 +829,7 @@ migrateLibraryV21();
   state.movies.forEach(m=>{ if(m.title==="الأرض"&&m.poster!==ardPoster){ m.poster=ardPoster; changed=true; } });
   try{ const pc=store.get("posters",{}); if(pc["الأرض"]!==ardPoster){ pc["الأرض"]=ardPoster; store.set("posters",pc); } }catch{}
   if(changed) save();
-})();
+});
 
 /* v111 (Ahmad 23:55): the old Wikipedia search stored a PERSON page
    as a title — «Sam Esmail» with the Panic Carefully poster, no year,
@@ -845,7 +897,7 @@ function repairPersonTitleEntries(){
   if(changed) save();
   return changed;
 }
-repairPersonTitleEntries();
+mmzGuard("repairPerson",()=>repairPersonTitleEntries());
 
 /* v116 (Ahmad 00:48): «الفيلم عنوانه بالانجليزي لو متوفر» also for
    IMPORTED library titles — Kongen av Bastøy / Suzumiya Haruhi no
@@ -905,7 +957,7 @@ function migrateEnglishTitles(){
   if(changed){ watchedCache=null; titleIndex=null; libIndex=null; save(); }
   return changed;
 }
-migrateEnglishTitles();
+mmzGuard("migrateEnglish",()=>migrateEnglishTitles());
 const looksNonEnglish=t=>/[À-ÖØ-öø-ÿĀ-ž]/.test(t)
   ||/\b(no|ni|wo|wa|ga|to|de|av|und|les|des|del|della|y|e)\b/i.test(t)&&!/^(the|a|an)\b/i.test(t);
 let englishLookupDone=false;
@@ -1076,7 +1128,7 @@ function expandPlaceholders(){
   }
   if(changed){ state.sync=out; save(); }
 }
-migrateSync(); collapseSyncQueue();
+mmzGuard("migrateSync",()=>{migrateSync();collapseSyncQueue();});
 const syncLabel=i=>i.action==="rate"?`تقييمك <span dir="ltr">${i.rating}/10</span>`:i.action==="rating_remove"?"إزالة تقييمك":i.action==="watchlist_add"?"إضافته إلى قائمة المشاهدة":i.action==="watchlist_remove"?"إزالته من قائمة المشاهدة":i.action==="library_remove"?"إزالته من قائمتك":i.action==="watched"?"تعليمه بأنني شاهدته":i.action==="episode_watched"?`تعليم الحلقة ${i.episode||""} من الموسم ${i.season||""} بأنني شاهدتها`:i.action==="account_link"?"ربط حساب":"فكّ ربط حساب";
 const isLinked=s=>!!state.accounts[s.key];
 /* v42: the REAL brand icon/logo of every site (its own favicon via
@@ -1924,11 +1976,14 @@ function fillBootSections(){
       const appEl2=document.querySelector("#app"); if(appEl2) appEl2.style.minHeight="";
       idleLater(()=>loadPosters(),2500); return; }
     const [key,fn]=next, slot=document.querySelector(`[data-defer-section="${key}"]`);
-    if(slot){ try{ slot.outerHTML=fn(); const fresh=document.getElementById({discovery:"discover",coming:"coming",mood:"mood",watched:"watched",library:"library"}[key]||""); wire(fresh||document); }catch{ slot.remove(); } }
+    if(slot){ try{ slot.outerHTML=fn(); const fresh=document.getElementById({discovery:"discover",coming:"coming",mood:"mood",watched:"watched",library:"library"}[key]||""); wire(fresh||document); }catch(e){ mmzDiag("boot-section:"+key,e); slot.remove(); } }
     requestAnimationFrame(()=>setTimeout(step,0)); // yield: paint + input between sections
   };
   requestAnimationFrame(()=>setTimeout(step,0));
 }
+/* v133: one broken section must never take the whole page down. */
+function safeSection(name,fn){ try{ return fn()||""; }catch(e){ mmzDiag("section:"+name,e);
+  return `<section class="card"><p class="dim">تعذّر عرض هذا القسم الآن، وبقية التطبيق يعمل. <button type="button" class="btn" onclick="location.reload()">أعد التحميل</button></p></section>`; } }
 function render(){
   /* v104: a render during the v101 deferred boot fill used to throw
      away already-filled sections and recreate empty placeholders —
@@ -2003,10 +2058,10 @@ function render(){
     </div>`:""}
 
   </header>
-  ${addSection()}${bootSectionsPending?bootPlaceholders():discoverySection()+comingSoonSection()+upNextSection()+moodSection()+watchedSection()+librarySection()}${sideView()}
+  ${safeSection("add",addSection)}${bootSectionsPending?bootPlaceholders():safeSection("discovery",discoverySection)+safeSection("coming",comingSoonSection)+safeSection("upnext",upNextSection)+safeSection("mood",moodSection)+safeSection("watched",watchedSection)+safeSection("library",librarySection)}${safeSection("side",sideView)}
   <div class="backdrop ${state.drawer?"open":""}" id="drawerBackdrop" ${state.drawer?"":"hidden"}></div>
-  <aside class="drawer ${state.drawer?"open":""}" id="drawer" role="dialog" aria-modal="true" aria-label="الإعدادات والحسابات والمزامنة" style="padding-bottom:calc(20px + env(safe-area-inset-bottom) + ${state.kbPad||0}px)" ${state.drawer?"":"hidden"}>${state.drawer?drawerInnerHtml(pending):""}</aside>${whereSheet()}${showSheet()}
-  <button type="button" id="toTopBtn" class="to-top" aria-label="العودة إلى الأعلى">↑</button>${onboardingHtml()}`;
+  <aside class="drawer ${state.drawer?"open":""}" id="drawer" role="dialog" aria-modal="true" aria-label="الإعدادات والحسابات والمزامنة" style="padding-bottom:calc(20px + env(safe-area-inset-bottom) + ${state.kbPad||0}px)" ${state.drawer?"":"hidden"}>${state.drawer?safeSection("drawer",()=>drawerInnerHtml(pending)):""}</aside>${safeSection("where",whereSheet)}${safeSection("show",showSheet)}
+  <button type="button" id="toTopBtn" class="to-top" aria-label="العودة إلى الأعلى">↑</button>${safeSection("onboarding",onboardingHtml)}`;
   const transplant=(oldEl,newEl)=>{ if(!oldEl||!newEl||oldEl===newEl) return;
     if(oldEl.innerHTML!==newEl.innerHTML) oldEl.innerHTML=newEl.innerHTML;
     oldEl.className=newEl.className;
@@ -2018,7 +2073,7 @@ function render(){
   transplant(prevSideNode,$("#sideView"));
   transplant(prevWhereNode,document.querySelector(".where-sheet"));
   transplant(prevShowNode,document.querySelector(".show-sheet"));
-  wire();
+  mmzGuard("wire",()=>wire());
   fieldSave.forEach((v,k)=>{ const el=document.getElementById(k)
     ||document.querySelector(`[data-acct-form="${k.split("|")[0]}"] [name="${k.split("|")[1]}"]`);
     if(!el) return;
@@ -3888,7 +3943,10 @@ async function wikiPlotSection(lang,page,m){
    PARALLEL (priority order kept), trailer search runs in the
    background and never blocks the synopsis, and duplicate in-flight
    fetches (prefetch + tap) share one promise. */
-const fetchT=(url,opts={},ms=4000)=>{ const c=new AbortController(); const t=setTimeout(()=>c.abort(),ms);
+const fetchT=(url,opts={},ms=4000)=>{
+  if(typeof AbortController==="undefined") /* v133: very old WebView */
+    return Promise.race([fetch(url,opts),new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);
+  const c=new AbortController(); const t=setTimeout(()=>c.abort(),ms);
   return fetch(url,{...opts,signal:c.signal}).finally(()=>clearTimeout(t)); };
 const _infoInflight=new Map(), _trailerInflight=new Map();
 function fetchTitleInfo(m,opts){ const k=infoKey({...m,title:canonTitle(m.title)});
@@ -7382,10 +7440,18 @@ function saveOverlayForReload(){
 }
 async function applyPendingUpdate(){
   const v=pendingUpdateVersion; if(!v) return; pendingUpdateVersion=null;
-  const lastTry=+sessionStorage.getItem("mmz-update-at")||0;
+  let lastTry=0,tries=0;
+  try{ lastTry=+sessionStorage.getItem("mmz-update-at")||0;
+    tries=+(sessionStorage.getItem("mmz-update-tries:"+v)||0); }catch{}
   if(Date.now()-lastTry<8000) return;
-  sessionStorage.setItem("mmz-update-at",String(Date.now()));
-  sessionStorage.setItem("mmz-updated-to",v);
+  /* v133 anti-loop: if this exact version already reloaded twice and
+     still is not running (stuck SW/cache), STOP auto-reloading —
+     the app keeps working on the current version, manual check
+     remains. A reload loop looks exactly like a random stop. */
+  if(tries>=2){ notify("توجد نسخة أحدث ("+v+") لكن التحديث لم يثبت بعد — التطبيق يعمل بنسخته الحالية، وجرّب «افحص التحديث الآن» لاحقًا."); return; }
+  try{ sessionStorage.setItem("mmz-update-at",String(Date.now()));
+    sessionStorage.setItem("mmz-update-tries:"+v,String(tries+1));
+    sessionStorage.setItem("mmz-updated-to",v); }catch{}
   notify("توجد نسخة أحدث ⚡ يحدّث الآن وبياناتك كما هي…");
   try{ const reg=await navigator.serviceWorker?.getRegistration();
     if(reg) await reg.update(); }catch{}
@@ -7396,9 +7462,9 @@ async function checkUpdate(manual){
   if(updateChecking) return;
   updateChecking=true;
   try{
-    const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});
-    const j=await r.json();
-    if(j.version&&j.version!==VERSION){
+    const r=await fetchT("version.json?t="+Date.now(),{cache:"no-store"},6000);
+    const j=await r.json().catch(()=>({}));
+    if(j.version&&/^v\d+-/.test(j.version)&&j.version!==VERSION){
       /* v105: an auto-update reload must never yank the user out of
          settings/an overlay mid-scroll to the home page. Defer until
          overlays are closed and the user is idle; a manual check
@@ -7485,7 +7551,7 @@ window.addEventListener("storage",e=>{
   state.profileName=store.get("profile-name",state.profileName);
   state.profileAvatar=store.get("profile-avatar",state.profileAvatar);
   state.recs=store.get("recs",state.recs);
-  repairPersonTitleEntries(); migrateEnglishTitles();
+  mmzGuard("storage-migrate",()=>{repairPersonTitleEntries();migrateEnglishTitles();});
   watchedCache=null; titleIndex=null; libIndex=null;
   scheduleRender();
 });
@@ -7493,7 +7559,7 @@ window.addEventListener("storage",e=>{
    spelling variant, e.g. from older exact-year import matching) into
    ONE entry — watched/rating/fav/note win, so a watchlist title can
    never sit in the list twice or linger as a second «want» copy. */
-if(Array.isArray(state.movies)&&state.movies.length>1){
+mmzGuard("dedupe-boot",()=>{ if(Array.isArray(state.movies)&&state.movies.length>1){
   const kept=[], keptByKey=new Map(); /* v106: was O(n^2) titleKey scans at boot */
   for(const m of state.movies){
     const tk=titleKey(m.title);
@@ -7522,7 +7588,7 @@ if(Array.isArray(state.movies)&&state.movies.length>1){
     k.sources=[...new Set([...(k.sources||[]),...(m.sources||[])])];
   }
   if(kept.length!==state.movies.length){ state.movies=kept; setTimeout(()=>{ try{commitSave();}catch{} },0); }
-}
+} });
 /* v132 (Ahmad 11:38 black screen): boot must NEVER die black.
    Migrations/render guarded; on crash retry once with recs cleared
    (rebuildable), else let index watchdog show repair overlay. */
@@ -7531,9 +7597,25 @@ try{ state.recs=(state.recs||[]).filter(r=>r&&isExcludedTitle&&!isExcludedTitle(
 try{ render(); }
 catch(e){ console.error(e); state.recs=[]; watchedCache=null; titleIndex=null; libIndex=null;
   try{ render(); }catch(e2){ console.error(e2); if(window.__mmzBootFail) window.__mmzBootFail(); throw e2; } }
-if(document.querySelector("#app") && document.querySelector("#app").children.length)
-  window.__mmzBooted=true; /* watchdog stands down only after real paint */
-else if(window.__mmzBootFail) window.__mmzBootFail();
+if(document.querySelector("#app") && document.querySelector("#app").children.length){
+  window.__mmzBooted=true; window.__mmzStage="booted";
+  /* v133: success clears the one-shot auto-repair flag, so a LATER
+     genuine failure in this session can self-heal again. */
+  try{ sessionStorage.removeItem("mmz-auto-repair"); }catch{}
+} else if(window.__mmzBootFail) window.__mmzBootFail();
+/* v133 storage pressure: rebuildable caches are capped and pruned
+   BEFORE quota can strangle real saves (library/diary/sync). */
+idleLater(()=>mmzGuard("cache-caps",()=>{
+  const cap=(key,max)=>{ const o=store.get(key,null);
+    if(o&&typeof o==="object"&&!Array.isArray(o)){ const ks=Object.keys(o);
+      if(ks.length>max){ ks.slice(0,ks.length-max).forEach(k=>delete o[k]); store.set(key,o); } } };
+  cap("posters",900); cap("titleInfo",400); cap("ratings-cache",1200);
+  cap("tr-cache",600); cap("titlePeople125",200); cap("personPages126",120); cap("episodes127",120);
+  let bytes=0; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i);
+    if(k&&k.startsWith("mmz-")) bytes+=(localStorage.getItem(k)||"").length; } }catch{}
+  window.__mmzStorageBytes=bytes;
+  if(bytes>3800000) pruneCachesForQuota(); /* ~3.8MB: free rebuildables first */
+}),5000);
 try{ const ro=JSON.parse(sessionStorage.getItem("mmz-restore-overlay")||"null");
   sessionStorage.removeItem("mmz-restore-overlay");
   if(ro&&ro.drawer){ state.drawer=true; state.drawerTab=ro.tab||"settings";
@@ -7574,16 +7656,19 @@ checkUpdate(false);
 idleLater(()=>lookupEnglishTitles(),6000);
 if(navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
 if(state.dl.status!=="done"&&state.dl.status!=="paused") idleLater(runDownload,8000); // v101: offline shell download must not compete with first load
-if("serviceWorker" in navigator){
-  navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
+  /* v133: updateViaCache none = a stuck HTTP-cached sw.js can never
+     pin the app to an old worker; registration failure is harmless. */
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"})
+    .then(reg=>{ try{ reg.update(); }catch{} }).catch(e=>mmzDiag("sw-register",e));
 }
-processSync("open");
-if(!sessionStorage.getItem("mmz-cal-notice")){
+mmzGuard("processSync-open",()=>processSync("open"));
+mmzGuard("cal-notice",()=>{ if(!sessionStorage.getItem("mmz-cal-notice")){
   sessionStorage.setItem("mmz-cal-notice","1");
   const soon=calendarItems().filter(x=>{
     const days=(new Date(x.iso)-new Date())/86400000; return days>=-1&&days<=14; });
   if(soon.length) setTimeout(()=>notify(`📅 قريبًا في تقويمك: ${soon.slice(0,3).map(x=>x.title+" ("+dateLabelAr(x.iso)+")").join(" · ")}`),900);
-}
+} });
 
 /* v37 prefetch detail info when a card is hovered/focused/touched */
 const _prefetchInfo=e=>{const b=e.target.closest?.("[data-open-title]");if(b)fetchTitleInfo({title:b.dataset.openTitle,year:b.dataset.openYear?Number(b.dataset.openYear):null,type:b.dataset.openType||"movie"}).catch(()=>{});};

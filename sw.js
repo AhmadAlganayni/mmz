@@ -1,60 +1,111 @@
-// MMZ offline + instant update. v130 (Ahmad 02:56 stuck on splash):
-// navigation and app.js are CACHE-FIRST (stale-while-revalidate) so
-// opening never waits on the network; the fresh copy lands in cache
-// and the in-page version check reloads once when it differs.
-// Never serve index.html for a script request (the old race could,
-// on a slow network, killing boot), and one failed precache asset
-// must not block install/activation.
-const CACHE = "mmz-v132-2026-12-23";
+// MMZ service worker v133 (Ahmad 11:42: no random stop ever).
+// Rules that keep boot alive in every state:
+// - install/activate NEVER fail because one asset/cache failed.
+// - navigation: network-first (2.5s), only a real OK HTML response
+//   is served/cached; a 404/error page falls back to cached shell.
+// - app.js: cache-first ONLY if the cached copy is really JS (an
+//   HTML error page cached as app.js = permanent black screen);
+//   stale-while-revalidate keeps it fresh, version check reloads.
+// - posters: cache-first, capped so they cannot eat the quota.
+// - version.json / non-GET / range / other cross-origin: untouched.
+const CACHE = "mmz-v133-2026-12-23";
 const POSTER_CACHE = "mmz-posters-v2";
-const ASSETS = ["./", "index.html", "app.js?v=132", "icon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
+const ASSETS = ["./", "index.html", "app.js?v=133", "icon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
+const POSTER_HOSTS = ["upload.wikimedia.org","thumb.wikimedia.org","media.themoviedb.org","image.tmdb.org","is1-ssl.mzstatic.com","is2-ssl.mzstatic.com","is3-ssl.mzstatic.com","is4-ssl.mzstatic.com","is5-ssl.mzstatic.com","static.tvmaze.com","s4.anilist.co","m.media-amazon.com","images-na.ssl-images-amazon.com","ia.media-imdb.com"];
+const settled = p => Promise.resolve(p).catch(() => null);
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE)
-    .then(c => Promise.allSettled(ASSETS.map(a => c.add(a))))
-    .then(() => self.skipWaiting()));
+  e.waitUntil(settled(caches.open(CACHE)
+    .then(c => Promise.allSettled(ASSETS.map(a => c.add(a)))))
+    .then(() => settled(self.skipWaiting())));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(keys =>
-    Promise.all(keys.filter(k => k !== CACHE && k !== POSTER_CACHE).map(k => caches.delete(k)))
-  ).then(() => self.clients.claim()));
+  e.waitUntil(settled(caches.keys().then(keys =>
+    Promise.allSettled(keys.filter(k => k !== CACHE && k !== POSTER_CACHE)
+      .map(k => caches.delete(k)))))
+    .then(() => settled(self.clients.claim())));
 });
+self.addEventListener("message", e => {
+  if (e.data === "SKIP_WAITING") settled(self.skipWaiting());
+  if (e.data === "CLEAR_CACHES") e.waitUntil(settled(caches.keys()
+    .then(ks => Promise.allSettled(ks.map(k => caches.delete(k))))));
+});
+const isHtml = res => /text\/html/.test(res.headers.get("content-type") || "");
+const isJs = res => /(java|ecma)script/.test(res.headers.get("content-type") || "") && !isHtml(res);
+function putCache(req, res) {
+  const copy = res.clone();
+  return settled(caches.open(CACHE).then(c => c.put(req, copy)));
+}
+async function trimPosters(c) {
+  try { const ks = await c.keys();
+    if (ks.length > 350) await Promise.allSettled(ks.slice(0, ks.length - 350).map(k => c.delete(k)));
+  } catch {}
+}
 self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET") return;
-  const url = new URL(e.request.url);
+  if (e.request.method !== "GET" || e.request.headers.has("range")) return;
+  let url; try { url = new URL(e.request.url); } catch { return; }
   if (url.pathname.endsWith("version.json")) return;
-  if ((url.hostname==="www.google.com"&&url.pathname==="/s2/favicons")||["upload.wikimedia.org","thumb.wikimedia.org","media.themoviedb.org","image.tmdb.org","is1-ssl.mzstatic.com","is2-ssl.mzstatic.com","is3-ssl.mzstatic.com","is4-ssl.mzstatic.com","is5-ssl.mzstatic.com","static.tvmaze.com","s4.anilist.co","m.media-amazon.com","images-na.ssl-images-amazon.com","ia.media-imdb.com"].includes(url.hostname)) {
-    e.respondWith(caches.open(POSTER_CACHE).then(c => c.match(e.request).then(hit =>
-      hit || fetch(e.request).then(res => { if (res.ok || res.type === "opaque") c.put(e.request, res.clone()); return res; })
-    )));
+  if ((url.hostname === "www.google.com" && url.pathname === "/s2/favicons")
+      || POSTER_HOSTS.includes(url.hostname)) {
+    e.respondWith((async () => {
+      const c = await settled(caches.open(POSTER_CACHE));
+      const hit = c && await settled(c.match(e.request));
+      if (hit) return hit;
+      try {
+        const res = await fetch(e.request);
+        if (c && (res.ok || res.type === "opaque")) {
+          e.waitUntil(settled(c.put(e.request, res.clone())).then(() => trimPosters(c)));
+        }
+        return res;
+      } catch { return new Response("", { status: 504 }); }
+    })());
     return;
   }
-  if (url.origin !== location.origin) return;
+  if (url.origin !== location.origin) return; // proxy/fonts/APIs: direct, their own timeouts
   const isNav = e.request.mode === "navigate";
   const isApp = /\/app\.js$/.test(url.pathname);
-  const network = fetch(e.request, { cache: "no-store" }).then(res => {
-    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
-    return res;
-  });
-  if (isNav || isApp) {
+  const network = () => fetch(e.request, { cache: "no-store" });
+  if (isNav) {
     e.respondWith((async () => {
-      const hit = await caches.match(e.request, { ignoreSearch: isNav })
-        || (isNav ? await caches.match("index.html") : await caches.match("app.js?v=132"));
-      if (isNav) {
-        /* v132: a corrupt/stale cached index = black screen forever.
-           Network first with short timeout, cache only as fallback. */
-        try { return await Promise.race([network,
-          new Promise((_,rej)=>setTimeout(()=>rej(new Error("t")),2500))]); }
-        catch { if (hit) return hit; }
-      } else if (hit) { e.waitUntil(network.catch(() => {})); return hit; }
-      try { return await network; }
-      catch {
-        const fb = isNav ? await caches.match("index.html") : null;
-        return fb || new Response(isNav ? "<!doctype html><meta charset=utf-8><p>MMZ: لا اتصال الآن. أعد المحاولة.</p>" : "/* offline */",
-          { status: 503, headers: { "Content-Type": isNav ? "text/html; charset=utf-8" : "text/javascript" } });
+      try {
+        const res = await Promise.race([network(),
+          new Promise((_, rej) => setTimeout(() => rej(new Error("t")), 2500))]);
+        if (res.ok && isHtml(res)) { e.waitUntil(putCache("index.html", res)); return res; }
+        throw new Error("bad-nav " + res.status);
+      } catch {
+        const hit = await settled(caches.match("index.html", { ignoreSearch: true }));
+        if (hit) return hit;
+        try { const res = await network(); if (res.ok) return res; } catch {}
+        return new Response("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><body style='background:#0b0a12;color:#f5efe0;font-family:sans-serif;text-align:center;padding:40px 20px'><h2>MMZ</h2><p>لا اتصال الآن ولا نسخة محفوظة بعد. تحقق من الاتصال ثم أعد المحاولة — بياناتك على جهازك كما هي.</p><button onclick='location.reload()' style='padding:12px 22px;border:0;border-radius:999px;background:#e8b34b;font-weight:800'>إعادة المحاولة</button>",
+          { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
       }
     })());
     return;
   }
-  e.respondWith(network.catch(() => caches.match(e.request, { ignoreSearch: true })
-    .then(hit => hit || new Response("", { status: 504 }))));
+  if (isApp) {
+    e.respondWith((async () => {
+      const hit = await settled(caches.match(e.request, { ignoreSearch: true }));
+      const revalidate = network().then(res => {
+        if (res.ok && isJs(res)) return putCache(e.request, res).then(() => res);
+        return res;
+      }).catch(() => null);
+      if (hit && isJs(hit)) { e.waitUntil(revalidate); return hit; }
+      const res = await revalidate;
+      if (res && res.ok && isJs(res)) return res;
+      if (hit && isJs(hit)) return hit;
+      return new Response("/* MMZ offline: app.js unavailable */",
+        { status: 503, headers: { "Content-Type": "text/javascript" } });
+    })());
+    return;
+  }
+  // other same-origin assets (icons/manifest): stale-while-revalidate
+  e.respondWith((async () => {
+    const hit = await settled(caches.match(e.request, { ignoreSearch: true }));
+    const net = network().then(res => {
+      if (res.ok) e.waitUntil(putCache(e.request, res));
+      return res;
+    }).catch(() => null);
+    if (hit) { e.waitUntil(net); return hit; }
+    const res = await net;
+    return res || new Response("", { status: 504 });
+  })());
 });
