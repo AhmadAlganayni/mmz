@@ -47,7 +47,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=186" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=187" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2736,7 +2736,7 @@ header .stats-4 .stat:active{transform:scale(.97)}
 /* v166 trending */
 .entry-trio{grid-template-columns:1fr 1fr 1fr}.entry-trio .watch-now-entry{font-size:12.5px;white-space:nowrap;overflow:hidden}
 .trend-card{position:relative}
-.trend-rank{position:absolute;top:8px;inset-inline-start:8px;z-index:2;min-width:34px;height:34px;padding:0 8px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:linear-gradient(165deg,#f5c86b,#e8b34b);color:#1a1206;font-weight:900;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.45);direction:ltr}
+.trend-rank{position:absolute;top:8px;inset-inline-start:8px;z-index:2;min-width:34px;height:30px;padding:0 9px;display:flex;align-items:center;justify-content:center;gap:4px;border-radius:999px;background:linear-gradient(165deg,#f5c86b,#e8b34b);color:#1a1206;font-weight:900;font-size:12.5px;line-height:1;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.45)} .trend-rank bdi{font-size:13.5px} .trend-rank.box-rank{background:linear-gradient(165deg,#e5484d,#b4232a);color:#fff!important}
 
 .news-img{position:relative;display:block;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:linear-gradient(160deg,#2a2140,#120e1a 135%);color:#fff;text-decoration:none}
 .news-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -3408,6 +3408,16 @@ dialog#detail::backdrop{background:#05040a!important}
 .row-head:has(.because-head) .view-all-btn{position:static!important;align-self:flex-end!important;margin-bottom:4px!important}
 .because-anchor{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
 @media(max-width:360px){.because-lead{font-size:12.5px!important;margin-bottom:4px!important}.row-head:has(.because-head){gap:8px!important}}
+/* v187 (Ahmad 22:08): anchor title itself stays on ONE line inside
+   its badge. It wrapped only because .because-anchor allowed normal
+   wrapping at a fixed 16px while «عرض الكل» + rating chip share the
+   row. The renderer now supplies a length-aware size (see rowsHtml):
+   short titles stay large, long titles scale down just enough to fit
+   complete on one line — never ellipsis, never a second line. */
+.because-head{column-gap:6px!important;padding-inline:9px!important}
+.because-anchor{display:block!important;white-space:nowrap!important;text-wrap:nowrap!important;overflow:hidden!important;text-overflow:clip!important;overflow-wrap:normal!important;letter-spacing:0!important;font-size:var(--because-anchor-size,clamp(11px,3.2vw,15px))!important;line-height:1.35!important}
+.because-rate{padding:1px 6px!important;font-size:11.5px!important}
+
 
 
 </style>
@@ -3497,7 +3507,7 @@ dialog#detail::backdrop{background:#05040a!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=186&retry="+Date.now();
+      s.src="app.js?v=187&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3505,6 +3515,6 @@ dialog#detail::backdrop{background:#05040a!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=186" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=187" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v186-2026-12-23";
+const VERSION = "v187-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -190,7 +190,7 @@ body.drawer-open{overscroll-behavior:none}
 /* v164: news/trailers today + paired top entries, symmetric. */
 .entry-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .entry-pair .watch-now-entry{margin-top:0;font-size:13.5px;padding:0 6px;text-align:center;text-decoration:none}
-.news-card{display:flex;flex-direction:column;gap:7px;min-width:0} /* v166 trending */ .entry-trio{grid-template-columns:1fr 1fr 1fr}.entry-trio .watch-now-entry{font-size:12.5px;white-space:nowrap;overflow:hidden} .trend-card{position:relative} .trend-rank{position:absolute;top:8px;inset-inline-start:8px;z-index:2;min-width:34px;height:34px;padding:0 8px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:linear-gradient(165deg,#f5c86b,#e8b34b);color:#1a1206;font-weight:900;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.45);direction:ltr} 
+.news-card{display:flex;flex-direction:column;gap:7px;min-width:0} /* v166 trending */ .entry-trio{grid-template-columns:1fr 1fr 1fr}.entry-trio .watch-now-entry{font-size:12.5px;white-space:nowrap;overflow:hidden} .trend-card{position:relative} .trend-rank{position:absolute;top:8px;inset-inline-start:8px;z-index:2;min-width:34px;height:30px;padding:0 9px;display:flex;align-items:center;justify-content:center;gap:4px;border-radius:999px;background:linear-gradient(165deg,#f5c86b,#e8b34b);color:#1a1206;font-weight:900;font-size:12.5px;line-height:1;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.45)} .trend-rank bdi{font-size:13.5px} .trend-rank.box-rank{background:linear-gradient(165deg,#e5484d,#b4232a);color:#fff!important} 
 .news-img{position:relative;display:block;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:linear-gradient(160deg,#2a2140,#120e1a 135%);color:#fff;text-decoration:none}
 .news-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .news-img .news-fall{position:absolute;inset:0;display:grid;place-items:center;font-size:34px}
@@ -876,6 +876,16 @@ dialog#detail::backdrop{background:#05040a!important}
 .row-head:has(.because-head) .view-all-btn{position:static!important;align-self:flex-end!important;margin-bottom:4px!important}
 .because-anchor{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
 @media(max-width:360px){.because-lead{font-size:12.5px!important;margin-bottom:4px!important}.row-head:has(.because-head){gap:8px!important}}
+/* v187 (Ahmad 22:08): anchor title itself stays on ONE line inside
+   its badge. It wrapped only because .because-anchor allowed normal
+   wrapping at a fixed 16px while «عرض الكل» + rating chip share the
+   row. The renderer now supplies a length-aware size (see rowsHtml):
+   short titles stay large, long titles scale down just enough to fit
+   complete on one line — never ellipsis, never a second line. */
+.because-head{column-gap:6px!important;padding-inline:9px!important}
+.because-anchor{display:block!important;white-space:nowrap!important;text-wrap:nowrap!important;overflow:hidden!important;text-overflow:clip!important;overflow-wrap:normal!important;letter-spacing:0!important;font-size:var(--because-anchor-size,clamp(11px,3.2vw,15px))!important;line-height:1.35!important}
+.because-rate{padding:1px 6px!important;font-size:11.5px!important}
+
 
 
 `;
@@ -9468,6 +9478,12 @@ function trendMoveBadge(x){
   if(x.move===0) return `<span class="badge">— ثابت منذ آخر تحديث</span>`;
   return "";
 }
+/* v187 (Ahmad 22:04-22:07): two ranks looked identical — gold
+   circle = popularity rank (IMDb/AniList), red badge = box-office
+   weekend rank; buzz list is ordered by talk strength, so gold
+   numbers jump (#1,#2 then #39,#16). Pills now say «رواج #…»
+   (gold) vs «شباك #…» (red, box-office cards) and every note
+   states it in plain words. */
 function trendingCard(x){
   const inLib=inLibraryTitle(x.title,x,x.year);
   const rs=releaseState(x.title,x.year,x);
@@ -9478,7 +9494,7 @@ function trendingCard(x){
     <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" aria-label="صفحة ${esc(x.title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${titleHtml(x.title)}</span>
       ${posterImg(x.title,"pimg",{year:x.year,type:x.type,poster:x.poster||null})}
-      <span class="trend-rank" dir="ltr" aria-label="المركز ${x.rank}">#${x.rank}</span>
+      <span class="trend-rank" aria-label="مركز الرواج ${x.rank} — ليس شباك التذاكر" title="مركز الرواج، ليس شباك التذاكر">رواج <bdi dir="ltr">#${x.rank}</bdi></span>
     </button>
     <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
     <span class="mini-meta">${TYPE_AR[x.type]||"فيلم"}${x.year?` · <span dir="ltr">${x.year}</span>`:""} · ${x.chart==="anime"?"AniList":"IMDb"}</span>
@@ -9486,7 +9502,7 @@ function trendingCard(x){
     <span class="trend-evidence card-flex-zone">${trendMoveBadge(x)}
     ${x.buzzNews?(x.buzzNewsLink?`<a class="badge match badge-link" href="${esc(safeHref(x.buzzNewsLink))}" target="_blank" rel="noopener noreferrer" aria-label="افتح الخبر عن ${esc(x.title)}${x.buzzNewsHeadline?`: ${esc(x.buzzNewsHeadline)}`:""}">💬 في أخبار اليوم${x.buzzNews>1?` (${x.buzzNews})`:""} ↗</a>`:`<button type="button" class="badge match badge-link" data-view-all="newsAll" data-view-all-title="نبض الشاشة" aria-label="افتح أخبار اليوم عن ${esc(x.title)}">💬 في أخبار اليوم${x.buzzNews>1?` (${x.buzzNews})`:""}</button>`):""}
     ${x.buzzAwards?(x.buzzAwardsLink?`<a class="badge match badge-link" href="${esc(safeHref(x.buzzAwardsLink))}" target="_blank" rel="noopener noreferrer" aria-label="افتح خبر الجوائز عن ${esc(x.title)}">🏆 في حديث الجوائز ↗</a>`:`<button type="button" class="badge match badge-link" data-view-all="awards-headlines" data-view-all-title="حديث الجوائز" aria-label="افتح حديث الجوائز">🏆 في حديث الجوائز</button>`):""}
-    ${x.buzzBox?`<button type="button" class="badge match badge-link" data-view-all="boxoffice-race" data-view-all-title="سباق نهاية الأسبوع" aria-label="افتح شباك التذاكر — ${esc(x.title)} في المركز ${x.buzzBox}">🎟️ في شباك التذاكر <bdi dir="ltr">#${x.buzzBox}</bdi></button>`:""}
+    ${x.buzzBox?`<button type="button" class="badge match badge-link" data-view-all="boxoffice-race" data-view-all-title="سباق نهاية الأسبوع" aria-label="افتح شباك التذاكر — ${esc(x.title)} في مركز شباك التذاكر ${x.buzzBox}">🎟️ شباك التذاكر: المركز <bdi dir="ltr">#${x.buzzBox}</bdi></button>`:""}
     ${x.buzzRelease?`<button type="button" class="badge match badge-link" data-view-all="${x.buzzRelease==="recent"?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">${x.buzzRelease==="recent"?"🆕 صدر حديثًا":"📅 يصدر قريبًا"}</button>`:""}
     ${x.taste?`<span class="badge match">⭐ من أنواعك المفضلة</span>`:""}</span>
     ${ratingsRow(x.title,x.imdbRating??null,x.year)}
@@ -9515,7 +9531,7 @@ function trendingSection(){
   return `<section class="plain" id="trending" aria-label="الأكثر رواجًا الآن">
     <div class="sec-head"><h2>الأكثر رواجًا الآن&nbsp;${flameIcon()}</h2>${viewAllBtn("trendingAll","الأكثر رواجًا الآن 🔥")}</div>
     <div class="filters upd-filters" role="group" aria-label="فلتر الأكثر رواجًا">${[["all","الكل"],["movie","أفلام"],["series","مسلسلات"],["anime","أنمي"]].map(([k,l])=>`<button type="button" class="chip ${f===k?"on":""}" data-trend-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
-    ${scopeChips("trending")}<p class="dim releases-note">ترتيب حقيقي من قوائم IMDb الأكثر شعبية وAniList للأنمي (${upd}) — الرقم على البوستر هو مركز العنوان الفعلي، و▲▼ حركته منذ آخر تحديث على جهازك. ما شاهدته أو قيّمته لا يظهر هنا. و«الكل يتحدث عنه» عناوين رائجة تسندها إشارة حقيقية أخرى — خبر اليوم، حديث الجوائز، شباك التذاكر، صدور قريب أو حديث، أو صعود حاد — وكل بطاقة مكتوب عليها دليلها.</p>
+    ${scopeChips("trending")}<p class="dim releases-note">الشارة الذهبية على البوستر «رواج #…» هي مركز العنوان في قائمة IMDb الأكثر شعبية (الأنمي من AniList)، وليست شباك التذاكر؛ مركز الشباك مكتوب وحده في الشارة الحمراء «شباك التذاكر: المركز #…». و«الكل يتحدث عنه» هي العناوين الرائجة التي عليها كلام حقيقي الآن — خبر أو جوائز أو شباك تذاكر أو صدور قريب/حديث أو صعود سريع — مرتّبة من الأقوى كلامًا إلى الأقل، لا برقم الرواج؛ لذلك قد ترى «رواج #1» وبجواره «رواج #39». (${upd}) ما شاهدته أو قيّمته لا يظهر هنا.</p>
     ${rows||scopeEmpty("trending")||`<p class="notice">جارٍ رصد الأكثر رواجًا تلقائيًا… سيظهر هنا فور وصوله، دون أي ضغط منك.</p>`}
   </section>`;
 }
@@ -9788,7 +9804,7 @@ function boxOfficeCard(x){
     <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="movie" aria-label="صفحة ${esc(x.title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${titleHtml(x.title)}</span>
       ${posterImg(x.title,"pimg",{year:x.year,type:x.type,poster:x.poster||null})}
-      <span class="trend-rank" dir="ltr" aria-label="المركز ${x.rank}">#${x.rank}</span>
+      <span class="trend-rank box-rank" aria-label="مركز شباك التذاكر ${x.rank} هذا الأسبوع" title="مركز شباك التذاكر هذا الأسبوع">شباك <bdi dir="ltr">#${x.rank}</bdi></span>
       ${watched?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
     </button>
     <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="movie" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
@@ -9829,7 +9845,7 @@ function boxOfficeSection(){
   return `<section class="plain" id="boxoffice" aria-label="شباك التذاكر">
     <div class="sec-head"><h2>شباك التذاكر&nbsp;🎟️</h2>${viewAllBtn("boxofficeAll","شباك التذاكر 🎟️")}</div>
     <div class="filters upd-filters" role="group" aria-label="فلتر شباك التذاكر">${[["all","الكل"],["race","السباق"],["world","العالمي"],["miles","الإنجازات"]].map(([k,l])=>`<button type="button" class="chip ${f===k?"on":""}" data-box-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
-    ${scopeChips("boxoffice")}<p class="dim releases-note">${weekend} (${upd}): رقم نهاية الأسبوع لأمريكا وكندا من جدول IMDb، والإجمالي العالمي والمحلي والدولي من IMDb أيضًا — الشريط الذهبي نسبة كل فيلم إلى متصدر الأسبوع. ما شاهدته يبقى ظاهرًا وعليه «شاهدته» لأنه جدول لا ترشيح.</p>
+    ${scopeChips("boxoffice")}<p class="dim releases-note">${weekend} (${upd}): رقم نهاية الأسبوع لأمريكا وكندا من جدول IMDb، والإجمالي العالمي والمحلي والدولي من IMDb أيضًا — الشريط الذهبي نسبة كل فيلم إلى متصدر الأسبوع. الشارة الحمراء على البوستر «شباك #…» هي مركز الفيلم في شباك التذاكر هذا الأسبوع. ما شاهدته يبقى ظاهرًا وعليه «شاهدته» لأنه جدول لا ترشيح.</p>
     ${rows||scopeEmpty("boxoffice")||`<p class="notice">جارٍ رصد شباك التذاكر تلقائيًا… سيظهر هنا فور وصوله، دون أي ضغط منك.</p>`}
   </section>`;
 }
@@ -10131,8 +10147,13 @@ function discoverySection(){
      now shows only when NO row survived the filters.
      v163: every row carries «عرض الكل» — endless taste recs in a
      side page, back to this exact place. */
+  /* v187: length-aware one-line anchor size. 86/length vw tracks the
+     badge column across phone widths; the px cap keeps short titles
+     from ballooning. «Once Upon a Time in America» (27) -> 3.19vw. */
+  const anchorLen=Math.max(1,[...(anchor||"")].length);
+  const anchorSize=`min(${Math.min(15.5,390/anchorLen).toFixed(1)}px,${(86/anchorLen).toFixed(2)}vw)`;
   const rowsHtml=[
-    topRated?row("because",`<span class="because-wrap"><span class="because-lead">لأنك منحت</span><span class="because-head"><bdi class="because-anchor" dir="auto" title="${esc(anchor)}">${esc(anchor)}</bdi><span class="because-rate" dir="ltr">${anchorRating}&nbsp;⭐</span></span></span>`,`لأنك منحت ${anchor} ${anchorRating} ⭐`,because):row("strong","⭐ ترشيحات قوية","ترشيحات قوية ⭐",strongRow),
+    topRated?row("because",`<span class="because-wrap"><span class="because-lead">لأنك منحت</span><span class="because-head"><bdi class="because-anchor" dir="auto" style="--because-anchor-size:${anchorSize}" title="${esc(anchor)}">${esc(anchor)}</bdi><span class="because-rate" dir="ltr">${anchorRating}&nbsp;⭐</span></span></span>`,`لأنك منحت ${anchor} ${anchorRating} ⭐`,because):row("strong","⭐ ترشيحات قوية","ترشيحات قوية ⭐",strongRow),
     genreRow.length?row("genre",`من أنواعك المفضلة: ${esc(genreLabelAr||"")} ♥`,`من أنواعك المفضلة: ${genreLabelAr||""} ♥`,genreRow):"",
     row("want","من قائمة مشاهدتك 🍿","من قائمة مشاهدتك 🍿",want,"own"),
     row("fresh","صدر حديثًا 📺","صدر حديثًا 📺",fresh),
@@ -10251,8 +10272,8 @@ function viewAllData(key){
       :key==="trending-anime"?anime:key==="trending-buzz"?buzz:[...movies,...series,...anime];
     return {items,kind:"trending",context:null,endless:false,
       note:key==="trending-buzz"
-        ?"عناوين رائجة تسندها إشارة حقيقية أخرى — أخبار اليوم أو حديث الجوائز أو شباك التذاكر أو صدور قريب/حديث أو صعود حاد في القائمة — مرتبة بقوة الإشارات، وكل بطاقة مكتوب عليها دليلها."
-        :"ترتيب حقيقي من IMDb وAniList — الرقم على البوستر هو المركز الفعلي، و▲▼ الحركة منذ آخر تحديث على جهازك."};
+        ?"هذه قائمة أكثر ما يتكلم عنه الناس الآن: عناوين رائجة عليها خبر أو جوائز أو شباك تذاكر أو صدور قريب/حديث أو صعود سريع، مرتّبة من الأقوى كلامًا إلى الأقل. الشارة الذهبية «رواج #…» على البوستر هي مركز الرواج في IMDb (الأنمي من AniList) وليست شباك التذاكر، ومركز الشباك مكتوب في الشارة الحمراء؛ لذلك أرقام الرواج لا تمشي بالترتيب هنا."
+        :"مرتّبة برقم الرواج نفسه: الشارة الذهبية «رواج #…» هي مركز العنوان في IMDb (الأنمي من AniList)، وليست شباك التذاكر. ▲▼ حركته منذ آخر تحديث على جهازك."};
   }
   if(key.startsWith("news")){
     const all=newsItems();
@@ -10275,7 +10296,7 @@ function viewAllData(key){
     const list=key==="boxoffice-world"?[...items].filter(x=>x.worldwideGross!=null).sort((a,b)=>b.worldwideGross-a.worldwideGross)
       :key==="boxoffice-miles"?items.filter(x=>x.milestone):items;
     return {items:list,kind:"boxoffice",context:null,endless:false,
-      note:"سباق نهاية الأسبوع (أمريكا وكندا) والإجمالي العالمي من IMDb — الشريط الذهبي نسبة كل فيلم إلى متصدر الأسبوع.",empty:"جارٍ رصد شباك التذاكر تلقائيًا… سيظهر الجدول هنا فور وصوله."};
+      note:"الشارة الحمراء «شباك #…» هي مركز الفيلم في شباك التذاكر هذا الأسبوع (أمريكا وكندا)، والإجمالي العالمي من IMDb — الشريط الذهبي نسبة كل فيلم إلى متصدر الأسبوع.",empty:"جارٍ رصد شباك التذاكر تلقائيًا… سيظهر الجدول هنا فور وصوله."};
   }
   if(key.startsWith("onday")){
     const items=onThisDayItems();
