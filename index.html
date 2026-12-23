@@ -65,7 +65,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=214" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=215" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3695,6 +3695,9 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 .mini-meta{max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
 .mini-fall{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;padding:14px!important;font-size:17px!important;line-height:1.35!important}
 .card-syn-en{direction:ltr!important;text-align:left!important}
+/* v215 (Ahmad 01:18): undo arrow drawn dark and clear on gold. */
+#undoBtn{display:inline-flex!important;align-items:center!important;gap:7px!important;color:#241a05!important;font-weight:900!important}
+#undoBtn svg{width:20px!important;height:20px!important;stroke:#241a05!important;stroke-width:2.6!important}
 
 </style>
 
@@ -3787,7 +3790,7 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=214&retry="+Date.now();
+      s.src="app.js?v=215&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3795,6 +3798,6 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=214" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=215" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

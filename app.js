@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v214-2026-12-24";
+const VERSION = "v215-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1151,6 +1151,9 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 .mini-meta{max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
 .mini-fall{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;padding:14px!important;font-size:17px!important;line-height:1.35!important}
 .card-syn-en{direction:ltr!important;text-align:left!important}
+/* v215 (Ahmad 01:18): undo arrow drawn dark and clear on gold. */
+#undoBtn{display:inline-flex!important;align-items:center!important;gap:7px!important;color:#241a05!important;font-weight:900!important}
+#undoBtn svg{width:20px!important;height:20px!important;stroke:#241a05!important;stroke-width:2.6!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -2280,7 +2283,7 @@ function paintUndo(){
   let el=document.getElementById("mmzUndo");
   if(!state.undo){ el?.remove(); return; }
   if(!el){ el=document.createElement("div"); el.id="mmzUndo"; el.className="notice undo-bar"; el.setAttribute("role","status"); noticeStack().appendChild(el); }
-  el.innerHTML=`<span>${esc(state.undo.label)}</span><button type="button" class="btn btn-accent" id="undoBtn">تراجع ↩</button>`;
+  el.innerHTML=`<span>${esc(state.undo.label)}</span><button type="button" class="btn btn-accent" id="undoBtn">${typeof actIcon==="function"?actIcon("undo"):""}تراجع</button>`;
   el.querySelector("#undoBtn").onclick=()=>{ const r=state.undo?.run; state.undo=null; paintUndo(); clearTimeout(offerUndo._t); if(r) r(); };
 }
 function offerUndo(label,run){ state.undo={label,run}; paintUndo(); clearTimeout(offerUndo._t);
@@ -3918,7 +3921,19 @@ function addMovie(title,year,type,status,ext=null,poster=null,meta=null){
     setReminder(title,m.year,type,_rs.iso,_rs.iso?dateLabelAr(_rs.iso):"موعد غير معلن بعد",_rs.stage);
   removeTitleCardsInPlace(title,null); purgeExcludedCards();
   if(!inPlaceAction()) refreshHomesInPlace(null); else updateStatsInPlace();
-  afterQueue(q,ok?(status==="watched"?`«${title}» في خانة «شاهدته» وحُفظ ✓`:`أُضيف «${title}» إلى قائمة مشاهدتك وحُفظ ✓`)
+  /* v215 (Ahmad 01:18): adding to the watchlist gets the same
+     undo bar as «شاهدته» — a mistaken tap is one tap back. */
+  if(status==="want"&&ok){
+    const qIds=(q||[]).map(i=>i.id);
+    offerUndo(`أُضيف «${title}» إلى قائمة مشاهدتك وحُفظ ✓`,()=>{
+      state.movies=state.movies.filter(x=>x.id!==m.id);
+      state.sync=state.sync.filter(i=>!qIds.includes(i.id));
+      if(typeof removeReminder==="function") removeReminder(title,m.year);
+      rememberKnown(title,m.year,type,{inLibrary:false});
+      dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
+      commitSave(); if(!inPlaceAction()) render(); notify(`عاد «${title}» كما كان ✓`);
+    });
+  }else afterQueue(q,ok?(status==="watched"?`«${title}» في خانة «شاهدته» وحُفظ ✓`:`أُضيف «${title}» إلى قائمة مشاهدتك وحُفظ ✓`)
     :`⚠ «${title}» لم يُحفظ على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.`);
   return m;
 }
