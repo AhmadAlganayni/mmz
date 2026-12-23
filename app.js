@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v174-2026-12-23";
+const VERSION = "v175-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -565,25 +565,59 @@ details>summary{color:#ffe1a0}
 .award-card .genre-chips.genre-empty{display:flex!important;flex:0 0 22px!important;height:22px!important;min-height:22px!important}
 .award-card .card-syn,.award-card:has(>.my-rating-box)>.card-syn{flex:0 0 54px!important;height:54px!important;min-height:54px!important;max-height:54px!important;-webkit-line-clamp:3!important;line-clamp:3!important}
 .award-card .mini-actions,.sec-grid .award-card .mini-actions,.hrow .award-card .mini-actions{margin-top:0!important}
+/* v175 (Ahmad 20:00-20:02, Sentimental Value + Widow's Bay):
+   ROOT CAUSE of the still-cropped official poster — v169 added
+   img.poster-full{object-fit:contain!important}, but the older
+   blanket rule .mini-poster .pimg{object-fit:cover!important}
+   has HIGHER specificity (two classes beat class+element), so
+   cover kept winning and the title bleeding to both edges stayed
+   cropped. GENERAL FIX: poster-full selectors outrank every
+   blanket cover rule in every poster context, and fitPoster also
+   sets inline !important object-fit, so no cache mismatch or
+   future blanket rule can crop non-frame-ratio art again.
+   Widow's Bay detail: the 92dvh dialog let the underlying awards
+   action bars show through/under its bottom edge, overlapping
+   the score boxes visually. Detail is now a full-height opaque
+   sheet (like person mode) — nothing underneath peeks or
+   overlaps; score labels get auto rows, never clipped/overlapped.
+   Critical CSS in app.js, mirrored in index.html. */
+.mini-poster img.pimg.poster-full,.pwrap img.pimg.poster-full,.lib-poster img.libimg.poster-full,.cal-poster img.pimg.poster-full,.film-card img.poster-full,.diary-poster img.poster-full,.follow-poster img.poster-full,.condensed-poster img.poster-full,.top-rated-poster img.top-rated-img.poster-full,.suggest img.sug-poster.poster-full,.detail-hero img.pimg-detail.poster-full,img.poster-full{object-fit:contain!important;object-position:center!important}
+.detail-hero img.pimg-detail.poster-full{background-image:linear-gradient(rgba(10,8,20,.62),rgba(10,8,20,.62)),var(--poster-bg)!important;background-size:cover!important;background-position:center!important}
+dialog#detail[open],dialog#detail.dialog-fallback{width:min(100vw,560px)!important;max-width:100vw!important;height:100vh!important;height:100dvh!important;max-height:100vh!important;max-height:100dvh!important;margin:0 auto!important;border-radius:0!important;background:var(--surface,#17141f)!important;padding-top:calc(12px + env(safe-area-inset-top))!important;padding-bottom:calc(28px + env(safe-area-inset-bottom))!important}
+dialog#detail::backdrop{background:#05040a!important}
+#detail .scoregrid{position:relative;z-index:1}
+#detail .scoregrid>div{grid-template-rows:22px minmax(46px,auto)!important;min-height:82px!important}
+#detail .scoregrid .svc-badge{grid-template-rows:18px minmax(26px,auto)!important;height:auto!important;min-height:46px!important}
+
 
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
    image as it loads; non-frame-ratio art gets poster-full. */
 try{
- const POSTER_SEL="img.pimg,img.libimg,.mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.film-card img,img.pimg-detail,.diary-poster img,.follow-poster img,img.top-rated-img";
+ const POSTER_SEL="img.pimg,img.libimg,.mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.film-card img,img.pimg-detail,.diary-poster img,.follow-poster img,.condensed-poster img,img.top-rated-img,img.sug-poster";
  const fitPoster=img=>{
   try{
    if(!img||!img.naturalWidth||!img.naturalHeight) return;
    if(img.dataset.posterTitle==="Baywatch") return; /* baked bars: zoom-crop stays */
    const frame=(img.clientWidth&&img.clientHeight)?img.clientWidth/img.clientHeight:2/3;
    const ratio=img.naturalWidth/img.naturalHeight;
-   if(Math.abs(ratio-frame)/frame<=0.015){ img.classList.remove("poster-full"); return; }
-   img.classList.add("poster-full");
    const wrap=img.parentElement;
+   if(Math.abs(ratio-frame)/frame<=0.015){
+     img.classList.remove("poster-full");
+     img.style.removeProperty("object-fit"); img.style.removeProperty("object-position");
+     img.style.removeProperty("--poster-bg");
+     if(wrap) wrap.classList.remove("poster-full-wrap");
+     return;
+   }
+   img.classList.add("poster-full");
+   /* v175: inline !important — blanket cover rules can never win */
+   img.style.setProperty("object-fit","contain","important");
+   img.style.setProperty("object-position","center","important");
+   const src=img.currentSrc||img.src;
+   if(src) img.style.setProperty("--poster-bg",`url("${src.replace(/"/g,"%22")}")`);
    if(wrap&&!img.classList.contains("pimg-detail")){
      wrap.classList.add("poster-full-wrap");
-     const src=img.currentSrc||img.src;
      if(src) wrap.style.setProperty("--poster-bg",`url("${src.replace(/"/g,"%22")}")`);
    }
   }catch{}
