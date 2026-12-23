@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v138-2026-12-23";
+const VERSION = "v139-2026-12-23";
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -673,8 +673,12 @@ function rememberKnown(title,year,type,opts={}){
   if(year&&!k.year) k.year=Number(year);
   if(opts.originalTitle&&!k.originalTitle) k.originalTitle=opts.originalTitle;
   if((opts.ext?.imdb||opts.imdbId)&&!k.imdbId) k.imdbId=opts.ext?.imdb||opts.imdbId;
-  if(opts.inLibrary!=null) k.inLibrary=!!opts.inLibrary;
-  if(opts.watched!=null) k.watched=!!opts.watched;
+  /* v139: flag flips are same-length mutations — the title index
+     signature (lengths+dataVersion) cannot see them, so a title
+     just marked watched could stay recommendable from a stale
+     index. Any real flag change invalidates exclusion at once. */
+  if(opts.inLibrary!=null&&k.inLibrary!==!!opts.inLibrary){ k.inLibrary=!!opts.inLibrary; dataVersion++; titleIndex=null; }
+  if(opts.watched!=null&&k.watched!==!!opts.watched){ k.watched=!!opts.watched; dataVersion++; titleIndex=null; }
   k.at=new Date().toISOString();
   return k;
 }
@@ -795,7 +799,7 @@ function rememberWatched(title,year,type){
   return true;
 }
 function forgetWatched(title,year){
-  const kk=knownEntryFor(title,year); if(kk) kk.watched=false;
+  const kk=knownEntryFor(title,year); if(kk&&kk.watched){ kk.watched=false; dataVersion++; titleIndex=null; }
   const before=state.watchedSet.length;
   state.watchedSet=state.watchedSet.filter(x=>!(titleKey(x.title)===titleKey(title)&&(!year||!x.year||Math.abs(x.year-year)<=1)));
   return state.watchedSet.length!==before;
@@ -3380,8 +3384,16 @@ try{ if(!store.get("poster-v94",false)){ let changed=false;
    remember broken URLs for the session, and treat a card with no
    <img> as missing even when a URL is known. */
 const brokenPosterUrls=new Set();
+/* v139: a sized variant failing (Amazon UX342 / TMDB w342) must
+   condemn the SOURCE, not just that URL string — otherwise retry
+   re-served the same embedded poster sized again and the card
+   stayed gradient forever (Paprika / The Thing). Canonical form
+   collapses every size of one poster to one identity. */
+const posterCanon=u=>String(u||"")
+  .replace(/@\._V1_[^/]*\.jpg$/,"@._V1_.jpg")
+  .replace(/\/t\/p\/(w\d+|original)\//,"/t/p/original/");
 const posterCandidates=(title,movie)=>[POSTERS[title],movie?.poster,posterCache[metaFor(title).wiki],posterCache[title]].filter(Boolean);
-const posterFor=(title,movie)=>posterCandidates(title,movie).find(u=>!brokenPosterUrls.has(u)&&!brokenPosterUrls.has(posterSized(u,342))&&!brokenPosterUrls.has(posterSized(u,500)))||null;
+const posterFor=(title,movie)=>posterCandidates(title,movie).find(u=>!brokenPosterUrls.has(posterCanon(u)))||null;
 /* v94: Arabic titles are documented under their English name —
    searching Wikipedia/iTunes in Arabic found nothing (باب الحديد,
    عمارة يعقوبيان… stayed gradient). Alias used for poster/trailer/
@@ -3408,7 +3420,7 @@ const posterSized=(u,w)=>{ if(!u) return u;
 let posterEagerBudget=6;
 const posterImg=(title,cls,movie)=>{const u=posterFor(title,movie); if(!u) return "";
   const eager=posterEagerBudget-->0;
-  return `<img class="${cls}" src="${esc(posterSized(u,342))}" alt="ملصق ${esc(title)}" loading="${eager?"eager":"lazy"}" ${eager?'fetchpriority="high"':""} decoding="async" referrerpolicy="no-referrer" data-poster-title="${esc(title)}" onload="this.classList.add('loaded')" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`;};
+  return `<img class="${cls}" src="${esc(posterSized(u,342))}" alt="ملصق ${esc(title)}" loading="${eager?"eager":"lazy"}" ${eager?'fetchpriority="high"':""} decoding="async" referrerpolicy="no-referrer" data-poster-title="${esc(title)}" data-poster-year="${movie?.year||""}" data-poster-type="${movie?.type||""}" onload="this.classList.add('loaded')" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`;};
 const posterFetching=new Map();
 let posterCacheTimer=null;
 function schedulePosterCacheSave(){ clearTimeout(posterCacheTimer);
@@ -3435,9 +3447,9 @@ const titleVariants=t=>{
   return [...new Set(out)];
 };
 async function fetchPoster(title,year,type,opts={}){
-  const bypass=new Set([opts.bypass].flat().filter(Boolean));
+  const bypass=new Set([opts.bypass].flat().filter(Boolean).map(posterCanon));
   const hit=posterFor(title);
-  if(hit&&!bypass.has(hit)&&!bypass.has(posterSized(hit,342))) return hit;
+  if(hit&&!bypass.has(posterCanon(hit))) return hit;
   if(posterFetching.has(title)) return posterFetching.get(title);
   const job=(async()=>{
     const alias=titleEn(title);
@@ -3448,7 +3460,7 @@ async function fetchPoster(title,year,type,opts={}){
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
         for(const v of variants){
           const j=await fetchProxyJson(`${base}/poster?title=${enc(v)}&year=${year||""}&type=${type||"movie"}`,7000);
-          if(j?.poster&&!bypass.has(j.poster)) return j.poster;
+          if(j?.poster&&!bypass.has(posterCanon(j.poster))) return j.poster;
         }
         return null; },
       async()=>{ // AniList cover (anime)
@@ -3476,7 +3488,7 @@ async function fetchPoster(title,year,type,opts={}){
           const m=res.find(x=>x.artworkUrl100&&names.some(n=>exactTitle(x.trackName||"",n)||exactTitle(x.collectionName||"",n))
             &&(!year||!x.releaseDate||Math.abs(Number(String(x.releaseDate).slice(0,4))-year)<=1));
           const u=m?.artworkUrl100?.replace("100x100","600x600");
-          if(u&&!bypass.has(u)) return u;
+          if(u&&!bypass.has(posterCanon(u))) return u;
         }
         return null; },
       async()=>{ // Wikipedia pageimages — v94: year AND type must agree
@@ -3496,7 +3508,7 @@ async function fetchPoster(title,year,type,opts={}){
     /* v108: sources race in parallel (priority order kept) — a
        sequential chain could take 20s+ per visible card. */
     const results=await Promise.all(tries.map(t=>t().catch(()=>null)));
-    for(const u of results){ if(u&&!bypass.has(u)&&!brokenPosterUrls.has(u)){ posterCache[title]=u; schedulePosterCacheSave(); return u; } }
+    for(const u of results){ if(u&&!bypass.has(posterCanon(u))&&!brokenPosterUrls.has(posterCanon(u))){ posterCache[title]=u; schedulePosterCacheSave(); return u; } }
     return null;
   })();
   posterFetching.set(title,job);
@@ -3506,7 +3518,7 @@ async function fetchPoster(title,year,type,opts={}){
 window.__mmzPosterRetry=async img=>{
   const title=img.dataset.posterTitle; if(!title){ img.remove(); return; }
   const broken=img.currentSrc||img.src;
-  if(broken) brokenPosterUrls.add(broken);
+  if(broken) brokenPosterUrls.add(posterCanon(broken));
   if(posterCache[title]===broken) delete posterCache[title];
   const m=state.movies.find(x=>x.title===title);
   if(m&&m.poster===broken) delete m.poster;
@@ -3520,7 +3532,7 @@ window.__mmzPosterRetry=async img=>{
   }
   if(img.dataset.retried){ img.remove(); posterAttempted.set(title,Date.now()-45000); setTimeout(loadPosters,300); return; }
   img.dataset.retried="1";
-  const u=await fetchPoster(title,m?.year,m?.type,{bypass:[...brokenPosterUrls]});
+  const u=await fetchPoster(title,m?.year||Number(img.dataset.posterYear)||null,m?.type||img.dataset.posterType||null,{bypass:[...brokenPosterUrls]});
   if(u&&img.isConnected){ img.classList.remove("loaded"); img.src=img.classList.contains("pimg-detail")?posterSized(u,500):posterSized(u,342); }
   else { img.remove(); posterAttempted.set(title,Date.now()-45000); setTimeout(loadPosters,300); }
   if(u){ paintPoster(title,u); if(m){ m.poster=u; save(); } }
@@ -3603,6 +3615,25 @@ function ensureGenres(){
 }
 function loadPosters(){
   try{ loadCardSynopses(); }catch{}
+  /* v139 visible-first retry: a card WITH an <img> that never
+     loaded (lazy starved on weak 4G / poisoned cache) was treated
+     as "has poster" and stayed gradient. Promote visible unloaded
+     posters to eager now, and if still unloaded in 5s, run the
+     broken-poster path (bypass source, fetch a replacement). */
+  try{
+    const vh2=window.innerHeight||800;
+    document.querySelectorAll("img[data-poster-title]:not(.loaded)").forEach(img=>{
+      const r=img.getBoundingClientRect();
+      if(r.bottom<0||r.top>vh2+200) return;
+      if(img.complete&&img.naturalWidth>0){ img.classList.add("loaded"); return; }
+      if(img.complete&&img.naturalWidth===0){ window.__mmzPosterRetry&&window.__mmzPosterRetry(img); return; }
+      img.loading="eager"; try{ img.fetchPriority="high"; }catch{}
+      if(!img.dataset.watchdog){ img.dataset.watchdog="1";
+        setTimeout(()=>{ if(img.isConnected&&!img.classList.contains("loaded")
+          &&!(img.complete&&img.naturalWidth>0))
+          window.__mmzPosterRetry&&window.__mmzPosterRetry(img); },5000); }
+    });
+  }catch{}
   if(postersRequested||!navigator.onLine) return;
   postersRequested=true;
   try{ ensureGenres(); }catch{}
@@ -4920,7 +4951,7 @@ function tasteProfile(){
 }
 const personalizeCache=new WeakMap();
 function personalize(pool){
-  const ck=dataVersion+"|"+state.movies.length+"|"+state.watchedSet.length+"|"+(state.diary||[]).length+"|"+(state.knownTitles||[]).length+"|"+state.genrePrefs.liked.join(",")+"|"+state.genrePrefs.disliked.join(",")+"|"+state.notForMe.join(",");
+  const ck=dataVersion+"|"+state.movies.length+"|"+state.watchedSet.length+"|"+(state.diary||[]).length+"|"+(state.knownTitles||[]).length+"|"+(state.sync||[]).length+"|"+state.genrePrefs.liked.join(",")+"|"+state.genrePrefs.disliked.join(",")+"|"+state.notForMe.join(",");
   const hit=personalizeCache.get(pool);
   if(hit&&hit.key===ck) return hit.result;
   const {signal,w,typeScore,typeHigh,decades,genreLearn,catLearn}=tasteProfile();
@@ -6933,7 +6964,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const want=state.movies.filter(m=>m.status==="want"&&!isWatchedTitle(m.title,m.year)&&isReleasedTitle(m.title,m.year,m))
       .map(m=>({title:m.title,year:m.year,type:m.type}));
     const recs=recommendForMood().slice(0,18).map(r=>({title:r.title,year:r.year,type:r.type}));
-    let pool=[...want,...recs].filter(x=>x.title&&x.title!==window.__mmzLastPick);
+    let pool=[...want,...recs].filter(x=>x.title&&x.title!==window.__mmzLastPick&&!isWatchedTitle(x.title,x.year)); /* v139 dice gate */
     if(!pool.length) pool=recs;
     if(!pool.length){ notify("أضف عنوانًا أولًا وسأختار لك منه 🎲"); return; }
     const pick=pool[Math.floor(Math.random()*pool.length)];
@@ -7733,7 +7764,7 @@ function saveOverlayForReload(){
     else sessionStorage.removeItem("mmz-restore-overlay");
   }catch{}
 }
-async function applyPendingUpdate(){
+async function applyPendingUpdate(manual){
   const v=pendingUpdateVersion; if(!v) return; pendingUpdateVersion=null;
   let lastTry=0,tries=0;
   try{ lastTry=+sessionStorage.getItem("mmz-update-at")||0;
@@ -7743,10 +7774,16 @@ async function applyPendingUpdate(){
      still is not running (stuck SW/cache), STOP auto-reloading —
      the app keeps working on the current version, manual check
      remains. A reload loop looks exactly like a random stop. */
-  if(tries>=2){ notify("توجد نسخة أحدث ("+v+") لكن التحديث لم يثبت بعد — التطبيق يعمل بنسخته الحالية، وجرّب «افحص التحديث الآن» لاحقًا."); return; }
+  if(tries>=2){ /* v139: auto checks must not re-show this banner
+       every 60s forever (stuck banner); manual check still tells. */
+    let told=false; try{ told=sessionStorage.getItem("mmz-update-told:"+v)==="1";
+      sessionStorage.setItem("mmz-update-told:"+v,"1"); }catch{}
+    if(manual||!told) notify("توجد نسخة أحدث ("+v+") لكن التحديث لم يثبت بعد — التطبيق يعمل بنسخته الحالية، وجرّب «افحص التحديث الآن» لاحقًا.");
+    return; }
   try{ sessionStorage.setItem("mmz-update-at",String(Date.now()));
     sessionStorage.setItem("mmz-update-tries:"+v,String(tries+1));
     sessionStorage.setItem("mmz-updated-to",v); }catch{}
+  try{ window.__mmzPtrReset&&window.__mmzPtrReset(); }catch{} /* v139: never PTR + update banner together */
   notify("توجد نسخة أحدث ⚡ يحدّث الآن وبياناتك كما هي…");
   try{ const reg=await navigator.serviceWorker?.getRegistration();
     if(reg){ await reg.update();
@@ -7776,7 +7813,7 @@ async function checkUpdate(manual){
          reloads at once but restores the overlay after reload. */
       pendingUpdateVersion=j.version;
       if(!manual&&(modalOpen()||state.undo||Date.now()-lastInteractAt<3000||Date.now()-lastScrollAt<3000)) return;
-      await applyPendingUpdate();
+      await applyPendingUpdate(manual);
     }else if(manual) notify("أنت على أحدث نسخة ✓ ("+VERSION+")");
   }catch{ if(manual) notify("تعذّر فحص التحديث الآن (ربما لا يوجد اتصال)."); }
   finally{ updateChecking=false; }
@@ -8083,12 +8120,14 @@ document.addEventListener("click",e=>{
     ||detailIsOpen(document.querySelector("#detail"));
   const paint=()=>{
     el.classList.toggle("show",pull>8||refreshing);
-    el.style.transform="translateY("+Math.min(pull,MAX)*0.55+"px)";
+    el.style.transform=(pull>8||refreshing)?"translateY("+Math.min(pull,MAX)*0.55+"px)":"";
     const spin=el.querySelector(".ptr-spin");
     if(spin&&!refreshing) spin.style.transform="rotate("+Math.min(pull,MAX)*3+"deg)";
     txt.textContent=refreshing?"جارٍ التحديث…":pull>=TH?"اترك للتحديث":"اسحب للتحديث";
   };
-  const reset=()=>{ pull=0;armed=false;el.classList.remove("refreshing");paint(); };
+  const reset=()=>{ pull=0;armed=false;refreshing=false;el.classList.remove("refreshing","show");
+    el.style.transform=""; el.style.opacity=""; paint(); el.classList.remove("show"); };
+  window.__mmzPtrReset=reset; /* v139: update path can clear PTR */
   async function doRefresh(){
     refreshing=true; pull=TH; el.classList.add("refreshing"); paint();
     const y=window.scrollY||0, t0=performance.now();
@@ -8103,7 +8142,7 @@ document.addEventListener("click",e=>{
       notify("حُدِّثت الصفحة ✓");
     }catch{ notify("تعذّر التحديث الآن — بياناتك كما هي."); }
     window.__mmzPtrMs=Math.round(performance.now()-t0);
-    refreshing=false; reset();
+    reset(); /* v139: finally-style — indicator can never stick */
   }
   document.addEventListener("touchstart",e=>{
     if(busy()||e.touches.length!==1||(window.scrollY||0)>0){ startY=null; return; }
