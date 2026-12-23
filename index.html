@@ -65,7 +65,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=192" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=193" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3529,6 +3529,26 @@ button.toast{gap:8px!important}
 .toast-open{font-size:12.5px!important}
 .notice-stack .undo-bar{padding:9px 12px!important;border-radius:16px!important;font-size:13px!important}
 @media(max-width:360px){.row-head:has(.because-head) .because-head,.row-head:has(.because-head) .view-all-btn{height:40px!important;min-height:40px!important}.notice-stack .toast{font-size:12.5px!important;padding:9px 11px!important}}
+
+/* v193 (Ahmad 23:06-23:09): logo cropped again, app heavy with
+   posters flickering in «شاهدته», «أين أشاهده؟» clipped.
+   ROOT CAUSES: logo art sat at 94% inside a 13px-radius frame so
+   its points touched/clipped at the corners; growing «شاهدته»
+   rebuilt all 240+ cards (fixed in grow(): append-only now) and
+   every card repainted with the whole page; the two-button
+   watched row let «أين أشاهده؟» wrap to two lines inside a fixed
+   42px overflow-hidden button. FIX, general: logo contained at
+   84% with breathing room in a gentler frame; cards layout/style
+   contained so one card never reflows its neighbours (NOT
+   content-visibility — its height estimates caused the v116
+   scroll bounce); every card-action label is ONE line and the
+   row is 44px so icon+label always fit whole. */
+.logo-wrap svg,.logo-wrap .logo-img{inset:8%!important;width:84%!important;height:84%!important;object-fit:contain!important}
+.top-home,.top-home .top-logo{border-radius:11px!important}
+.pcard,.lib-card,.mini{contain:layout style}
+.pactions .btn,.mini-actions .btn,.lib-actions .btn{height:44px!important;min-height:44px!important}
+.card-act-lb,.lib-act-lb{white-space:nowrap!important;line-height:1.15!important}
+@media(max-width:360px){.pactions .btn,.mini-actions .btn,.lib-actions .btn{height:42px!important;min-height:42px!important}}
 </style>
 
 
@@ -3620,7 +3640,7 @@ button.toast{gap:8px!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=192&retry="+Date.now();
+      s.src="app.js?v=193&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3628,6 +3648,6 @@ button.toast{gap:8px!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=192" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=193" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

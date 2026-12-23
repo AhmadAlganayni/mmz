@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v192-2026-12-23";
+const VERSION = "v193-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -979,6 +979,26 @@ button.toast{gap:8px!important}
 .toast-open{font-size:12.5px!important}
 .notice-stack .undo-bar{padding:9px 12px!important;border-radius:16px!important;font-size:13px!important}
 @media(max-width:360px){.row-head:has(.because-head) .because-head,.row-head:has(.because-head) .view-all-btn{height:40px!important;min-height:40px!important}.notice-stack .toast{font-size:12.5px!important;padding:9px 11px!important}}
+
+/* v193 (Ahmad 23:06-23:09): logo cropped again, app heavy with
+   posters flickering in «شاهدته», «أين أشاهده؟» clipped.
+   ROOT CAUSES: logo art sat at 94% inside a 13px-radius frame so
+   its points touched/clipped at the corners; growing «شاهدته»
+   rebuilt all 240+ cards (fixed in grow(): append-only now) and
+   every card repainted with the whole page; the two-button
+   watched row let «أين أشاهده؟» wrap to two lines inside a fixed
+   42px overflow-hidden button. FIX, general: logo contained at
+   84% with breathing room in a gentler frame; cards layout/style
+   contained so one card never reflows its neighbours (NOT
+   content-visibility — its height estimates caused the v116
+   scroll bounce); every card-action label is ONE line and the
+   row is 44px so icon+label always fit whole. */
+.logo-wrap svg,.logo-wrap .logo-img{inset:8%!important;width:84%!important;height:84%!important;object-fit:contain!important}
+.top-home,.top-home .top-logo{border-radius:11px!important}
+.pcard,.lib-card,.mini{contain:layout style}
+.pactions .btn,.mini-actions .btn,.lib-actions .btn{height:44px!important;min-height:44px!important}
+.card-act-lb,.lib-act-lb{white-space:nowrap!important;line-height:1.15!important}
+@media(max-width:360px){.pactions .btn,.mini-actions .btn,.lib-actions .btn{height:42px!important;min-height:42px!important}}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -2147,7 +2167,31 @@ const TITLE_ALIASES={"الكتكات":"الكيت كات","الكيتكات":"ا
     title (or a 2024 territory year) is the SAME work as the 2023
     English card, never a second card with another poster. */
  "kimitachi wa do ikiru ka":"The Boy and the Heron","kimitachi wa dō ikiru ka":"The Boy and the Heron",
- "君たちはどう生きるか":"The Boy and the Heron","how do you live":"The Boy and the Heron"};
+ "君たちはどう生きるか":"The Boy and the Heron","how do you live":"The Boy and the Heron",
+ /* v192 (Ahmad 23:03): City of God recommended + posterless.
+    IMDb indexes it as «Cidade de Deus» — his watched/rated copy
+    under the original title never matched the English pool title
+    (exclusion), and /poster?title=City of God returns null while
+    Cidade de Deus returns the official poster. Same class for
+    every pool work whose IMDb/original title differs from the
+    English display title: ONE identity for exclusion, library,
+    poster and ratings lookups (titleAliases derives the reverse
+    map automatically below). */
+ "cidade de deus":"City of God",
+ "portrait de la jeune fille en feu":"Portrait of a Lady on Fire",
+ "intouchables":"The Intouchables",
+ "ôdishon":"Audition","odishon":"Audition","kyua":"Cure",
+ "hotaru no haka":"Grave of the Fireflies",
+ "majo no takkyûbin":"Kiki's Delivery Service","majo no takkyubin":"Kiki's Delivery Service",
+ "tonari no totoro":"My Neighbor Totoro",
+ "gegen die wand":"Head-On",
+ "bir zamanlar anadolu'da":"Once Upon a Time in Anatolia",
+ "ahlat ağacı":"The Wild Pear Tree","ahlat agaci":"The Wild Pear Tree",
+ "kış uykusu":"Winter Sleep","kis uykusu":"Winter Sleep",
+ "bir başkadır":"Ethos","bir baskadir":"Ethos",
+ "muhteşem yüzyıl":"Magnificent Century","muhtesem yuzyil":"Magnificent Century",
+ "diriliş ertuğrul":"Resurrection Ertugrul","dirilis ertugrul":"Resurrection Ertugrul",
+ "gojira mainasu wan":"Godzilla Minus One","gojira -1.0":"Godzilla Minus One"};
 const canonTitle=t=>TITLE_ALIASES[normTitle(t)]||String(t||"").trim();
 const watchedKey=(title,year)=>normTitle(title)+"|"+(year||"");
 /* v63: isWatchedTitle used to scan 1125 movies + watchedSet (with
@@ -2318,7 +2362,37 @@ function applyWatchedRegistryToLibrary(){
   if(changed){ dataVersion++; titleIndex=null; libIndex=null; }
   return changed;
 }
+/* v193 (Ahmad 23:08): The Pitt appeared in «شاهدته» after a
+   refresh although he never marked the whole series — he only
+   marked EPISODES. Root cause: harvestKnown treated ANY diary
+   entry as whole-work watched evidence, so an episode diary row
+   entered the registry and applyWatchedRegistryToLibrary flipped
+   the series to watched on the next refresh. General rule: an
+   episode diary entry is progress, never whole-work evidence —
+   everywhere evidence is harvested. Repair titles already flipped
+   by it: watched + unrated + episode diary only (no whole-work
+   diary row, not completed) returns to «قائمتي»/following. */
+const isEpisodeDiary=d=>!!(d&&(d.season||d.episode));
+function repairEpisodeOnlyWatched(){
+  let changed=false;
+  for(const m of state.movies||[]){
+    if(m.status!=="watched"||m.rating||m.aniStatus==="completed") continue;
+    const rows=(state.diary||[]).filter(d=>_regSame(d,m));
+    if(!rows.some(isEpisodeDiary)||rows.some(d=>!isEpisodeDiary(d))) continue;
+    const incomplete=m.aniStatus==="watching"||m.aniStatus==="planning"
+      ||((m.watchedEpisodes||[]).length>0&&m.episodes&&(m.watchedEpisodes||[]).length<m.episodes)
+      ||((m.watchedEpisodes||[]).length>0&&!m.rating);
+    if(!incomplete) continue;
+    m.status="want"; delete m.watchedAt; changed=true;
+    state.watchedSet=(state.watchedSet||[]).filter(x=>!_regSame(x,m));
+    state.watchedRegistry=(state.watchedRegistry||[]).filter(e=>!_regSame(e,m));
+    for(const k of state.knownTitles||[]) if(k.watched&&_regSame(k,m)) k.watched=false;
+  }
+  if(changed){ dataVersion++; titleIndex=null; libIndex=null; watchedCache=null; }
+  return changed;
+}
 function harvestKnown(){
+  repairEpisodeOnlyWatched();
   let changed=true;
   unionWatchedRegistry(); /* stored registry can never be lost here */
   /* v160: an explicit «لم أشاهده» tombstone outranks EVERY stale
@@ -2338,7 +2412,7 @@ function harvestKnown(){
       inLibrary:true,watched:!_tombed(m.title,m.year)&&(m.status==="watched"||!!m.rating||m.aniStatus==="completed")||undefined});
   for(const x of state.watchedSet||[])
     rememberKnown(x.title,x.year,x.type,{originalTitle:x.originalTitle,ext:x.ext,watched:true});
-  for(const d of state.diary||[]) if(!_tombed(d.title,d.year))
+  for(const d of state.diary||[]) if(!isEpisodeDiary(d)&&!_tombed(d.title,d.year))
     rememberKnown(d.title,d.year,d.type,{originalTitle:d.originalTitle,watched:true});
   /* v141: harvest every watched evidence into the permanent
      registry, dated by the evidence itself (so an explicit later
@@ -2350,7 +2424,7 @@ function harvestKnown(){
       registryAdd(m.title,m.year,m.type,{originalTitle:m.originalTitle,ext:m.ext,at:m.watchedAt||undefined});
   for(const x of state.watchedSet||[])
     registryAdd(x.title,x.year,x.type,{originalTitle:x.originalTitle,ext:x.ext,at:x.at||undefined});
-  for(const d of state.diary||[])
+  for(const d of state.diary||[]) if(!isEpisodeDiary(d))
     registryAdd(d.title,d.year,d.type,{originalTitle:d.originalTitle,at:d.date||d.at||undefined});
   for(const k of state.knownTitles||[]) if(k.watched&&!_tombed(k.title,k.year))
     registryAdd(k.title,k.year,k.type,{originalTitle:k.originalTitle,imdbId:k.imdbId,at:k.at||undefined});
@@ -2362,7 +2436,7 @@ function harvestKnown(){
       for(const x of snap.watchedSet||[]) registryAdd(x.title,x.year,x.type,{at:x.at||undefined});
       for(const k of snap.knownTitles||[]) if(k.watched&&!_tombed(k.title,k.year)) registryAdd(k.title,k.year,k.type,{imdbId:k.imdbId,at:k.at||undefined});
       for(const e of snap.watchedRegistry||[]) registryAdd(e.title,e.year,e.type,{originalTitle:e.originalTitle,imdbId:e.imdbId,at:e.at||undefined});
-      for(const d of snap.diary||[]) registryAdd(d.title,d.year,d.type,{originalTitle:d.originalTitle,at:d.date||d.at||undefined});
+      for(const d of snap.diary||[]) if(!isEpisodeDiary(d)) registryAdd(d.title,d.year,d.type,{originalTitle:d.originalTitle,at:d.date||d.at||undefined});
       for(const i of snap.sync||[]) if(i.title&&/watched|rating/.test(i.action||"")) registryAdd(i.title,i.year,i.type,{ext:i.ext,at:i.at||undefined});
     } }catch{}
   unionWatchedRegistry();
@@ -2614,7 +2688,7 @@ function getTitleIndex(){
   const tombWins=(title,year,at)=>unwatched.some(u=>_regSame(u,{title,year:year||null})
     &&_regAt(u)>=(Date.parse(at||"")||0));
   state.watchedSet.forEach(x=>{ if(!tombWins(x.title,x.year,x.at)) addWatched(x.title,x.year,x.originalTitle); });
-  (state.diary||[]).forEach(d=>{ if(!tombWins(d.title,d.year,d.date||d.at)) addWatched(d.title,d.year,d.originalTitle); });
+  (state.diary||[]).forEach(d=>{ if(!isEpisodeDiary(d)&&!tombWins(d.title,d.year,d.date||d.at)) addWatched(d.title,d.year,d.originalTitle); });
   state.movies.forEach(m=>{ addTo(libraryYears,m.title,m.year,m.originalTitle);
     if(imdbIdOf(m)) libraryIds.add(imdbIdOf(m));
     if((m.status==="watched"||m.rating||m.aniStatus==="completed")
@@ -5158,6 +5232,28 @@ const TITLE_META={
  "The Apothecary Diaries":{imdb:8.6,wiki:"The Apothecary Diaries"},
 };
 const POSTERS={
+ /* v192: v188 crime-kin additions had NO embedded poster — they
+    waited on live fetch, and City of God (Cidade de Deus on IMDb)
+    never arrived. Official IMDb posters verified 2026-12-23 via
+    the proxy, embedded so the row paints instantly. */
+ "The Irishman": "https://m.media-amazon.com/images/M/MV5BMTY2YThkNmQtOWJhYy00ZDc3LWEzOGEtMmQwNzM0YjFmZWIyXkEyXkFqcGc@._V1_.jpg",
+ "Casino": "https://m.media-amazon.com/images/M/MV5BMDRlZWZjZjYtYzY2NS00ZWVjLTkwYzAtZTA2ZDAzMGRiYmYwXkEyXkFqcGc@._V1_.jpg",
+ "Miller's Crossing": "https://m.media-amazon.com/images/M/MV5BMTY2Njk3MTAzM15BMl5BanBnXkFtZTgwMTY5Mzk4NjE@._V1_.jpg",
+ "Carlito's Way": "https://m.media-amazon.com/images/M/MV5BZjMxOTgzNzMtZmZlNC00YTMyLThhZDEtZjc2MTY4ZDgxNjcwXkEyXkFqcGc@._V1_.jpg",
+ "Boardwalk Empire": "https://m.media-amazon.com/images/M/MV5BN2MzODhjYTEtZTA2ZS00ZTRjLTlkZDYtNTBkNTdhNWJlMTYwXkEyXkFqcGc@._V1_.jpg",
+ "A Bronx Tale": "https://m.media-amazon.com/images/M/MV5BZTZiZWFjY2UtMDYzOS00N2JhLTk5YmYtMGQ1Yjk5ZWYzZjI4XkEyXkFqcGc@._V1_.jpg",
+ "City of God": "https://m.media-amazon.com/images/M/MV5BYjY4NGI5OTUtY2ZlZS00Zjk4LTk5N2MtN2JmYWVjNGNmMGRlXkEyXkFqcGc@._V1_.jpg",
+ "Heat": "https://m.media-amazon.com/images/M/MV5BMTkxYjU1OTMtYWViZC00ZjAzLWI3MDktZGQ2N2VmMjVjNDRlXkEyXkFqcGc@._V1_.jpg",
+ "Scarface": "https://m.media-amazon.com/images/M/MV5BNDUzYjY0NmUtMDM4OS00Y2Q5LWJiODYtNTk0ZTk0YjZhMTg1XkEyXkFqcGc@._V1_.jpg",
+ "L.A. Confidential": "https://m.media-amazon.com/images/M/MV5BODdiMjY1OGYtNDk0NC00NGQ1LWI4MDItOTJhMTM0YjE1YTAzXkEyXkFqcGc@._V1_.jpg",
+ "Se7en": "https://m.media-amazon.com/images/M/MV5BY2IzNzMxZjctZjUxZi00YzAxLTk3ZjMtODFjODdhMDU5NDM1XkEyXkFqcGc@._V1_.jpg",
+ "The Untouchables": "https://m.media-amazon.com/images/M/MV5BYjVlNTk3NGYtOWE0OC00MDI4LThlZWItZGMwMTdmYzcwM2Y5XkEyXkFqcGc@._V1_.jpg",
+ "Road to Perdition": "https://m.media-amazon.com/images/M/MV5BMjMyYjMyMzktMjlhZC00ZTZkLTkzMWQtZmEwMjdjNzJkM2RlXkEyXkFqcGc@._V1_.jpg",
+ "Donnie Brasco": "https://m.media-amazon.com/images/M/MV5BZWZkNDA2YTctZWJhZS00OTAzLThlODMtY2QyMzg1MTEwYjU2XkEyXkFqcGc@._V1_.jpg",
+ "Sleepers": "https://m.media-amazon.com/images/M/MV5BMjBhMWRmZTAtOGRlNC00YWYxLTlmZWUtYTY4YThlZGNhYmM2XkEyXkFqcGc@._V1_.jpg",
+ "Mean Streets": "https://m.media-amazon.com/images/M/MV5BMWRlNDdiYWUtYjE1Zi00OWRhLWJiYTYtZWQ0NWFkYzc0NWMxXkEyXkFqcGc@._V1_.jpg",
+ "American Gangster": "https://m.media-amazon.com/images/M/MV5BZGExM2MwNjUtNThkNi00ZjBmLWJhZDgtN2ZmOWJiZWEwNGMxXkEyXkFqcGc@._V1_.jpg",
+ "Once Upon a Time in the West": "https://m.media-amazon.com/images/M/MV5BZjYyNGY1MDEtN2I1MC00MGVhLTljZTYtODQ1NzQ0ODc2NzZlXkEyXkFqcGc@._V1_.jpg",
  "Panic Carefully": "https://m.media-amazon.com/images/M/MV5BYTMzNmZiYmMtZTY4Zi00NjFiLWJkYzEtODZjY2Q2NGVlZTkxXkEyXkFqcGc@._V1_.jpg",
  "The Grand Budapest Hotel": "https://image.tmdb.org/t/p/w500/eWdyYQreja6JGCzqHWXpWHDrrPo.jpg",
  "Coco": "https://image.tmdb.org/t/p/w500/6Ryitt95xrO8KXuqRGm1fUuNwqF.jpg",
@@ -6285,7 +6381,18 @@ try{ if(!store.get("poster-v184-landscape",false)){ const bad="xTwCPMFshsjtA0fir
   state.movies.forEach(m=>{ if(m.poster&&String(m.poster).includes(bad)){ delete m.poster; ch=true; } });
   if(ch){ store.set("posters",posterCache); store.set("poster-verified-v179",[...posterVerified].slice(-4000)); save(); }
   store.set("poster-v184-landscape",true); } }catch{}
+/* v192: every identity alias is also a lookup name — a work IMDb
+   indexes under its original title (Cidade de Deus) must be
+   findable for poster/ratings/synopsis by that name, not only
+   excluded by it. Reverse map derived from TITLE_ALIASES so a
+   future alias can never fix exclusion but leave the poster blank. */
+const _aliasReverse={};
+for(const [alias,canon] of Object.entries(TITLE_ALIASES)){
+  if(/[\u0600-\u06FF]/.test(alias)) continue; /* Arabic variants are identity, not lookup */
+  (_aliasReverse[canon]=_aliasReverse[canon]||[]).push(alias.replace(/\b\w/g,c=>c.toUpperCase()));
+}
 const titleAliases=t=>[...new Set([canonTitle(t),...(LOOKUP_ALIASES[canonTitle(t)]||[]),
+  ...(_aliasReverse[canonTitle(t)]||[]),
   String(titleEn(t)||"").replace(/\s*\([^)]*\)\s*$/,"").trim()])].filter(Boolean);
 /* v33 speed: cards load w342 (never original), detail w500; lazy below
    fold, first posters eager, async decode, fade-in over shimmer. */
@@ -6381,7 +6488,7 @@ async function fetchPoster(title,year,type,opts={}){
     const tries=[
       async()=>{ // IMDb official poster via MMZ proxy, exact title+year+type(+Animation)
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-        const rs=await Promise.all(names.slice(0,2).map(v=>fetchProxyJson(`${base}/poster?title=${enc(v)}&year=${year||""}&type=${anim?"anime":(type||"movie")}`,7000).catch(()=>null)));
+        const rs=await Promise.all(names.slice(0,4).map(v=>fetchProxyJson(`${base}/poster?title=${enc(v)}&year=${year||""}&type=${anim?"anime":(type||"movie")}`,7000).catch(()=>null))); /* v192: original-title aliases included — English name alone returns null for Cidade de Deus */
         for(const j of rs) if(j?.poster&&!bypass.has(posterCanon(j.poster))) return j.poster;
         return null; },
       async()=>{ // AniList cover (animation authority)
@@ -7555,7 +7662,7 @@ async function fetchTitleInfoInner(m,opts){
   if(!info.trailerId&&!opts?.noTrailer) fetchTrailerId(m,info,key); // v90: background, never blocks synopsis; v121 card synopses skip it
   if(!info.synopsis&&info.synopsisEn){ try{ const tr=await Promise.race([translateAr(info.synopsisEn),new Promise(r=>setTimeout(()=>r(null),5000))]); if(tr){info.synopsis=tr;info.synopsisLang="ar"; delete info.synopsisEn;} }catch{} }
   if(info.genres?.length){ const lib=state.movies.find(x=>canonTitle(x.title)===m.title&&(!m.year||!x.year||x.year===m.year));
-    if(lib&&!(lib.genres&&lib.genres.length)){ lib.genres=[...new Set(info.genres.flatMap(genreLabels).map(g=>GENRE_KEYS[g]||g))]; save(); } }
+    if(lib&&!(lib.genres&&lib.genres.length)){ lib.genres=genreKeysOf(info.genres); save(); } }
   info.genresTriedAt=Date.now();
   info.synTriedAt=Date.now();
   if(Object.keys(info).length){ titleInfoCache[key]=info; persistTitleInfo(); }
@@ -7571,7 +7678,7 @@ function similarTitles(m){
      same type rank, era is a small penalty, rating only a tiebreak.
      Unknown genres for the title -> no section, never unrelated
      filler. Each card states the relation («يشبهه في: …»). */
-  const keysOf=(title,src)=>genresFor(title,src).map(l=>GENRE_KEYS[l]||l);
+  const keysOf=(title,src)=>genreKeysOf(genresFor(title,src));
   const mine=new Set(keysOf(m.title,m));
   if(!mine.size) return [];
   const pool=new Map();
@@ -7585,7 +7692,13 @@ function similarTitles(m){
      skipped, farther kin only after true kin. */
   const candidates=[...pool.values()]
     .filter(x=>!isExcludedTitle(x.title,x.year,x.type,x)&&!state.notForMe.includes(x.title.toLowerCase())&&isReleasedTitle(x.title,x.year))
-    .map(x=>({...x,_genres:keysOf(x.title,x)}));
+    .map(x=>{ const gs=keysOf(x.title,x);
+      /* v193: detail kinship stays primary; closeness to the
+         user's 8-10 shelf (then 7, then 6) is the taste
+         tiebreak inside it. */
+      const top=topPriorityAffinity(gs,x.type,x.year,categoryOf(x.title));
+      return {...x,_genres:gs,_topAffinity:top.affinity,_topBoost:top.boost,
+        rawScore:85+top.boost}; });
   return kinshipOrder(candidates,[...mine],m.type,m.year)
     .map(x=>({...x,score:x._kin,
       why:`يشبهه في: ${x._shared.map(g=>GENRES.find(([k])=>k===g)?.[1]||g).join(" · ")}`}))
@@ -8299,7 +8412,7 @@ function openDetail(m,restoring){
     const bits=[];
     if(info.runtimeMin) bits.push(`المدة: <b dir="ltr">${info.runtimeMin}</b> دقيقة`);
     if(genres.length&&!genresFor(m.title,m).length) bits.push(`الأنواع: ${genres.map(esc).join(" · ")}`); // v90: no duplicate genres (chips already in head)
-    if(genres.length&&!m._temp&&!(m.genres&&m.genres.length)){ m.genres=genres.map(g=>GENRE_KEYS[g]||g); save(); }
+    if(genres.length&&!m._temp&&!(m.genres&&m.genres.length)){ m.genres=genreKeysOf(genres); save(); }
     if(info.director) bits.push(`المخرج: <b dir="ltr">${esc(info.director)}</b>`);
     if(info.trailerThumb){ const pb=$("#dTrailerPlay",d); if(pb&&!pb.querySelector("img[data-trailer-thumb]")) pb.insertAdjacentHTML("afterbegin",`<img data-trailer-thumb src="${esc(info.trailerThumb)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85">`); }
     box.innerHTML=`${bits.length?`<p class="dim" style="margin:12px 0 0">${bits.join(" — ")}</p>`:""}
@@ -8546,6 +8659,128 @@ function categoryOf(title){
   return _catMap.get(normTitle(title))||null;
 }
 const CAT_TASTE_AR={"anime-japanese":"الأنمي الياباني","animation-world":"الأنيميشن العالمي",arabic:"السينما العربية",japanese:"السينما اليابانية",korean:"السينما الكورية",chinese:"السينما الصينية",indian:"السينما الهندية",turkish:"السينما التركية"};
+/* v193 (Ahmad 23:05, extended 23:10): EVERY work he rated 8, 9
+   or 10 is a top-priority anchor for recommendations generally —
+   anything close to one in genre/atmosphere leads, 10 stronger
+   than 9 stronger than 8; THEN come his 7s, then his 6s, as a
+   clearly weaker second shelf that supports but never outranks
+   real kinship to the 8-10 shelf. Genre names arrive as canonical keys, English labels,
+   Arabic labels and compounds depending on the source; normalize
+   them all to ONE canonical key here (GENRE_KEYS cannot be reused:
+   duplicate Arabic labels overwrite drama->comingofage etc.). */
+const GENRE_CANON={drama:"drama",thriller:"thriller",comedy:"comedy",crime:"crime",action:"action",romance:"romance",mystery:"mystery",animation:"animation",anime:"animation",fantasy:"fantasy",scifi:"scifi","sci-fi":"scifi","science fiction":"scifi",horror:"horror",adventure:"adventure",history:"history",historical:"history",war:"war",musical:"musical",music:"musical",biography:"biography",family:"family",kids:"family",children:"family",sport:"sport",sports:"sport",western:"western",documentary:"documentary","film noir":"crime","neo-noir":"crime",superhero:"action","martial arts":"action",martialarts:"action",spy:"thriller",disaster:"thriller","coming of age":"drama",comingofage:"drama",soap:"drama",epic:"adventure",psychological:"thriller","slice of life":"drama",sliceoflife:"drama",supernatural:"fantasy",politics:"drama",mecha:"scifi",neonoir:"crime",
+ "دراما":"drama","إثارة":"thriller","كوميديا":"comedy","جريمة":"crime","أكشن":"action","رومانسي":"romance","غموض":"mystery","أنيميشن":"animation","أنمي":"animation","فانتازيا":"fantasy","خيال علمي":"scifi","رعب":"horror","مغامرة":"adventure","تاريخي":"history","حربي":"war","موسيقي":"musical","سيرة":"biography","عائلي":"family","رياضي":"sport","غربي":"western","وثائقي":"documentary","نفسي":"thriller","حياة يومية":"drama","خارق للطبيعة":"fantasy","سياسي":"drama","ميكا":"scifi"};
+function genreKeysOf(list){
+  const out=[];
+  for(const raw of list||[]){
+    for(const part of String(raw||"").split(/\s*(?:&|\/|,|،)\s*/)){
+      const key=GENRE_CANON[part.trim().toLowerCase()]||GENRE_CANON[part.trim()];
+      if(key&&!out.includes(key)) out.push(key);
+    }
+  }
+  return out;
+}
+const topRatingWeight=(rating,fav)=>(rating>=10?2.3:rating>=9?1.55:rating>=8?1:rating>=7?0.45:rating>=6?0.22:0)*(fav?1.18:1);
+/* Affinity of a candidate to the user's rated shelves: the 8-10
+   shelf dominates; the 7/6 shelf (7 stronger than 6) only
+   supports it, capped so a crowd of 7s can never outvote real
+   kinship to an 8-10 work — and still guides taste when no 8-10
+   work exists yet. Inside a shelf the strongest single kinship
+   dominates, breadth and the genre profile support it, and
+   defining (first) genres weigh most, so crime+drama kinship to
+   a loved crime saga beats a merely shared secondary drama. */
+function topPriorityAffinity(gs,type,year,cat,profile){
+  const p=profile||tasteProfile();
+  const empty={affinity:0,boost:0,best:null,closeness:0,shared:[],breadth:0,profile:0,
+    primaryAffinity:0,secondaryAffinity:0,primaryBoost:0,secondaryBoost:0};
+  if(!gs?.length||(!p.topAnchors?.length&&!p.secondaryAnchors?.length)) return empty;
+  const decade=year?Math.floor(year/10)*10:0;
+  const ck=gs.join(",")+"|"+(type||"")+"|"+decade+"|"+(cat||"");
+  const hit=p.topAffinityCache.get(ck); if(hit) return hit;
+  const aw=[3.4,2,0.8,0.6,0.45], cf=[1,0.85,0.7,0.55,0.45];
+  const shelfAffinity=(byGenre,vector,norm)=>{
+    const seen=new Set(), scored=[];
+    for(const g of gs) for(const a of byGenre?.get(g)||[]){
+      if(seen.has(a)) continue; seen.add(a);
+      const shared=a.genres.filter(x=>gs.includes(x));
+      const total=a.genres.reduce((sum,x,i)=>sum+(aw[i]||0.45),0)||1;
+      let closeness=0;
+      shared.forEach(x=>{ closeness+=(aw[a.genres.indexOf(x)]||0.45)*(cf[gs.indexOf(x)]||0.4); });
+      closeness/=total;
+      const foreign=gs.filter(x=>!a.genres.includes(x)
+        &&["comedy","family","animation","musical"].includes(x)).length;
+      const typeBonus=type&&a.type===type?0.07
+        :(gs.includes("animation")&&a.genres.includes("animation")?0.03:0);
+      const eraBonus=(year&&a.year)?Math.max(0,0.05-Math.abs(year-a.year)/900):0;
+      const catBonus=(cat&&a.cat===cat)?0.04:0;
+      const value=a.weight*Math.max(0,closeness+typeBonus+eraBonus+catBonus-Math.min(0.15,foreign*0.05));
+      scored.push({value,closeness,shared,anchor:a});
+    }
+    scored.sort((x,y)=>y.value-x.value);
+    const best=scored[0]||null;
+    const breadth=Math.min(1,Math.log1p(scored.filter(x=>x.closeness>=0.35).length)/Math.log(13));
+    let dot=0,candNorm=0;
+    gs.forEach((g,i)=>{ const c=cf[i]||0.4; dot+=(vector?.[g]||0)*c; candNorm+=c*c; });
+    const profileAffinity=(norm&&candNorm)
+      ?Math.min(1,dot/(norm*Math.sqrt(candNorm))):0;
+    return {affinity:(best?best.value:0)
+      +profileAffinity*profileAffinity*0.22+breadth*0.12,
+      best:best?.anchor||null,closeness:best?.closeness||0,
+      shared:best?.shared||[],breadth,profile:profileAffinity};
+  };
+  const primary=shelfAffinity(p.topAnchorsByGenre,p.topGenreVector,p.topGenreNorm);
+  const secondary=shelfAffinity(p.secondaryAnchorsByGenre,p.secondaryGenreVector,p.secondaryGenreNorm);
+  const primaryBoost=Math.min(44,primary.affinity*16);
+  /* Second shelf ceiling: full kinship to a 7 earns ~7 points and
+     to a 6 less — always below full kinship to an 8 (~21). Beside
+     a real 8-10 kinship it shrinks to a small supporting nudge. */
+  const secondaryCeiling=Math.min(7,secondary.affinity*8);
+  const secondaryBoost=primaryBoost>0
+    ?Math.min(2.5,secondaryCeiling*0.35):secondaryCeiling;
+  const chosen=(primary.best&&(primary.closeness>=0.35||primaryBoost>=secondaryBoost))
+    ?primary:secondary;
+  const out={affinity:primary.affinity+secondaryBoost/16,
+    boost:Math.min(44,primaryBoost+secondaryBoost),
+    best:chosen.best,closeness:chosen.closeness,shared:chosen.shared,
+    breadth:chosen.breadth,profile:chosen.profile,
+    primaryAffinity:primary.affinity,secondaryAffinity:secondary.affinity,
+    primaryBoost,secondaryBoost};
+  p.topAffinityCache.set(ck,out);
+  return out;
+}
+/* The «لأنك منحت…» exemplar: highest rating first (10 before 9
+   before 8, then 7, then 6), then the most recently
+   rated/watched of that tier — while EVERY 6-10 work still
+   shapes the ranking itself through topPriorityAffinity above,
+   8-10 first and 7/6 only after them. */
+function topRatedAnchor(){
+  const diaryAt=new Map();
+  for(const d of state.diary||[]){
+    const t=Date.parse(d.date||d.at||"")||0; if(!t) continue;
+    const k=normTitle(d.title||"")+"|"+(d.year||"");
+    if(t>(diaryAt.get(k)||0)) diaryAt.set(k,t);
+  }
+  const strongAt=m=>Math.max(diaryAt.get(normTitle(m.title)+"|"+(m.year||""))||0,
+    Date.parse(m.watchedAt||"")||0,Date.parse(m.addedAt||"")||0);
+  const weakAt=m=>Math.max(Date.parse(m.importedAt||"")||0,
+    (Number(m.id)>1e12?Number(m.id):0));
+  return [...state.movies].filter(m=>m.rating>=6)
+    .sort((a,b)=>(b.rating-a.rating)||(strongAt(b)-strongAt(a))
+      ||((b.fav?1:0)-(a.fav?1:0))||(weakAt(b)-weakAt(a)))[0]||null;
+}
+/* Most-loved genre, weighted by the rated shelves themselves
+   (10 > 9 > 8, then 7, then 6; defining genre first); manual
+   likes and favourites support it. */
+function topGenreKey(){
+  const p=tasteProfile(), counts={}, aw=[3.4,2,0.8,0.6,0.45];
+  (state.genrePrefs.liked||[]).forEach(g=>counts[g]=(counts[g]||0)+10);
+  [...p.topAnchors,...(p.secondaryAnchors||[])].forEach(a=>a.genres.forEach((g,i)=>{
+    counts[g]=(counts[g]||0)+a.weight*(aw[i]||0.45); }));
+  p.favs.filter(m=>!(m.rating>=6)).forEach(m=>{
+    genreKeysOf(m.genres?.length?m.genres:(GENRE_OF[canonTitle(m.title)]||[]))
+      .forEach((g,i)=>counts[g]=(counts[g]||0)+1.2*(aw[i]||0.45)); });
+  return Object.entries(counts).sort((a,b)=>b[1]-a[1])[0]?.[0]||null;
+}
 let tasteProfileCache=null;
 function tasteProfile(){
   const key=dataVersion+"|"+state.movies.length+"|"+state.genrePrefs.liked.join(",")+"|"+state.genrePrefs.disliked.join(",");
@@ -8560,11 +8795,13 @@ function tasteProfile(){
     const r=rated.filter(m=>m.type===t), f=favs.filter(m=>m.type===t), q=want.filter(m=>m.type===t);
     const avg=r.length?r.reduce((a,m)=>a+m.rating,0)/r.length:null;
     typeHigh[t]=r.filter(m=>m.rating>=8).length+f.length;
-    typeScore[t]=(avg===null?0:(avg-7)*4)+Math.min(6,typeHigh[t]*1.5)+Math.min(3,q.length*0.5);
+    const typePriority=r.reduce((sum,m)=>sum+topRatingWeight(m.rating,m.fav),0)+f.length;
+    typeScore[t]=(avg===null?0:(avg-7)*4)+Math.min(6,typePriority*1.5)+Math.min(3,q.length*0.5);
   });
   const decades={};
-  rated.filter(m=>m.rating>=8&&m.year).forEach(m=>{
-    const d=Math.floor(m.year/10)*10; decades[d]=(decades[d]||0)+1;
+  rated.filter(m=>m.rating>=6&&m.year).forEach(m=>{
+    const d=Math.floor(m.year/10)*10;
+    decades[d]=(decades[d]||0)+topRatingWeight(m.rating,m.fav);
   });
   /* Learned genre affinity (works unlinked): genres of titles rated
      8+ or favourited pull recommendations up; rated 5 or below push
@@ -8577,9 +8814,16 @@ function tasteProfile(){
      he loves a direction, the more near it he is offered, with a
      daily exploration rotation so rows always feel fresh. */
   const genreLearn={}, catLearn={};
-  const sigW=m=>m.fav?3:(m.rating>=9?3:(m.rating>=8?2:(m.rating>=7?0.5:(m.rating&&m.rating<=5?-2:(m.status==="want"?1:(m.status==="watched"?0.4:0))))));
+  /* v193: 10, 9 and 8 are distinct strengths everywhere, then 7,
+     then 6 — never one flat «high» signal; genre names normalize
+     to canonical keys so imported English/Arabic labels actually
+     meet candidate keys. A favourited 7/6 still stays below an 8. */
+  const sigW=m=>m.rating>=8?2+(m.rating-8)*0.75+(m.fav?0.5:0)
+    :(m.rating>=7?0.85+(m.fav?0.5:0)
+    :(m.rating>=6?0.4+(m.fav?0.5:0)
+    :(m.fav?3:(m.rating&&m.rating<=5?-2:(m.status==="want"?1:(m.status==="watched"?0.4:0))))));
   state.movies.forEach(m=>{
-    const gs=(m.genres&&m.genres.length?m.genres:GENRE_OF[m.title])||[];
+    const gs=genreKeysOf(m.genres&&m.genres.length?m.genres:(GENRE_OF[canonTitle(m.title)]||GENRE_OF[m.title]||[]));
     const wgt=sigW(m);
     if(wgt) gs.forEach(g=>genreLearn[g]=(genreLearn[g]||0)+wgt);
     const cat=categoryOf(m.title);
@@ -8591,7 +8835,35 @@ function tasteProfile(){
     const cat=hit?categoryOf(hit):null;
     if(cat) catLearn[cat]=(catLearn[cat]||0)-0.7;
   });
-  tasteProfileCache={key,rated,favs,want,signal,w,typeScore,typeHigh,decades,genreLearn,catLearn};
+  /* v193 priority shelves: every 8-10 work on the top shelf and
+     every 7/6 work on the second shelf below it, each indexed by
+     genre so candidate affinity stays fast with hundreds of
+     anchors. Separate shelves keep a crowd of 7s from diluting
+     or outvoting the 8-10 profile. */
+  const makeAnchors=list=>list.map(m=>({
+    title:m.title,year:m.year||null,type:m.type,rating:m.rating,
+    weight:topRatingWeight(m.rating,m.fav),cat:categoryOf(m.title),
+    genres:genreKeysOf(m.genres&&m.genres.length?m.genres:(GENRE_OF[canonTitle(m.title)]||GENRE_OF[m.title]||[])),
+  })).filter(a=>a.genres.length);
+  const topAnchors=makeAnchors(rated.filter(m=>m.rating>=8));
+  const secondaryAnchors=makeAnchors(rated.filter(m=>m.rating>=6&&m.rating<8));
+  const aw=[3.4,2,0.8,0.6,0.45];
+  const indexShelf=anchors=>{
+    const byGenre=new Map(), vector={};
+    anchors.forEach(a=>a.genres.forEach((g,i)=>{
+      if(!byGenre.has(g)) byGenre.set(g,[]);
+      byGenre.get(g).push(a);
+      vector[g]=(vector[g]||0)+a.weight*(aw[i]||0.45);
+    }));
+    return {byGenre,vector,
+      norm:Math.sqrt(Object.values(vector).reduce((sum,v)=>sum+v*v,0))};
+  };
+  const topShelf=indexShelf(topAnchors), secondaryShelf=indexShelf(secondaryAnchors);
+  tasteProfileCache={key,rated,favs,want,signal,w,typeScore,typeHigh,decades,genreLearn,catLearn,
+    topAnchors,topAnchorsByGenre:topShelf.byGenre,topGenreVector:topShelf.vector,topGenreNorm:topShelf.norm,
+    secondaryAnchors,secondaryAnchorsByGenre:secondaryShelf.byGenre,
+    secondaryGenreVector:secondaryShelf.vector,secondaryGenreNorm:secondaryShelf.norm,
+    topAffinityCache:new Map()};
   return tasteProfileCache;
 }
 
@@ -8669,7 +8941,8 @@ function personalize(pool,opts){
   const ck=(opts?.proportion===false?"lane|":"") + dataVersion+"|"+state.movies.length+"|"+state.watchedSet.length+"|"+(state.diary||[]).length+"|"+(state.knownTitles||[]).length+"|"+(state.watchedRegistry||[]).length+"|"+(state.unwatchedTitles||[]).length+"|"+(state.sync||[]).length+"|"+state.genrePrefs.liked.join(",")+"|"+state.genrePrefs.disliked.join(",")+"|"+state.notForMe.join(",");
   const hit=personalizeCache.get(pool);
   if(hit&&hit.key===ck) return hit.result;
-  const {signal,w,typeScore,typeHigh,decades,genreLearn,catLearn}=tasteProfile();
+  const profile=tasteProfile();
+  const {signal,w,typeScore,typeHigh,decades,genreLearn,catLearn}=profile;
   const dedupedPool=[]; /* v178: same work via alias/year±1 enters once */
   for(const tup of pool||[]){ const cand={title:tup[0],year:tup[1]};
     if(!dedupedPool.some(([t,y])=>sameWork({title:t,year:y},cand))) dedupedPool.push(tup); }
@@ -8684,6 +8957,14 @@ function personalize(pool,opts){
         -gs.filter(g=>state.genrePrefs.disliked.includes(g)).length*6
         +Math.max(-6,Math.min(8,gs.reduce((a,g)=>a+(genreLearn[g]||0),0)));
       const cat=categoryOf(title);
+      /* v193 TOP PRIORITY: closeness to anything rated 8-10 is the
+         strongest recommendation signal, then closeness to his
+         7s and 6s below it, applied in full even when the library
+         is still small. An explicitly disliked genre
+         («ليس لي») still outranks it; national proportion below
+         still governs how national cinemas are dosed. */
+      const top=topPriorityAffinity(gs,type,year,cat,profile);
+      const topBoost=top.boost*(gs.some(g=>state.genrePrefs.disliked.includes(g))?0.3:1);
       /* v180 (Ahmad 20:53: «مين قالك ان انا بحب الهندي؟»): a national
          cinema is not taste-neutral filler. Andhadhun/Sholay entered
          «لأنك منحت Once Upon a Time in America» on crime/thriller
@@ -8713,11 +8994,15 @@ function personalize(pool,opts){
         +(meta.imdb?(meta.imdb-7.5)*3:0)+genreDelta+catDelta+explore;
       /* Genre taste applies immediately (onboarding picks count even
          before any rating); the rest scales with the user's data. */
-      const rawScore=base+genreDelta*(w?1:0.8)+(delta-genreDelta)*w-nationalPenalty+fameBonus;
+      const rawScore=base+genreDelta*(w?1:0.8)+(delta-genreDelta)*w+topBoost-nationalPenalty+fameBonus;
       const score=Math.max(30,Math.min(99,Math.round(rawScore)));
       let reason=why;
       const lovedGenre=gs.map(g=>[g,genreLearn[g]||0]).sort((a,b)=>b[1]-a[1])[0];
-      if(signal>=2&&cat&&catLearn[cat]>=6)
+      if(top.best&&top.closeness>=0.55
+         &&(top.shared.includes(top.best.genres[0])||top.shared.length>=2)
+         &&!reason.includes(top.best.title))
+        reason+=` قريب من أجواء «${top.best.title}» الذي منحته ${top.best.rating}.`;
+      else if(signal>=2&&cat&&catLearn[cat]>=6)
         reason+=` — ${CAT_TASTE_AR[cat]||cat} من ذوقك.`;
       else if(signal>=2&&lovedGenre&&lovedGenre[1]>=3)
         reason+=` قريب من أجواء ${(GENRES.find(([k])=>k===lovedGenre[0])||[])[1]||""} التي تحبها.`;
@@ -8725,9 +9010,15 @@ function personalize(pool,opts){
         reason+=` وذوقك يؤكدها: ${typeHigh[type]} ${TYPE_AR[type]==="فيلم"?"فيلمًا":TYPE_AR[type]==="مسلسل"?"مسلسلًا":"أنمي"} قيّمته عاليًا.`;
       else if(signal>=3&&meta.imdb>=8.5)
         reason+=` وتقييمه العالي يتوافق مع متوسط تقييماتك.`;
-      return {title,year,type,score,rawScore,why:reason,imdb:meta.imdb,wiki:meta.wiki,cat};
+      return {title,year,type,score,rawScore,why:reason,imdb:meta.imdb,wiki:meta.wiki,cat,
+        _topAffinity:top.affinity,_topBoost:topBoost,
+        _topAnchor:top.best?.title||null,_topRating:top.best?.rating||null,_topShared:top.shared};
     })
-    .sort((a,b)=>b.score-a.score);
+    /* v193: order by the UNCLAMPED score — the displayed taste %
+       caps at 99, and sorting by it flattened every top-priority
+       candidate into an arbitrary tie. */
+    .sort((a,b)=>(b.rawScore-a.rawScore)||(b._topAffinity-a._topAffinity)
+      ||((b.imdb||0)-(a.imdb||0)));
   const ordered=opts?.proportion===false?result:nationalShareOrder(result);
   personalizeCache.set(pool,{key:ck,result:ordered});
   return ordered;
@@ -8757,19 +9048,28 @@ function allPoolTuples(){
 function diverseOrder(items,limit){
   const buckets={movie:[],series:[],anime:[]};
   items.forEach(x=>(buckets[x.type]||buckets.movie).push(x));
-  const out=[]; let guard=0, lastGenre=null;
-  while(out.length<limit&&guard++<900){
-    let progressed=false;
-    for(const t of ["movie","series","anime"]){
-      const b=buckets[t]; if(!b.length) continue;
-      /* diversity: prefer a different primary genre than previous */
-      let idx=b.findIndex(x=>((GENRE_OF[x.title]||[])[0]||null)!==lastGenre);
-      if(idx<0) idx=0;
-      const next=b.splice(idx,1)[0];
-      lastGenre=(GENRE_OF[next.title]||[])[0]||lastGenre;
-      out.push(next); progressed=true; if(out.length>=limit) break;
-    }
-    if(!progressed) break;
+  const out=[]; let lastType=null,lastGenre=null;
+  const strength=x=>x.rawScore??x.score??85;
+  while(out.length<limit){
+    const heads=Object.entries(buckets).filter(([,b])=>b.length)
+      .map(([t,b])=>({t,x:b[0]}));
+    if(!heads.length) break;
+    /* v193: diversity rotates only INSIDE a near-tie priority
+       window. A clear top-priority title (close to an 8-10 work,
+       or after it a 7/6 work)
+       is never demoted behind a much weaker title merely to
+       alternate movie/series/anime or genre. */
+    const best=Math.max(...heads.map(h=>strength(h.x)));
+    const near=heads.filter(h=>strength(h.x)>=best-6);
+    near.sort((a,b)=>(strength(b.x)-strength(a.x))
+      ||(((b.x._topAffinity||0)-(a.x._topAffinity||0))));
+    const pick=near.find(h=>h.t!==lastType
+      &&((GENRE_OF[h.x.title]||[])[0]||null)!==lastGenre)
+      ||near.find(h=>h.t!==lastType)||near[0];
+    buckets[pick.t].shift();
+    lastType=pick.t;
+    lastGenre=(GENRE_OF[pick.x.title]||[])[0]||lastGenre;
+    out.push(pick.x);
   }
   return out;
 }
@@ -8951,7 +9251,7 @@ function genreChips(title,src,plain){
      chip sits inside another button (onboarding favourites). */
   return `<span class="genre-chips" role="group" aria-label="أنواع ${esc(canonTitle(title))}: ${esc(gs.join("، "))}">${gs.map(g=>plain
     ?`<span class="genre-chip">${esc(g)}</span>`
-    :`<button type="button" class="genre-chip genre-chip-btn" data-genre="${esc(GENRE_KEYS[g]||g)}" data-genre-label="${esc(g)}" aria-label="عناوين ${esc(g)}">${esc(g)}</button>`).join("")}</span>`;
+    :`<button type="button" class="genre-chip genre-chip-btn" data-genre="${esc(genreKeysOf([g])[0]||g)}" data-genre-label="${esc(g)}" aria-label="عناوين ${esc(g)}">${esc(g)}</button>`).join("")}</span>`;
 }
 function openGenre(key,label){
   state.genreBrowse={key,label:label||(GENRES.find(([k])=>k===key)||[])[1]||key};
@@ -8965,8 +9265,9 @@ function genreSection(){
      watched / rated / watchlisted / unreleased never shown (Ahmad
      21:16-21:22: anything watched or rated on any platform must not
      come back as a recommendation; similar titles may). */
+  const genreKey=genreKeysOf([g.key])[0]||g.key;
   const items=nationalShareOrder(personalize(allPoolTuples())
-    .filter(r=>genresFor(r.title,r).some(l=>(GENRE_KEYS[l]||l)===g.key)))
+    .filter(r=>genreKeysOf(genresFor(r.title,r)).includes(genreKey)))
     .slice(0,36);
   return `<section class="plain" id="genreBrowse" aria-label="عناوين ${esc(g.label)}">
     <h2>${glueEmoji(esc(g.label)+" 🎬")}</h2>
@@ -10296,7 +10597,7 @@ function scopeChips(s){
 }
 const scopeEmpty=s=>scopeOfSection(s)!=="global"?`<p class="notice">لا عناوين ${scopeOfSection(s)==="anime"?"أنمي":"عربية وآسيوية"} في هذا القسم الآن — «عالمي» هو الأساسي، وستظهر هنا فور وصولها.</p>`:"";
 function discoverySection(){
-  const topRated=[...state.movies].filter(m=>m.rating>=8).sort((a,b)=>b.rating-a.rating)[0];
+  const topRated=topRatedAnchor();
   const anchor=topRated?.title;
   const anchorRating=topRated?.rating;
   const f=state.discFilter;
@@ -10319,7 +10620,9 @@ function discoverySection(){
       if(used.has(k)||!discPass(x)||(!x._ownWant&&isExcludedTitle(x.title,x.year,x.type,x))) continue;
       used.add(k); out.push(x); if(out.length>=limit) break; }
     return out; };
-  const anchorGenres=new Set((typeof GENRE_OF!=="undefined"&&GENRE_OF[anchor])||topRated?.genres||[]);
+  const anchorGenres=new Set(genreKeysOf([
+    ...((typeof GENRE_OF!=="undefined"&&GENRE_OF[anchor])||[]),
+    ...(topRated?.genres||[])]));
   /* v167 (Ahmad 15:36 «ايه علاقة ده بـMemories of Murder»): the
      because row had NO relation gate — Over the Garden Wall and
      Kaguya share ZERO genres with Memories of Murder (crime/
@@ -10332,12 +10635,7 @@ function discoverySection(){
     .map(r=>({...r,_g:r._shared.length,
       why:r._shared.length?`${r.why} يشاركه ${r._shared.map(g=>(GENRES.find(([k])=>k===g)||[])[1]||g).join(" و")}.`:r.why}));
   const becauseOrdered=nationalShareOrder(becauseRaw);
-  const genreCounts={};
-  state.genrePrefs.liked.forEach(g=>genreCounts[g]=(genreCounts[g]||0)+3);
-  state.movies.forEach(m=>{ if(m.fav||m.rating>=8)
-    ((m.genres&&m.genres.length?m.genres:(typeof GENRE_OF!=="undefined"?GENRE_OF[m.title]:null))||[])
-      .forEach(g=>genreCounts[g]=(genreCounts[g]||0)+(m.fav?2:1)); });
-  const topGenre=Object.entries(genreCounts).sort((a,b)=>b[1]-a[1])[0]?.[0];
+  const topGenre=topGenreKey();
   const genreLabelAr=(GENRES.find(([k])=>k===topGenre)||[])[1];
   const want=take(state.movies.filter(m=>m.status==="want"&&!isWatchedTitle(m.title,m.year)&&isReleasedTitle(m.title,m.year,m))
     .map(m=>({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,genres:m.genres,poster:m.poster,originalTitle:m.originalTitle,ext:m.ext,_ownWant:true})),24);
@@ -10543,6 +10841,17 @@ function vaEndless(primary,useDiscFilter,onlyFn,opts){
     ext:x.ext||(x.imdbId?{imdb:x.imdbId}:null),
     genres:x.genres||null,imdb:x.imdbRating??x.imdb??null,poster:x.poster||null,
     why:x.why||"عنوان مرتبط من أقسام الموقع الحية."}));
+  /* v193: live-feed kin entering through «المزيد» obey the same
+     priority — 8-10 first, then 7, then 6 — then verified
+     strength. */
+  feedTitles.forEach(x=>{
+    const top=topPriorityAffinity(
+      genreKeysOf(x.genres?.length?x.genres:(GENRE_OF[x.title]||[])),
+      x.type,x.year,categoryOf(x.title));
+    x._topAffinity=top.affinity; x._topBoost=top.boost;
+  });
+  feedTitles.sort((a,b)=>(b._topBoost-a._topBoost)
+    ||((b.imdb||0)-(a.imdb||0)));
   vaDedupPush(out,seen,feedTitles,pass);
   return opts?.proportion===false?out:globalTasteOrder(out);
 }
@@ -10615,28 +10924,24 @@ function viewAllData(key){
       note:"يُحدَّث تلقائيًا من IMDb وAniList، وقد تتغير التواريخ. «ذكّرني» أو «أضفه» يفعّل التذكير."};
   }
   if(key==="because"){
-    const topRated=[...state.movies].filter(m=>m.rating>=8).sort((a,b)=>b.rating-a.rating)[0];
+    const topRated=topRatedAnchor();
     if(topRated){
-      const anchorGenres=new Set(GENRE_OF[topRated.title]||topRated.genres||[]);
+      const anchorGenres=new Set(genreKeysOf([
+        ...(GENRE_OF[topRated.title]||[]),...(topRated.genres||[])]));
       const anchorGenreList=[...anchorGenres];
       const primary=kinshipOrder(personalize(allPoolTuples()),anchorGenreList,topRated.type,topRated.year)
         .map(r=>({...r,_g:r._shared.length,
           why:r._shared.length?`${r.why} يشاركه ${r._shared.map(g=>(GENRES.find(([k])=>k===g)||[])[1]||g).join(" و")}.`:r.why}));
       const primaryOrdered=nationalShareOrder(primary);
-      return rec(vaEndless(primaryOrdered,true,x=>relatedToAnchor(genresFor(x.title,x).map(l=>GENRE_KEYS[l]||l),anchorGenreList).ok),
+      return rec(vaEndless(primaryOrdered,true,x=>relatedToAnchor(genreKeysOf(genresFor(x.title,x)),anchorGenreList).ok),
         "قريبة منه في النوع والأجواء فقط — «المزيد» يجلب جديدًا مرتبطًا به.");
     }
     key="strong";
   }
   if(key==="genre"){
-    const genreCounts={};
-    state.genrePrefs.liked.forEach(g=>genreCounts[g]=(genreCounts[g]||0)+3);
-    state.movies.forEach(m=>{ if(m.fav||m.rating>=8)
-      ((m.genres&&m.genres.length?m.genres:GENRE_OF[m.title])||[])
-        .forEach(g=>genreCounts[g]=(genreCounts[g]||0)+(m.fav?2:1)); });
-    const topGenre=Object.entries(genreCounts).sort((a,b)=>b[1]-a[1])[0]?.[0];
+    const topGenre=topGenreKey();
     if(topGenre){
-      const inGenre=x=>genresFor(x.title,x).some(l=>(GENRE_KEYS[l]||l)===topGenre);
+      const inGenre=x=>genreKeysOf(genresFor(x.title,x)).includes(topGenre);
       const primary=personalize(allPoolTuples()).filter(inGenre);
       return rec(vaEndless(primary,true,inGenre),
         "من نوعك المفضل فقط — «المزيد» يجلب عناوين جديدة منه حتى تنفد المعروفة.");
@@ -10669,7 +10974,7 @@ function viewAllData(key){
     const MOOD_CORE={laugh:["comedy"],thrill:["thriller","crime","mystery"],cry:["drama","romance"],think:["drama","mystery","scifi"],chill:["comedy","drama","family","animation"],horror:["horror","thriller"],romance:["romance"],epic:["adventure","action","fantasy","history","war"]};
     const moodGenres=new Set(MOOD_CORE[state.mood]||[]);
     return rec(vaEndless(personalize(tuples),false,
-      x=>genresFor(x.title,x).some(l=>moodGenres.has(GENRE_KEYS[l]||l))),
+      x=>genreKeysOf(genresFor(x.title,x)).some(g=>moodGenres.has(g))),
       "وفق مزاجك الليلة وذوقك — «المزيد» يجلب عناوين جديدة من أجواء هذا المزاج حتى تنفد المعروفة. غيّر المزاج من الرئيسية ويتغير هذا كله.");
   }
   if(key==="strong"){
@@ -12332,6 +12637,33 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
         const head=document.querySelector("#viewAllSection .sec-head b");
         if(head&&data.endless) head.textContent=
           Math.min(state.pageLimits.viewAll,items.length)+" من "+items.length+" عنوانًا";
+        idleLater(()=>loadPosters(),400);
+        return;
+      }
+    }
+    /* v193 (Ahmad 23:07-23:08): growing «شاهدته» fell through to a
+       FULL section rebuild — 240+ heavy cards recreated on every
+       sentinel hit, posters flickering and scroll turning heavy.
+       Append only the next 30 like library/stats/viewAll; existing
+       DOM, posters and scroll are never touched. */
+    if(key==="watched"){
+      const prev=state.pageLimits.watched||PAGE_SIZE;
+      const items=watchedItems();
+      state.pageLimits.watched=prev+PAGE_SIZE;
+      const ul=document.querySelector("#watched ul");
+      if(ul){
+        const tmp=document.createElement("ul");
+        tmp.innerHTML=items.slice(prev,state.pageLimits.watched)
+          .map(it=>listIsRows()?condensedRow(it,"watched"):watchedCardHtml(it)).join("");
+        wire(tmp); [...tmp.children].forEach(li=>ul.appendChild(li));
+        const lm=document.querySelector('#watched [data-load-more="watched"]')?.closest(".load-more");
+        if(lm){ const shown=Math.min(state.pageLimits.watched,items.length);
+          if(shown>=items.length) lm.remove();
+          else { lm.outerHTML=loadMoreHtml("watched",shown,items.length);
+            const nl=document.querySelector('#watched [data-load-more="watched"]');
+            if(nl){ nl.onclick=()=>grow("watched");
+              const sen=nl.closest("[data-load-sentinel]");
+              if(sen&&window.__mmzPageObserver) window.__mmzPageObserver.observe(sen); } } }
         idleLater(()=>loadPosters(),400);
         return;
       }
