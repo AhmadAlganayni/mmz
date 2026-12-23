@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v179-2026-12-23";
+const VERSION = "v180-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -253,8 +253,10 @@ section.plain>.filters{margin-top:14px}
    poster whose natural ratio differs from its frame shows WHOLE
    (contain) over a blurred fill of itself — never cropped art,
    never plain bars. Exact 2/3 posters keep filling edge to edge. */
-.poster-full-wrap{position:relative;overflow:hidden;background:#14101f}
-.poster-full-wrap::before{content:"";position:absolute;inset:-12%;z-index:0;background-image:var(--poster-bg);background-size:cover;background-position:center;filter:blur(18px) brightness(.55) saturate(1.15);transform:scale(1.15)}
+.pwrap:has(img.loaded) .pfall,.mini-poster:has(img.loaded) .mini-fall{opacity:0!important}
+.pimg,.libimg,.mini-poster .pimg{object-position:center!important}
+.poster-full-wrap{position:relative;overflow:hidden;background:#14101f
+.poster-full-wrap::before{content:"";position:absolute;inset:-12%;z-index:0;background-image:var(--poster-bg);background-size:cover;background-position:center;filter:blur(10px) brightness(.55) saturate(1.15);transform:scale(1.08)}
 img.poster-full{object-fit:contain!important;object-position:center!important;z-index:1;background:transparent!important;padding:0!important}
 .detail-hero img.pimg-detail.poster-full{background:linear-gradient(160deg,#241d33,#120e1a)!important}
 /* v169 (Ahmad 16:49-16:50 «رجوع… طالعة من مكانها… المفروض رجوع
@@ -660,8 +662,19 @@ try{
   try{
    if(!img||!img.naturalWidth||!img.naturalHeight) return;
    if(img.dataset.posterTitle==="Baywatch") return; /* baked bars: zoom-crop stays */
-   const frame=(img.clientWidth&&img.clientHeight)?img.clientWidth/img.clientHeight:2/3;
+   const _src0=img.currentSrc||img.src;
+   if(img.dataset.fitSrc===_src0) return; /* v180 perf: refitting every poster on every DOM mutation forced layout reads (clientWidth) mid-scroll — freeze/lag */
+   img.dataset.fitSrc=_src0;
+   /* card frames are 2/3 by design; only detail measures */
+   const frame=img.classList.contains("pimg-detail")&&img.clientWidth&&img.clientHeight?img.clientWidth/img.clientHeight:2/3;
    const ratio=img.naturalWidth/img.naturalHeight;
+   /* v180 (Ertugrul): landscape art in a portrait card is a backdrop/
+      title-card, never a poster — replace it via the bypass chain
+      once instead of showing huge blur bars. Detail keeps its banner. */
+   if(ratio>1.05&&!img.classList.contains("pimg-detail")&&img.dataset.posterTitle&&!img.dataset.landscapeRetry){
+     img.dataset.landscapeRetry="1";
+     setTimeout(()=>{ try{ window.__mmzPosterRetry&&window.__mmzPosterRetry(img); }catch{} },60);
+   }
    const wrap=img.parentElement;
    /* v177: blur fill belongs ONLY to a dedicated poster frame.
       A suggestion img's parent is the row <button> — wrapping it
@@ -702,10 +715,14 @@ try{
    if(img.complete&&img.naturalWidth) fitPoster(img); }); }catch{} };
  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",scanPosters);
  else scanPosters();
- let _fitT=0;
- new MutationObserver(muts=>{ /* v171 audit: toast/icon churn must not rescan every poster */
-   const hit=muts.some(mu=>[...mu.addedNodes].some(n=>n.nodeType===1&&(n.tagName==="IMG"||n.querySelector?.("img"))));
-   if(!hit) return; clearTimeout(_fitT); _fitT=setTimeout(scanPosters,120); })
+ let _fitT=0; const _fitQueue=new Set();
+ new MutationObserver(muts=>{ /* v180 perf: fit ONLY newly added posters; rescanning+measuring every poster on each mutation batch was a scroll-freeze source */
+   for(const mu of muts) for(const n of mu.addedNodes){ if(n.nodeType!==1) continue;
+     if(n.tagName==="IMG"&&n.matches?.(POSTER_SEL)) _fitQueue.add(n);
+     else n.querySelectorAll?.(POSTER_SEL).forEach(i=>_fitQueue.add(i)); }
+   if(!_fitQueue.size) return; clearTimeout(_fitT);
+   _fitT=setTimeout(()=>{ const q=[..._fitQueue]; _fitQueue.clear();
+     q.forEach(img=>{ if(img.complete&&img.naturalWidth) fitPoster(img); }); },120); })
    .observe(document.documentElement,{childList:true,subtree:true});
 }catch{}
 
@@ -1248,7 +1265,7 @@ let state={
   discFilter:{type:"all",minRating:0}, scopeFilters:{}, arabAsianFilter:"all", animationFilter:"all", csvPreview:null, genreBrowse:null, viewAll:null, viewAllCategory:"all",
   notice:"", noticeAction:null, undo:null, view:null, viewOpener:null, openedSync:store.get("opened-sync",null), editingAccount:null, kbPad:0, where:null, drawer:false, drawerTarget:null, drawerTab:"accounts", drawerOpener:null,
   dl: store.get("download", {status:"idle",done:0,total:0,at:null}),
-  following: store.get("following", []), customLists: store.get("custom-lists", []), openListId:null, sharedList:null, sharePublic: store.get("share-public", true), shareList: store.get("share-list", "watchlist"), followView:null,
+  following: store.get("following", []), customLists: store.get("custom-lists", []), openListId:null, sharedList:null, sharePublic: store.get("share-public", true), showSyncBadge: store.get("show-sync-badge", true), shareList: store.get("share-list", "watchlist"), followView:null,
   pageLimits:{library:30,watched:30,diary:30,calendar:30,stats:30,viewAll:30}, statsList:null, /* v106: lighter first DOM, sentinel grows */
 };
 for(const k of ["sync","recs","diary","top4","notForMe","watchedSet","removedTitles","knownTitles","watchedRegistry","unwatchedTitles","reminders","following","customLists"]) if(!Array.isArray(state[k])) state[k]=[];
@@ -1393,7 +1410,7 @@ for(const k of Object.keys(state.watchlistImports||{})){
 }
 function backupData(light){ return {app:"MMZ — My Movie Zone",version:VERSION,exportedAt:new Date().toISOString(),
   movies:light?state.movies.map(m=>{ const {poster,...rest}=m; return rest; }):state.movies,sync:state.sync,accounts:state.accounts,recs:state.recs,syncTargets:state.syncTargets,autoApply:state.autoApply,
-  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,profileAvatar:state.profileAvatar,profileAvatarRemovedAt:state.profileAvatarRemovedAt,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,removedTitles:state.removedTitles,knownTitles:state.knownTitles,watchedRegistry:state.watchedRegistry,unwatchedTitles:state.unwatchedTitles,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,pendingLink:state.pendingLink,proxyUrl:normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL,onboarded:state.onboarded,reminders:state.reminders,following:state.following,customLists:state.customLists,sharePublic:state.sharePublic,shareList:state.shareList,openedSync:state.openedSync,installBannerDismissed:state.installBannerDismissed,dl:state.dl,titleInfo:light?{}:store.get("titleInfo",{}),posters:light?{}:store.get("posters",{}),ratingsCache:light?{}:store.get("ratings-cache",{})}; }
+  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,profileAvatar:state.profileAvatar,profileAvatarRemovedAt:state.profileAvatarRemovedAt,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,removedTitles:state.removedTitles,knownTitles:state.knownTitles,watchedRegistry:state.watchedRegistry,unwatchedTitles:state.unwatchedTitles,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,pendingLink:state.pendingLink,proxyUrl:normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL,onboarded:state.onboarded,reminders:state.reminders,following:state.following,customLists:state.customLists,sharePublic:state.sharePublic,showSyncBadge:state.showSyncBadge,shareList:state.shareList,openedSync:state.openedSync,installBannerDismissed:state.installBannerDismissed,dl:state.dl,titleInfo:light?{}:store.get("titleInfo",{}),posters:light?{}:store.get("posters",{}),ratingsCache:light?{}:store.get("ratings-cache",{})}; }
 /* v100 (Ahmad 21:35): every press must REALLY persist — watched,
    add-to-watchlist, remove, rate — and the app must stay fast and
    smooth, no hang, no delay. Root causes fixed here:
@@ -1802,13 +1819,18 @@ var titleIndex=null;
    known-titles tombstone set harvested from library/watched/diary
    and consulted by EVERY recommendation surface; save merges the
    stored newer state instead of overwriting it. */
+const _identityKeysCache=new Map();
 const identityKeys=(title,originalTitle)=>{
+  const ck=String(title||"")+"\u0001"+String(originalTitle||"");
+  const hit=_identityKeysCache.get(ck); if(hit) return hit;
   const out=new Set();
   for(const t of [title,originalTitle]){ if(!t) continue;
     out.add(titleKey(t));
     const pre=String(t).split(/[:：–—-]/)[0];
     if(pre&&pre.trim().length>=4) out.add(titleKey(pre)); }
-  return [...out].filter(Boolean);
+  const res=[...out].filter(Boolean);
+  if(_identityKeysCache.size>6000) _identityKeysCache.clear();
+  _identityKeysCache.set(ck,res); return res;
 };
 /* v172 audit: ext.imdb is an IMDb ID (tt…), never a rating. A
    corrupt/imported numeric value shared by many titles made dedupe
@@ -2071,8 +2093,14 @@ function mergeMoviesFromStorage(){
     mine.releaseDate=mine.releaseDate||sm.releaseDate||null;
     const rank=a=>a==="completed"?3:a==="rewatching"?2:a==="watching"?1:0;
     if(rank(sm.aniStatus)>rank(mine.aniStatus)) mine.aniStatus=sm.aniStatus;
-    if((sm.watchedEpisodes||[]).length>(mine.watchedEpisodes||[]).length){
-      mine.watchedEpisodes=sm.watchedEpisodes; mine.progress=sm.progress||mine.progress;
+    /* v180: episode progress is timestamped — the NEWER mark/unmark
+       wins. Length-wins resurrected unmarked episodes (marking
+       "disappeared"/came back) whenever a stale copy saved. */
+    if((Number(sm.progressAt)||0)>(Number(mine.progressAt)||0)
+      ||(!(Number(sm.progressAt)||0)&&!(Number(mine.progressAt)||0)
+        &&(sm.watchedEpisodes||[]).length>(mine.watchedEpisodes||[]).length)){
+      mine.watchedEpisodes=sm.watchedEpisodes||[]; mine.progress=sm.progress||mine.progress;
+      mine.progressAt=sm.progressAt||mine.progressAt;
       mine.seasons=sm.seasons||mine.seasons; mine.episodes=sm.episodes||mine.episodes; }
     mine.sources=[...new Set([...(mine.sources||[]),...(sm.sources||[])])];
     rememberKnown(mine.title,mine.year,mine.type,{originalTitle:mine.originalTitle,ext:mine.ext,
@@ -3302,7 +3330,7 @@ function updateStatsInPlace(){
   const prof=document.querySelector('[data-stat-nav="profile"] b');
   if(prof) prof.textContent=avg;
   set("rated",rated.length,`قيّمتها: ${rated.length} — افتح العناوين التي قيّمتها`);
-  const pending=state.sync.filter(i=>i.status==="pending").length;
+  const pending=state.showSyncBadge?state.sync.filter(i=>i.status==="pending").length:0;
   const gear=document.querySelector(".top-gear");
   if(gear){ let badge=gear.querySelector(".pill-badge");
     if(pending&&!badge){ badge=document.createElement("span"); badge.className="pill-badge"; gear.appendChild(badge); }
@@ -3917,7 +3945,7 @@ function render(){
   <div class="topbar">
     <button type="button" class="top-home" id="topHomeBtn" aria-label="MMZ — العودة إلى الأعلى" title="MMZ">${logoHtml("top-logo",44)}</button>
     <div class="top-greet">${validAvatar(state.profileAvatar)?avatarHtml(state.profileAvatar,state.profileName,34):""}<span class="top-greet-text">${timeGreeting()}${state.profileName?` يا <bdi>${esc(state.profileName)}</bdi>`:""} 👋</span></div>
-    <button type="button" class="btn top-gear" data-open-drawer="settings" aria-haspopup="dialog" aria-label="الإعدادات والحسابات والمزامنة" title="الإعدادات والحسابات والمزامنة">${setIcon("gear")}${pending.length?`<span class="pill-badge" aria-label="${pending.length} مزامنة معلّقة">${pending.length}</span>`:""}</button>
+    <button type="button" class="btn top-gear" data-open-drawer="settings" aria-haspopup="dialog" aria-label="الإعدادات والحسابات والمزامنة" title="الإعدادات والحسابات والمزامنة">${setIcon("gear")}${pending.length&&state.showSyncBadge?`<span class="pill-badge" aria-label="${pending.length} مزامنة معلّقة">${pending.length}</span>`:""}</button>
   </div>
   <header>
     <div class="greeting-row"><button type="button" class="random-pick" id="randomPickBtn" aria-label="اختر لي عنوانًا على ذوقي" title="اختر لي عنوانًا على ذوقي">${diceIcon()}<span class="rp-label">اختر لي</span></button><h1 dir="rtl">ما فيلم الليلة؟ 🎬</h1></div>
@@ -4099,7 +4127,7 @@ function drawerInnerHtml(pending){
     <nav class="drawer-nav" role="tablist" aria-label="أقسام الإعدادات والحسابات">
       ${[["sync",setIcon("sync")+"<span>المزامنة</span>"],["settings",setIcon("gear")+"<span>الإعدادات</span>"],["offline",null],["accounts",setIcon("user")+"<span>حساباتي</span>"]].map(([key,label])=>{
         const on=(state.drawerTab||"accounts")===key;
-        return `<button type="button" role="tab" id="drawer-tab-${key}" aria-selected="${on}" aria-controls="${key}" tabindex="${on?0:-1}" class="chip drawer-tab${key==="offline"?" io-btn":""}${on?" on":""}" data-drawer-go="${key}"${key==="sync"&&pending.length?` aria-label="المزامنة — ${pending.length} في الانتظار"`:""}>${key==="offline"?`${ICON_EXPORT}<span>دون اتصال</span>`:label}${key==="sync"&&pending.length?`<span class="tab-badge" aria-hidden="true">${pending.length}</span>`:""}</button>`;
+        return `<button type="button" role="tab" id="drawer-tab-${key}" aria-selected="${on}" aria-controls="${key}" tabindex="${on?0:-1}" class="chip drawer-tab${key==="offline"?" io-btn":""}${on?" on":""}" data-drawer-go="${key}"${key==="sync"&&pending.length?` aria-label="المزامنة — ${pending.length} في الانتظار"`:""}>${key==="offline"?`${ICON_EXPORT}<span>دون اتصال</span>`:label}${key==="sync"&&pending.length&&state.showSyncBadge?`<span class="tab-badge" aria-hidden="true">${pending.length}</span>`:""}</button>`;
       }).join("")}
     </nav>
     ${{sync:()=>syncSection(pending),settings:settingsSection,offline:offlineSection,accounts:accountsSection}[state.drawerTab||"accounts"]()}`;
@@ -5530,13 +5558,19 @@ const markAnimePosterVerified=u=>{ if(!u||posterPrintCover(u)) return;
    Brotherhood got the live-action film art the same way. Any work
    whose genres/pool say Animation is an animation work whatever
    its type label, and its art must prove animation. */
+const _animWorkCache=new Map(); let _animPoolKeys=null;
 const isAnimePosterWork=(title,movie)=>{
   if(movie?.type==="anime") return true;
+  const ck=normTitle(canonTitle(title))+"|"+(movie?.year||"")+"|"+(movie?.type||"");
+  if(_animWorkCache.has(ck)) return _animWorkCache.get(ck);
   const gs=[...(movie?.genres||[]),...((typeof GENRE_OF!=="undefined"&&GENRE_OF[canonTitle(title)])||[])];
-  if(gs.some(g=>/^(anime|animation|أنمي|انمي|أنيميشن|انيميشن)$/i.test(String(g)))) return true;
-  try{ return typeof ANIMATION_POOL!=="undefined"
-    &&ANIMATION_POOL.some(([t,y])=>normTitle(canonTitle(t))===normTitle(canonTitle(title))
-      &&(!movie?.year||!y||Math.abs(y-movie.year)<=1)); }catch{ return false; } };
+  let out=gs.some(g=>/^(anime|animation|أنمي|انمي|أنيميشن|انيميشن)$/i.test(String(g)));
+  if(!out){ try{ if(typeof ANIMATION_POOL!=="undefined"){
+      if(!_animPoolKeys) _animPoolKeys=new Set(ANIMATION_POOL.map(([t,y])=>normTitle(canonTitle(t))+"|"+(y||"")));
+      const nt=normTitle(canonTitle(title));
+      out=[movie?.year,movie?.year&&movie.year-1,movie?.year&&movie.year+1,""]
+        .some(y=>_animPoolKeys.has(nt+"|"+(y||""))); } }catch{} }
+  _animWorkCache.set(ck,out); return out; };
 /* v179: art fetched through the guarded identity chain below is
    VERIFIED for one work identity; embedded/title-only-cache/library
    art is only provisional until that chain proves it (the batch-
@@ -5568,7 +5602,8 @@ const posterAllowed=(title,u,movie)=>!!u&&!posterPrintCover(u)
   &&(!posterWikiUnproven(u)
     ||posterCanon(u)===posterCanon(POSTERS[title])
     ||posterCanon(u)===posterCanon(versionIdentity(title,movie?.year)?.poster))
-  &&(!isAnimePosterWork(title,movie)||animePosterTrusted(u));
+  &&(!isAnimePosterWork(title,movie)||animePosterTrusted(u)
+    ||posterCanon(u)===posterCanon(POSTERS[title])); /* v180: embedded art shows provisionally while identity verification swaps it in place — blank gradient was worse (Spy x Family/Gravity Falls hidden, Berserk/Evangelion have no embedded art at all) */
 const posterCandidates=(title,movie)=>{
   if(NO_OFFICIAL_POSTER_YET.has(canonTitle(title))
     &&typeof releaseState==="function"&&!releaseState(title,movie?.year,movie).released) return [];
@@ -5678,7 +5713,35 @@ const LOOKUP_ALIASES={"Insomniacs After School":["Kimi wa Houkago Insomnia","Kim
    poster stays. Arabic-display titles keep Arabic/original art;
    anime keeps AniList identity authority. */
 const NON_ENGLISH_ORIGINALS=new Set(["Yellow Letters","Sentimental Value"]);
-const wantsEnglishPoster=(title,type)=>type!=="anime"&&!/[\u0600-\u06FF]/.test(String(title||""));
+/* v180 (Ahmad 20:54-20:55): the FAMOUS poster stays. English-written
+   upgrade applies ONLY to works whose original language is not
+   English (Sentimental Value Norwegian, Danish, Japanese global
+   releases…) — an already-English/famous poster (The Witch, Tokyo
+   Story's famous art) is never swapped for a storefront variant. */
+const wantsEnglishPoster=(title,type)=>type!=="anime"&&!/[\u0600-\u06FF]/.test(String(title||""))
+  &&(NON_ENGLISH_ORIGINALS.has(canonTitle(title))
+    ||["arabic","japanese","korean","chinese","indian","turkish"].includes((()=>{try{return categoryOf(title)}catch{return null}})()));
+/* v180 one-time heal (Adventure Time): verification already swapped
+   famous embedded art for storefront/season art on-device and cached
+   it as "verified". For unambiguous global titles (no colon, not
+   short/generic, not anime, no English-upgrade case) the embedded
+   famous poster is restored and the swapped cache/library art dropped.
+   Suspect titles (Avatar/Ethos/The Wire/anime) keep verified art. */
+try{ if(!store.get("poster-v180-famous",false)){ let changed=false;
+  const unambiguous=(t,ty)=>ty!=="anime"&&!/:/.test(t)&&canonTitle(t).length>9
+    &&typeof wantsEnglishPoster==="function"&&!wantsEnglishPoster(t,ty);
+  for(const k of Object.keys(posterCache)){ const parts=k.split("|");
+    if(parts.length<3) continue; const t=parts.slice(0,-2).join("|"),ty=parts[parts.length-1];
+    const emb=Object.keys(POSTERS).find(x=>normTitle(canonTitle(x))===t);
+    if(emb&&unambiguous(emb,ty)&&posterCanon(posterCache[k])!==posterCanon(POSTERS[emb])){
+      delete posterCache[k]; posterVerified.delete(k); changed=true; } }
+  state.movies.forEach(m=>{ if(m.poster&&POSTERS[m.title]&&unambiguous(m.title,m.type)
+      &&posterCanon(m.poster)!==posterCanon(POSTERS[m.title])){
+    m.poster=POSTERS[m.title]; changed=true; } });
+  if(changed){ store.set("posters",posterCache);
+    store.set("poster-verified-v179",[...posterVerified].slice(-4000)); save(); }
+  store.set("poster-v180-famous",true); } }catch{}
+
 /* v179: the documented original/wiki name is an identity alias
    (Diriliş: Ertuğrul for Resurrection Ertugrul; "Ethos (TV series)"
    stripped to Ethos) — without it TVMaze/IMDb exact-name checks
@@ -5715,13 +5778,13 @@ const posterSized=(u,w)=>{ if(!u) return u;
   return u; };
 const posterSrcset=u=>{
   if(!/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.com/.test(u||"")) return "";
-  return ` srcset="${esc(posterSized(u,342))} 342w, ${esc(posterSized(u,780))} 500w, ${esc(posterSized(u,780))} 780w" sizes="(max-width:640px) 46vw, 180px"`;
+  return ` srcset="${esc(posterSized(u,342))} 342w, ${esc(posterSized(u,500))} 500w" sizes="(max-width:640px) 46vw, 180px"`; /* v180: 500w descriptor pointed at the w780 file — every card decoded 780px art */
 };
 const posterCors=u=>/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.com|upload\.wikimedia\.org|thumb\.wikimedia\.org/.test(u||"")?' crossorigin="anonymous"':"";
 let posterEagerBudget=4;
 const posterImg=(title,cls,movie)=>{const u=posterFor(title,movie); if(!u) return "";
   const eager=posterEagerBudget-->0;
-  return `<img class="${cls}" src="${esc(posterSized(u,780))}"${posterSrcset(u)} alt="ملصق ${esc(title)}" loading="${eager?"eager":"lazy"}" ${eager?'fetchpriority="high"':""} decoding="async" referrerpolicy="no-referrer"${posterCors(u)} data-poster-title="${esc(title)}" data-poster-year="${movie?.year||""}" data-poster-type="${movie?.type||""}" onload="this.classList.add('loaded')" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`;};
+  return `<img class="${cls}" src="${esc(posterSized(u,500))}"${posterSrcset(u)} alt="ملصق ${esc(title)}" loading="${eager?"eager":"lazy"}" ${eager?'fetchpriority="high"':""} decoding="async" referrerpolicy="no-referrer"${posterCors(u)} data-poster-title="${esc(title)}" data-poster-year="${movie?.year||""}" data-poster-type="${movie?.type||""}" onload="this.classList.add('loaded')" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`;};
 try{ if(!store.get("poster-en-v170",false)){ let ch=false;
   NON_ENGLISH_ORIGINALS.forEach(t=>{ if(posterCache[t]){ delete posterCache[t]; ch=true; } });
   if(ch) store.set("posters",posterCache); store.set("poster-en-v170",true); } }catch{}
@@ -5779,10 +5842,8 @@ async function fetchPoster(title,year,type,opts={}){
     const tries=[
       async()=>{ // IMDb official poster via MMZ proxy, exact title+year+type(+Animation)
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-        for(const v of names){
-          const j=await fetchProxyJson(`${base}/poster?title=${enc(v)}&year=${year||""}&type=${anim?"anime":(type||"movie")}`,7000);
-          if(j?.poster&&!bypass.has(posterCanon(j.poster))) return j.poster;
-        }
+        const rs=await Promise.all(names.slice(0,2).map(v=>fetchProxyJson(`${base}/poster?title=${enc(v)}&year=${year||""}&type=${anim?"anime":(type||"movie")}`,7000).catch(()=>null)));
+        for(const j of rs) if(j?.poster&&!bypass.has(posterCanon(j.poster))) return j.poster;
         return null; },
       async()=>{ // AniList cover (animation authority)
         if(!anim) return null;
@@ -5812,9 +5873,10 @@ async function fetchPoster(title,year,type,opts={}){
         return null; },
       async()=>{ // iTunes US artwork: title written in English, strict identity
         const media=type==="movie"?"movie":"tvShow";
-        for(const v of variants){
-          const r=await posterFetch(`https://itunes.apple.com/search?term=${enc(v)}&media=${media}&country=US&limit=25`);
-          const res=(await r.json()).results||[];
+        const variantResults=await Promise.all(variants.slice(0,3).map(async v=>{
+          const r=await posterFetch(`https://itunes.apple.com/search?term=${enc(v)}&media=${media}&country=US&limit=10`);
+          return (await r.json()).results||[]; }).map(p2=>p2.catch(()=>[])));
+        for(const res of variantResults){
           /* v179: kind must match the work (a feature-movie result
              can never pose as a series — Ethos documentary DVD on
              the 2020 Turkish series), TV identity is the collection
@@ -5854,10 +5916,41 @@ async function fetchPoster(title,year,type,opts={}){
        official (original-language art is the honest fallback when
        no English-written poster exists), TVMaze, strict Wikipedia
        last. Arabic-display -> official IMDb first. */
-    const ordered=type==="anime"||(anim&&type==="movie")?[tries[1],tries[2],tries[3],tries[0],tries[4]]
-      :wantsEnglishPoster(title,type)?[tries[3],tries[0],tries[2],tries[1],tries[4]]
+    /* v180 ROOT CAUSE of missing/slow posters (Berserk/Evangelion/
+       Spy x Family/Gravity Falls blank): Promise.all waited for the
+       SLOWEST source (proxy names sequentially, 7s timeouts, iTunes
+       variants sequentially) even when AniList answered in <1s, and
+       the visible batch queued behind it. Now: priority race — a
+       hit wins as soon as every higher-priority source has settled,
+       or after a 1s grace; names/variants fetch in parallel.
+       Order: animation -> AniList authority; non-English original
+       -> English-written iTunes US; everything else -> IMDb famous
+       official poster first, never swapped for storefront art. */
+    /* v180: Japanese anime (type anime) -> AniList authority.
+       Western animation (Adventure Time/Gravity Falls/Avatar) is NOT
+       AniList/TVMaze season art — IMDb famous poster first (proxy
+       still requires Animation genre), TVMaze fallback. Series with
+       non-English original -> TVMaze portrait key art before iTunes
+       (Apple TV artwork is landscape title-card art: Ertugrul). */
+    const ordered=type==="anime"?[tries[1],tries[2],tries[0],tries[3],tries[4]]
+      :wantsEnglishPoster(title,type)?(type==="movie"?[tries[3],tries[0],tries[4]]:[tries[2],tries[0],tries[3],tries[4]])
       :[tries[0],tries[2],tries[3],tries[4]];
-    const results=await Promise.all(ordered.map(t=>t().catch(()=>null)));
+    /* v180 perf: race only the top-2 priority sources; the rest run
+       only if both miss. Racing every source (proxy+iTunes variants+
+       TVMaze+Wikipedia) for every visible title saturated weak 4G
+       and froze scrolling. */
+    const raceStage=stage=>new Promise(resolve=>{
+      const out=new Array(stage.length).fill(undefined); let settled=0,grace=null,done=false;
+      const finish=()=>{ if(!done){ done=true; clearTimeout(grace); resolve(out.map(x=>x||null)); } };
+      const check=()=>{ const hit=out.findIndex(x=>x);
+        if(hit>=0&&out.slice(0,hit).every(x=>x!==undefined)) return finish();
+        if(settled>=stage.length) return finish();
+        if(hit>=0&&!grace) grace=setTimeout(finish,800); };
+      stage.forEach((t,i)=>t().catch(()=>null).then(u=>{ out[i]=u||null; settled++; check(); }));
+      setTimeout(finish,8000); });
+    let results=await raceStage(ordered.slice(0,2));
+    if(!results.some(Boolean)&&ordered.length>2)
+      results=results.concat(await raceStage(ordered.slice(2)));
     for(const u of results){ if(u&&(posterAllowed(title,u,{year,type})
         ||(anim&&!posterPrintCover(u)&&!posterWikiUnproven(u)))
         &&!bypass.has(posterCanon(u))&&!brokenPosterUrls.has(posterCanon(u))){
@@ -6060,7 +6153,12 @@ async function loadPosters(){
     domMissing.add(pkey(card.dataset.cardTitle,y,ty));
     add(card.dataset.cardTitle,y,ty);
   });
-  await yieldFrame(); /* v140 chunk: DOM scan done, pools next task */
+  /* v180 perf: visible missing posters fetch FIRST — building the
+     whole universe (pools+TITLE_META+1000 library titles, each
+     posterFor-checked) before fetching what Ahmad is looking at
+     delayed posters and froze scroll. Universe only when idle. */
+  if(!domMissing.size){
+  await yieldFrame();
   Object.values(REC_POOL).flat().forEach(([t,y,ty])=>add(t,y,ty));
   UPDATES.forEach(u=>add(u[0],u[4],"movie"));
   CATALOG.forEach(([t,y,ty])=>add(t,y,ty));
@@ -6072,6 +6170,7 @@ async function loadPosters(){
   await yieldFrame();
   state.movies.forEach(m=>add(m.title,m.year,m.type));
   (state.watchedSet||[]).forEach(x=>add(x.title,x.year,x.type));
+  }
   const now=Date.now();
   /* v179 identity verification: EVERY visible poster that is not
      yet proven for its work identity (embedded batch art, legacy
@@ -6083,35 +6182,55 @@ async function loadPosters(){
      an English-written poster exists (Crouching Tiger/Godzilla).
      Marked verified ONLY on an authoritative return; failure
      retries on a later pass, never poisoned as "checked". */
+  /* v180 (Ahmad 20:55-20:59): verification must not swap the FAMOUS
+     poster (Adventure Time pink season art replaced the famous one)
+     nor freeze the site re-proving every visible card. Only SUSPECT
+     art is re-proven: Japanese anime, non-English originals (English-
+     written upgrade), same-name-risk titles (colon/short/generic:
+     Avatar/Ethos/The Wire), non-embedded cache/library art, wiki/
+     print/landscape art. Embedded authority art of an unambiguous
+     global title is the famous poster — it stays, marked verified
+     with zero network. Blank/unloaded visible art verifies first
+     (Grave of the Fireflies: AniList cover swaps in fast). */
   try{ if(!window.__mmzPosterVerify){ const seen=new Set(),queue=[];
     document.querySelectorAll("img[data-poster-title]").forEach(img=>{ const t=img.dataset.posterTitle;
       const y=Number(img.dataset.posterYear)||null,ty=img.dataset.posterType||"movie";
       const k=posterIdentityKey(t,y,ty);
       if(!t||seen.has(k)||posterVerified.has(k)) return; seen.add(k);
       const r=img.getBoundingClientRect(); if(r.bottom<0||r.top>vh+200) return;
-      queue.push([t,y,ty]); });
+      const before=posterFor(t,{year:y,type:ty});
+      const embedded=POSTERS[t]&&before&&posterCanon(before)===posterCanon(POSTERS[t]);
+      const landscape=img.naturalWidth&&img.naturalHeight&&img.naturalWidth/img.naturalHeight>1.05
+        &&!img.classList.contains("pimg-detail");
+      const suspect=ty==="anime"||wantsEnglishPoster(t,ty)||!embedded||landscape
+        ||posterWikiUnproven(before)||posterPrintCover(before)
+        ||/:/.test(t)||canonTitle(t).length<=9;
+      if(!suspect){ markPosterVerified(t,y,ty); return; }
+      queue.push([t,y,ty,img.classList.contains("loaded")?1:0]); });
+    queue.sort((a,b)=>a[3]-b[3]);
     if(queue.length){ window.__mmzPosterVerify=true;
-      (async()=>{ for(const [t,y,ty] of queue.slice(0,6)){
+      (async()=>{ let _vi=0; const _vw=async()=>{ while(_vi<Math.min(queue.length,6)){ const [t,y,ty]=queue[_vi++];
           const before=posterFor(t,{year:y,type:ty});
           const u=await fetchPoster(t,y,ty,{verify:true}).catch(()=>null);
           if(u&&posterCanon(u)!==posterCanon(before)){ paintPoster(t,u,y,ty);
-            const m=libByTitle(t,y); if(m&&posterCanon(m.poster)!==posterCanon(u)){ m.poster=u; save(); } } }
+            const m=libByTitle(t,y); if(m&&posterCanon(m.poster)!==posterCanon(u)){ m.poster=u; save(); } } } };
+        await Promise.all([_vw(),_vw()]);
         window.__mmzPosterVerify=false;
-        if(queue.length>6) setTimeout(loadPosters,700); })(); } } }catch{}
-  const missing=[...universe].filter(([k,[t,y,ty]])=>(domMissing.has(k)||!posterFor(t,{year:y,type:ty}))&&now-(posterAttempted.get(k)||0)>30000);
+        if(queue.length>6) setTimeout(loadPosters,900); })(); } } }catch{}
+  const missing=[...universe].filter(([k,[t,y,ty]])=>(domMissing.has(k)||!posterFor(t,{year:y,type:ty}))&&now-(posterAttempted.get(k)||0)>(domMissing.has(k)?10000:30000));
   if(!missing.length){ postersRequested=false; return; }
-  const batch=missing.slice(0,domMissing.size?12:8); /* v164: visible missing first, bigger visible batch */
+  const batch=missing.slice(0,domMissing.size?18:8); /* v164: visible missing first, bigger visible batch */
   (async()=>{
     let i=0,failed=false;
     const worker=async()=>{ while(i<batch.length){ const [k,[t,y,ty]]=batch[i++];
       const u=await fetchPoster(t,y,ty);
       if(u){ posterAttempted.delete(k); paintPoster(t,u,y,ty); }
       else { posterAttempted.set(k,Date.now()); failed=true; } } };
-    await Promise.all(domMissing.size?[worker(),worker(),worker()]:[worker(),worker()]); /* v164: 3 workers only for on-screen posters */
+    await Promise.all(domMissing.size?[worker(),worker(),worker(),worker()]:[worker(),worker()]); /* v164: 3 workers only for on-screen posters */
     postersRequested=false; // painted in place, never a re-render
     if(!navigator.onLine) return;
     if(missing.length>batch.length) setTimeout(loadPosters,700);
-    else if(failed) setTimeout(loadPosters,30000); // retry round, sooner
+    else if(failed) setTimeout(loadPosters,domMissing.size?10000:30000); // retry round, sooner
   })();
 }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ checkReleaseReminders(); checkNewInstallments(); loadPosters(); autoRefreshFeeds(); } });
@@ -7300,7 +7419,7 @@ function toggleEpisode(box,ctx,data,b){
   if(prog) prog.textContent=`موسم ${last?last[0]:1} · حلقة ${last?last[1]:0}`;
   requestAnimationFrame(()=>{ try{
     const target=ensureLib("want"); if(!target) throw new Error("no target");
-    target.watchedEpisodes=[...set];
+    target.watchedEpisodes=[...set]; target.progressAt=Date.now();
     target.progress=last?{season:last[0],episode:last[1]}:{season:1,episode:0};
     target.seasons=data.seasons.length; target.episodes=data.totalEpisodes||ordered.length;
     const all=ordered.length>0&&set.size>=ordered.length;
@@ -7833,7 +7952,18 @@ function personalize(pool){
         -gs.filter(g=>state.genrePrefs.disliked.includes(g)).length*6
         +Math.max(-6,Math.min(8,gs.reduce((a,g)=>a+(genreLearn[g]||0),0)));
       const cat=categoryOf(title);
+      /* v180 (Ahmad 20:53: «مين قالك ان انا بحب الهندي؟»): a national
+         cinema is not taste-neutral filler. Andhadhun/Sholay entered
+         «لأنك منحت Once Upon a Time in America» on crime/thriller
+         genre affinity alone — nobody proved he loves Indian cinema.
+         National categories need REAL evidence (catLearn>=6: two+
+         strong signals) to compete in personalized rows; without it
+         they are demoted hard and live in their own lane
+         («تنويعة الليلة»/العربية والآسيوية), where they are labeled
+         as discovery, never claimed as his taste. */
+      const national=["arabic","japanese","korean","chinese","indian","turkish"].includes(cat);
       const catDelta=cat?Math.max(-5,Math.min(7,(catLearn[cat]||0)*0.9)):0;
+      const nationalPenalty=national&&(catLearn[cat]||0)<6?26:0;
       /* exploration: small deterministic daily rotation — fresh
          faces near his taste each day, never random chaos */
       const daySeed=new Date().toISOString().slice(0,10);
@@ -7843,10 +7973,10 @@ function personalize(pool){
         +(meta.imdb?(meta.imdb-7.5)*2:0)+genreDelta+catDelta+explore;
       /* Genre taste applies immediately (onboarding picks count even
          before any rating); the rest scales with the user's data. */
-      const score=Math.max(55,Math.min(99,Math.round(base+genreDelta*(w?1:0.8)+(delta-genreDelta)*w)));
+      const score=Math.max(30,Math.min(99,Math.round(base+genreDelta*(w?1:0.8)+(delta-genreDelta)*w-nationalPenalty)));
       let reason=why;
       const lovedGenre=gs.map(g=>[g,genreLearn[g]||0]).sort((a,b)=>b[1]-a[1])[0];
-      if(signal>=2&&cat&&catLearn[cat]>=3)
+      if(signal>=2&&cat&&catLearn[cat]>=6)
         reason+=` — ${CAT_TASTE_AR[cat]||cat} من ذوقك.`;
       else if(signal>=2&&lovedGenre&&lovedGenre[1]>=3)
         reason+=` قريب من أجواء ${(GENRES.find(([k])=>k===lovedGenre[0])||[])[1]||""} التي تحبها.`;
@@ -8478,7 +8608,7 @@ async function refreshReleases(manual){
     [...j.recent,...j.upcoming].forEach(x=>{ if(oldWhy[normTitle(x.title)]) x.whyAr=oldWhy[normTitle(x.title)]; });
     state.releasesCache={fetchedAt:Date.now(),updatedAt:j.updatedAt||new Date().toISOString(),
       recent:j.recent,upcoming:j.upcoming};
-    store.set("releases-cache",state.releasesCache);
+    store.set("releases-cache",state.releasesCache); repaintTrendingBuzz();
     _releaseIndexCache=null; upgradePendingReminders(); checkReleaseReminders();
     checkNewInstallments(); /* v162 sequel/season alerts on fresh feed */
     /* posters/genres from the source paint instantly on next build */
@@ -8676,7 +8806,7 @@ async function refreshNews(manual){
     j.items.forEach(x=>{ if(oldAr[x.link]) x.titleAr=oldAr[x.link]; });
     state.newsCache={fetchedAt:Date.now(),updatedAt:j.updatedAt||new Date().toISOString(),items:j.items};
     store.set("news-cache",state.newsCache);
-    repaintNewsSurfaces();
+    repaintNewsSurfaces(); repaintTrendingBuzz();
     
     translateNewsTitles();
   }catch{ scheduleAutoRetry("news"); }
@@ -8726,16 +8856,88 @@ async function translateNewsTitles(){
    badges keep the TRUE chart rank even where watched titles
    are hidden. «الكل يتحدث عنه» = trending titles also in
    today's verified news headlines (cross-signal, computed). */
+/* v180 (Ahmad 21:00): «الكل يتحدث عنه» held ONE film. Cause: buzz
+   required the FULL title verbatim inside a news HEADLINE only —
+   headlines use the short/franchise name, summaries carry the
+   mention, and box-office/awards/release buzz counted for nothing.
+   Honest broadening, no invented talk: a chart title qualifies
+   when a REAL second signal backs it — mentioned in today's
+   verified news (headline or summary, full/original/short name,
+   word-boundary matched), in awards headlines, on the weekend
+   box-office chart, released within 3 weeks or releasing within
+   3 weeks, or climbing hard (new entry top-15 / up 5+ since this
+   device last saw the chart). Every card badges its own evidence. */
+const BUZZ_GENERIC=new Set(["avatar","batman","superman","spider man","star wars","harry potter","avengers","x men","james bond","mission impossible","the movie","season","part","chapter"]);
+function buzzVariants(x){
+  const out=new Set();
+  for(const t of [x.title,x.originalTitle]){ if(!t) continue;
+    const full=titleKey(t); if(full) out.add(full);
+    const pre=titleKey(String(t).split(/[:：–—]/)[0]);
+    /* short/franchise name only when distinctive: 2+ words, or one
+       long non-generic word («Frieren» yes, «Avatar» no — it would
+       credit the wrong Avatar) */
+    if(pre&&pre!==full&&!BUZZ_GENERIC.has(pre)
+       &&(pre.includes(" ")||pre.length>=7)) out.add(pre);
+  }
+  return [...out];
+}
+function buzzMentions(items,x){
+  const vars=buzzVariants(x); if(!vars.length) return 0;
+  const sources=new Set(); let hits=0;
+  for(const it of items){
+    if(vars.some(v=>it.text.includes(" "+v+" "))){ hits++; if(it.source) sources.add(it.source); }
+  }
+  return Math.max(hits,sources.size);
+}
+let _buzzSig=null;
+function trendingBuzz(list){
+  const sorted=[...list].filter(x=>x.buzz)
+    .sort((a,b)=>(b.buzzScore||0)-(a.buzzScore||0)||a.rank-b.rank);
+  const out=[];
+  for(const x of sorted){ if(out.some(y=>sameWork(x,y))) continue; out.push(x); }
+  return out;
+}
+function repaintTrendingBuzz(){
+  try{
+    if(state.drawer||state.view||detailIsOpen(document.querySelector("#detail"))) return;
+    const ae=document.activeElement;
+    if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
+    const t=trendingItems();
+    const sig=trendingBuzz([...t.movies,...t.series,...t.anime])
+      .map(x=>titleKey(x.title)+"|"+(x.buzzScore||0)).join(",");
+    if(sig===_buzzSig) return;
+    refreshSectionById("trending",trendingSection);
+  }catch{}
+}
 function trendingItems(){
   const c=state.trendingCache||{};
   const prev=c.prevRanks||{};
-  const newsText=(state.newsCache?.items||[]).map(x=>normTitle(x.title)).join(" | ");
   const liked=new Set(state.genrePrefs?.liked||[]);
+  const textOf=items=>(items||[]).filter(x=>x&&x.title)
+    .map(x=>({source:x.source||"",text:" "+titleKey(x.title+" "+(x.summary||""))+" "}));
+  const newsTexts=textOf(state.newsCache?.items);
+  let awardsTexts=[]; try{ awardsTexts=textOf(awardsHeadlines()); }catch{}
+  let box=[]; try{ box=boxOfficeItems(); }catch{}
+  const now=Date.now();
+  let rel=[]; try{ rel=releasesItems().filter(x=>{ if(!x.iso) return false;
+    const d=(Date.parse(x.iso+"T00:00:00")-now)/86400000;
+    return Number.isFinite(d)&&d>=-21&&d<=21; }); }catch{}
   const tag=(list,chart)=>(list||[]).filter(x=>x&&x.title).map(x=>{
     const key=chart+"|"+normTitle(x.title);
     const before=prev[key];
-    return {...x,chart,move:before==null?null:before-x.rank,isNew:before==null&&Object.keys(prev).length>0,
-      buzz:newsText.includes(normTitle(x.title)),
+    const move=before==null?null:before-x.rank;
+    const isNew=before==null&&Object.keys(prev).length>0;
+    const buzzNews=buzzMentions(newsTexts,x);
+    const buzzAwards=buzzMentions(awardsTexts,x);
+    const boxHit=box.find(b=>sameWork(x,b));
+    const relHit=rel.find(r=>sameWork(x,r));
+    const buzzRelease=relHit?(Date.parse(relHit.iso+"T00:00:00")<=now?"recent":"soon"):null;
+    const climb=(move!=null&&move>=5)||(isNew&&x.rank<=15);
+    const buzzScore=buzzNews*3+buzzAwards*3+(boxHit?Math.max(1,11-(boxHit.rank||10)):0)
+      +(buzzRelease?2:0)+(climb?2:0)+Math.max(0,11-Math.min(x.rank||99,11))*0.1;
+    return {...x,chart,move,isNew,buzzNews,buzzAwards,
+      buzzBox:boxHit?(boxHit.rank||null):null,buzzRelease,buzzScore,
+      buzz:!!(buzzNews||buzzAwards||boxHit||buzzRelease||climb),
       taste:(x.genres||[]).some(g=>liked.has(g))};
   }).filter(x=>!isWatchedTitle(x.title,x.year,x)
     &&!state.movies.some(m=>m.rating&&normTitle(m.title)===normTitle(x.title)));
@@ -8764,7 +8966,10 @@ function trendingCard(x){
     <span class="mini-meta">${TYPE_AR[x.type]||"فيلم"}${x.year?` · <span dir="ltr">${x.year}</span>`:""} · ${x.chart==="anime"?"AniList":"IMDb"}</span>
     ${genreChips(x.title,x)}
     ${trendMoveBadge(x)}
-    ${x.buzz?`<span class="badge match">💬 في أخبار اليوم</span>`:""}
+    ${x.buzzNews?`<span class="badge match">💬 في أخبار اليوم${x.buzzNews>1?` (${x.buzzNews})`:""}</span>`:""}
+    ${x.buzzAwards?`<span class="badge match">🏆 في حديث الجوائز</span>`:""}
+    ${x.buzzBox?`<span class="badge match">🎟️ في شباك التذاكر${x.buzzBox?` #${x.buzzBox}`:""}</span>`:""}
+    ${x.buzzRelease?`<span class="badge match">${x.buzzRelease==="recent"?"🆕 صدر حديثًا":"📅 يصدر قريبًا"}</span>`:""}
     ${x.taste?`<span class="badge match">⭐ من أنواعك المفضلة</span>`:""}
     ${ratingsRow(x.title,x.imdbRating??null,x.year)}
     ${myRatingBox(x.title,x.year)}
@@ -8776,8 +8981,9 @@ function trendingCard(x){
 }
 function trendingSection(){
   const {movies,series,anime}=trendingItems();
-  const buzz=[...movies,...series,...anime].filter(x=>x.buzz&&scopePass("trending",x))
-    .sort((p,q)=>(q.move||0)-(p.move||0)||p.rank-q.rank).slice(0,12);
+  const buzzAll=trendingBuzz([...movies,...series,...anime]);
+  _buzzSig=buzzAll.map(x=>titleKey(x.title)+"|"+(x.buzzScore||0)).join(",");
+  const buzz=buzzAll.filter(x=>scopePass("trending",x)).slice(0,12);
   const sMovies=movies.filter(x=>scopePass("trending",x)),sSeries=series.filter(x=>scopePass("trending",x)),sAnime=anime.filter(x=>scopePass("trending",x));
   const f=state.trendFilter||"all";
   const upd=state.trendingCache?.fetchedAt
@@ -8791,7 +8997,7 @@ function trendingSection(){
   return `<section class="plain" id="trending" aria-label="الأكثر رواجًا الآن">
     <div class="sec-head"><h2>الأكثر رواجًا الآن&nbsp;${flameIcon()}</h2>${viewAllBtn("trendingAll","الأكثر رواجًا الآن 🔥")}</div>
     <div class="filters upd-filters" role="group" aria-label="فلتر الأكثر رواجًا">${[["all","الكل"],["movie","أفلام"],["series","مسلسلات"],["anime","أنمي"]].map(([k,l])=>`<button type="button" class="chip ${f===k?"on":""}" data-trend-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
-    ${scopeChips("trending")}<p class="dim releases-note">ترتيب حقيقي من قوائم IMDb الأكثر شعبية وAniList للأنمي (${upd}) — الرقم على البوستر هو مركز العنوان الفعلي، و▲▼ حركته منذ آخر تحديث على جهازك. ما شاهدته أو قيّمته لا يظهر هنا.</p>
+    ${scopeChips("trending")}<p class="dim releases-note">ترتيب حقيقي من قوائم IMDb الأكثر شعبية وAniList للأنمي (${upd}) — الرقم على البوستر هو مركز العنوان الفعلي، و▲▼ حركته منذ آخر تحديث على جهازك. ما شاهدته أو قيّمته لا يظهر هنا. و«الكل يتحدث عنه» عناوين رائجة تسندها إشارة حقيقية أخرى — خبر اليوم، حديث الجوائز، شباك التذاكر، صدور قريب أو حديث، أو صعود حاد — وكل بطاقة مكتوب عليها دليلها.</p>
     ${rows||scopeEmpty("trending")||`<p class="notice">جارٍ رصد الأكثر رواجًا تلقائيًا… سيظهر هنا فور وصوله، دون أي ضغط منك.</p>`}
   </section>`;
 }
@@ -9004,7 +9210,7 @@ async function refreshAwards(manual){
     j.items=j.items.filter(isAwardsHeadline);
     j.items.forEach(x=>{ if(oldAr[x.link]) x.titleAr=oldAr[x.link]; x.category="awards"; });
     state.awardsCache={fetchedAt:Date.now(),updatedAt:j.updatedAt||new Date().toISOString(),items:j.items};
-    store.set("awards-cache",state.awardsCache);
+    store.set("awards-cache",state.awardsCache); repaintTrendingBuzz();
     const ae=document.activeElement;
     if(!state.drawer&&!state.view&&!detailIsOpen(document.querySelector("#detail"))
        &&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))
@@ -9123,7 +9329,7 @@ async function refreshBoxOffice(manual){
     if(!j?.ok||!j.items?.length) throw new Error("empty");
     state.boxOfficeCache={fetchedAt:Date.now(),updatedAt:j.updatedAt||new Date().toISOString(),
       weekendStart:j.weekendStart,weekendEnd:j.weekendEnd,items:j.items};
-    store.set("boxoffice-cache",state.boxOfficeCache);
+    store.set("boxoffice-cache",state.boxOfficeCache); repaintTrendingBuzz();
     j.items.forEach(x=>{ if(x.poster&&posterAllowed(x.title,x.poster,x)&&!posterCache[x.title]) posterCache[x.title]=x.poster; });
     schedulePosterCacheSave();
     const ae=document.activeElement;
@@ -9510,12 +9716,13 @@ function viewAllData(key){
     note:"مكتبتك كاملة — شريط التصنيف أعلى الصفحة يختار الكل أو الأفلام أو المسلسلات أو الأنمي، وترتيبك الحالي محفوظ."};
   if(key.startsWith("trending")){
     const {movies,series,anime}=trendingItems();
-    const buzz=[...movies,...series,...anime].filter(x=>x.buzz)
-      .sort((p,q)=>(q.move||0)-(p.move||0)||p.rank-q.rank);
+    const buzz=trendingBuzz([...movies,...series,...anime]);
     const items=key==="trending-movie"?movies:key==="trending-series"?series
       :key==="trending-anime"?anime:key==="trending-buzz"?buzz:[...movies,...series,...anime];
     return {items,kind:"trending",context:null,endless:false,
-      note:"ترتيب حقيقي من IMDb وAniList — الرقم على البوستر هو المركز الفعلي، و▲▼ الحركة منذ آخر تحديث على جهازك."};
+      note:key==="trending-buzz"
+        ?"عناوين رائجة تسندها إشارة حقيقية أخرى — أخبار اليوم أو حديث الجوائز أو شباك التذاكر أو صدور قريب/حديث أو صعود حاد في القائمة — مرتبة بقوة الإشارات، وكل بطاقة مكتوب عليها دليلها."
+        :"ترتيب حقيقي من IMDb وAniList — الرقم على البوستر هو المركز الفعلي، و▲▼ الحركة منذ آخر تحديث على جهازك."};
   }
   if(key.startsWith("news")){
     const all=newsItems();
@@ -10030,6 +10237,10 @@ function settingsSection(){
   <div class="genre-prefs">${GENRES.map(chip).join("")}</div>
   ${state.notForMe.length?`<h3>«ليس لي» (${state.notForMe.length})</h3>
   <div class="filters">${state.notForMe.map(t=>`<button type="button" class="chip" data-unhide="${esc(t)}" aria-label="إعادة ${esc(t)}">${esc(t)} ↩</button>`).join("")}</div>`:""}
+  <h3>شارة المزامنة</h3>
+  <label class="follow-privacy"><input type="checkbox" id="syncBadgeToggle" ${state.showSyncBadge?"checked":""}>
+  <span>إظهار الرقم الأحمر بعدد المزامنات المعلّقة فوق زر الإعدادات</span></label>
+  <p class="dim" style="margin:6px 0 0">إخفاؤه لا يوقف المزامنة ولا يمسّ الطابور — العدد يبقى ظاهرًا داخل تبويب «المزامنة» نفسه.</p>
   <h3>${setIcon("pin")}موقعي للسينمات</h3>
   ${locationPicker()}
   </section>`+tasteSection();
@@ -11681,6 +11892,9 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     else gp.liked.push(k);
     paintGenreChip(b,k); /* instant, in place — drawer/scroll untouched */
     saveKeys({"genre-prefs":gp}); markRecsDirty(); });
+  const sbt=root.querySelector("#syncBadgeToggle"); if(sbt) sbt.onchange=()=>{
+    state.showSyncBadge=sbt.checked; saveKeys({"show-sync-badge":state.showSyncBadge});
+    updateStatsInPlace(); notify(state.showSyncBadge?"شارة المزامنة ظاهرة ✓":"أُخفي الرقم الأحمر — المزامنة تعمل كما هي ✓"); };
   root.querySelectorAll("[data-top4]").forEach(sel=>sel.onchange=()=>{
     state.top4[+sel.dataset.top4]=sel.value;
     state.top4=state.top4.filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i);
@@ -12177,11 +12391,11 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       if(!Array.isArray(data.movies)||data.movies.some(m=>!m||typeof m!=="object"||!m.title)) throw new Error("bad backup"); for(const k of ["sync","recs","diary","top4","notForMe","watchedSet","customLists","reminders","following"]) if(data[k]!==undefined&&!Array.isArray(data[k])) throw new Error("bad backup");
       const before=backupData();
       state.movies=data.movies; state.sync=(data.sync||[]).filter(i=>i&&i.action!=="episode_watched"); state.accounts=data.accounts||{}; state.recs=data.recs||[]; state.knownTitles=data.knownTitles||state.knownTitles||[]; state.watchedSet=data.watchedSet||state.watchedSet||[]; unionWatchedRegistry(data.watchedRegistry||[]); harvestKnown(); state.removedTitles=data.removedTitles||state.removedTitles||[]; state.syncTargets=data.syncTargets??null; state.autoApply=false;
-      state.diary=data.diary||[]; state.top4=data.top4||[]; state.customLists=data.customLists||state.customLists||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.profileAvatar=normalizeAvatar(data.profileAvatar); state.profileAvatarRemovedAt=Number(data.profileAvatarRemovedAt)>0?Number(data.profileAvatarRemovedAt):null; if(state.profileAvatarRemovedAt&&!state.profileAvatar?.at) state.profileAvatar=null; state.namePromptDismissed=!!data.namePromptDismissed; state.watchedSet=data.watchedSet||[]; state.libraryMigrationV21=true; state.watchlistImports=data.watchlistImports||{}; state.pendingLink=data.pendingLink||null; state.proxyUrl=normalizeProxyUrl(data.proxyUrl)||normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL; if(normalizeProxyUrl(data.proxyUrl)!==String(data.proxyUrl||"").trim().replace(/\/+$/,"")) state.proxyHealth=null; state.onboarded=data.onboarded??true; state.reminders=data.reminders||[]; state.following=data.following||[]; state.sharePublic=data.sharePublic??true; state.shareList=data.shareList||"watchlist"; state.openedSync=data.openedSync||null; state.installBannerDismissed=!!data.installBannerDismissed; if(data.titleInfo&&typeof data.titleInfo==="object") store.set("titleInfo",data.titleInfo); if(data.posters&&typeof data.posters==="object") store.set("posters",data.posters); if(data.ratingsCache&&typeof data.ratingsCache==="object"&&!Array.isArray(data.ratingsCache)){ Object.assign(ratingsCache,data.ratingsCache); store.set("ratings-cache",ratingsCache); } migrateSync(); repairPersonTitleEntries(); migrateEnglishTitles();
+      state.diary=data.diary||[]; state.top4=data.top4||[]; state.customLists=data.customLists||state.customLists||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.profileAvatar=normalizeAvatar(data.profileAvatar); state.profileAvatarRemovedAt=Number(data.profileAvatarRemovedAt)>0?Number(data.profileAvatarRemovedAt):null; if(state.profileAvatarRemovedAt&&!state.profileAvatar?.at) state.profileAvatar=null; state.namePromptDismissed=!!data.namePromptDismissed; state.watchedSet=data.watchedSet||[]; state.libraryMigrationV21=true; state.watchlistImports=data.watchlistImports||{}; state.pendingLink=data.pendingLink||null; state.proxyUrl=normalizeProxyUrl(data.proxyUrl)||normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL; if(normalizeProxyUrl(data.proxyUrl)!==String(data.proxyUrl||"").trim().replace(/\/+$/,"")) state.proxyHealth=null; state.onboarded=data.onboarded??true; state.reminders=data.reminders||[]; state.following=data.following||[]; state.sharePublic=data.sharePublic??true; state.showSyncBadge=data.showSyncBadge??true; state.shareList=data.shareList||"watchlist"; state.openedSync=data.openedSync||null; state.installBannerDismissed=!!data.installBannerDismissed; if(data.titleInfo&&typeof data.titleInfo==="object") store.set("titleInfo",data.titleInfo); if(data.posters&&typeof data.posters==="object") store.set("posters",data.posters); if(data.ratingsCache&&typeof data.ratingsCache==="object"&&!Array.isArray(data.ratingsCache)){ Object.assign(ratingsCache,data.ratingsCache); store.set("ratings-cache",ratingsCache); } migrateSync(); repairPersonTitleEntries(); migrateEnglishTitles();
       save(); render();
       offerUndo("استرجعت النسخة الاحتياطية. ليست هذه التي تقصدها؟",()=>{
         state.movies=before.movies; state.sync=before.sync; state.accounts=before.accounts; state.recs=before.recs; state.syncTargets=before.syncTargets??null; state.autoApply=false;
-        state.diary=before.diary||[]; state.top4=before.top4||[]; state.notForMe=before.notForMe||[]; state.genrePrefs=before.genrePrefs||{liked:[],disliked:[]}; state.location=before.location||{country:"EG",city:"",label:"مصر"}; state.profileName=before.profileName||""; state.profileAvatar=normalizeAvatar(before.profileAvatar); state.profileAvatarRemovedAt=Number(before.profileAvatarRemovedAt)>0?Number(before.profileAvatarRemovedAt):null; if(state.profileAvatarRemovedAt&&!state.profileAvatar?.at) state.profileAvatar=null; state.namePromptDismissed=!!before.namePromptDismissed; state.watchedSet=before.watchedSet||[]; state.removedTitles=before.removedTitles||[]; state.knownTitles=before.knownTitles||[]; state.customLists=before.customLists||[]; state.reminders=before.reminders||[]; state.following=before.following||[]; state.sharePublic=before.sharePublic??true; state.shareList=before.shareList||"watchlist"; state.openedSync=before.openedSync||null; state.installBannerDismissed=!!before.installBannerDismissed; state.onboarded=before.onboarded??true; state.proxyUrl=normalizeProxyUrl(before.proxyUrl)||state.proxyUrl; state.pendingLink=before.pendingLink||null; state.libraryMigrationV21=before.libraryMigrationV21??true; state.watchlistImports=before.watchlistImports||{};
+        state.diary=before.diary||[]; state.top4=before.top4||[]; state.notForMe=before.notForMe||[]; state.genrePrefs=before.genrePrefs||{liked:[],disliked:[]}; state.location=before.location||{country:"EG",city:"",label:"مصر"}; state.profileName=before.profileName||""; state.profileAvatar=normalizeAvatar(before.profileAvatar); state.profileAvatarRemovedAt=Number(before.profileAvatarRemovedAt)>0?Number(before.profileAvatarRemovedAt):null; if(state.profileAvatarRemovedAt&&!state.profileAvatar?.at) state.profileAvatar=null; state.namePromptDismissed=!!before.namePromptDismissed; state.watchedSet=before.watchedSet||[]; state.removedTitles=before.removedTitles||[]; state.knownTitles=before.knownTitles||[]; state.customLists=before.customLists||[]; state.reminders=before.reminders||[]; state.following=before.following||[]; state.sharePublic=before.sharePublic??true; state.showSyncBadge=before.showSyncBadge??true; state.shareList=before.shareList||"watchlist"; state.openedSync=before.openedSync||null; state.installBannerDismissed=!!before.installBannerDismissed; state.onboarded=before.onboarded??true; state.proxyUrl=normalizeProxyUrl(before.proxyUrl)||state.proxyUrl; state.pendingLink=before.pendingLink||null; state.libraryMigrationV21=before.libraryMigrationV21??true; state.watchlistImports=before.watchlistImports||{};
         save(); render(); notify("عادت بياناتك التي قبل الاسترجاع ✓");
       });
       notify(`استُرجعت بياناتك: ${state.movies.length} عنوان ✓`);

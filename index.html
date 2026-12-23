@@ -47,7 +47,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=179" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=180" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -178,6 +178,8 @@ section.card .qchip{background:var(--surface)}
 .hrow{display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;list-style:none;margin:10px -16px 0;padding:2px 16px 10px;scrollbar-width:thin}
 .mini{flex:0 0 148px;scroll-snap-align:start;display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:10px}
 section.card .mini{background:var(--surface2)}
+.pwrap:has(img.loaded) .pfall,.mini-poster:has(img.loaded) .mini-fall{opacity:0!important}
+.pimg,.libimg,.mini-poster .pimg{object-position:center!important}
 .mini-poster{position:relative;aspect-ratio:2/3;border-radius:12px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.3)}
 .mini-fall{position:absolute;inset:auto 8px 8px 8px;color:#f3efe6;font-size:17px;line-height:1.05;text-align:left;overflow-wrap:anywhere}
 .mini-title{font-size:14px;line-height:1.3;overflow-wrap:anywhere}
@@ -2807,7 +2809,7 @@ section.plain>.filters{margin-top:14px}
    (contain) over a blurred fill of itself — never cropped art,
    never plain bars. Exact 2/3 posters keep filling edge to edge. */
 .poster-full-wrap{position:relative;overflow:hidden;background:#14101f}
-.poster-full-wrap::before{content:"";position:absolute;inset:-12%;z-index:0;background-image:var(--poster-bg);background-size:cover;background-position:center;filter:blur(18px) brightness(.55) saturate(1.15);transform:scale(1.15)}
+.poster-full-wrap::before{content:"";position:absolute;inset:-12%;z-index:0;background-image:var(--poster-bg);background-size:cover;background-position:center;filter:blur(10px) brightness(.55) saturate(1.15);transform:scale(1.08)}
 img.poster-full{object-fit:contain!important;object-position:center!important;z-index:1;background:transparent!important;padding:0!important}
 .detail-hero img.pimg-detail.poster-full{background:linear-gradient(160deg,#241d33,#120e1a)!important}
 
@@ -3272,7 +3274,7 @@ dialog#detail::backdrop{background:#05040a!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=179&retry="+Date.now();
+      s.src="app.js?v=180&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3280,6 +3282,6 @@ dialog#detail::backdrop{background:#05040a!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=179" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=180" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
