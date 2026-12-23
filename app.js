@@ -2044,7 +2044,18 @@ function availabilityHtml(j,title,year,type){
       return `<h3>📺 بثّ باشتراك</h3><div class="svc-grid"><a class="chip svc" target="_blank" rel="noreferrer" href="${esc(svc?svc[4](title):"#")}">${key?brandIcon(key):""}<bdi dir="ltr">${esc(knownPlat)}</bdi> ↗</a></div>
         <p class="dim" style="margin:8px 0 0;font-size:12px">صدر على ${esc(knownPlat)} — لم نتأكد بعد أنه متاح في ${esc(locLabel())}.</p>`;
     }
-    const cinemaSoon=upd&&(upd[6]==="cinema");
+    /* v162 (Ahmad 14:26): a 1979 film is not "not showing in
+       cinemas" — cinema wording only for a current/upcoming cinema
+       release or a verified special screening (a CINEMA offer).
+       Old titles: honest streaming/rent/buy/disc wording, never
+       implying a cinema run was expected. */
+    const _nowY=new Date().getFullYear();
+    const _oldTitle=!!year&&year<_nowY-2;
+    const cinemaSoon=upd&&(upd[6]==="cinema")&&!_oldTitle;
+    if(_oldTitle&&!cinemaSoon){
+      return `<p class="notice" role="status">لا منصة بثّ مؤكدة في ${esc(locLabel())} الآن لهذا العنوان${j?.matched?"":"، ولم نعثر عليه في بيانات التوفر هنا"}.
+        قد يكون متاحًا للاستئجار أو الشراء رقميًا، أو على أقراص، أو على منصات خارج ${esc(locLabel())} — جرّب تغيير البلد، أو ابحث بنفسك في الخدمات أسفل الصفحة.</p>`;
+    }
     return `<p class="notice" role="status">لا عروض مؤكدة في ${esc(locLabel())} الآن${j?.matched?"":" — ولم نعثر على العنوان في بيانات التوفر"}.
       ${cinemaSoon?"إن كان يعرض في السينما قربك فهذه أقرب السينمات ومواعيدها:":"جرّب تغيير البلد، أو ابحث بنفسك في الخدمات أسفل الصفحة."}</p>
       ${cinemaSoon?locationPicker()+`<div class="svc-grid">${cinemaLinks(title).map(([name,url])=>
@@ -2052,7 +2063,7 @@ function availabilityHtml(j,title,year,type){
   }
   const groups={}; offers.forEach(o=>{(groups[o.type]=groups[o.type]||[]).push(o);});
   return Object.keys(OFFER_AR).filter(k=>groups[k]?.length).map(k=>
-    `<h3>${OFFER_AR[k]} — في ${esc(locLabel())}</h3><div class="svc-grid">${groups[k].map(o=>{
+    `<h3>${k==="CINEMA"&&year&&year<new Date().getFullYear()-2?"🎟️ عرض سينمائي خاص":OFFER_AR[k]} — في ${esc(locLabel())}</h3><div class="svc-grid">${groups[k].map(o=>{
       const key=PROVIDER_KEY[String(o.provider||"").toLowerCase()];
       const linked=key&&state.accounts[key];
       const price=o.price?` · <bdi dir="ltr">${esc(o.price)}${o.currency?" "+esc(o.currency):""}</bdi>`:"";
@@ -2891,7 +2902,7 @@ function render(){
   if(focusSave){ const n=document.getElementById(focusSave.id);
     if(n){ if(n.value!==focusSave.value) n.value=focusSave.value;
       n.focus({preventScroll:true});
-      try{n.setSelectionRange(focusSave.start,focusSave.end);}catch{} } } if(!window.__mmzRemindersChecked){ window.__mmzRemindersChecked=true; setTimeout(checkReleaseReminders,600); }
+      try{n.setSelectionRange(focusSave.start,focusSave.end);}catch{} } } if(!window.__mmzRemindersChecked){ window.__mmzRemindersChecked=true; setTimeout(()=>{ checkReleaseReminders(); checkNewInstallments(); },600); }
   /* Option/chip taps re-render in place: never jump to page bottom. */
   const restoreScrollNow=()=>{
     if(Math.abs((window.scrollY||0)-prevScrollY)>1)
@@ -4557,7 +4568,7 @@ async function loadPosters(){
     else if(failed) setTimeout(loadPosters,30000); // retry round, sooner
   })();
 }
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ checkReleaseReminders(); loadPosters(); refreshReleases(false); } });
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ checkReleaseReminders(); checkNewInstallments(); loadPosters(); refreshReleases(false); } });
 window.addEventListener("online",()=>{ postersRequested=false; loadPosters(); });
 
 /* Elegant poster card shared by recommendations + updates (RTL:
@@ -6280,6 +6291,71 @@ function setReminder(title,year,type,iso,dateLabel){
   else { r.iso=iso; r.dateLabel=dateLabel||iso; }
   save(); return r;
 }
+/* v162 (Ahmad 14:24): notify when a watched/followed work gets a
+   sequel, a new season, or a new episode. Sources are the site's
+   own self-updating releases feed (sequel = franchise title in
+   recent/upcoming; new season = same series/anime title there)
+   plus aired episodes beyond the user's progress in episode data.
+   Each alert fires once (persisted), future ones also become
+   reminders. Honest limit as with release reminders: checked on
+   open/return/refresh, local Notification only if granted — no
+   push backend on a static site. */
+let installmentCheckBusy=false;
+async function checkNewInstallments(){
+  if(installmentCheckBusy) return; installmentCheckBusy=true;
+  try{
+    const lib=(state.movies||[]).filter(m=>m&&(m.status==="watched"||m.aniStatus==="watching"||m.aniStatus==="rewatching"||(m.progress&&(m.progress.episode>0||m.progress.season>1))||(m.watchedEpisodes||[]).length>0));
+    if(!lib.length) return;
+    /* refresh episode data for a few followed series (24h cache
+       inside fetchEpisodes keeps this cheap) */
+    const followed=lib.filter(m=>m.type!=="movie").slice(0,5);
+    if(followed.length&&typeof fetchEpisodes==="function")
+      await Promise.allSettled(followed.map(m=>fetchEpisodes(m)));
+    const seen=new Set(store.get("installment-alerts",[]));
+    const alerts=[];
+    const baseOf=t=>normTitle(t).replace(/\b(part|chapter|season|volume|vol)\b.*$/,"").trim();
+    for(const x of releasesItems()){
+      if(!x?.title) continue;
+      for(const m of lib){
+        const same=normTitle(x.title)===normTitle(m.title);
+        const base=baseOf(m.title);
+        const sequel=!same&&m.type==="movie"&&base.length>=4&&(normTitle(x.title).startsWith(base+" ")||normTitle(x.title).startsWith(base+":"));
+        if(!same&&!sequel) continue;
+        if(same&&m.type==="movie") continue;
+        if(sequel&&isWatchedTitle(x.title,x.year,x)) continue;
+        const kind=sequel?"جزء جديد":(x.type==="anime"?"موسم جديد من أنمي تتابعه":"موسم جديد");
+        const key=normTitle(x.title)+"|"+(x.iso||x.year||"")+"|"+kind;
+        if(seen.has(key)) break;
+        seen.add(key);
+        alerts.push({title:x.title,kind,iso:x.iso||null,dateLabel:x.dateLabel||(x.iso?dateLabelAr(x.iso):null),from:m.title});
+        if(x.iso&&daysUntil(x.iso)>0) setReminder(x.title,x.year,x.type,x.iso,x.dateLabel);
+        break;
+      }
+    }
+    const today=new Date().toISOString().slice(0,10);
+    for(const m of lib.filter(m=>m.type!=="movie")){
+      const data=episodesCache[infoKey({...m,title:canonTitle(m.title)})]?.data;
+      if(!data?.seasons) continue;
+      const watched=watchedEpSet(m,data);
+      for(const sn of data.seasons) for(const e of sn.episodes){
+        if(!e.airDate||e.airDate>today||watched.has(epKey(sn.season,e.episode))) continue;
+        if((Date.parse(today)-Date.parse(e.airDate))/864e5>45) continue; /* recent only, no backlog spam */
+        const key="ep|"+normTitle(m.title)+"|"+sn.season+"-"+e.episode;
+        if(seen.has(key)) continue;
+        seen.add(key);
+        alerts.push({title:m.title,kind:`حلقة جديدة — موسم ${sn.season} · حلقة ${e.episode}`,iso:e.airDate,dateLabel:dateLabelAr(e.airDate),from:m.title});
+      }
+    }
+    store.set("installment-alerts",[...seen].slice(-300));
+    if(alerts.length){
+      const shown=alerts.slice(0,3);
+      if(typeof Notification!=="undefined"&&Notification.permission==="granted")
+        shown.forEach(a=>{ try{ new Notification("🔔 "+a.kind+" — MMZ",{body:`«${a.title}»${a.dateLabel?" · "+a.dateLabel:""}`,icon:"icon-192.png",tag:"mmz-inst-"+normTitle(a.title)}); }catch{} });
+      notify(`🔔 ${shown.map(a=>`${a.kind}: «${a.title}»${a.iso?(daysUntil(a.iso)>0?" — يصدر "+(a.dateLabel||a.iso):" — صدر "+(a.dateLabel||a.iso)):""}`).join(" · ")}${alerts.length>3?` · و${alerts.length-3} غيرها في «صدر حديثًا وقادم»`:""}`);
+    }
+  }catch(e){ mmzDiag("installments",e); }
+  finally{ installmentCheckBusy=false; }
+}
 async function addComingSoon(u){
   const wasInPlace=inPlaceAction();
   const title=Array.isArray(u)?u[0]:u.title, dateLabel=Array.isArray(u)?u[1]:u.dateLabel,
@@ -6349,6 +6425,7 @@ async function refreshReleases(manual){
     state.releasesCache={fetchedAt:Date.now(),updatedAt:j.updatedAt||new Date().toISOString(),
       recent:j.recent,upcoming:j.upcoming};
     store.set("releases-cache",state.releasesCache);
+    checkNewInstallments(); /* v162 sequel/season alerts on fresh feed */
     /* posters/genres from the source paint instantly on next build */
     [...j.recent,...j.upcoming].forEach(x=>{ if(x.poster&&!posterCache[x.title]) posterCache[x.title]=x.poster; });
     schedulePosterCacheSave();
