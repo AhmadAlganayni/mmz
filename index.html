@@ -43,7 +43,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=155" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=156" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2638,6 +2638,13 @@ textarea{min-height:88px;line-height:1.6}
 .sug-empty{padding:16px;text-align:center;color:var(--dim)}
 @media(max-width:380px){.search-head h2{font-size:19px}#titleInput{height:56px!important;min-height:56px!important;font-size:15px!important;padding:0 50px 0 54px!important}.search-icon{inset-inline-start:15px}.search-clear{left:7px!important;width:40px!important;height:40px!important;min-height:40px!important}}
 
+/* ===== v156: rating popup (mirrors critical CSS in app.js) ===== */
+body.rate-pop-open{overflow:hidden}
+.rate-pop-wrap{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:18px;background:rgba(5,4,10,.66);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.rate-pop{width:min(392px,100%);max-height:calc(100dvh - 36px);overflow:auto;border-radius:26px;padding:20px 18px 18px;text-align:center;background:linear-gradient(165deg,#2a2138,#171221 70%);border:1px solid rgba(232,179,75,.38);box-shadow:0 30px 80px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.07)}
+.rate-pop-stars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:16px}
+.rate-pop-star{min-height:64px;border-radius:16px}
+.rate-pop-star .rp-glyph{font-size:31px;line-height:1}
 /* ===== v155: nav drawn icons (same line set as v154 stats) ===== */
 .nav-ic{color:var(--accent)}
 .nav-ic svg{display:block}
@@ -2740,7 +2747,7 @@ header .stats-4 .stat:active{transform:scale(.97)}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=155&retry="+Date.now();
+      s.src="app.js?v=156&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -2748,6 +2755,6 @@ header .stats-4 .stat:active{transform:scale(.97)}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=155" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=156" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

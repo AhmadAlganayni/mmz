@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v155-2026-12-23";
+const VERSION = "v156-2026-12-23";
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -70,7 +70,33 @@ body.drawer-open{overscroll-behavior:none}
 .search-head-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .suggest-wrap{position:relative}
 .search-icon{position:absolute;inset-inline-start:18px;top:50%;transform:translateY(-50%);z-index:3;display:grid;place-items:center;color:var(--accent,#e8b34b);pointer-events:none}
-.search-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}`;
+.search-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+/* v156 (Ahmad 13:25): rating popup — nice card in the middle of
+   the screen, big stars in two rows of five with the number under
+   each, so 7 or 8 is an easy, sure tap. Critical CSS travels in
+   app.js so a cache mismatch can never leave it unstyled. */
+.rate-pop-wrap{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:18px;background:rgba(5,4,10,.66);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);animation:mmzRateFade .16s ease}
+@keyframes mmzRateFade{from{opacity:0}to{opacity:1}}
+.rate-pop{width:min(392px,100%);max-height:calc(100dvh - 36px);overflow:auto;border-radius:26px;padding:20px 18px 18px;text-align:center;color:var(--text,#f5efe0);background:linear-gradient(165deg,#2a2138,#171221 70%);border:1px solid rgba(232,179,75,.38);box-shadow:0 30px 80px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.07);animation:mmzRatePop .18s ease}
+@keyframes mmzRatePop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.rate-pop-wrap,.rate-pop{animation:none}}
+.rate-pop-head{display:flex;align-items:flex-start;gap:10px;text-align:start}
+.rate-pop-head>div{flex:1 1 auto;min-width:0}
+.rate-pop-kicker{font-size:12px;font-weight:800;color:var(--accent,#e8b34b);letter-spacing:.02em}
+.rate-pop-title{margin:3px 0 0;font-size:19px;line-height:1.35;font-weight:900;overflow-wrap:anywhere}
+.rate-pop-close{flex:0 0 40px;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;border:1px solid rgba(232,179,75,.30);background:rgba(232,179,75,.10);color:var(--text,#f5efe0);font-size:16px;display:grid;place-items:center;cursor:pointer}
+.rate-pop-sub{margin:8px 0 0;color:var(--dim,#a79fb5);font-size:13.5px;line-height:1.6}
+.rate-pop-stars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:16px}
+.rate-pop-star{min-height:64px;padding:7px 0 5px;border-radius:16px;border:1px solid rgba(232,179,75,.16);background:rgba(255,255,255,.035);color:#6f6484;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:inherit;transition:transform .12s,background .12s,border-color .12s,color .12s}
+.rate-pop-star .rp-glyph{font-size:31px;line-height:1}
+.rate-pop-star .rp-num{font-size:12px;font-weight:800;line-height:1.2;color:var(--dim,#a79fb5)}
+.rate-pop-star.on{color:#ffd76a;border-color:rgba(232,179,75,.55);background:rgba(232,179,75,.14)}
+.rate-pop-star.on .rp-num{color:#ffd76a}
+.rate-pop-star:active{transform:scale(.94)}
+.rate-pop-star:focus-visible,.rate-pop-close:focus-visible{outline:2px solid var(--accent,#e8b34b);outline-offset:2px}
+.rate-pop-value{min-height:28px;margin-top:13px;font-size:16px;font-weight:900;color:#ffd76a}
+.rate-pop-hint{margin:2px 0 0;color:var(--dim,#a79fb5);font-size:12.5px}
+@media(max-width:360px){.rate-pop{padding:17px 13px 15px}.rate-pop-stars{gap:6px}.rate-pop-star{min-height:58px;border-radius:14px}.rate-pop-star .rp-glyph{font-size:27px}}`;
 document.head.appendChild(_cs); }catch{}
 
 /* v47 export/import arrows (Ahmad): one symmetric icon set everywhere —
@@ -2796,6 +2822,8 @@ if(window.visualViewport){
   window.visualViewport.addEventListener("scroll",onVV);
 }
 window.addEventListener("popstate",()=>{
+  if(window.__mmzRatePopping){ window.__mmzRatePopping=false; return; }
+  if(window.__mmzRatePop){ closeRatePopup(true); return; }
   if(detailPopping){ detailPopping=false; return; }
   if(viewPopping){ viewPopping=false; return; }
   if(acctPopping){ acctPopping=false; return; }
@@ -2809,7 +2837,8 @@ window.addEventListener("popstate",()=>{
   if(state.view) closeView(true);
 });
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"&&detailIsOpen($("#detail"))){ e.preventDefault(); closeDetailUser($("#detail")); }
+  if(e.key==="Escape"&&window.__mmzRatePop){ e.preventDefault(); closeRatePopup(false); }
+  else if(e.key==="Escape"&&detailIsOpen($("#detail"))){ e.preventDefault(); closeDetailUser($("#detail")); }
   else if(e.key==="Escape"&&state.show) closeShow(false);
   else if(e.key==="Escape"&&state.where) closeWhere(false);
   else if(e.key==="Escape"&&state.editingAccount) closeAcctCard(false);
@@ -3711,6 +3740,74 @@ function ratePanelBox(title,year,type){
 }
 function rateStarsHtml(title,year,type){
   return `<span class="my-rating-box rate-stars" role="group" aria-label="اختر تقييمك لـ${esc(title)} من 10">${Array.from({length:10},(_,i)=>`<button type="button" class="rate-star" data-rate-set="${i+1}" data-rate-title="${esc(title)}" data-rate-year="${year||""}" data-rate-type="${type||"movie"}" aria-label="${i+1} من 10">★</button>`).join("")}</span>`;
+}
+/* v156 (Ahmad 13:25): the in-card 10 stars were too small to tap
+   7 or 8 surely. «قيّمه» now opens a nice card in the middle of
+   the screen: two rows of five BIG stars, number under each,
+   fill preview as you touch/hover, one tap saves at once and the
+   card panel becomes «⭐ تقييمي x/10». Back/Escape/backdrop/×
+   close one step, scroll never moves. */
+function applyRating(title,year,type,n,anchorBtn){
+  let m=findMovie(title,year);
+  if(!m){ m={id:Date.now()+Math.random(),title:canonTitle(title),year,type,status:"watched",
+    rating:null,fav:false,note:"",ext:null,watchedAt:new Date().toISOString(),genres:GENRE_OF[canonTitle(title)]||[]};
+    state.movies.unshift(m); rememberWatched(title,year,type); }
+  if(m.status!=="watched"){ m.status="watched"; rememberWatched(title,year,type); }
+  updateMovie(m,{rating:n},{inPlace:true}); /* saves+verifies+queues sync+notifies */
+  if(anchorBtn&&anchorBtn.isConnected){
+    const tmp=document.createElement("span"); tmp.innerHTML=myRatingBox(title,year,{rating:n});
+    if(tmp.firstElementChild) anchorBtn.replaceWith(tmp.firstElementChild);
+  }
+  pendingBackgroundRender=true;
+}
+function closeRatePopup(fromPop){
+  const w=document.querySelector(".rate-pop-wrap"); if(!w) return;
+  const anchor=w._anchor; w.remove(); window.__mmzRatePop=false;
+  document.body.classList.remove("rate-pop-open");
+  if(anchor&&anchor.isConnected&&!w._saved){ try{anchor.focus({preventScroll:true});}catch{} }
+  if(!fromPop){ window.__mmzRatePopping=true; history.back(); }
+}
+function openRatePopup(title,year,type,anchorBtn){
+  document.querySelector(".rate-pop-wrap")?.remove();
+  const cur=libByTitle(title,year)?.rating||0;
+  const wrap=document.createElement("div");
+  wrap.className="rate-pop-wrap"; wrap._anchor=anchorBtn||null; wrap._saved=false;
+  wrap.innerHTML=`<div class="rate-pop" role="dialog" aria-modal="true" aria-label="قيّم ${esc(title)} من 10 نجوم">
+    <div class="rate-pop-head"><div>
+      <div class="rate-pop-kicker">⭐ قيّمه</div>
+      <div class="rate-pop-title" dir="auto">${esc(title)}${year?` <span class="dim" dir="ltr">(${year})</span>`:""}</div>
+    </div><button type="button" class="rate-pop-close" aria-label="أغلق">✕</button></div>
+    <p class="rate-pop-sub">اختر تقييمك من 10 نجوم — اضغط النجمة ويُحفظ فورًا.</p>
+    <div class="rate-pop-stars" dir="ltr" role="group" aria-label="اختر تقييمك من 10">
+      ${Array.from({length:10},(_,i)=>`<button type="button" class="rate-pop-star${cur>=i+1?" on":""}" data-rp-star="${i+1}" aria-label="قيّمه ${i+1} من 10" aria-pressed="${cur===i+1}"><span class="rp-glyph" aria-hidden="true">★</span><span class="rp-num" aria-hidden="true">${i+1}</span></button>`).join("")}
+    </div>
+    <div class="rate-pop-value" role="status" aria-live="polite">${cur?`تقييمك الحالي: ${cur} من 10`:""}</div>
+    <p class="rate-pop-hint">الصف الأول من 1 إلى 5، والثاني من 6 إلى 10.</p>
+  </div>`;
+  document.body.appendChild(wrap);
+  document.body.classList.add("rate-pop-open");
+  window.__mmzRatePop=true;
+  history.pushState({mmzRatePop:true},"");
+  const stars=[...wrap.querySelectorAll("[data-rp-star]")];
+  const value=wrap.querySelector(".rate-pop-value");
+  let chosen=cur, saving=false;
+  const paint=n=>{ stars.forEach(b=>{ const v=Number(b.dataset.rpStar);
+      b.classList.toggle("on",v<=n); b.setAttribute("aria-pressed",String(v===n)); });
+    value.textContent=n?`${n} من 10`:""; };
+  stars.forEach(b=>{
+    const n=Number(b.dataset.rpStar);
+    b.addEventListener("pointerenter",()=>{ if(!saving) paint(n); });
+    b.addEventListener("focus",()=>{ if(!saving) paint(n); });
+    b.addEventListener("click",ev=>{ ev.stopPropagation(); if(saving) return; saving=true; chosen=n; paint(n);
+      value.textContent=`حُفظ تقييمك: ${n} من 10 ✓`;
+      applyRating(title,year,type,n,anchorBtn); wrap._saved=true;
+      setTimeout(()=>closeRatePopup(false),260); });
+  });
+  wrap.querySelector(".rate-pop-stars").addEventListener("pointerleave",()=>{ if(!saving) paint(chosen); });
+  wrap.querySelector(".rate-pop-close").onclick=()=>closeRatePopup(false);
+  wrap.addEventListener("click",ev=>{ if(ev.target===wrap) closeRatePopup(false); });
+  wrap.querySelector(".rate-pop").addEventListener("click",ev=>ev.stopPropagation());
+  try{ wrap.querySelector(".rate-pop-close").focus({preventScroll:true}); }catch{}
 }
 /* v121 (Ahmad 01:17): watchlist/library cards showed only the
    generic «من قائمتك — أتشاهده الليلة؟» — no synopsis. Actual Arabic
@@ -7724,24 +7821,12 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
      no scroll move; set-only watched titles gain a library record. */
   root.querySelectorAll("[data-rate-open]").forEach(b=>b.onclick=ev=>{
     ev.stopPropagation();
-    const tmp=document.createElement("span");
-    tmp.innerHTML=rateStarsHtml(b.dataset.rateOpen,b.dataset.rateYear?Number(b.dataset.rateYear):null,b.dataset.rateType);
-    const fresh=tmp.firstElementChild; b.replaceWith(fresh); wire(fresh.parentElement||root);
+    openRatePopup(b.dataset.rateOpen,b.dataset.rateYear?Number(b.dataset.rateYear):null,b.dataset.rateType,b);
   });
   root.querySelectorAll("[data-rate-set]").forEach(b=>b.onclick=ev=>{
     ev.stopPropagation();
-    const title=b.dataset.rateTitle, year=b.dataset.rateYear?Number(b.dataset.rateYear):null,
-      type=b.dataset.rateType||"movie", n=Number(b.dataset.rateSet);
-    let m=findMovie(title,year);
-    if(!m){ m={id:Date.now()+Math.random(),title:canonTitle(title),year,type,status:"watched",
-      rating:null,fav:false,note:"",ext:null,watchedAt:new Date().toISOString(),genres:GENRE_OF[canonTitle(title)]||[]};
-      state.movies.unshift(m); rememberWatched(title,year,type); }
-    if(m.status!=="watched"){ m.status="watched"; rememberWatched(title,year,type); }
-    updateMovie(m,{rating:n},{inPlace:true}); /* saves+verifies+queues sync+notifies */
-    const box=b.closest(".rate-stars");
-    if(box){ const tmp=document.createElement("span"); tmp.innerHTML=myRatingBox(title,year,{rating:n});
-      if(tmp.firstElementChild) box.replaceWith(tmp.firstElementChild); }
-    pendingBackgroundRender=true;
+    applyRating(b.dataset.rateTitle,b.dataset.rateYear?Number(b.dataset.rateYear):null,
+      b.dataset.rateType||"movie",Number(b.dataset.rateSet),b.closest(".rate-stars"));
   });
   root.querySelectorAll("[data-watched-sort]").forEach(b=>b.onclick=()=>{ state.watchedSort=b.dataset.watchedSort; state.pageLimits.watched=PAGE_SIZE; refreshSectionById("watched",watchedSection); });
   /* v12 handlers */
