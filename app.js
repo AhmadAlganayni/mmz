@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v157-2026-12-23";
+const VERSION = "v158-2026-12-23";
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -109,7 +109,22 @@ body.drawer-open{overscroll-behavior:none}
 .disc-active{margin:10px 2px 0;color:var(--dim,#a79fb5);font-size:13px;line-height:1.7}
 .disc-active b{color:var(--accent,#e8b34b)}
 .disc-reset{background:none;border:0;padding:2px 4px;font:inherit;font-weight:800;color:var(--accent,#e8b34b);text-decoration:underline;cursor:pointer}
-@media(max-width:360px){.disc-types .chip{font-size:12px;padding:0 2px}.disc-toggles .chip{font-size:12.5px;padding:0 4px}}`;
+@media(max-width:360px){.disc-types .chip{font-size:12px;padding:0 2px}.disc-toggles .chip{font-size:12.5px;padding:0 4px}}
+/* v158 (Ahmad 13:32-13:34): «حدّث الآن» wrapped alone under the
+   release filters; card action buttons still carried emoji while
+   stats/nav went drawn. One row of four equal chips, drawn action
+   icons everywhere, and a clear «أتابع حاليًا» entry. Critical
+   rules travel in app.js (cache-mismatch proof). */
+.upd-filters{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.upd-filters>*:last-child{grid-column:auto!important}
+.upd-filters .chip{padding:0 2px;font-size:12.5px;white-space:nowrap}
+@media(max-width:360px){.upd-filters .chip{font-size:11.5px;padding:0 1px}}
+.card-act-ic,.lib-act-ic{display:grid;place-items:center;color:var(--accent,#e8b34b);line-height:0}
+.card-act-ic svg,.lib-act-ic svg{width:19px;height:19px;display:block}
+.btn-accent .card-act-ic{color:inherit}
+.watch-now-entry{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:46px;min-height:46px;margin-top:8px;border-radius:999px;border:1px solid rgba(232,179,75,.35);background:linear-gradient(165deg,rgba(232,179,75,.16),rgba(232,179,75,.05));color:var(--accent,#e8b34b);font:inherit;font-size:14.5px;font-weight:900;cursor:pointer}
+.watch-now-entry .nav-ic{color:inherit}
+.watch-now-entry:active{transform:scale(.985)}`;
 document.head.appendChild(_cs); }catch{}
 
 /* v47 export/import arrows (Ahmad): one symmetric icon set everywhere —
@@ -151,7 +166,8 @@ const NAV_ICONS={
  lists:'<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5Z"/><path d="M5 19.5V4.5M19 18v3H6.5"/>',
  follow:'<circle cx="9" cy="8.5" r="3.5"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><path d="M16 5.6a3.5 3.5 0 0 1 0 5.8M17.5 14.9A5.5 5.5 0 0 1 20.5 20"/>',
  globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5S9.6 5.8 12 3.5Z"/>',
- palette:'<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-.8-.6-1.3-.6-2.1 0-1 .8-1.7 1.9-1.7H17a4 4 0 0 0 4-4c0-4.2-4-7.5-9-7.5Z"/><circle cx="7.5" cy="10.5" r="1" fill="currentColor"/><circle cx="11" cy="7" r="1" fill="currentColor"/><circle cx="15.5" cy="9" r="1" fill="currentColor"/>'
+ palette:'<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-.8-.6-1.3-.6-2.1 0-1 .8-1.7 1.9-1.7H17a4 4 0 0 0 4-4c0-4.2-4-7.5-9-7.5Z"/><circle cx="7.5" cy="10.5" r="1" fill="currentColor"/><circle cx="11" cy="7" r="1" fill="currentColor"/><circle cx="15.5" cy="9" r="1" fill="currentColor"/>',
+ play:'<circle cx="12" cy="12" r="8.5"/><path d="m10 8.2 6 3.8-6 3.8Z" fill="currentColor" stroke="none"/>'
 };
 const navIcon=k=>`<span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${NAV_ICONS[k]}</svg></span>`;
 
@@ -700,6 +716,26 @@ function verifyPersisted(fn){
   try{ const ms=JSON.parse(localStorage.getItem("mmz-movies")||"[]");
     return Array.isArray(ms)&&!!fn(ms); }catch{ return false; }
 }
+/* v158: an add is only «حُفظ ✓» when EVERY layer read back from
+   storage agrees — library row with the right status, known-title
+   inLibrary flag, and (for watched) registry/watched-set evidence.
+   Anything less is reported honestly, never a false ✓. */
+function verifyAdded(title,year,status){
+  try{
+    const ms=JSON.parse(localStorage.getItem("mmz-movies")||"[]");
+    const m=Array.isArray(ms)&&ms.find(x=>sameTitle(x.title,title)
+      &&(!year||!x.year||Math.abs(x.year-Number(year))<=1));
+    if(!m||m.status!==status) return false;
+    const known=JSON.parse(localStorage.getItem("mmz-known-titles")||"[]");
+    if(!known.some(k=>sameTitle(k.title,title)&&k.inLibrary)) return false;
+    if(status==="watched"){
+      const reg=JSON.parse(localStorage.getItem("mmz-watched-registry")||"[]");
+      const set=JSON.parse(localStorage.getItem("mmz-watched-set")||"[]");
+      if(!reg.some(e=>sameTitle(e.title,title))&&!set.some(x=>sameTitle(x.title,title))) return false;
+    }
+    return true;
+  }catch{ return false; }
+}
 window.addEventListener("pagehide",flushSave);
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) flushSave(); });
 let renderQueued=false;
@@ -974,7 +1010,108 @@ let mergingStored=false;
    save first unions the permanent watched registry, linked
    accounts, known-title flags, watched set and removal tombstones
    from storage, so no copy can erase another copy's evidence. */
+/* v158 (Ahmad 13:33-13:34, «موضوع الإضافة للقايمة»): audit of
+   EVERY add path found the remaining hole — mergeCriticalBeforeSave
+   unioned registry/known/watched-set/removed/accounts, but NOT
+   movies/diary/sync. A stale open copy (installed PWA vs browser
+   tab, or a copy restored from background) therefore overwrote
+   mmz-movies with its older list on its next save of ANYTHING,
+   silently deleting titles just added/watched in the other copy;
+   known-titles still excluded them for a while, then a harvest
+   from the shrunken library flipped inLibrary off and Pluto was
+   recommendable again. Now every save first unions the stored
+   library/diary/sync into this copy — watched/rating/progress
+   never downgrade, explicit removal/unwatch tombstones always
+   win, and a deliberate backup restore suppresses the union once
+   so it can still replace. */
+let suppressMergeOnce=false;
+const _addedAt=m=>{ const n=Number(m?.id); return n>1e11?n:0; };
+const _tombFor=(list,m)=>(list||[]).find(x=>x?.title
+  &&identityKeys(x.title,x.originalTitle).some(k=>identityKeys(m.title,m.originalTitle).includes(k))
+  &&(!x.year||!m.year||Math.abs(Number(x.year)-Number(m.year))<=1));
+function mergeMoviesFromStorage(){
+  const stored=store.get("movies",null);
+  if(!Array.isArray(stored)) return;
+  const removed=state.removedTitles||[], unwatched=(state.unwatchedTitles||[]).filter(u=>u?.src);
+  /* explicit removal in the other copy deletes here too, unless
+     the title was deliberately re-added after the tombstone */
+  state.movies=(state.movies||[]).filter(m=>{
+    const r=_tombFor(removed,m);
+    return !r||_addedAt(m)>_regAt(r); });
+  const byId=new Map(), byKey=new Map();
+  const index=m=>{ const id=imdbIdOf(m); if(id&&!byId.has(id)) byId.set(id,m);
+    for(const k of identityKeys(m.title,m.originalTitle)){
+      if(!byKey.has(k)) byKey.set(k,[]); byKey.get(k).push(m); } };
+  (state.movies||[]).forEach(index);
+  const near=(a,b)=>!a.year||!b.year||Math.abs(Number(a.year)-Number(b.year))<=1;
+  for(const sm of stored){
+    if(!sm?.title) continue;
+    const r=_tombFor(removed,sm);
+    if(r&&_addedAt(sm)<=_regAt(r)) continue; /* removed stays removed */
+    /* person-name repair residue must never resurrect */
+    if(typeof PERSON_TITLE_REPAIRS!=="undefined"&&PERSON_TITLE_REPAIRS[normTitle(sm.title)]
+      &&state.movies.some(m=>normTitle(m.title)===normTitle(PERSON_TITLE_REPAIRS[normTitle(sm.title)].title))) continue;
+    let mine=(imdbIdOf(sm)&&byId.get(imdbIdOf(sm)))||null;
+    if(!mine) for(const k of identityKeys(sm.title,sm.originalTitle)){
+      mine=(byKey.get(k)||[]).find(m=>near(m,sm)); if(mine) break; }
+    if(!mine){
+      const u=_tombFor(unwatched,sm);
+      if(u&&sm.status==="watched"&&_regAt(u)>=Math.max(_addedAt(sm),Date.parse(sm.watchedAt||"")||0))
+        continue; /* undo/unwatch of a just-created entry stays undone */
+      const copy={...sm}; state.movies.push(copy); index(copy);
+      rememberKnown(copy.title,copy.year,copy.type,{originalTitle:copy.originalTitle,ext:copy.ext,
+        inLibrary:true,watched:copy.status==="watched"||!!copy.rating||copy.aniStatus==="completed"||undefined});
+      continue;
+    }
+    const u=_tombFor(unwatched,mine);
+    const unwatchWins=u&&_regAt(u)>=Math.max(Date.parse(sm.watchedAt||"")||0,_addedAt(sm));
+    if((sm.status==="watched"||sm.rating||sm.aniStatus==="completed")&&mine.status!=="watched"&&!unwatchWins){
+      mine.status="watched"; mine.watchedAt=mine.watchedAt||sm.watchedAt||null; }
+    if(sm.rating&&!mine.rating&&!unwatchWins){
+      const rr=(state.sync||[]).some(i=>i.action==="rating_remove"
+        &&titleKey(i.title)===titleKey(mine.title)&&_regAt(i)>_addedAt(sm));
+      if(!rr) mine.rating=sm.rating; }
+    if(sm.fav) mine.fav=true;
+    if(sm.note&&!mine.note) mine.note=sm.note;
+    if(!mine.year&&sm.year) mine.year=sm.year;
+    if(!mine.poster&&sm.poster) mine.poster=sm.poster;
+    if(!(mine.genres||[]).length&&(sm.genres||[]).length) mine.genres=sm.genres;
+    mine.originalTitle=mine.originalTitle||sm.originalTitle||null;
+    if(imdbIdOf(sm)&&!imdbIdOf(mine)) mine.ext={...(mine.ext||{}),imdb:imdbIdOf(sm)};
+    mine.releaseDate=mine.releaseDate||sm.releaseDate||null;
+    const rank=a=>a==="completed"?3:a==="rewatching"?2:a==="watching"?1:0;
+    if(rank(sm.aniStatus)>rank(mine.aniStatus)) mine.aniStatus=sm.aniStatus;
+    if((sm.watchedEpisodes||[]).length>(mine.watchedEpisodes||[]).length){
+      mine.watchedEpisodes=sm.watchedEpisodes; mine.progress=sm.progress||mine.progress;
+      mine.seasons=sm.seasons||mine.seasons; mine.episodes=sm.episodes||mine.episodes; }
+    mine.sources=[...new Set([...(mine.sources||[]),...(sm.sources||[])])];
+    rememberKnown(mine.title,mine.year,mine.type,{originalTitle:mine.originalTitle,ext:mine.ext,
+      inLibrary:true,watched:mine.status==="watched"||!!mine.rating||mine.aniStatus==="completed"||undefined});
+  }
+  /* diary + sync union: a stale copy must not erase either */
+  const diaryKey=d=>String(d.id||titleKey(d.title)+"|"+String(d.date||d.at||"").slice(0,10)
+    +"|"+(d.season||"")+"-"+(d.episode||""));
+  const seenD=new Set((state.diary||[]).map(diaryKey));
+  for(const d of store.get("diary",[])||[])
+    if(d?.title&&!seenD.has(diaryKey(d))){ state.diary.push(d); seenD.add(diaryKey(d)); }
+  const storedSync=store.get("sync",[])||[];
+  const bySyncId=new Map((state.sync||[]).map(i=>[String(i.id),i]));
+  for(const i of storedSync){
+    if(!i||i.action==="episode_watched") continue;
+    const mine=bySyncId.get(String(i.id));
+    if(!mine){ state.sync.push(i); bySyncId.set(String(i.id),i); }
+    else if(mine.status==="pending"&&i.status!=="pending") Object.assign(mine,i);
+  }
+  /* collapse superseded pending entries the union may have revived */
+  const seenS=new Set();
+  state.sync=[...(state.sync||[])].sort((a,b)=>_regAt(b)-_regAt(a)).filter(i=>{
+    if(i.status!=="pending") return true;
+    const k=(String(i.action||"").startsWith("account")?"acct|"+(i.target||"")
+      :titleKey(i.title)+"|"+(i.year||"")+"|"+(i.target||""));
+    if(seenS.has(k)) return false; seenS.add(k); return true; });
+}
 function mergeCriticalBeforeSave(){
+  if(suppressMergeOnce){ suppressMergeOnce=false; return; }
   try{
     unionWatchedRegistry(store.get("watched-registry",[])||[]);
     const storedAccts=store.get("accounts",{})||{};
@@ -983,16 +1120,27 @@ function mergeCriticalBeforeSave(){
       if(s&&typeof s==="object"&&(s.username||s.profileUrl)&&!(cur&&(cur.username||cur.profileUrl||cur.unlinkedAt)))
         state.accounts[k]=s;
     }
-    for(const k of store.get("known-titles",[])||[])
-      if(k&&k.title) rememberKnown(k.title,k.year,k.type,{originalTitle:k.originalTitle,
-        imdbId:k.imdbId,inLibrary:k.inLibrary||undefined,watched:k.watched||undefined});
+    const removedAll=[...(state.removedTitles||[]),...(store.get("removed-titles",[])||[])];
+    const unwatchedAll=(state.unwatchedTitles||[]).filter(u=>u?.src);
+    for(const k of store.get("known-titles",[])||[]){
+      if(!k||!k.title) continue;
+      /* v158: stored flags must never flip an explicit removal /
+         unwatch in this copy back on (that kept removed titles
+         excluded and unmarked titles watched). */
+      const inLib=k.inLibrary&&!_tombFor(removedAll,k)?true:undefined;
+      const watched=k.watched&&!_tombFor(unwatchedAll,k)?true:undefined;
+      rememberKnown(k.title,k.year,k.type,{originalTitle:k.originalTitle,
+        imdbId:k.imdbId,inLibrary:inLib,watched:watched});
+    }
     const seenW=new Set((state.watchedSet||[]).map(x=>titleKey(x.title)+"|"+(x.year||"")));
     for(const x of store.get("watched-set",[])||[])
-      if(x&&x.title&&!seenW.has(titleKey(x.title)+"|"+(x.year||""))){ state.watchedSet.push(x); seenW.add(titleKey(x.title)+"|"+(x.year||"")); }
+      if(x&&x.title&&!seenW.has(titleKey(x.title)+"|"+(x.year||""))
+        &&!_tombFor(unwatchedAll,x)){ state.watchedSet.push(x); seenW.add(titleKey(x.title)+"|"+(x.year||"")); }
     const seenR=new Set((state.removedTitles||[]).map(x=>titleKey(x.title)+"|"+(x.year||"")));
     for(const x of store.get("removed-titles",[])||[])
       if(x&&x.title&&!seenR.has(titleKey(x.title)+"|"+(x.year||""))){ state.removedTitles.push(x); seenR.add(titleKey(x.title)+"|"+(x.year||"")); }
-  }catch{}
+    mergeMoviesFromStorage();
+  }catch(e){ mmzDiag("merge-critical",e); }
 }
 function mergeStoredBeforeSave(force){
   if(mergingStored) return;
@@ -1052,32 +1200,38 @@ function mergeStoredBeforeSave(force){
 function getTitleIndex(){
   const n=[dataVersion,state.movies.length,state.watchedSet.length,(state.diary||[]).length,(state.knownTitles||[]).length,(state.watchedRegistry||[]).length,(state.unwatchedTitles||[]).length,(state.sync||[]).length,(state.notForMe||[]).length].join("|");
   if(titleIndex&&titleIndex.n===n) return titleIndex;
-  const watchedYears=new Map(), libraryTitles=new Set(), libraryIds=new Set(), watchedIds=new Set();
-  const addWatched=(title,year,originalTitle)=>{ for(const t of identityKeys(title,originalTitle)){
-    if(!watchedYears.has(t)) watchedYears.set(t,new Set());
-    watchedYears.get(t).add(year?Number(year):null); } };
-  state.watchedSet.forEach(x=>addWatched(x.title,x.year,x.originalTitle));
-  (state.diary||[]).forEach(d=>addWatched(d.title,d.year,d.originalTitle));
-  state.movies.forEach(m=>{ identityKeys(m.title,m.originalTitle).forEach(k=>libraryTitles.add(k));
+  const watchedYears=new Map(), libraryYears=new Map(), libraryIds=new Set(), watchedIds=new Set();
+  const addTo=(map,title,year,originalTitle)=>{ for(const t of identityKeys(title,originalTitle)){
+    if(!map.has(t)) map.set(t,new Set());
+    map.get(t).add(year?Number(year):null); } };
+  const addWatched=(title,year,originalTitle)=>addTo(watchedYears,title,year,originalTitle);
+  /* v158: an explicit «لم أشاهده» tombstone newer than the evidence
+     cancels EVERY evidence source (watched-set/diary/library/known/
+     sync/registry), not only the registry — otherwise unmarking
+     never actually unmarked. */
+  const unwatched=(state.unwatchedTitles||[]).filter(u=>u?.src);
+  const tombWins=(title,year,at)=>unwatched.some(u=>_regSame(u,{title,year:year||null})
+    &&_regAt(u)>=(Date.parse(at||"")||0));
+  state.watchedSet.forEach(x=>{ if(!tombWins(x.title,x.year,x.at)) addWatched(x.title,x.year,x.originalTitle); });
+  (state.diary||[]).forEach(d=>{ if(!tombWins(d.title,d.year,d.date||d.at)) addWatched(d.title,d.year,d.originalTitle); });
+  state.movies.forEach(m=>{ addTo(libraryYears,m.title,m.year,m.originalTitle);
     if(imdbIdOf(m)) libraryIds.add(imdbIdOf(m));
-    if(m.status==="watched"||m.rating||m.aniStatus==="completed"){ addWatched(m.title,m.year,m.originalTitle);
+    if((m.status==="watched"||m.rating||m.aniStatus==="completed")
+      &&!tombWins(m.title,m.year,m.watchedAt)){ addWatched(m.title,m.year,m.originalTitle);
       if(imdbIdOf(m)) watchedIds.add(imdbIdOf(m)); } });
   (state.knownTitles||[]).forEach(k=>{
-    if(k.inLibrary){ identityKeys(k.title,k.originalTitle).forEach(x=>libraryTitles.add(x));
+    if(k.inLibrary){ addTo(libraryYears,k.title,k.year,k.originalTitle);
       if(k.imdbId) libraryIds.add(k.imdbId); }
-    if(k.watched){ addWatched(k.title,k.year,k.originalTitle);
+    if(k.watched&&!tombWins(k.title,k.year,k.at)){ addWatched(k.title,k.year,k.originalTitle);
       if(k.imdbId) watchedIds.add(k.imdbId); } });
-  /* v141: permanent registry is consulted by the one gate, minus
-     explicit unwatch tombstones newer than the evidence. */
   (state.watchedRegistry||[]).forEach(e=>{
-    if((state.unwatchedTitles||[]).some(u=>u.src&&_regSame(u,e)&&_regAt(u)>=_regAt(e))) return;
+    if(tombWins(e.title,e.year,e.at)) return;
     addWatched(e.title,e.year,e.originalTitle);
     if(e.imdbId) watchedIds.add(e.imdbId); });
-  /* v138: a queued watched/rating action is proof of watching even
-     before any import confirms it — never recommend it meanwhile. */
-  (state.sync||[]).forEach(i=>{ if(i.title&&/watched|rating/.test(i.action||""))
-    addWatched(i.title,i.year); });
-  titleIndex={n,watchedYears,libraryTitles,libraryIds,watchedIds};
+  (state.sync||[]).forEach(i=>{ if(i.title&&/watched|rating/.test(i.action||"")
+    &&!tombWins(i.title,i.year,i.at)) addWatched(i.title,i.year); });
+  const notForMeKeys=new Set((state.notForMe||[]).map(t=>titleKey(t)));
+  titleIndex={n,watchedYears,libraryYears,libraryIds,watchedIds,notForMeKeys};
   return titleIndex;
 }
 function isWatchedTitle(title,year,src){
@@ -1091,14 +1245,21 @@ function isWatchedTitle(title,year,src){
   }
   return false;
 }
-const inLibraryTitle=(title,src)=>{ const idx=getTitleIndex();
+/* v158: library identity is year-aware like watched — adding
+   Dune (2021) must not exclude Dune (1984) from recommendations. */
+const inLibraryTitle=(title,src,year)=>{ const idx=getTitleIndex();
   const id=src?.ext?.imdb||src?.imdbId||null;
-  return (id&&idx.libraryIds.has(id))
-    ||identityKeys(title,src?.originalTitle).some(k=>idx.libraryTitles.has(k)); };
+  if(id&&idx.libraryIds.has(id)) return true;
+  for(const k of identityKeys(title,src?.originalTitle)){
+    const ys=idx.libraryYears.get(k); if(!ys) continue;
+    if(!year||ys.has(null)) return true;
+    for(const y of ys) if(y&&Math.abs(y-Number(year))<=1) return true;
+  }
+  return false; };
 /* ONE exclusion gate for every recommendation surface. */
 const isExcludedTitle=(title,year,type,src)=>
-  isWatchedTitle(title,year,src)||inLibraryTitle(title,src)
-  ||state.notForMe.includes(String(title||"").toLowerCase());
+  isWatchedTitle(title,year,src)||inLibraryTitle(title,src,year)
+  ||getTitleIndex().notForMeKeys.has(titleKey(title));
 /* v150 (Ahmad 12:58-12:59, standing absolute rule): watched/rated
    NEVER appears in recommendations on ANY list/section. Render
    gates existed, but a side view (Animation/Arab-Asian/genre) is a
@@ -1162,7 +1323,25 @@ const findMovie=(title,year,src=null)=>(typeof libByTitle==="function"?libByTitl
   ||state.movies.find(m=>((src?.ext?.imdb||src?.imdbId)&&imdbIdOf(m)===(src.ext?.imdb||src.imdbId))
     ||(identityKeys(m.title,m.originalTitle).some(k=>identityKeys(title,src?.originalTitle).includes(k))
       &&(!year||!m.year||Math.abs(m.year-Number(year))<=1)));
-const actBtn=(attrs,icon,label,cls="",aria="")=>`<button type="button" class="btn card-act ${cls}" ${attrs}${aria?` aria-label="${aria}"`:""}><span class="card-act-ic" aria-hidden="true">${icon}</span><span class="card-act-lb">${label}</span></button>`;
+/* v158 (Ahmad 13:32): أضفه/شاهدته/ليس لي/أين أشاهده still carried
+   emoji while stats/nav went drawn — one drawn set for every card
+   action, same 19px glyph in the same slot. */
+const ACT_ICONS={
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/>',
+ ban:'<circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/>',
+ tv:'<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="m8 3.5 4 3.5 4-3.5"/>',
+ check:'<path d="m4.5 12.5 5 5 10-11"/>',
+ bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>',
+ calendar:'<rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+ trash:'<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/>',
+ undo:'<path d="M8 5 4 9l4 4"/><path d="M4 9h9a7 7 0 0 1 0 14h-3"/>',
+ refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3.5v4h-4"/>',
+ ticket:'<path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1a2.5 2.5 0 0 0 0-5Z"/><path d="M13 6v2M13 11v2M13 16v2"/>'
+};
+const actIcon=k=>`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ACT_ICONS[k]||""}</svg>`;
+const EMOJI_TO_ACT={"➕":"plus","+":"plus","👁":"eye","🚫":"ban","📺":"tv","✓":"check","🔔":"bell","🗓":"calendar","📅":"calendar","🗑":"trash","↩":"undo","🔄":"refresh","🎟️":"ticket","🎟":"ticket"};
+const actBtn=(attrs,icon,label,cls="",aria="")=>`<button type="button" class="btn card-act ${cls}" ${attrs}${aria?` aria-label="${aria}"`:""}><span class="card-act-ic" aria-hidden="true">${EMOJI_TO_ACT[icon]?actIcon(EMOJI_TO_ACT[icon]):icon}</span><span class="card-act-lb">${label}</span></button>`;
 const watchedBtn=(title,year,type)=>actBtn(`data-mark-watched="${esc(title)}" data-watched-year="${year||""}" data-watched-type="${type||"movie"}"`,"👁","شاهدته","btn-watched-full",`شاهدته: ${esc(title)}`);
 
 /* v21 one-time library migration. Investigation: the current seed code
@@ -1198,6 +1377,7 @@ function migrateLibraryV21(){
       &&darkSync.every(i=>i.status==="pending");
     if(untouched){
       state.movies=state.movies.filter(x=>x.id!==m.id);
+      rememberRemoved(m.title,m.year); /* v158: union-merge must not resurrect it */
       state.sync=state.sync.filter(i=>!(normTitle(i.title)==="dark"&&(!i.year||i.year===2017)&&i.status==="pending"));
       removed=true;
     }
@@ -1913,9 +2093,15 @@ function addMovie(title,year,type,status,ext=null,poster=null){
     /* v100: pressing «شاهدته» on a title already in the watchlist
        must actually mark it watched — it used to just say «موجود». */
     if(status==="watched"&&dup.status!=="watched") return markWatched(dup.title,dup.year,dup.type);
-    notify(dup.status==="watched"?`«${dup.title}» في خانة «شاهدته» بالفعل ✓`:`«${dup.title}» في قائمتك بالفعل ✓`);
-    commitSave();
-    if(!inPlaceAction()){ removeTitleCardsInPlace(dup.title,null); refreshHomesInPlace(null); }
+    rememberKnown(dup.title,dup.year,dup.type,{originalTitle:dup.originalTitle,ext:dup.ext,
+      inLibrary:true,watched:dup.status==="watched"||!!dup.rating||undefined});
+    const dupOk=commitSave()&&verifyAdded(dup.title,dup.year,dup.status);
+    dup._persistOk=dupOk;
+    notify(dupOk?(dup.status==="watched"?`«${dup.title}» في خانة «شاهدته» بالفعل ✓`:`«${dup.title}» في قائمتك بالفعل ✓`)
+      :`⚠ «${dup.title}» لم يُحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح.`);
+    removeTitleCardsInPlace(dup.title,null);
+    if(!inPlaceAction()) refreshHomesInPlace(null); else updateStatsInPlace();
+    purgeExcludedCards();
     return dup;
   }
   const m={id:Date.now(),title,year:year||null,type,status,rating:null,fav:false,note:"",ext:ext||null,poster:poster||posterFor(title)||null,genres:GENRE_OF[title]||[]};
@@ -1924,8 +2110,8 @@ function addMovie(title,year,type,status,ext=null,poster=null){
   state.movies.unshift(m);
   if(status==="watched"&&!_wasWant) logDiary(m,null); /* want-add on watched evidence: no fake diary date */
   const q=queueSync(m,status==="watched"?"watched":"watchlist_add");
-  const ok=commitSave()&&verifyPersisted(ms=>ms.some(x=>sameTitle(x.title,title)
-    &&x.status===status));
+  const ok=commitSave()&&verifyAdded(title,year,status);
+  m._persistOk=ok;
   enrichExt(m); enrichPoster(m); if(typeof fetchTitleInfo==="function") fetchTitleInfo(m).catch(()=>{});
   /* v105: add paths outside a card (search +, add form, detail) used
      to save silently with NO repaint — the title stayed in the
@@ -1933,7 +2119,8 @@ function addMovie(title,year,type,status,ext=null,poster=null){
      it seemed it never entered the list («بتظهر تاني… وهل بتتحط
      ولا لأ؟»). Now every add removes its rec copies and refreshes
      library + counters in place, scroll untouched. */
-  if(!inPlaceAction()){ removeTitleCardsInPlace(title,null); refreshHomesInPlace(null); }
+  removeTitleCardsInPlace(title,null); purgeExcludedCards();
+  if(!inPlaceAction()) refreshHomesInPlace(null); else updateStatsInPlace();
   afterQueue(q,ok?(status==="watched"?`«${title}» في خانة «شاهدته» وحُفظ ✓`:`أُضيف «${title}» إلى قائمة مشاهدتك وحُفظ ✓`)
     :`⚠ «${title}» لم يُحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح.`);
   return m;
@@ -1956,6 +2143,8 @@ function logDiary(m,rating,extra={}){
 function updateMovie(m,patch,opts={}){
   const before={...m}; Object.assign(m,patch);
   if(patch.status==="watched"&&before.status!=="watched"){ m.watchedAt=new Date().toISOString(); rememberWatched(m.title,m.year,m.type); }
+  rememberKnown(m.title,m.year,m.type,{originalTitle:m.originalTitle,ext:m.ext,inLibrary:true,
+    watched:m.status==="watched"||!!m.rating||undefined});
   if(patch.status&&patch.status!=="watched"&&before.status==="watched") forgetWatched(m.title,m.year);
   if((patch.status==="watched"&&before.status!=="watched")||("rating" in patch&&patch.rating&&patch.rating!==before.rating))
     logDiary(m,patch.rating??m.rating);
@@ -2079,11 +2268,13 @@ function markWatched(title,year,type){
     m.status="watched"; m.watchedAt=new Date().toISOString();
     if(year&&!m.year) m.year=year;
   }
+  rememberKnown(title,year,type,{originalTitle:m.originalTitle,ext:m.ext,inLibrary:true,watched:true});
   logDiary(m,m.rating); diaryId=state.diary[0]?.id;
   const queued=queueSync(m,"watched")||[];
   const queuedIds=queued.map(i=>i.id);
   state.recs=state.recs.filter(r=>titleKey(r.title)!==titleKey(title));
-  const ok=commitSave()&&verifyPersisted(ms=>ms.some(x=>sameTitle(x.title,title)&&x.status==="watched"));
+  const ok=commitSave()&&verifyAdded(title,year,"watched");
+  m._persistOk=ok; purgeExcludedCards();
   if(!inPlaceAction()) render(); enrichExt(m); enrichPoster(m);
   offerUndo(ok?`👁 «${title}» في خانة «شاهدته» وحُفظ ✓ ولن يُرشَّح لك مجددًا.`
     :`⚠ «${title}» لم يُحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح.`,()=>{
@@ -2580,6 +2771,7 @@ function render(){
     <nav class="nav" aria-label="تنقل سريع">
       <a href="#mood">${navIcon("tonight")}ترشيحات الليلة</a><a href="#discover">${navIcon("discover")}اكتشف</a><a href="#coming">${navIcon("releases")}صدر حديثًا وقادم</a><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">${navIcon("calendar")}تقويمي</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">${navIcon("diary")}يومياتي</button><button type="button" class="navchip" data-view="lists" aria-haspopup="dialog">${navIcon("lists")}قوائمي</button><button type="button" class="navchip" data-view="follow" aria-haspopup="dialog">${navIcon("follow")}المتابعة</button><button type="button" class="navchip" data-view="arabAsian" aria-haspopup="dialog">${navIcon("globe")}العربية والآسيوية</button><button type="button" class="navchip" data-view="animation" aria-haspopup="dialog">${navIcon("palette")}الأنيميشن</button>
     </nav>
+    <button type="button" class="watch-now-entry" data-view="watching" aria-haspopup="dialog">${navIcon("play")}أتابع حاليًا${watchingItems().length?` (${watchingItems().length})`:""}</button>
     ${!isInstalled()&&!state.installBannerDismissed?`<div class="notice install-banner" role="status">
       ${logoHtml("top-logo",36)}
       <span class="install-banner-text"><b>ثبّت <bdi dir="ltr">MMZ</bdi> تطبيقًا على هاتفك</b><small>${installGuide()}</small></span>
@@ -2651,6 +2843,7 @@ const SIDE_VIEWS={
   lists:{title:"قوائمي 📚",body:()=>listsSection()},
   arabAsian:{title:"السينما العربية والآسيوية 🌏",body:()=>arabAsianSection()},
   animation:{title:"الأنيميشن 🎨",body:()=>animationSection()},
+  watching:{title:"أتابع حاليًا",body:()=>watchingSection()},
   genre:{title:()=>state.genreBrowse?`عناوين ${state.genreBrowse.label}`:"التصنيف",body:()=>genreSection()},
   stats:{title:()=>state.statsList?state.statsList.title:"قائمتي",body:()=>statsListSection()},
 };
@@ -3766,6 +3959,7 @@ function applyRating(title,year,type,n,anchorBtn){
     rating:null,fav:false,note:"",ext:null,watchedAt:new Date().toISOString(),genres:GENRE_OF[canonTitle(title)]||[]};
     state.movies.unshift(m); rememberWatched(title,year,type); }
   if(m.status!=="watched"){ m.status="watched"; rememberWatched(title,year,type); }
+  rememberKnown(m.title,m.year,m.type,{originalTitle:m.originalTitle,ext:m.ext,inLibrary:true,watched:true});
   updateMovie(m,{rating:n},{inPlace:true}); /* saves+verifies+queues sync+notifies */
   if(anchorBtn&&anchorBtn.isConnected){
     const tmp=document.createElement("span"); tmp.innerHTML=myRatingBox(title,year,{rating:n});
@@ -4490,15 +4684,15 @@ function libraryCard(m){
     /* v111: his own library — no «ليس لي», no «أضفه». Unreleased
        gets reminder/showtimes instead of a meaningless «شاهدته». */
     const first=m.status==="watched"
-      ?`<button type="button" class="btn lib-act" data-unmark-watched="${esc(m.title)}" data-watched-year="${m.year||""}" aria-label="لم أشاهده: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">↩</span><span class="lib-act-lb">لم أشاهده</span></button>`
+      ?`<button type="button" class="btn lib-act" data-unmark-watched="${esc(m.title)}" data-watched-year="${m.year||""}" aria-label="لم أشاهده: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("undo")}</span><span class="lib-act-lb">لم أشاهده</span></button>`
       :!released
-      ?`<button type="button" class="btn lib-act" data-rel-remind="1" ${relData} aria-pressed="${!!rem}" aria-label="${rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور"}: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">🔔</span><span class="lib-act-lb">${rem?"مفعّل ✓":"ذكّرني"}</span></button>`
-      :`<button type="button" class="btn lib-act" data-mark-watched="${esc(m.title)}" data-watched-year="${m.year||""}" data-watched-type="${m.type||"movie"}" aria-label="شاهدته: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">👁</span><span class="lib-act-lb">شاهدته</span></button>`;
+      ?`<button type="button" class="btn lib-act" data-rel-remind="1" ${relData} aria-pressed="${!!rem}" aria-label="${rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور"}: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("bell")}</span><span class="lib-act-lb">${rem?"مفعّل ✓":"ذكّرني"}</span></button>`
+      :`<button type="button" class="btn lib-act" data-mark-watched="${esc(m.title)}" data-watched-year="${m.year||""}" data-watched-type="${m.type||"movie"}" aria-label="شاهدته: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("eye")}</span><span class="lib-act-lb">شاهدته</span></button>`;
     const third=!released
-      ?`<button type="button" class="btn lib-act" data-showtimes data-show-title="${esc(m.title)}" data-show-year="${m.year||""}" data-show-type="${m.type||"movie"}" aria-label="مواعيد العرض: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">🗓</span><span class="lib-act-lb">مواعيد</span></button>`
-      :`<button type="button" class="btn lib-act" data-where data-where-title="${esc(m.title)}" data-where-year="${m.year||""}" data-where-type="${m.type}" aria-label="أين أشاهده؟ ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">📺</span><span class="lib-act-lb">أين؟</span></button>`;
+      ?`<button type="button" class="btn lib-act" data-showtimes data-show-title="${esc(m.title)}" data-show-year="${m.year||""}" data-show-type="${m.type||"movie"}" aria-label="مواعيد العرض: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("calendar")}</span><span class="lib-act-lb">مواعيد</span></button>`
+      :`<button type="button" class="btn lib-act" data-where data-where-title="${esc(m.title)}" data-where-year="${m.year||""}" data-where-type="${m.type}" aria-label="أين أشاهده؟ ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("tv")}</span><span class="lib-act-lb">أين؟</span></button>`;
     const fourth=released&&showtimesEligible(m.title,m.year,m.type,m)
-      ?`<button type="button" class="btn lib-act" data-showtimes data-show-title="${esc(m.title)}" data-show-year="${m.year||""}" data-show-type="${m.type||"movie"}" aria-label="مواعيد العرض: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">🗓</span><span class="lib-act-lb">مواعيد</span></button>`:"";
+      ?`<button type="button" class="btn lib-act" data-showtimes data-show-title="${esc(m.title)}" data-show-year="${m.year||""}" data-show-type="${m.type||"movie"}" aria-label="مواعيد العرض: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("calendar")}</span><span class="lib-act-lb">مواعيد</span></button>`:"";
     return `<li class="lib-card" data-card-title="${esc(m.title)}" data-card-year="${m.year||""}" data-card-type="${m.type||"movie"}">
       <button type="button" class="lib-poster" data-detail="${m.id}" aria-label="تفاصيل ${esc(m.title)}" style="background:linear-gradient(160deg,${hue(m.title)},#120e1a 130%)">
         <span class="lib-fall font-display" dir="ltr">${esc(m.title)}</span>
@@ -4517,7 +4711,7 @@ function libraryCard(m){
         ${cardSynopsisHtml(m.title,m.year,m.type,"mini-why lib-syn")}
         <div class="lib-actions">
           ${first}
-          <button type="button" class="btn lib-act lib-remove" data-lib-remove="${m.id}" aria-label="إزالة ${esc(m.title)} من القائمة"><span class="lib-act-ic" aria-hidden="true">🗑</span><span class="lib-act-lb">إزالة</span></button>
+          <button type="button" class="btn lib-act lib-remove" data-lib-remove="${m.id}" aria-label="إزالة ${esc(m.title)} من القائمة"><span class="lib-act-ic" aria-hidden="true">${actIcon("trash")}</span><span class="lib-act-lb">إزالة</span></button>
           ${third}
         </div>
       </div>
@@ -5249,9 +5443,9 @@ function openDetail(m,restoring){
   <div class="detail-states" role="group" aria-label="حالة العنوان عندك">
     ${_unreleased&&!watchedMark
       ?`<button type="button" class="btn detail-state" id="dStatus" disabled aria-disabled="true" title="لم يصدر بعد">🎬 لم يصدر بعد</button>`
-      :`<button type="button" class="btn detail-state${watchedMark?" on":""}" id="dStatus" aria-pressed="${watchedMark}">${watchedMark?"👁 شاهدته ✓":"👁 شاهدته"}</button>`}
+      :`<button type="button" class="btn detail-state${watchedMark?" on":""}" id="dStatus" aria-pressed="${watchedMark}"><span class="card-act-ic" aria-hidden="true">${actIcon("eye")}</span>شاهدته${watchedMark?" ✓":""}</button>`}
     ${m._temp
-      ?`<button type="button" class="btn btn-accent detail-state" id="dAddWant">+ أضفه لقائمتي</button>`
+      ?`<button type="button" class="btn btn-accent detail-state" id="dAddWant"><span class="card-act-ic" aria-hidden="true">${actIcon("plus")}</span>أضفه لقائمتي</button>`
       :`<button type="button" class="btn detail-state on" id="dInList" aria-pressed="true" title="في قائمتك">✓ في قائمتك</button>`}
   </div>
   <div class="scoregrid" data-detail-ratings-title="${esc(normTitle(canonTitle(m.title)))}" data-detail-ratings-year="${m.year||""}">
@@ -5870,7 +6064,7 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer,context}){
   if(context!=="own"&&context!=="top4"&&isExcludedTitle(title,year,type)) return "";
   const tdir=/[\u0600-\u06FF]/.test(title)?"rtl":"ltr";
   const lib=libByTitle(title,year);
-  const inLib=!!lib||inLibraryTitle(title);
+  const inLib=!!lib||inLibraryTitle(title,null,year);
   const watched=isWatchedTitle(title,year);
   const released=isReleasedTitle(title,year,lib||{releaseDate:RELEASE_ISO[title]||null});
   const rem=reminderFor(title);
@@ -5930,7 +6124,7 @@ function discPass(x){
   if(f.type!=="all"&&x.type!==f.type) return false;
   if(f.minRating&&(!x.imdb||x.imdb<f.minRating)) return false;
   if(isWatchedTitle(x.title,x.year,x)) return false; // watched never recommended, filter or not
-  if(inLibraryTitle(x.title,x)&&!x._ownWant) return false; // v94: watchlist titles are not "recommendations" either (own want row opts in)
+  if(inLibraryTitle(x.title,x,x.year)&&!x._ownWant) return false; // v94: watchlist titles are not "recommendations" either (own want row opts in)
   if(!isReleasedTitle(x.title,x.year,x)) return false; // v90: unreleased never recommended
   return true;
 }
@@ -6108,7 +6302,7 @@ function comingSoonSection(){
   const whyOf=x=>x.why||(()=>{ const gs=(x.genres||[]).map(genreLabel).filter(Boolean).slice(0,2);
     return `${gs.length?gs.join(" و")+" — ":""}${x.stage==="post"?"في ما بعد الإنتاج الآن.":x.stage==="filming"?"جارٍ تصويره الآن.":x.stage==="pre"?"لم يبدأ تصويره بعد.":"من أكثر العناوين انتظارًا الآن."}`; })();
   const card=(x,isNew)=>{
-    const inLib=inLibraryTitle(x.title,x);
+    const inLib=inLibraryTitle(x.title,x,x.year);
     const rem=reminderFor(x.title);
     const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${x.year||""}" data-rel-type="${x.type||"movie"}" data-rel-iso="${x.iso||""}" data-rel-label="${esc(x.dateLabel||"")}"`;
     return `<li class="mini" data-rec-context="release" data-card-title="${esc(x.title)}" data-card-year="${x.year||""}" data-card-type="${x.type||"movie"}">
@@ -6137,7 +6331,7 @@ function comingSoonSection(){
   return `<section class="plain" id="coming" aria-label="صدر حديثًا وقادم قريبًا">
     <h2>صدر حديثًا وقادم قريبًا 🎬${due.length?` <span class="badge match">🎉 ${due.length} صدر الآن</span>`:""}</h2>
     ${remBanner}
-    <div class="filters" role="group" aria-label="فلتر الجديد والقادم">${[["all","الكل"],["cinema","🎟️ سينما"],["streaming","📺 بثّ"]].map(([k,l])=>`<button class="chip ${state.updFilter===k?"on":""}" data-upd-filter="${k}" aria-pressed="${state.updFilter===k}">${l}</button>`).join("")}<button class="chip" data-releases-refresh="1" aria-label="حدّث المستجدات الآن">🔄 حدّث الآن</button></div>
+    <div class="filters upd-filters" role="group" aria-label="فلتر الجديد والقادم">${[["all","الكل"],["cinema","سينما"],["streaming","بثّ"]].map(([k,l])=>`<button class="chip ${state.updFilter===k?"on":""}" data-upd-filter="${k}" aria-pressed="${state.updFilter===k}">${l}</button>`).join("")}<button class="chip" data-releases-refresh="1" aria-label="حدّث المستجدات الآن"><span class="card-act-ic" aria-hidden="true">${actIcon("refresh")}</span>حدّث الآن</button></div>
     <p class="dim releases-note">يُحدَّث تلقائيًا من IMDb وAniList (${upd})، وقد تتغير التواريخ. «ذكّرني» أو «أضفه» يفعّل التذكير. 🆕 صدر · ⏳ قادم قريبًا · 🎬 ما زال في الإنتاج.</p>
     ${due.length?`<p class="notice" role="status">🎉 صدر الآن من قائمتك: ${due.map(r=>`<b dir="ltr">${esc(r.title)}</b>`).join(" · ")}</p>`:""}
     ${grp(released,true,"🆕 صدر حديثًا")}
@@ -6174,7 +6368,7 @@ function discoverySection(){
     .filter(([t])=>((typeof GENRE_OF!=="undefined"&&GENRE_OF[t])||[]).includes(topGenre))),36),18):[];
   const want=take(state.movies.filter(m=>m.status==="want"&&!isWatchedTitle(m.title,m.year)&&isReleasedTitle(m.title,m.year,m))
     .map(m=>({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,_ownWant:true})),24);
-  const fresh=take(UPDATES.filter(u=>u[2]==="recent"&&isReleasedTitle(u[0],u[4])&&!state.notForMe.includes(u[0].toLowerCase())&&!isWatchedTitle(u[0],u[4])&&!inLibraryTitle(u[0]))
+  const fresh=take(UPDATES.filter(u=>u[2]==="recent"&&isReleasedTitle(u[0],u[4])&&!state.notForMe.includes(u[0].toLowerCase())&&!isWatchedTitle(u[0],u[4])&&!inLibraryTitle(u[0],null,u[4]))
     .map(u=>({title:u[0],year:u[4],type:"movie",imdb:null,why:u[3],venue:u[6]}))
 ,18);
   const moodTuples=[...(REC_POOL[state.mood]||[]),...(MOOD_RELATED[state.mood]||[]).flatMap(k=>REC_POOL[k]||[])];
@@ -6385,10 +6579,31 @@ function bumpEpisode(m){
   logDiary(m,m.rating); save(); render();
   notify(`«${m.title}» موسم ${m.progress.season} حلقة ${m.progress.episode} ✓ سُجّلت في يومياتك.`);
 }
+const watchingItems=()=>state.movies.filter(m=>m.type!=="movie"
+  &&(m.aniStatus==="watching"||m.aniStatus==="rewatching"
+    ||(m.progress&&(m.progress.episode>0||m.progress.season>1))
+    ||(m.watchedEpisodes||[]).length>0));
+/* v158 (Ahmad 13:32): «التالي» existed with no way in — «أتابع
+   حاليًا» is now a clear entry under the main nav and a side page
+   listing everything in progress with its next episode. */
+function watchingSection(){
+  const items=watchingItems();
+  if(!items.length) return `<section class="card" aria-label="أتابع حاليًا"><h2>أتابع حاليًا</h2>
+    <p class="notice">لا تتابع شيئًا الآن. افتح صفحة أي مسلسل أو أنمي وعلّم حلقاته، وسيظهر هنا بتقدّمك والحلقة التالية.</p></section>`;
+  return `<section class="plain" aria-label="أتابع حاليًا"><h2>أتابع حاليًا (${items.length})</h2>
+  <p class="dim">كل ما بدأت مشاهدته ولم تُنهِه — اضغط العنوان لصفحة الحلقات، أو «حلقة تالية» لتسجيلها فورًا.</p>
+  <ul class="hrow" style="flex-wrap:wrap;overflow:visible">${items.map(m=>`<li class="mini" data-card-title="${esc(m.title)}" data-card-year="${m.year||""}" data-card-type="${m.type||"movie"}">
+    <button type="button" class="mini-poster" data-open-title="${esc(m.title)}" data-open-year="${m.year||""}" data-open-type="${m.type||"movie"}" aria-label="صفحة ${esc(m.title)} وحلقاته" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(m.title)},#120e1a 135%)">
+      <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${esc(m.title)}</span>${posterImg(m.title,"pimg",m)}</button>
+    <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(m.title)}" data-open-year="${m.year||""}" data-open-type="${m.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${esc(m.title)}</button>
+    ${genreChips(m.title,m)}
+    <span class="dim" style="font-size:12px">موسم ${m.progress?.season||1} · حلقة ${m.progress?.episode||0} · ${ANI_STATUSES.find(([k])=>k===m.aniStatus)?.[1]||"أتابع"}</span>
+    <span class="mini-actions">${actBtn(`data-next-ep="${m.id}"`,"plus","حلقة تالية","btn-accent")}${whereBtn(m.title,m.year,m.type)}</span></li>`).join("")}</ul></section>`;
+}
 function upNextSection(){
-  const items=state.movies.filter(m=>m.type!=="movie"&&(m.aniStatus==="watching"||m.aniStatus==="rewatching"||m.progress));
+  const items=watchingItems();
   if(!items.length) return "";
-  return `<section class="plain" id="upnext" aria-label="التالي"><h2>التالي 📺</h2>
+  return `<section class="plain" id="upnext" aria-label="أتابع حاليًا — التالي"><h2>أتابع حاليًا — التالي</h2>
   <ul class="hrow">${items.map(m=>`<li class="mini" data-card-title="${esc(m.title)}" data-card-year="${m.year||""}" data-card-type="${m.type||"movie"}">
     <div class="mini-poster" style="background:linear-gradient(165deg,${hue(m.title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${esc(m.title)}</span>
@@ -7329,7 +7544,7 @@ function mergeImportedWatchlist(key,titles){
       originalTitle:item.originalTitle||null,source:svc?.name||key,sources:[key],importedAt:new Date().toISOString()});
     added++;
   }
-  save();
+  commitSave(); purgeExcludedCards();
   return {added,duplicates};
 }
 /* v53: linked IMDb feeds diary + calendar (Ahmad 16:34).
@@ -7368,7 +7583,7 @@ function mergeImportedRatings(items){
     }
   }
   state.diary.sort((a,b)=>b.date.localeCompare(a.date));
-  save(); return {added,merged,diaryAdded};
+  commitSave(); purgeExcludedCards(); return {added,merged,diaryAdded};
 }
 /* v98 (Ahmad 21:16-21:22): watched on the platform itself — IMDb
    check-ins (CHECK_INS), Letterboxd films, AniList completed,
@@ -7395,7 +7610,7 @@ function mergeImportedWatched(items,sourceName){
       if(item.originalTitle&&!m.originalTitle) m.originalTitle=item.originalTitle; }
     rememberWatched(title,year,m.type);
   }
-  if(added||merged) save();
+  if(added||merged){ commitSave(); purgeExcludedCards(); }
   return {added,merged};
 }
 async function fetchPlatformWatched(key,account){
@@ -7812,8 +8027,8 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const title=card.dataset.cardTitle, year=card.dataset.cardYear||"", type=card.dataset.cardType||"movie";
     const tmp=document.createElement("div");
     tmp.innerHTML=nowWatched
-      ?`<button type="button" class="btn lib-act" data-unmark-watched="${esc(title)}" data-watched-year="${year}" aria-label="لم أشاهده: ${esc(title)}"><span class="lib-act-ic" aria-hidden="true">↩</span><span class="lib-act-lb">لم أشاهده</span></button>`
-      :`<button type="button" class="btn lib-act" data-mark-watched="${esc(title)}" data-watched-year="${year}" data-watched-type="${type}" aria-label="شاهدته: ${esc(title)}"><span class="lib-act-ic" aria-hidden="true">👁</span><span class="lib-act-lb">شاهدته</span></button>`;
+      ?`<button type="button" class="btn lib-act" data-unmark-watched="${esc(title)}" data-watched-year="${year}" aria-label="لم أشاهده: ${esc(title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("undo")}</span><span class="lib-act-lb">لم أشاهده</span></button>`
+      :`<button type="button" class="btn lib-act" data-mark-watched="${esc(title)}" data-watched-year="${year}" data-watched-type="${type}" aria-label="شاهدته: ${esc(title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("eye")}</span><span class="lib-act-lb">شاهدته</span></button>`;
     const fresh=tmp.firstElementChild; b.replaceWith(fresh); wire(card);
     const badge=card.querySelector(".watched-badge");
     if(nowWatched&&!badge){ const sp=document.createElement("span");
@@ -7962,7 +8177,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     await requestNotifyPermission(); paint(true); refreshRel();
     offerUndo(`🔔 فُعِّل تذكير «${title}» (${label}).`,()=>{ state.reminders=state.reminders.filter(r=>normTitle(r.title)!==normTitle(title)); save(); paint(false); refreshRel(); });
     notify(`🔔 سننبّهك عند صدور «${title}» (${label}) — داخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وبإشعار على جهازك":""}.`); });
-  root.querySelectorAll("[data-releases-refresh]").forEach(b=>b.onclick=async()=>{ b.disabled=true; b.textContent="جارٍ التحديث…"; await refreshReleases(true); });
+  root.querySelectorAll("[data-releases-refresh]").forEach(b=>b.onclick=async()=>{ b.disabled=true; b.innerHTML="جارٍ التحديث…"; await refreshReleases(true); });
   const sc=$("#showClose"); if(sc) sc.onclick=()=>closeShow(false);
   backdropTap($("#showBackdrop"),()=>closeShow(false));
   const wc=$("#whereClose"); if(wc) wc.onclick=()=>closeWhere(false);
@@ -8111,7 +8326,8 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
         if(created&&iso&&daysUntil(iso)>0){ created.releaseDate=iso;
           if(sg.genres?.length&&!created.genres?.length) created.genres=sg.genres;
           setReminder(sg.title,sg.year,sg.type||"movie",iso,dateLabelAr(iso)); commitSave(); }
-        b.textContent="✓"; b.disabled=true; b.setAttribute("aria-label",`«${sg.title}» في قائمتك`); });
+        if(created&&created._persistOk!==false){ b.textContent="✓"; b.disabled=true; b.setAttribute("aria-label",`«${sg.title}» في قائمتك`); }
+        else { b.textContent="!"; b.setAttribute("aria-label",`تعذّر حفظ «${sg.title}» — اضغط للمحاولة مجددًا`); } });
     });
   }
   function choose(s){
@@ -8784,7 +9000,7 @@ setTimeout(resumePendingLink,500);
    ONCE and ask for one paste — never invent an account. */
 idleLater(async()=>{ try{
   if(!navigator.onLine) return;
-  const stamps=store.get("platform-refresh-v155",{})||{}; /* v150: one forced refresh so rated/watched evidence lands now */
+  const stamps=store.get("platform-refresh-v158",{})||{}; /* v150: one forced refresh so rated/watched evidence lands now */
   const now=Date.now(); let changed=false, stampDirty=false;
   const watchedKeys=()=>new Set([...state.movies.filter(m=>m.status==="watched"||m.rating)
     .map(m=>titleKey(m.title)+"|"+(m.year||"")),
@@ -8792,8 +9008,8 @@ idleLater(async()=>{ try{
   for(const key of ["imdb","letterboxd","anilist","mal"]){
     const acct=state.accounts[key];
     if(!acct||(!acct.username&&!acct.profileUrl)){
-      if(key==="imdb"&&linkEvidence(key)&&!store.get("relink-notice-v155",false)){
-        store.set("relink-notice-v155",true);
+      if(key==="imdb"&&linkEvidence(key)&&!store.get("relink-notice-v158",false)){
+        store.set("relink-notice-v158",true);
         setTimeout(()=>notify("حساب IMDb كان مرتبطًا لكن رابط ملفك ضاع من الجهاز — الصقه مرة واحدة من بلاطة IMDb بالأعلى وسنستورد ما شاهدته وقيّمته فورًا ولن يضيع مجددًا 🔗"),1200);
       }
       continue;
@@ -8814,7 +9030,7 @@ idleLater(async()=>{ try{
     const after=watchedKeys();
     if([...after].some(k=>!before.has(k))) changed=true;
   }
-  if(stampDirty) store.set("platform-refresh-v155",stamps);
+  if(stampDirty) store.set("platform-refresh-v158",stamps);
   if(changed){ harvestKnown();
     state.recs=(state.recs||[]).filter(r=>!isExcludedTitle(r.title,r.year,r.type,r));
     commitSave(); purgeExcludedCards(); backgroundRender();
