@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v127-2026-12-23";
+const VERSION = "v128-2026-12-23";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -252,7 +252,7 @@ let state={
   notForMe: store.get("not-for-me", []), genrePrefs: store.get("genre-prefs", {liked:[],disliked:[]}),
   location: store.get("location", {country:"EG",city:"",label:"مصر"}),
   profileName: store.get("profile-name", ""), profileAvatar: store.get("profile-avatar", null), namePromptDismissed: store.get("name-prompt-dismissed", false),
-  releasesCache: store.get("releases-cache", null), watchedSet: store.get("watched-set", []), removedTitles: store.get("removed-titles", []), watchedSort:"recent", reminders: store.get("reminders", []),
+  releasesCache: store.get("releases-cache", null), watchedSet: store.get("watched-set", []), removedTitles: store.get("removed-titles", []), knownTitles: store.get("known-titles", []), watchedSort:"recent", reminders: store.get("reminders", []),
   libraryMigrationV21: store.get("library-migration-v21", false),
   watchlistImports: store.get("watchlist-imports", {}), pendingLink: store.get("pending-link", null), proxyUrl: normalizeProxyUrl(store.get("proxy-url", ""))||DEFAULT_PROXY_URL, proxyHealth: store.get("proxy-health", null),
   onboarded: store.get("onboarded", null), onboardStep:0, onboardFavs:[], installBannerDismissed: store.get("install-banner-dismissed", false),
@@ -262,7 +262,7 @@ let state={
   following: store.get("following", []), customLists: store.get("custom-lists", []), openListId:null, sharedList:null, sharePublic: store.get("share-public", true), shareList: store.get("share-list", "watchlist"), followView:null,
   pageLimits:{library:30,watched:30,diary:30,calendar:30,stats:30}, statsList:null, /* v106: lighter first DOM, sentinel grows */
 };
-for(const k of ["sync","recs","diary","top4","notForMe","watchedSet","removedTitles","reminders","following","customLists"]) if(!Array.isArray(state[k])) state[k]=[];
+for(const k of ["sync","recs","diary","top4","notForMe","watchedSet","removedTitles","knownTitles","reminders","following","customLists"]) if(!Array.isArray(state[k])) state[k]=[];
 for(const k of ["accounts","watchlistImports"]) if(!state[k]||typeof state[k]!=="object"||Array.isArray(state[k])) state[k]={};
 if(!state.genrePrefs||typeof state.genrePrefs!=="object") state.genrePrefs={liked:[],disliked:[]};
 if(!Array.isArray(state.genrePrefs.liked)) state.genrePrefs.liked=[]; if(!Array.isArray(state.genrePrefs.disliked)) state.genrePrefs.disliked=[];
@@ -298,7 +298,7 @@ for(const k of Object.keys(state.watchlistImports||{})){
 }
 function backupData(light){ return {app:"MMZ — My Movie Zone",version:VERSION,exportedAt:new Date().toISOString(),
   movies:state.movies,sync:state.sync,accounts:state.accounts,recs:state.recs,syncTargets:state.syncTargets,autoApply:state.autoApply,
-  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,profileAvatar:state.profileAvatar,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,removedTitles:state.removedTitles,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,pendingLink:state.pendingLink,proxyUrl:normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL,onboarded:state.onboarded,reminders:state.reminders,following:state.following,customLists:state.customLists,sharePublic:state.sharePublic,shareList:state.shareList,openedSync:state.openedSync,installBannerDismissed:state.installBannerDismissed,dl:state.dl,titleInfo:light?{}:store.get("titleInfo",{}),posters:light?{}:store.get("posters",{}),ratingsCache:light?{}:store.get("ratings-cache",{})}; }
+  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,profileAvatar:state.profileAvatar,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,removedTitles:state.removedTitles,knownTitles:state.knownTitles,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,pendingLink:state.pendingLink,proxyUrl:normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL,onboarded:state.onboarded,reminders:state.reminders,following:state.following,customLists:state.customLists,sharePublic:state.sharePublic,shareList:state.shareList,openedSync:state.openedSync,installBannerDismissed:state.installBannerDismissed,dl:state.dl,titleInfo:light?{}:store.get("titleInfo",{}),posters:light?{}:store.get("posters",{}),ratingsCache:light?{}:store.get("ratings-cache",{})}; }
 /* v100 (Ahmad 21:35): every press must REALLY persist — watched,
    add-to-watchlist, remove, rate — and the app must stay fast and
    smooth, no hang, no delay. Root causes fixed here:
@@ -327,10 +327,11 @@ function pruneCachesForQuota(){
     try{ localStorage.removeItem("mmz-"+k); }catch{}
 }
 function saveNow(){
+  mergeStoredBeforeSave();
   dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
   state.proxyUrl=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
   const entries=[
-    ["movies",state.movies],["watched-set",state.watchedSet],["removed-titles",state.removedTitles],["diary",state.diary],
+    ["movies",state.movies],["watched-set",state.watchedSet],["removed-titles",state.removedTitles],["known-titles",state.knownTitles],["diary",state.diary],
     ["sync",state.sync],["custom-lists",state.customLists],["accounts",state.accounts],
     ["not-for-me",state.notForMe],["top4",state.top4],["reminders",state.reminders],
     ["following",state.following],["profile-name",state.profileName],
@@ -354,7 +355,8 @@ function saveNow(){
       if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; } }
     ok=false;
   }
-  if(ok) store.set("rev",{tab:TAB_ID,n:++dataRevN,at:Date.now()});
+  if(ok){ dataRevN=Math.max(dataRevN,+(store.get("rev",{})?.n||0))+1;
+    store.set("rev",{tab:TAB_ID,n:dataRevN,at:Date.now()}); }
   else if(Date.now()-saveWarnAt>60000){ saveWarnAt=Date.now();
     try{ notify("⚠ تعذّر الحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح. صدّر نسخة احتياطية من الإعدادات ثم أعد المحاولة."); }catch{} }
   if(ok) scheduleBackup(); /* light, idle, at most every 5 min */
@@ -391,7 +393,8 @@ function saveKeys(obj){
       if(store.setRaw(k,raw)){ lastRawCache.set(k,raw); continue; } }
     ok=false;
   }
-  if(ok){ store.set("rev",{tab:TAB_ID,n:++dataRevN,at:Date.now()}); scheduleBackup(); }
+  if(ok){ dataRevN=Math.max(dataRevN,+(store.get("rev",{})?.n||0))+1;
+    store.set("rev",{tab:TAB_ID,n:dataRevN,at:Date.now()}); scheduleBackup(); }
   return ok;
 }
 /* Genre/mood taste changes: chips paint instantly; the heavy
@@ -488,7 +491,29 @@ const normTitle=t=>String(t||"").trim().toLowerCase();
 /* v39 canonical titles: spelling variants are ONE title everywhere
    (search, add, library, watched, detail) — «الكتكات»/«الكيتكات»/
    "The Kit Kat" all resolve to «الكيت كات», never a duplicate card. */
-const TITLE_ALIASES={"الكتكات":"الكيت كات","الكيتكات":"الكيت كات","كيت كات":"الكيت كات","the kit kat":"الكيت كات","kit kat":"الكيت كات","shawshank":"The Shawshank Redemption"};
+const TITLE_ALIASES={"الكتكات":"الكيت كات","الكيتكات":"الكيت كات","كيت كات":"الكيت كات","the kit kat":"الكيت كات","kit kat":"الكيت كات","shawshank":"The Shawshank Redemption",
+ /* v128: original/AKA names as imported from IMDb etc. — identity,
+    never display. Farewell sat in his watchlist under its original
+    name and still got recommended under the English one. */
+ "ba wang bie ji":"Farewell My Concubine","霸王别姬":"Farewell My Concubine",
+ "ying xiong":"Hero","英雄":"Hero",
+ "master and commander":"Master and Commander: The Far Side of the World",
+ "qian yu qian xun":"Spirited Away","sen to chihiro no kamikakushi":"Spirited Away",
+ "kimi no na wa":"Your Name","shichinin no samurai":"Seven Samurai",
+ "tokyo monogatari":"Tokyo Story","manbiki kazoku":"Shoplifters",
+ "doraibu mai ka":"Drive My Car","gisaengchung":"Parasite",
+ "oldeuboi":"Oldboy","salinui chueok":"Memories of Murder",
+ "beoning":"Burning","agassi":"The Handmaiden",
+ "angmareul boatda":"I Saw the Devil","busanhaeng":"Train to Busan",
+ "heojil kyolshim":"Decision to Leave","fa yeung nin wah":"In the Mood for Love",
+ "wo hu cang long":"Crouching Tiger, Hidden Dragon",
+ "chung hing sam lam":"Chungking Express",
+ "da hong deng long gao gao gua":"Raise the Red Lantern",
+ "le fabuleux destin d'amelie poulain":"Amélie",
+ "suzumiya haruhi no yuutsu":"The Melancholy of Haruhi Suzumiya",
+ "shingeki no kyojin":"Attack on Titan","hagane no renkinjutsushi":"Fullmetal Alchemist: Brotherhood",
+ "sousou no frieren":"Frieren: Beyond Journey's End",
+ "kongen av bastoy":"King of Devil's Island","n.h.k ni youkoso":"Welcome to the N.H.K."};
 const canonTitle=t=>TITLE_ALIASES[normTitle(t)]||String(t||"").trim();
 const watchedKey=(title,year)=>normTitle(title)+"|"+(year||"");
 /* v63: isWatchedTitle used to scan 1125 movies + watchedSet (with
@@ -507,37 +532,154 @@ const titleKey=t=>canonTitle(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"")
   .replace(/[^a-z0-9\u0600-\u06ff]+/g," ").replace(/^(the|a|an)\s+/,"")
   .replace(/\s+/g," ").trim();
 var titleIndex=null;
+/* v128 (Ahmad 02:45, fourth time): watched/watchlist titles kept
+   returning to recommendations. Root causes: (1) identity was the
+   DISPLAY title only — originalTitle/AKA/short-title/IMDb-id copies
+   in the library never matched the English pool title; (2) a stale
+   open copy (tab vs installed PWA) wrote ALL its old keys over the
+   newer save, deleting titles he had just added/watched, and its
+   revision counter went BACKWARDS so no copy noticed. Fixes:
+   identity = every name a title is known by + IMDb id; a persisted
+   known-titles tombstone set harvested from library/watched/diary
+   and consulted by EVERY recommendation surface; save merges the
+   stored newer state instead of overwriting it. */
+const identityKeys=(title,originalTitle)=>{
+  const out=new Set();
+  for(const t of [title,originalTitle]){ if(!t) continue;
+    out.add(titleKey(t));
+    const pre=String(t).split(/[:：–—-]/)[0];
+    if(pre&&pre.trim().length>=4) out.add(titleKey(pre)); }
+  return [...out].filter(Boolean);
+};
+const imdbIdOf=x=>x?.ext?.imdb||x?.imdbId||null;
+function knownEntryFor(title,year,originalTitle,ext){
+  const keys=new Set(identityKeys(title,originalTitle));
+  const id=ext?.imdb||null;
+  return (state.knownTitles||[]).find(k=>
+    (id&&k.imdbId===id)||(identityKeys(k.title,k.originalTitle).some(x=>keys.has(x))
+      &&(!year||!k.year||Math.abs(k.year-Number(year))<=1)));
+}
+function rememberKnown(title,year,type,opts={}){
+  if(!title) return null;
+  let k=knownEntryFor(title,year,opts.originalTitle,opts.ext);
+  if(!k){ k={title,year:year||null,type:type||"movie",originalTitle:opts.originalTitle||null,
+      imdbId:opts.ext?.imdb||opts.imdbId||null,inLibrary:false,watched:false,at:new Date().toISOString()};
+    state.knownTitles.unshift(k); }
+  if(year&&!k.year) k.year=Number(year);
+  if(opts.originalTitle&&!k.originalTitle) k.originalTitle=opts.originalTitle;
+  if((opts.ext?.imdb||opts.imdbId)&&!k.imdbId) k.imdbId=opts.ext?.imdb||opts.imdbId;
+  if(opts.inLibrary!=null) k.inLibrary=!!opts.inLibrary;
+  if(opts.watched!=null) k.watched=!!opts.watched;
+  k.at=new Date().toISOString();
+  return k;
+}
+function harvestKnown(){
+  let changed=true;
+  for(const m of state.movies||[])
+    rememberKnown(m.title,m.year,m.type,{originalTitle:m.originalTitle,ext:m.ext,
+      inLibrary:true,watched:m.status==="watched"||!!m.rating||undefined});
+  for(const x of state.watchedSet||[])
+    rememberKnown(x.title,x.year,x.type,{originalTitle:x.originalTitle,ext:x.ext,watched:true});
+  for(const d of state.diary||[])
+    rememberKnown(d.title,d.year,d.type,{originalTitle:d.originalTitle,watched:true});
+  return changed;
+}
+/* A stale copy must never delete newer work: before writing, union
+   the stored movies/watched/known/diary/removed into this state.
+   Explicit removals carry removedTitles tombstones, so union cannot
+   resurrect a title he deliberately removed in either copy. */
+let mergingStored=false;
+function mergeStoredBeforeSave(){
+  if(mergingStored) return; mergingStored=true;
+  try{
+    harvestKnown();
+    const storedMovies=store.get("movies",null);
+    if(Array.isArray(storedMovies)){
+      const removed=store.get("removed-titles",[])||[];
+      const allRemoved=[...(state.removedTitles||[]),...removed];
+      const isRem=(t,y)=>allRemoved.some(x=>identityKeys(x.title).some(k=>identityKeys(t).includes(k))
+        &&(!y||!x.year||Math.abs(x.year-Number(y))<=1));
+      for(const sm of storedMovies){
+        if(!sm?.title) continue;
+        const mine=(state.movies||[]).find(m=>
+          (imdbIdOf(m)&&imdbIdOf(m)===imdbIdOf(sm))
+          ||(identityKeys(m.title,m.originalTitle).some(k=>identityKeys(sm.title,sm.originalTitle).includes(k))
+            &&(!m.year||!sm.year||Math.abs(m.year-sm.year)<=1)));
+        if(!mine){ if(!isRem(sm.title,sm.year)) state.movies.push(sm); continue; }
+        if(sm.status==="watched"&&mine.status!=="watched"){ mine.status="watched"; mine.watchedAt=sm.watchedAt||mine.watchedAt; }
+        if(sm.rating&&!mine.rating) mine.rating=sm.rating;
+        if(sm.fav) mine.fav=true;
+        if(sm.note&&!mine.note) mine.note=sm.note;
+        mine.originalTitle=mine.originalTitle||sm.originalTitle||null;
+        if(imdbIdOf(sm)&&!imdbIdOf(mine)) mine.ext={...(mine.ext||{}),imdb:imdbIdOf(sm)};
+      }
+      state.removedTitles=allRemoved.filter((x,i,a)=>a.findIndex(y=>titleKey(y.title)===titleKey(x.title)&&(y.year||null)===(x.year||null))===i);
+    }
+    const unionBy=(cur,stored,keyFn)=>{
+      const seen=new Set((cur||[]).map(keyFn));
+      for(const x of stored||[]) if(x&&!seen.has(keyFn(x))){ cur.push(x); seen.add(keyFn(x)); }
+      return cur; };
+    state.watchedSet=unionBy(state.watchedSet||[],store.get("watched-set",[]),
+      x=>titleKey(x.title)+"|"+(x.year||""));
+    state.diary=unionBy(state.diary||[],store.get("diary",[]),
+      d=>String(d.id||titleKey(d.title)+"|"+String(d.date||d.at||"").slice(0,10)));
+    for(const k of store.get("known-titles",[])||[])
+      rememberKnown(k.title,k.year,k.type,{originalTitle:k.originalTitle,
+        imdbId:k.imdbId,inLibrary:k.inLibrary||undefined,watched:k.watched||undefined});
+    harvestKnown();
+    /* saved recommendations can never outlive exclusion */
+    state.recs=(state.recs||[]).filter(r=>!isExcludedTitle(r.title,r.year,r.type,r));
+  }catch{}finally{ mergingStored=false; }
+}
 function getTitleIndex(){
-  /* v106: this used to scan all 1100 movies on EVERY call (per card!)
-     just to build the cache key. dataVersion bumps on every save. */
-  const n=[dataVersion,state.movies.length,state.watchedSet.length,(state.diary||[]).length].join("|");
+  const n=[dataVersion,state.movies.length,state.watchedSet.length,(state.diary||[]).length,(state.knownTitles||[]).length].join("|");
   if(titleIndex&&titleIndex.n===n) return titleIndex;
-  const watchedYears=new Map(), libraryTitles=new Set();
-  const addWatched=(title,year)=>{ const t=titleKey(title); if(!t)return;
+  const watchedYears=new Map(), libraryTitles=new Set(), libraryIds=new Set(), watchedIds=new Set();
+  const addWatched=(title,year,originalTitle)=>{ for(const t of identityKeys(title,originalTitle)){
     if(!watchedYears.has(t)) watchedYears.set(t,new Set());
-    watchedYears.get(t).add(year?Number(year):null); };
-  state.watchedSet.forEach(x=>addWatched(x.title,x.year));
-  (state.diary||[]).forEach(d=>addWatched(d.title,d.year));
-  state.movies.forEach(m=>{ libraryTitles.add(titleKey(m.title));
-    if(m.status==="watched"||m.rating) addWatched(m.title,m.year); });
-  titleIndex={n,watchedYears,libraryTitles};
+    watchedYears.get(t).add(year?Number(year):null); } };
+  state.watchedSet.forEach(x=>addWatched(x.title,x.year,x.originalTitle));
+  (state.diary||[]).forEach(d=>addWatched(d.title,d.year,d.originalTitle));
+  state.movies.forEach(m=>{ identityKeys(m.title,m.originalTitle).forEach(k=>libraryTitles.add(k));
+    if(imdbIdOf(m)) libraryIds.add(imdbIdOf(m));
+    if(m.status==="watched"||m.rating){ addWatched(m.title,m.year,m.originalTitle);
+      if(imdbIdOf(m)) watchedIds.add(imdbIdOf(m)); } });
+  (state.knownTitles||[]).forEach(k=>{
+    if(k.inLibrary){ identityKeys(k.title,k.originalTitle).forEach(x=>libraryTitles.add(x));
+      if(k.imdbId) libraryIds.add(k.imdbId); }
+    if(k.watched){ addWatched(k.title,k.year,k.originalTitle);
+      if(k.imdbId) watchedIds.add(k.imdbId); } });
+  titleIndex={n,watchedYears,libraryTitles,libraryIds,watchedIds};
   return titleIndex;
 }
-function isWatchedTitle(title,year){
-  const ys=getTitleIndex().watchedYears.get(titleKey(title));
-  if(!ys) return false;
-  if(!year||ys.has(null)) return true;
-  for(const y of ys) if(y&&Math.abs(y-Number(year))<=1) return true;
+function isWatchedTitle(title,year,src){
+  const idx=getTitleIndex();
+  const id=src?.ext?.imdb||src?.imdbId||null;
+  if(id&&idx.watchedIds.has(id)) return true;
+  for(const k of identityKeys(title,src?.originalTitle)){
+    const ys=idx.watchedYears.get(k); if(!ys) continue;
+    if(!year||ys.has(null)) return true;
+    for(const y of ys) if(y&&Math.abs(y-Number(year))<=1) return true;
+  }
   return false;
 }
-const inLibraryTitle=title=>getTitleIndex().libraryTitles.has(titleKey(title));
+const inLibraryTitle=(title,src)=>{ const idx=getTitleIndex();
+  const id=src?.ext?.imdb||src?.imdbId||null;
+  return (id&&idx.libraryIds.has(id))
+    ||identityKeys(title,src?.originalTitle).some(k=>idx.libraryTitles.has(k)); };
+/* ONE exclusion gate for every recommendation surface. */
+const isExcludedTitle=(title,year,type,src)=>
+  isWatchedTitle(title,year,src)||inLibraryTitle(title,src)
+  ||state.notForMe.includes(String(title||"").toLowerCase());
 function rememberWatched(title,year,type){
   const k=watchedKey(title,year);
   if(state.watchedSet.some(x=>x.key===k)) return false;
   state.watchedSet.unshift({key:k,title,year:year||null,type:type||"movie",at:new Date().toISOString()});
+  rememberKnown(title,year,type,{watched:true});
   return true;
 }
 function forgetWatched(title,year){
+  const kk=knownEntryFor(title,year); if(kk) kk.watched=false;
   const before=state.watchedSet.length;
   state.watchedSet=state.watchedSet.filter(x=>!(titleKey(x.title)===titleKey(title)&&(!year||!x.year||Math.abs(x.year-year)<=1)));
   return state.watchedSet.length!==before;
@@ -557,9 +699,10 @@ function rememberRemoved(title,year){ if(!isRemovedTitle(title,year))
 function forgetRemoved(title,year){ state.removedTitles=(state.removedTitles||[])
   .filter(x=>!(titleKey(x.title)===titleKey(title)&&(!year||!x.year||Math.abs(x.year-Number(year))<=1))); }
 const sameTitle=(a,b)=>titleKey(a)===titleKey(b);
-const findMovie=(title,year)=>(typeof libByTitle==="function"?libByTitle(title,year):null)
-  ||state.movies.find(m=>sameTitle(m.title,title)
-  &&(!year||!m.year||Math.abs(m.year-Number(year))<=1));
+const findMovie=(title,year,src=null)=>(typeof libByTitle==="function"?libByTitle(title,year):null)
+  ||state.movies.find(m=>((src?.ext?.imdb||src?.imdbId)&&imdbIdOf(m)===(src.ext?.imdb||src.imdbId))
+    ||(identityKeys(m.title,m.originalTitle).some(k=>identityKeys(title,src?.originalTitle).includes(k))
+      &&(!year||!m.year||Math.abs(m.year-Number(year))<=1)));
 const actBtn=(attrs,icon,label,cls="",aria="")=>`<button type="button" class="btn card-act ${cls}" ${attrs}${aria?` aria-label="${aria}"`:""}><span class="card-act-ic" aria-hidden="true">${icon}</span><span class="card-act-lb">${label}</span></button>`;
 const watchedBtn=(title,year,type)=>actBtn(`data-mark-watched="${esc(title)}" data-watched-year="${year||""}" data-watched-type="${type||"movie"}"`,"👁","شاهدته","btn-watched-full",`شاهدته: ${esc(title)}`);
 
@@ -1279,6 +1422,7 @@ function addMovie(title,year,type,status,ext=null,poster=null){
     return dup;
   }
   const m={id:Date.now(),title,year:year||null,type,status,rating:null,fav:false,note:"",ext:ext||null,poster:poster||posterFor(title)||null,genres:GENRE_OF[title]||[]};
+  rememberKnown(title,year,type,{ext,inLibrary:true,watched:status==="watched"});
   if(status==="watched"){ m.watchedAt=new Date().toISOString(); rememberWatched(title,year,type); }
   state.movies.unshift(m);
   if(status==="watched") logDiary(m,null);
@@ -1466,6 +1610,7 @@ function removeFromLibrary(id){
   const top4Before=[...state.top4];
   state.movies.splice(idx,1);
   rememberRemoved(snap.title,snap.year); /* import must not resurrect it */
+  rememberKnown(snap.title,snap.year,snap.type,{originalTitle:snap.originalTitle,ext:snap.ext,inLibrary:false});
   state.top4=state.top4.filter(t=>normTitle(t)!==normTitle(snap.title));
   const queued=queueSync(snap,snap.status==="want"?"watchlist_remove":"library_remove")||[];
   const queuedIds=queued.map(i=>i.id);
@@ -1475,6 +1620,7 @@ function removeFromLibrary(id){
     :`⚠ إزالة «${snap.title}» لم تُحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح.`,()=>{
     state.sync=state.sync.filter(i=>!queuedIds.includes(i.id));
     forgetRemoved(snap.title,snap.year);
+    rememberKnown(snap.title,snap.year,snap.type,{originalTitle:snap.originalTitle,ext:snap.ext,inLibrary:true});
     if(!state.movies.some(x=>x.id===snap.id))
       state.movies.splice(Math.min(idx,state.movies.length),0,snap);
     state.top4=top4Before;
@@ -2843,11 +2989,11 @@ var libIndex=null;
 function libByTitle(title,year){
   if(!libIndex||libIndex.n!==dataVersion+"|"+state.movies.length){
     const map=new Map();
-    for(const m of state.movies){ const k=titleKey(m.title);
-      if(!map.has(k)) map.set(k,[]); map.get(k).push(m); }
+    for(const m of state.movies) for(const k of identityKeys(m.title,m.originalTitle)){
+      if(!map.has(k)) map.set(k,[]); if(!map.get(k).includes(m)) map.get(k).push(m); }
     libIndex={n:dataVersion+"|"+state.movies.length,map};
   }
-  const arr=libIndex.map.get(titleKey(title))||[];
+  const arr=[...new Set(identityKeys(title).flatMap(k=>libIndex.map.get(k)||[]))];
   return arr.find(m=>!year||!m.year||Math.abs(m.year-Number(year))<=1)||null;
 }
 const ratingsKey=(title,year)=>normTitle(canonTitle(title))+"|"+(year||"");
@@ -3328,8 +3474,8 @@ function moodSection(){
     </div>
     <button class="btn-crimson" id="recommend" style="width:100%;padding:12px;margin-top:12px">${hasOwnTaste?"رشّح لي وفق ذوقي":"رشّح لي ترشيحات قوية ⭐"}</button>
     <p class="dim">${intro}</p>
-    ${state.recs.filter(r=>!isWatchedTitle(r.title,r.year)&&!inLibraryTitle(r.title)&&isReleasedTitle(r.title,r.year)).length?`<ul class="list list2">${state.recs.map((r,i)=>{
-      if(isWatchedTitle(r.title,r.year)||inLibraryTitle(r.title)||!isReleasedTitle(r.title,r.year)) return "";
+    ${state.recs.filter(r=>!isExcludedTitle(r.title,r.year,r.type,r)&&isReleasedTitle(r.title,r.year)).length?`<ul class="list list2">${state.recs.map((r,i)=>{
+      if(isExcludedTitle(r.title,r.year,r.type,r)||!isReleasedTitle(r.title,r.year)) return "";
       const meta=metaFor(r.title,r.wiki);
       return posterCard({title:r.title,year:r.year,type:r.type,imdb:r.imdb??meta.imdb,score:r.strong?null:r.score,strong:r.strong,why:r.why,wiki:meta.wiki,
         actions:`${actBtn(`data-rec-add="${i}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(r.title)}`)}${watchedBtn(r.title,r.year,r.type)}${whereBtn(r.title,r.year,r.type)}${actBtn(`data-not-for-me="${esc(r.title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(r.title)}`)}`});
@@ -3891,7 +4037,7 @@ function similarTitles(m){
   CATALOG.forEach(([t,y,ty])=>add(t,y,ty));
   const animKin=(a,b)=>(a==="animation"||a==="anime")&&(b==="animation"||b==="anime");
   return [...pool.values()]
-    .filter(x=>!isWatchedTitle(x.title,x.year)&&!inLibraryTitle(x.title)&&!state.notForMe.includes(x.title.toLowerCase())&&isReleasedTitle(x.title,x.year))
+    .filter(x=>!isExcludedTitle(x.title,x.year,x.type,x)&&!state.notForMe.includes(x.title.toLowerCase())&&isReleasedTitle(x.title,x.year))
     .map(x=>{
       const theirs=new Set(keysOf(x.title));
       const shared=[...mine].filter(g=>theirs.has(g));
@@ -4481,7 +4627,7 @@ function personalize(pool){
   const {signal,w,typeScore,typeHigh,decades,genreLearn}=tasteProfile();
   const result=pool
     .filter(([t])=>!state.notForMe.includes(t.toLowerCase()))
-    .filter(([t,y])=>!isWatchedTitle(t,y)&&!inLibraryTitle(t))
+    .filter(([t,y])=>!isExcludedTitle(t,y))
     .filter(([t,y])=>isReleasedTitle(t,y))
     .map(([title,year,type,base,why])=>{
       const meta=metaFor(title);
@@ -4743,15 +4889,15 @@ function discoveryPool(){
   const all=Object.values(REC_POOL).flat();
   const seen=new Map();
   all.forEach(([title,year,type,score,why])=>{ if(!seen.has(title)) seen.set(title,{title,year,type,score,why,imdb:metaFor(title).imdb}); });
-  return [...seen.values()].filter(x=>!state.notForMe.includes(x.title.toLowerCase())&&!isWatchedTitle(x.title,x.year)&&!inLibraryTitle(x.title)&&isReleasedTitle(x.title,x.year));
+  return [...seen.values()].filter(x=>!state.notForMe.includes(x.title.toLowerCase())&&!isExcludedTitle(x.title,x.year,x.type,x)&&isReleasedTitle(x.title,x.year));
 }
 function discPass(x){
   const f=state.discFilter;
   if(f.type!=="all"&&x.type!==f.type) return false;
   if(f.minYear&&(!x.year||x.year<f.minYear)) return false;
   if(f.minRating&&(!x.imdb||x.imdb<f.minRating)) return false;
-  if(isWatchedTitle(x.title,x.year)) return false; // watched never recommended, filter or not
-  if(inLibraryTitle(x.title)&&!x._ownWant) return false; // v94: watchlist titles are not "recommendations" either (own want row opts in)
+  if(isWatchedTitle(x.title,x.year,x)) return false; // watched never recommended, filter or not
+  if(inLibraryTitle(x.title,x)&&!x._ownWant) return false; // v94: watchlist titles are not "recommendations" either (own want row opts in)
   if(!isReleasedTitle(x.title,x.year,x)) return false; // v90: unreleased never recommended
   return true;
 }
@@ -4912,7 +5058,7 @@ function comingSoonSection(){
       default: return "🎬 لم يصدر بعد";
     }};
   const all=releasesItems()
-    .filter(x=>!isWatchedTitle(x.title,x.year))
+    .filter(x=>!isWatchedTitle(x.title,x.year,x))
     .filter(x=>state.updFilter==="all"||venueOf(x)===state.updFilter);
   const released=all.filter(x=>{const n=daysUntil(x.iso);return n!==null?n<=0:x.kind==="recent";})
     .sort((a,b)=>String(b.iso||"").localeCompare(String(a.iso||""))).slice(0,18);
@@ -4929,7 +5075,7 @@ function comingSoonSection(){
   const whyOf=x=>x.why||(()=>{ const gs=(x.genres||[]).map(genreLabel).filter(Boolean).slice(0,2);
     return `${gs.length?gs.join(" و")+" — ":""}${x.stage==="post"?"في ما بعد الإنتاج الآن.":x.stage==="filming"?"جارٍ تصويره الآن.":x.stage==="pre"?"لم يبدأ تصويره بعد.":"من أكثر العناوين انتظارًا الآن."}`; })();
   const card=(x,isNew)=>{
-    const inLib=inLibraryTitle(x.title);
+    const inLib=inLibraryTitle(x.title,x);
     const rem=reminderFor(x.title);
     const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${x.year||""}" data-rel-type="${x.type||"movie"}" data-rel-iso="${x.iso||""}" data-rel-label="${esc(x.dateLabel||"")}"`;
     return `<li class="mini" data-card-title="${esc(x.title)}" data-card-year="${x.year||""}" data-card-type="${x.type||"movie"}">
@@ -5122,7 +5268,7 @@ const ARAB_ASIAN_FILTERS=[["all","الكل"],["arabic","عربي"],["japanese","
 const ANIMATION_FILTERS=[["all","الكل"],["world","عالمي"],["japanese","ياباني"]];
 const CAT_AR={arabic:"عربي",japanese:"ياباني",korean:"كوري",chinese:"صيني",indian:"هندي",turkish:"تركي",world:"عالمي"};
 function sectionCards(pool,filter){
-  return pool.filter(([t,y,ty,cat])=>(filter==="all"||cat===filter)&&!state.notForMe.includes(t.toLowerCase())&&!isWatchedTitle(t,y)&&!inLibraryTitle(t))
+  return pool.filter(([t,y,ty,cat])=>(filter==="all"||cat===filter)&&!state.notForMe.includes(t.toLowerCase())&&!isExcludedTitle(t,y))
     .map(([title,year,type,cat,why])=>miniCard({title,year,type,imdb:metaFor(title).imdb,why:`${CAT_AR[cat]} · ${why}`,trailer:true}));
 }
 function arabAsianSection(){
@@ -5771,7 +5917,7 @@ async function fetchProxyImport(key,account){
       title:it.title,year:it.year||null,
       type:/tv|series|episode/i.test(it.type||"")?"series":it.type==="anime"?"anime":"movie",
       poster:it.poster||null,genres:it.genres||[],imdb:it.imdbRating??null,releaseDate:it.releaseDate||null,userRating:it.userRating??null,ratedDate:it.ratedDate||null,
-      ext:it.ext||(it.imdbId?{imdb:it.imdbId}:null)}))
+      ext:it.ext||(it.imdbId?{imdb:it.imdbId}:null),originalTitle:it.originalTitle||null}))
       .filter(x=>x.title);
     if(!items.length) throw new Error("لم يُعثر على عناوين في القائمة العامة");
     return {items,total:j.total??items.length,source:j.source||key};
@@ -6013,7 +6159,7 @@ function mergeImportedWatchlist(key,titles){
     if(seenImport.has(importKey)){ duplicates++; continue; }
     seenImport.add(importKey);
     if(isRemovedTitle(title,year)){ duplicates++; continue; } /* removed stays removed */
-    const existing=findMovie(title,year); /* v105: one fuzzy identity, year ±1 — no duplicate copy */
+    const existing=findMovie(title,year,item); /* v128: identity incl. original/AKA/IMDb id */
     if(existing){
       duplicates++;
       if(year&&!existing.year) existing.year=year;
@@ -6022,6 +6168,7 @@ function mergeImportedWatchlist(key,titles){
       if(item.imdb!=null&&existing.imdb==null) existing.imdb=item.imdb;
       if(item.releaseDate) existing.releaseDate=item.releaseDate;
       if(item.ext) existing.ext={...(existing.ext||{}),...item.ext};
+      if(item.originalTitle&&!existing.originalTitle) existing.originalTitle=item.originalTitle;
       existing.sources=[...new Set([...(existing.sources||[]),key])];
       if(!existing.source) existing.source=svc?.name||key;
       continue;
@@ -6034,7 +6181,7 @@ function mergeImportedWatchlist(key,titles){
     state.movies.push({id:Date.now()+Math.random(),title,year,type:item.type||"movie",
       status:alreadyWatched?"watched":"want",rating:null,fav:false,note:"",ext:item.ext||null,
       poster:item.poster||null,genres:item.genres||[],imdb:item.imdb??null,releaseDate:item.releaseDate||null,
-      source:svc?.name||key,sources:[key],importedAt:new Date().toISOString()});
+      originalTitle:item.originalTitle||null,source:svc?.name||key,sources:[key],importedAt:new Date().toISOString()});
     added++;
   }
   save();
@@ -6048,18 +6195,19 @@ function mergeImportedRatings(items){
   for(const item of items){
     const title=String(item.title||"").trim(); if(!title) continue;
     const year=item.year?Number(item.year):null;
-    let m=findMovie(title,year);
+    let m=findMovie(title,year,item);
     if(!m&&isRemovedTitle(title,year)){ rememberWatched(title,year,item.type||"movie"); merged++; continue; }
     if(!m){ m={id:Date.now()+Math.random(),title,year,type:item.type||"movie",status:"watched",
       rating:item.userRating??null,fav:false,note:"",ext:item.ext||null,poster:item.poster||null,
       genres:item.genres||[],imdb:item.imdb??null,releaseDate:item.releaseDate||null,
-      source:"IMDb",sources:["imdb"],importedAt:new Date().toISOString()}; state.movies.push(m); added++; }
+      originalTitle:item.originalTitle||null,source:"IMDb",sources:["imdb"],importedAt:new Date().toISOString()}; state.movies.push(m); added++; }
     else{ merged++; m.status="watched"; if(item.userRating!=null) m.rating=item.userRating;
       if(item.poster&&!m.poster) m.poster=item.poster;
       if(item.genres?.length&&!(m.genres||[]).length) m.genres=item.genres;
       if(item.imdb!=null&&m.imdb==null) m.imdb=item.imdb;
       if(item.releaseDate) m.releaseDate=item.releaseDate;
       if(item.ext) m.ext={...(m.ext||{}),...item.ext};
+      if(item.originalTitle&&!m.originalTitle) m.originalTitle=item.originalTitle;
       m.sources=[...new Set([...(m.sources||[]),"imdb"])]; }
     rememberWatched(title,year,m.type);
     const date=item.ratedDate?new Date(item.ratedDate):null;
@@ -6082,17 +6230,18 @@ function mergeImportedWatched(items,sourceName){
   for(const item of items||[]){
     const title=String(item.title||"").trim(); if(!title) continue;
     const year=item.year?Number(item.year):null;
-    let m=findMovie(title,year);
+    let m=findMovie(title,year,item);
     if(!m&&isRemovedTitle(title,year)){ rememberWatched(title,year,item.type||"movie"); merged++; continue; }
     if(!m){ m={id:Date.now()+Math.random(),title,year,type:item.type||"movie",status:"watched",
       rating:item.userRating??null,fav:false,note:"",ext:item.ext||null,poster:item.poster||null,
       genres:item.genres||[],imdb:item.imdb??null,releaseDate:item.releaseDate||null,
-      source:sourceName,sources:[sourceName.toLowerCase()],importedAt:new Date().toISOString()};
+      originalTitle:item.originalTitle||null,source:sourceName,sources:[sourceName.toLowerCase()],importedAt:new Date().toISOString()};
       state.movies.push(m); added++; }
     else{ merged++; if(m.status!=="watched") m.status="watched";
       if(item.userRating!=null&&m.rating==null) m.rating=item.userRating;
       if(item.poster&&!m.poster) m.poster=item.poster;
-      if(item.ext) m.ext={...(m.ext||{}),...item.ext}; }
+      if(item.ext) m.ext={...(m.ext||{}),...item.ext};
+      if(item.originalTitle&&!m.originalTitle) m.originalTitle=item.originalTitle; }
     rememberWatched(title,year,m.type);
   }
   if(added||merged) save();
@@ -6110,7 +6259,7 @@ async function fetchPlatformWatched(key,account){
   return (j.items||[]).map(it=>({title:it.title,year:it.year||null,
     type:/tv|series|episode/i.test(it.type||"")?"series":(it.type==="anime"?"anime":"movie"),
     poster:it.poster||null,genres:it.genres||[],imdb:it.imdbRating??it.imdb??null,
-    userRating:it.userRating??null,ext:it.ext||(it.imdbId?{imdb:it.imdbId}:null)})).filter(x=>x.title);
+    userRating:it.userRating??null,ext:it.ext||(it.imdbId?{imdb:it.imdbId}:null),originalTitle:it.originalTitle||null})).filter(x=>x.title);
 }
 async function fetchImdbRatings(account){
   const watchUrl=proxyImportUrl("imdb",account);
@@ -6121,7 +6270,7 @@ async function fetchImdbRatings(account){
     type:/tv|series|episode/i.test(it.type||"")?"series":"movie",
     poster:it.poster||null,genres:it.genres||[],imdb:it.imdbRating??null,
     releaseDate:it.releaseDate||null,userRating:it.userRating??null,ratedDate:it.ratedDate||null,
-    ext:it.imdbId?{imdb:it.imdbId}:null})).filter(x=>x.title);
+    ext:it.imdbId?{imdb:it.imdbId}:null,originalTitle:it.originalTitle||null})).filter(x=>x.title);
 }
 const watchlistImporting=new Set();
 async function importWatchlist(key){
@@ -6980,7 +7129,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       const data=JSON.parse(await file.text());
       if(!Array.isArray(data.movies)||data.movies.some(m=>!m||typeof m!=="object"||!m.title)) throw new Error("bad backup"); for(const k of ["sync","recs","diary","top4","notForMe","watchedSet","customLists","reminders","following"]) if(data[k]!==undefined&&!Array.isArray(data[k])) throw new Error("bad backup");
       const before=backupData();
-      state.movies=data.movies; state.sync=data.sync||[]; state.accounts=data.accounts||{}; state.recs=data.recs||[]; state.syncTargets=data.syncTargets??null; state.autoApply=false;
+      state.movies=data.movies; state.sync=data.sync||[]; state.accounts=data.accounts||{}; state.recs=data.recs||[]; state.knownTitles=data.knownTitles||state.knownTitles||[]; state.watchedSet=data.watchedSet||state.watchedSet||[]; state.removedTitles=data.removedTitles||state.removedTitles||[]; state.syncTargets=data.syncTargets??null; state.autoApply=false;
       state.diary=data.diary||[]; state.top4=data.top4||[]; state.customLists=data.customLists||state.customLists||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.profileAvatar=validAvatar(data.profileAvatar)?data.profileAvatar:null; state.namePromptDismissed=!!data.namePromptDismissed; state.watchedSet=data.watchedSet||[]; state.libraryMigrationV21=true; state.watchlistImports=data.watchlistImports||{}; state.pendingLink=data.pendingLink||null; state.proxyUrl=normalizeProxyUrl(data.proxyUrl)||normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL; if(normalizeProxyUrl(data.proxyUrl)!==String(data.proxyUrl||"").trim().replace(/\/+$/,"")) state.proxyHealth=null; state.onboarded=data.onboarded??true; state.reminders=data.reminders||[]; state.following=data.following||[]; state.sharePublic=data.sharePublic??true; state.shareList=data.shareList||"watchlist"; state.openedSync=data.openedSync||null; state.installBannerDismissed=!!data.installBannerDismissed; if(data.titleInfo&&typeof data.titleInfo==="object") store.set("titleInfo",data.titleInfo); if(data.posters&&typeof data.posters==="object") store.set("posters",data.posters); if(data.ratingsCache&&typeof data.ratingsCache==="object"&&!Array.isArray(data.ratingsCache)){ Object.assign(ratingsCache,data.ratingsCache); store.set("ratings-cache",ratingsCache); } migrateSync(); repairPersonTitleEntries(); migrateEnglishTitles();
       save(); render();
       offerUndo("استرجعت النسخة الاحتياطية. ليست هذه التي تقصدها؟",()=>{
@@ -7254,6 +7403,8 @@ window.addEventListener("storage",e=>{
   state.sync=store.get("sync",state.sync);
   state.diary=store.get("diary",state.diary);
   state.watchedSet=store.get("watched-set",state.watchedSet);
+  state.knownTitles=store.get("known-titles",state.knownTitles);
+  state.removedTitles=store.get("removed-titles",state.removedTitles);
   state.accounts=store.get("accounts",state.accounts);
   state.customLists=store.get("custom-lists",state.customLists);
   state.reminders=store.get("reminders",state.reminders);
@@ -7301,6 +7452,8 @@ if(Array.isArray(state.movies)&&state.movies.length>1){
   }
   if(kept.length!==state.movies.length){ state.movies=kept; setTimeout(()=>{ try{commitSave();}catch{} },0); }
 }
+harvestKnown();
+state.recs=(state.recs||[]).filter(r=>!isExcludedTitle(r.title,r.year,r.type,r));
 render();
 window.__mmzBooted=true; /* v102: index.html watchdog stands down */
 try{ const ro=JSON.parse(sessionStorage.getItem("mmz-restore-overlay")||"null");
