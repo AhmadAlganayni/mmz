@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v201-2026-12-24";
+const VERSION = "v202-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1091,6 +1091,14 @@ button.toast{gap:8px!important}
    screens the content stays aligned with the page column. */
 .topbar{width:100vw!important;margin-inline:calc(50% - 50vw)!important;box-sizing:border-box!important;padding-inline-start:max(19px,calc(env(safe-area-inset-right) + 16px),calc(50vw - 536px))!important;padding-inline-end:max(19px,calc(env(safe-area-inset-left) + 16px),calc(50vw - 536px))!important;background:rgba(13,11,18,.94)!important;border-bottom:1px solid rgba(232,179,75,.18)!important}
 .sideview-head{padding-inline-start:max(16px,env(safe-area-inset-right))!important;padding-inline-end:max(16px,env(safe-area-inset-left))!important}
+/* v202 (Ahmad 00:45): long heading wrapped with its icon stranded
+   between the lines, and the horizontal row scrollbar showed as a
+   grey bar. Headings balance-wrap with the icon kept whole, and
+   row scrollbars are hidden everywhere (swipe still works). */
+.sec-head h2,.row-head .row-title:not(:has(.because-head)){text-wrap:balance!important}
+.sec-head h2 .mmz-ic,.row-head .row-title .mmz-ic,.sec-head h2 svg,.row-head .row-title svg{flex:0 0 auto!important}
+.hrow,.list2,.people-row{scrollbar-width:none!important}
+.hrow::-webkit-scrollbar,.list2::-webkit-scrollbar,.people-row::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -10948,7 +10956,7 @@ function discoverySection(){
     row("fresh","صدر حديثًا 📺","صدر حديثًا 📺",fresh),
     row("new","اكتشاف جديد لك 🧭","اكتشاف جديد لك 🧭",newRow),
     row("moodRow","مزاج الليلة 🌙","مزاج الليلة 🌙",moodRow),
-    row("mixed","تنويعة الليلة 🌍 — عربي وآسيوي وأنيميشن","تنويعة الليلة 🌍 — عربي وآسيوي وأنيميشن",mixed),
+    row("mixed","تنويعة الليلة 🌍","تنويعة الليلة 🌍 — عربي وآسيوي وأنيميشن",mixed),
     topRated&&strongRow.length?row("strong","⭐ ترشيحات قوية","ترشيحات قوية ⭐",strongRow):""
   ].filter(Boolean).join("");
   return `<section class="plain" id="discover" aria-label="اكتشف">
