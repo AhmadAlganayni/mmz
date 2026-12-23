@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v139-2026-12-23";
+const VERSION = "v140-2026-12-23";
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -42,6 +42,8 @@ _cs.textContent=`html,body{touch-action:pan-x pan-y}
 .topbar{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;align-items:center;gap:8px;flex-wrap:nowrap!important;overflow:visible}
 .top-greet{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;height:44px;padding:0 10px;border-radius:999px;background:var(--surface2,#1d1a2e);font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden}
 .top-greet-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.logo-wrap{position:relative;display:inline-block;flex:0 0 auto;border-radius:13px;overflow:hidden;background:#0b1e3d;line-height:0}
+.logo-wrap svg,.logo-wrap .logo-img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
 .top-gear{position:relative;width:44px!important;height:44px;min-height:44px;flex:0 0 44px;padding:0;border-radius:50%;font-size:21px;display:inline-flex;align-items:center;justify-content:center;overflow:visible}
 .top-gear .pill-badge{position:absolute;top:-4px;inset-inline-end:-4px;margin:0;min-width:20px;height:20px;padding:0 5px;font-size:11px;line-height:20px}
 header .stats-4{grid-template-columns:repeat(4,minmax(0,1fr))!important;margin-top:12px}
@@ -67,6 +69,17 @@ document.head.appendChild(_cs); }catch{}
    flip icon position between the two buttons again. */
 const ioIcon=dir=>`<span class="io-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${dir==="down"?'<path d="M12 3v11"/><path d="m7 10 5 5 5-5"/>':'<path d="M12 14V3"/><path d="m7 7 5-5 5 5"/>'}<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>`;
 const ICON_EXPORT=ioIcon("down"), ICON_IMPORT=ioIcon("up");
+/* v140 (Ahmad 12:14 broken top logo): ROOT CAUSE — v137 dropped the
+   icons from precache to speed takeover, and activate deletes the old
+   shell cache (where the runtime-cached icon lived), so after EVERY
+   update the 34KB icon-192 had to refetch; on weak 4G the SW answered
+   504 and Chrome showed its broken-image glyph. Fix, three layers:
+   (1) inline SVG logo painted instantly underneath, (2) PNG on top
+   removes itself on error revealing the SVG, (3) SW keeps icons in a
+   persistent asset cache that updates never delete + precaches 192. */
+const LOGO_SVG=`<svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#0b1e3d"/><path d="M84 428 L84 96 L150 96 L256 300 L256 392 L196 268 L196 428 Z" fill="#f5b93f"/><path d="M428 428 L428 96 L362 96 L256 300 L256 392 L316 268 L316 428 Z" fill="#e0232e"/><path d="M240 330 L282 352 L240 374 Z" fill="#ffd76a"/></svg>`;
+const logoHtml=(cls,size,alt)=>`<span class="logo-wrap ${cls}" style="width:${size}px;height:${size}px" role="img" aria-label="${alt||"شعار MMZ"}">${LOGO_SVG}<img class="logo-img" src="icon-192.png?v=92" alt="" width="${size}" height="${size}" decoding="async" onerror="this.remove()"></span>`;
+
 
 const store = {
   get(k, d){ let v=null; try { v = localStorage.getItem("mmz-"+k); } catch { return d; }
@@ -1776,7 +1789,7 @@ function onboardingHtml(){
     <button type="button" class="btn-crimson" data-onb-next>${nextLabel}</button></div>
     <button type="button" class="onb-skipall" data-onb-skip-all>تخطَّ الإعداد كله وابدأ الآن</button>`;
   let body="";
-  if(step===0) body=`<img class="onb-logo" src="icon-512.png?v=92" alt="شعار MMZ" width="112" height="112">
+  if(step===0) body=`${logoHtml("onb-logo",112)}
     <h2>أهلًا بك في MMZ 🎬</h2>
     <p class="dim">منطقتك للأفلام والمسلسلات والأنمي: قائمة مشاهدة، تقييمات، ترشيحات على ذوقك، وأين تشاهد كل عنوان. إعداد سريع في دقيقة، ويمكنك تخطيه كله.</p>
     <label class="onb-label">ما اسمك؟<input id="onbName" maxlength="40" autocomplete="name" placeholder="اسمك (اختياري)" value="${esc(state.profileName||"")}"></label>
@@ -1800,7 +1813,7 @@ function onboardingHtml(){
     <div class="onb-favs">${ONBOARD_FAVS.map(([t,y,ty])=>{const on=state.onboardFavs.includes(t);
       return `<button type="button" class="onb-fav${on?" on":""}" data-onb-fav="${esc(t)}" data-onb-year="${y}" data-onb-type="${ty}" aria-pressed="${on}"><b dir="ltr">${esc(t)}</b><span>${TYPE_AR[ty]} · <span dir="ltr">${y}</span>${on?" · ♥":""}</span>${genreChips(t,null,true)}</button>`;}).join("")}</div>
     ${nav()}`;
-  else body=`<img class="onb-logo" src="icon-512.png?v=92" alt="شعار MMZ" width="96" height="96">
+  else body=`${logoHtml("onb-logo",96)}
     <h2>جاهز لليلة فيلم 🎬</h2>
     <p class="dim">${state.profileName?`أهلًا يا ${esc(state.profileName)}. `:""}${state.movies.length?`في قائمتك الآن ${state.movies.length} عنوانًا. `:"قائمتك تبدأ فارغة، أضف أول عنوان أو خذ ترشيحًا قويًا. "}ثبّت MMZ تطبيقًا على شاشتك ليعمل دون اتصال ويحدّث نفسه.</p>
     <p class="dim">${installGuide()}</p>
@@ -2024,6 +2037,17 @@ const BOOT_SECTIONS=[["discovery",()=>discoverySection()],["coming",()=>comingSo
   ["watched",()=>watchedSection()],["library",()=>librarySection()]];
 const bootPlaceholders=()=>BOOT_SECTIONS.map(([k])=>
   `<div data-defer-section="${k}"${{discovery:' id="discover"',coming:' id="coming"',mood:' id="mood"',watched:' id="watched"',library:' id="library"'}[k]||""} aria-hidden="true"></div>`).join("");
+/* v140 freeze audit: background scans (posters 1162 titles, ratings
+   universe, DOM rect walks) ran as ONE synchronous task each and
+   competed with scroll/taps on a weak phone = visible freeze.
+   yieldFrame + chunked loops + an interaction clock: background work
+   pauses while the user is scrolling/touching, resumes when idle. */
+const yieldFrame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
+let mmzLastInteractAt=0;
+try{ ["pointerdown","touchmove","wheel","keydown"].forEach(ev=>
+  document.addEventListener(ev,()=>{mmzLastInteractAt=Date.now();},{passive:true,capture:true}));
+  document.addEventListener("scroll",()=>{mmzLastInteractAt=Date.now();},{passive:true,capture:true}); }catch{}
+const userBusy=()=>Date.now()-mmzLastInteractAt<1200;
 const idleLater=(fn,timeout)=>{ if(window.requestIdleCallback) requestIdleCallback(fn,{timeout:timeout||3000});
   else setTimeout(fn,Math.min(timeout||3000,1200)); };
 function fillBootSections(){
@@ -2101,7 +2125,7 @@ function render(){
   if(appEl&&prevAppH) appEl.style.minHeight=prevAppH+"px";
   $("#app").innerHTML=`
   <div class="topbar">
-    <button type="button" class="top-home" id="topHomeBtn" aria-label="MMZ — العودة إلى الأعلى" title="MMZ"><img class="top-logo" src="icon-192.png?v=92" alt="" width="44" height="44"></button>
+    <button type="button" class="top-home" id="topHomeBtn" aria-label="MMZ — العودة إلى الأعلى" title="MMZ">${logoHtml("top-logo",44)}</button>
     <div class="top-greet">${validAvatar(state.profileAvatar)?avatarHtml(state.profileAvatar,state.profileName,34):""}<span class="top-greet-text">${timeGreeting()}${state.profileName?` يا <bdi>${esc(state.profileName)}</bdi>`:""} 👋</span></div>
     <button type="button" class="btn top-gear" data-open-drawer="settings" aria-haspopup="dialog" aria-label="الإعدادات والحسابات والمزامنة" title="الإعدادات والحسابات والمزامنة">⚙${pending.length?`<span class="pill-badge" aria-label="${pending.length} مزامنة معلّقة">${pending.length}</span>`:""}</button>
   </div>
@@ -2119,7 +2143,7 @@ function render(){
       <a href="#mood">🍿 ترشيحات الليلة</a><a href="#discover">اكتشف</a><a href="#coming">صدر حديثًا وقادم 🎬</a><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">تقويمي 📅</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">يومياتي 📔</button><button type="button" class="navchip" data-view="lists" aria-haspopup="dialog">قوائمي 📚</button><button type="button" class="navchip" data-view="follow" aria-haspopup="dialog">المتابعة 👥</button><button type="button" class="navchip" data-view="arabAsian" aria-haspopup="dialog">العربية والآسيوية 🌏</button><button type="button" class="navchip" data-view="animation" aria-haspopup="dialog">الأنيميشن 🎨</button>
     </nav>
     ${!isInstalled()&&!state.installBannerDismissed?`<div class="notice install-banner" role="status">
-      <img class="top-logo" src="icon-192.png?v=92" alt="شعار MMZ" width="36" height="36">
+      ${logoHtml("top-logo",36)}
       <span class="install-banner-text"><b>ثبّت <bdi dir="ltr">MMZ</bdi> تطبيقًا على هاتفك</b><small>${installGuide()}</small></span>
       <button type="button" class="btn btn-accent" id="installBannerBtn">تثبيت</button>
       <button type="button" class="btn drawer-close" id="installBannerDismiss" aria-label="أخفِ شريط التثبيت">✕</button>
@@ -2198,7 +2222,7 @@ function sideView(){
   return `<div class="sideview${state.view==="stats"?" statsview":""}" id="sideView" role="dialog" aria-modal="true" aria-label="${esc(vTitle)}">
     <div class="sideview-head">
       <button class="btn sideview-back" id="viewBack" aria-label="رجوع إلى الرئيسية">رجوع →</button>
-      <span class="sideview-brand"><img class="top-logo" src="icon-192.png?v=92" alt="شعار MMZ" width="40" height="40"></span>
+      <span class="sideview-brand">${logoHtml("top-logo",40)}</span>
       <b>${esc(vTitle)}</b>
     </div>
     <div class="sideview-body" id="sideViewBody">${v.body()}</div>
@@ -2312,10 +2336,10 @@ function backgroundRender(){
     pendingBackgroundRender=true; return; }
   render();
 }
-document.addEventListener("pointerdown",()=>{ overlayPointerDown=true; lastInteractAt=Date.now(); },{capture:true,passive:true});
+document.addEventListener("pointerdown",()=>{ overlayPointerDown=true; lastInteractAt=Date.now(); mmzLastInteractAt=Date.now(); },{capture:true,passive:true});
 ["pointerup","pointercancel"].forEach(ev=>document.addEventListener(ev,()=>{
-  overlayPointerDown=false; lastInteractAt=Date.now(); },{capture:true,passive:true}));
-document.addEventListener("scroll",()=>{ lastInteractAt=Date.now(); lastScrollAt=Date.now(); },{capture:true,passive:true});
+  overlayPointerDown=false; lastInteractAt=Date.now(); mmzLastInteractAt=Date.now(); },{capture:true,passive:true}));
+document.addEventListener("scroll",()=>{ lastInteractAt=Date.now(); mmzLastInteractAt=Date.now(); lastScrollAt=Date.now(); },{capture:true,passive:true});
 setInterval(()=>{
   if(pendingBackgroundRender&&!modalOpen()&&!overlayPointerDown
     &&Date.now()-lastScrollAt>900){
@@ -3613,7 +3637,7 @@ function ensureGenres(){
     }).catch(()=>{});
   });
 }
-function loadPosters(){
+async function loadPosters(){
   try{ loadCardSynopses(); }catch{}
   /* v139 visible-first retry: a card WITH an <img> that never
      loaded (lazy starved on weak 4G / poisoned cache) was treated
@@ -3635,6 +3659,7 @@ function loadPosters(){
     });
   }catch{}
   if(postersRequested||!navigator.onLine) return;
+  if(userBusy()){ setTimeout(loadPosters,1500); return; } /* v140: never vs scroll */
   postersRequested=true;
   try{ ensureGenres(); }catch{}
   state.movies.forEach(m=>{ if(m.poster&&!posterCache[m.title]) posterCache[m.title]=m.poster; });
@@ -3657,6 +3682,7 @@ function loadPosters(){
     domMissing.add(card.dataset.cardTitle);
     add(card.dataset.cardTitle,card.dataset.cardYear?Number(card.dataset.cardYear):null,card.dataset.cardType||"movie");
   });
+  await yieldFrame(); /* v140 chunk: DOM scan done, pools next task */
   Object.values(REC_POOL).flat().forEach(([t,y,ty])=>add(t,y,ty));
   UPDATES.forEach(u=>add(u[0],u[4],"movie"));
   CATALOG.forEach(([t,y,ty])=>add(t,y,ty));
@@ -3665,19 +3691,20 @@ function loadPosters(){
   ONBOARD_FAVS.forEach(([t,y,ty])=>add(t,y,ty));
   Object.keys(TITLE_META).forEach(t=>add(t,null,null));
   try{ releasesItems().forEach(x=>add(x.title,x.year,x.type)); }catch{}
+  await yieldFrame();
   state.movies.forEach(m=>add(m.title,m.year,m.type));
   (state.watchedSet||[]).forEach(x=>add(x.title,x.year,x.type));
   const now=Date.now();
   const missing=[...universe].filter(([t])=>(domMissing.has(t)||!posterFor(t))&&now-(posterAttempted.get(t)||0)>30000);
   if(!missing.length){ postersRequested=false; return; }
-  const batch=missing.slice(0,12);
+  const batch=missing.slice(0,8);
   (async()=>{
     let i=0,failed=false;
     const worker=async()=>{ while(i<batch.length){ const [t,[y,ty]]=batch[i++];
       const u=await fetchPoster(t,y,ty);
       if(u){ posterAttempted.delete(t); paintPoster(t,u); }
       else { posterAttempted.set(t,Date.now()); failed=true; } } };
-    await Promise.all([worker(),worker(),worker()]);
+    await Promise.all([worker(),worker()]); /* v140: 2 workers, weak-network friendly */
     postersRequested=false; // painted in place, never a re-render
     if(!navigator.onLine) return;
     if(missing.length>batch.length) setTimeout(loadPosters,700);
@@ -6310,7 +6337,11 @@ async function fillRtLb(){
    /* v123: stored missing retried at once; very new releases gain
       scores within hours, so missing there retries every 6h. */
    return !checked||c?.v<123||now-checked>(x.prio<=1?6*3600e3:864e5); };
- const all=ratingsUniverse().filter(need);
+ if(userBusy()){ scheduleRtLb(3000); return; } /* v140: never vs scroll/tap */
+ const universe=ratingsUniverse(), all=[];
+ for(let s=0;s<universe.length;s+=250){ /* v140 chunked scan */
+   for(const x of universe.slice(s,s+250)) if(need(x)) all.push(x);
+   if(s+250<universe.length) await yieldFrame(); }
  if(!all.length){rtLbProgress(0,0);scheduleRtLb(60000);return;}
  /* v123 visible-first by viewport distance, like posters/synopses */
  const vh=window.innerHeight||800, dist=new Map();
@@ -6321,7 +6352,7 @@ async function fillRtLb(){
  const todo=[...all].sort((a,b)=>{
    const da=dist.get(normTitle(a.title)), db=dist.get(normTitle(b.title));
    if(da!=null||db!=null) return (da??1e9)-(db??1e9);
-   return a.prio-b.prio; }).slice(0,12);
+   return a.prio-b.prio; }).slice(0,8);
  rtLbRunning=true; let changed=false,done=0,failed=false;
  rtLbProgress(0,all.length);
  const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;

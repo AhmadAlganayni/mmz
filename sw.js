@@ -8,13 +8,14 @@
 //   stale-while-revalidate keeps it fresh, version check reloads.
 // - posters: cache-first, capped so they cannot eat the quota.
 // - version.json / non-GET / range / other cross-origin: untouched.
-const CACHE = "mmz-v139-2026-12-23";
+const CACHE = "mmz-v140-2026-12-23";
 const POSTER_CACHE = "mmz-posters-v3"; /* v139: v2 could hold poisoned opaque errors */
+const ASSET_CACHE = "mmz-assets-v1"; /* v140: icons live here, updates NEVER delete it */
 /* v137: precache the SHELL ONLY. icon-192+512 = 198KB used to
    compete with index+app on Ahmad's weak 4G during every update
    install, delaying takeover (stuck splash). Icons are runtime
    stale-while-revalidate below + fetched by Chrome for install. */
-const ASSETS = ["./", "index.html", "app.js?v=139", "icon.svg", "manifest.webmanifest"];
+const ASSETS = ["./", "index.html", "app.js?v=140", "icon.svg", "icon-192.png?v=92", "manifest.webmanifest"];
 const POSTER_HOSTS = ["upload.wikimedia.org","thumb.wikimedia.org","media.themoviedb.org","image.tmdb.org","is1-ssl.mzstatic.com","is2-ssl.mzstatic.com","is3-ssl.mzstatic.com","is4-ssl.mzstatic.com","is5-ssl.mzstatic.com","static.tvmaze.com","s4.anilist.co","m.media-amazon.com","images-na.ssl-images-amazon.com","ia.media-imdb.com"];
 const settled = p => Promise.resolve(p).catch(() => null);
 self.addEventListener("install", e => {
@@ -42,7 +43,7 @@ self.addEventListener("activate", e => {
       && await settled(c.match("app.js", { ignoreSearch: true }));
     if (core) {
       const keys = await settled(caches.keys()) || [];
-      await Promise.allSettled(keys.filter(k => k !== CACHE && k !== POSTER_CACHE)
+      await Promise.allSettled(keys.filter(k => k !== CACHE && k !== POSTER_CACHE && k !== ASSET_CACHE)
         .map(k => caches.delete(k)));
     }
     await settled(self.clients.claim());
@@ -152,14 +153,22 @@ self.addEventListener("fetch", e => {
     return;
   }
   // other same-origin assets (icons/manifest): stale-while-revalidate
+  // v140: stored in ASSET_CACHE (survives shell updates); an icon that
+  // cannot load answers with the inline SVG logo, never a broken glyph.
   e.respondWith((async () => {
-    const hit = await settled(caches.match(e.request, { ignoreSearch: true }));
+    const ac = await settled(caches.open(ASSET_CACHE));
+    const hit = (ac && await settled(ac.match(e.request, { ignoreSearch: true })))
+      || await settled(caches.match(e.request, { ignoreSearch: true }));
     const net = network().then(res => {
-      if (res.ok) e.waitUntil(putCache(e.request, res));
+      if (res.ok && ac) e.waitUntil(settled(ac.put(e.request, res.clone())));
       return res;
     }).catch(() => null);
     if (hit) { e.waitUntil(net); return hit; }
     const res = await net;
+    if (res && res.ok) return res;
+    if (/icon.*\.(png|svg)$/.test(url.pathname))
+      return new Response('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#0b1e3d"/><path d="M84 428 L84 96 L150 96 L256 300 L256 392 L196 268 L196 428 Z" fill="#f5b93f"/><path d="M428 428 L428 96 L362 96 L256 300 L256 392 L316 268 L316 428 Z" fill="#e0232e"/><path d="M240 330 L282 352 L240 374 Z" fill="#ffd76a"/></svg>',
+        { status: 200, headers: { "Content-Type": "image/svg+xml" } });
     return res || new Response("", { status: 504 });
   })());
 });
