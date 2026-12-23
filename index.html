@@ -65,7 +65,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=215" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=216" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3698,6 +3698,11 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 /* v215 (Ahmad 01:18): undo arrow drawn dark and clear on gold. */
 #undoBtn{display:inline-flex!important;align-items:center!important;gap:7px!important;color:#241a05!important;font-weight:900!important}
 #undoBtn svg{width:20px!important;height:20px!important;stroke:#241a05!important;stroke-width:2.6!important}
+/* v216 (Ahmad 01:20): one design for both notices — the undo
+   bar's distinctive navy/gold, fixed on toast and undo alike. */
+.notice-stack .toast,.notice-stack .undo-bar{padding:10px 12px!important;border-radius:16px!important;font-size:13px!important;line-height:1.5!important;color:#ffd76a!important;background:linear-gradient(160deg,rgba(59,42,18,.97),rgba(7,17,38,.97))!important;border:1px solid rgba(255,215,106,.55)!important;box-shadow:0 12px 34px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,225,160,.25)!important}
+.notice-stack .undo-bar{display:flex!important;align-items:center!important;gap:10px!important}
+.notice-stack .undo-bar>span{flex:1 1 auto!important;min-width:0!important}
 
 </style>
 
@@ -3790,7 +3795,7 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=215&retry="+Date.now();
+      s.src="app.js?v=216&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3798,6 +3803,6 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=215" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=216" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

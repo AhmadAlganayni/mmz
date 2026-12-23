@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v215-2026-12-24";
+const VERSION = "v216-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1154,6 +1154,11 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 /* v215 (Ahmad 01:18): undo arrow drawn dark and clear on gold. */
 #undoBtn{display:inline-flex!important;align-items:center!important;gap:7px!important;color:#241a05!important;font-weight:900!important}
 #undoBtn svg{width:20px!important;height:20px!important;stroke:#241a05!important;stroke-width:2.6!important}
+/* v216 (Ahmad 01:20): one design for both notices — the undo
+   bar's distinctive navy/gold, fixed on toast and undo alike. */
+.notice-stack .toast,.notice-stack .undo-bar{padding:10px 12px!important;border-radius:16px!important;font-size:13px!important;line-height:1.5!important;color:#ffd76a!important;background:linear-gradient(160deg,rgba(59,42,18,.97),rgba(7,17,38,.97))!important;border:1px solid rgba(255,215,106,.55)!important;box-shadow:0 12px 34px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,225,160,.25)!important}
+.notice-stack .undo-bar{display:flex!important;align-items:center!important;gap:10px!important}
+.notice-stack .undo-bar>span{flex:1 1 auto!important;min-width:0!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
