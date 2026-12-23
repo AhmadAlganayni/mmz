@@ -65,7 +65,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=202" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=203" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3643,6 +3643,9 @@ button.toast{gap:8px!important}
 .sec-head h2 .mmz-ic,.row-head .row-title .mmz-ic,.sec-head h2 svg,.row-head .row-title svg{flex:0 0 auto!important}
 .hrow,.list2,.people-row{scrollbar-width:none!important}
 .hrow::-webkit-scrollbar,.list2::-webkit-scrollbar,.people-row::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+/* v203 (Ahmad 00:48): every heading audited — one line beside
+   «عرض الكل», icon never stranded, count kept. */
+.row-head .row-title,.sec-head h2{min-width:0!important}
 
 </style>
 
@@ -3735,7 +3738,7 @@ button.toast{gap:8px!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=202&retry="+Date.now();
+      s.src="app.js?v=203&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3743,6 +3746,6 @@ button.toast{gap:8px!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=202" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=203" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v202-2026-12-24";
+const VERSION = "v203-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1099,6 +1099,9 @@ button.toast{gap:8px!important}
 .sec-head h2 .mmz-ic,.row-head .row-title .mmz-ic,.sec-head h2 svg,.row-head .row-title svg{flex:0 0 auto!important}
 .hrow,.list2,.people-row{scrollbar-width:none!important}
 .hrow::-webkit-scrollbar,.list2::-webkit-scrollbar,.people-row::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+/* v203 (Ahmad 00:48): every heading audited — one line beside
+   «عرض الكل», icon never stranded, count kept. */
+.row-head .row-title,.sec-head h2{min-width:0!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -9959,12 +9962,12 @@ function comingSoonSection(){
   const remBanner=rems.length===1
     ?`<button type="button" class="badge match rem-banner" data-view="calendar" aria-label="تذكيرك: ${esc(rems[0].title)} — افتح تقويمك لإدارته">🔔 تذكير: <bdi dir="ltr">${esc(rems[0].title)}</bdi> · ${esc(rems[0].dateLabel||dateLabelAr(rems[0].iso))} · ${countdownAr(rems[0].iso)}</button>`
     :rems.length?`<button type="button" class="badge match rem-banner" data-view="calendar" aria-label="تذكيراتك (${rems.length}) — افتح تقويمك">🔔 ${rems.length} تذكير: ${rems.slice(0,3).map(r=>`<bdi dir="ltr">${esc(r.title)}</bdi>`).join(" · ")}${rems.length>3?" …":""} — افتح تقويمك</button>`:"";
-  const grp=(key,items,isNew,title)=>items.length?`<div class="row-head"><h3 class="row-title">${glueEmoji(title)} (${items.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${items.map(x=>releaseCard(x,isNew)).join("")}</ul>`:"";
+  const grp=(key,items,isNew,title)=>items.length?`<div class="row-head"><h3 class="row-title">${glueEmoji(title.split(" — ")[0])} (${items.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${items.map(x=>releaseCard(x,isNew)).join("")}</ul>`:"";
   const upd=state.releasesCache?.fetchedAt
     ?`آخر تحديث: ${new Date(state.releasesCache.fetchedAt).toLocaleString("ar-EG-u-nu-latn",{day:"numeric",month:"long",hour:"numeric",minute:"2-digit"})}`
     :"يُحدَّث تلقائيًا عند الفتح";
   return `<section class="plain" id="coming" aria-label="صدر حديثًا وقادم قريبًا">
-    <div class="sec-head"><h2>صدر حديثًا وقادم قريبًا 🎬${due.length?` <button type="button" class="badge match badge-link" data-view-all="coming-released" data-view-all-title="صدر حديثًا" aria-label="افتح ما صدر حديثًا">🎉 ${due.length} صدر الآن</button>`:""}</h2>${viewAllBtn("comingAll","صدر حديثًا وقادم قريبًا 🎬")}</div>
+    <div class="sec-head"><h2>صدر حديثًا وقادم 🎬${due.length?` <button type="button" class="badge match badge-link" data-view-all="coming-released" data-view-all-title="صدر حديثًا" aria-label="افتح ما صدر حديثًا">🎉 ${due.length} صدر الآن</button>`:""}</h2>${viewAllBtn("comingAll","صدر حديثًا وقادم قريبًا 🎬")}</div>
     ${remBanner}
     <div class="filters" role="group" aria-label="فلتر الجديد والقادم" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[["all","الكل"],["cinema","سينما"],["streaming","بثّ"]].map(([k,l])=>`<button type="button" class="chip ${state.updFilter===k?"on":""}" data-upd-filter="${k}" aria-pressed="${state.updFilter===k}">${l}</button>`).join("")}</div>
     <p class="dim releases-note">يُحدَّث تلقائيًا (${upd}) وقد تتغير التواريخ. «صدر حديثًا» = خلال 60 يومًا، وفلتر سينما/بثّ للمعروف مكان عرضه فقط.</p>
@@ -10034,7 +10037,7 @@ function newsSection(){
   const upd=state.newsCache?.fetchedAt
     ?`آخر تحديث: ${new Date(state.newsCache.fetchedAt).toLocaleString("ar-EG-u-nu-latn",{day:"numeric",month:"long",hour:"numeric",minute:"2-digit"})}`
     :"يُحدَّث تلقائيًا عند الفتح";
-  const grp=(key,items,title)=>items.length?`<div class="row-head"><h3 class="row-title">${glueEmoji(title)} (${items.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${items.map(newsCard).join("")}</ul>`:"";
+  const grp=(key,items,title)=>items.length?`<div class="row-head"><h3 class="row-title">${glueEmoji(title.split(" — ")[0])} (${items.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${items.map(newsCard).join("")}</ul>`:"";
   return `<section class="plain" id="news" aria-label="نبض الشاشة — تريلرات وخلف الكاميرا وحديث السينما">
     <div class="sec-head"><h2>نبض الشاشة&nbsp;🗞️</h2>${viewAllBtn("newsAll","نبض الشاشة 🗞️")}</div>
     ${scopeChips("news")}<p class="dim releases-note">أخبار مؤكدة بمصدرها وتاريخها (${upd}) — الشائعات مستبعدة.</p>
@@ -10273,7 +10276,7 @@ function trendingSection(){
   const upd=state.trendingCache?.fetchedAt
     ?`آخر تحديث: ${new Date(state.trendingCache.fetchedAt).toLocaleString("ar-EG-u-nu-latn",{day:"numeric",month:"long",hour:"numeric",minute:"2-digit"})}`
     :"يُحدَّث تلقائيًا عند الفتح";
-  const grp=(key,items,title)=>items.length?`<div class="row-head"><h3 class="row-title">${glueEmoji(title)} (${items.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${items.slice(0,18).map(trendingCard).join("")}</ul>`:"";
+  const grp=(key,items,title)=>items.length?`<div class="row-head"><h3 class="row-title">${glueEmoji(title.split(" — ")[0])} (${items.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${items.slice(0,18).map(trendingCard).join("")}</ul>`:"";
   const rows=(f==="all"||f==="buzz"?grp("trending-buzz",buzz,"💬 الكل يتحدث عنه"):"")
     +(f==="all"||f==="movie"?grp("trending-movie",sMovies,"📈 صاعد الآن — أفلام"):"")
     +(f==="all"||f==="series"?grp("trending-series",sSeries,"📺 حديث المشاهدين — مسلسلات"):"")
@@ -10465,11 +10468,11 @@ function awardsSection(){
   const upd=state.awardsCache?.fetchedAt
     ?`آخر رصد: ${new Date(state.awardsCache.fetchedAt).toLocaleString("ar-EG-u-nu-latn",{day:"numeric",month:"long",hour:"numeric",minute:"2-digit"})}`
     :"يُرصد تلقائيًا عند الفتح";
-  const grp=(key,items,title,card)=>items.length?`<div class="row-head"><h3 class="row-title">${glueEmoji(title)} (${items.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${items.map(card||awardCard).join("")}</ul>`:"";
+  const grp=(key,items,title,card)=>items.length?`<div class="row-head"><h3 class="row-title">${glueEmoji(title.split(" — ")[0])} (${items.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${items.map(card||awardCard).join("")}</ul>`:"";
   const rows=(f==="all"||f==="season"?grp("awards-season",byRow("season"),"🎟️ سباق الموسم الآن — مرشحون"):"")
     +(f==="all"||f==="oscars"?grp("awards-oscars",byRow("oscars"),"🎬 الأوسكار 2026 — أبرز الفائزون"):"")
     +(f==="all"||f==="emmys"?grp("awards-emmys",byRow("emmys"),"📺 الإيمي 2026 — أبرز الفائزون"):"")
-    +(f==="all"||f==="festivals"?grp("awards-festivals",byRow("festivals"),"🌍 المهرجانات الكبرى 2026"):"")
+    +(f==="all"||f==="festivals"?grp("awards-festivals",byRow("festivals"),"🌍 المهرجانات الكبرى"):"")
     +(f==="all"||f==="headlines"?grp("awards-headlines",headlines,"🗞️ حديث الجوائز",newsCard):"");
   return `<section class="plain" id="awards" aria-label="موسم الجوائز — الأوسكار والإيمي والمهرجانات">
     <div class="sec-head"><h2>موسم الجوائز&nbsp;🏆</h2>${viewAllBtn("awardsAll","موسم الجوائز 🏆")}</div>
@@ -10588,9 +10591,9 @@ function boxOfficeSection(){
   const sItems=items.filter(x=>scopePass("boxoffice",x));
   const byWorld=[...sItems].filter(x=>x.worldwideGross!=null).sort((a,b)=>b.worldwideGross-a.worldwideGross);
   const miles=sItems.filter(x=>x.milestone);
-  const grp=(key,list,title)=>list.length?`<div class="row-head"><h3 class="row-title">${glueEmoji(title)} (${list.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${list.map(boxOfficeCard).join("")}</ul>`:"";
+  const grp=(key,list,title)=>list.length?`<div class="row-head"><h3 class="row-title">${glueEmoji(title.split(" — ")[0])} (${list.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${list.map(boxOfficeCard).join("")}</ul>`:"";
   const rows=(f==="all"||f==="race"?grp("boxoffice-race",sItems,"🏁 سباق نهاية الأسبوع"):"")
-    +(f==="all"||f==="world"?grp("boxoffice-world",byWorld,"🌍 الأعلى عالميًا بين أفلام الأسبوع"):"")
+    +(f==="all"||f==="world"?grp("boxoffice-world",byWorld,"🌍 الأعلى عالميًا"):"")
     +(f==="all"||f==="miles"?grp("boxoffice-miles",miles,"🏆 إنجازات الشباك"):"");
   return `<section class="plain" id="boxoffice" aria-label="شباك التذاكر">
     <div class="sec-head"><h2>شباك التذاكر&nbsp;🎟️</h2>${viewAllBtn("boxofficeAll","شباك التذاكر 🎟️")}</div>
@@ -10664,7 +10667,7 @@ function onThisDaySection(){
   const miles=sItems.filter(x=>x.milestone);
   const classic=sItems.filter(x=>x.year&&x.year<1980);
   const modern=sItems.filter(x=>x.year&&x.year>=1980);
-  const grp=(key,list,title)=>list.length?`<div class="row-head"><h3 class="row-title">${glueEmoji(title)} (${list.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${list.map(onThisDayCard).join("")}</ul>`:"";
+  const grp=(key,list,title)=>list.length?`<div class="row-head"><h3 class="row-title">${glueEmoji(title.split(" — ")[0])} (${list.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${list.map(onThisDayCard).join("")}</ul>`:"";
   const rows=(f==="all"||f==="miles"?grp("onday-miles",miles,"🎂 محطات الذكرى اليوم"):"")
     +(f==="all"||f==="modern"?grp("onday-modern",modern,"🎬 ذكريات منذ 1980"):"")
     +(f==="all"||f==="classic"?grp("onday-classic",classic,"🏛️ قبل 1980"):"");
@@ -10939,7 +10942,7 @@ function discoverySection(){
   if(f.type==="anime")
     for(const arr of [because,genreRow,newRow,moodRow,mixed,strongRow,want,fresh])
       arr.splice(0,arr.length,...mixAnimeOrder(arr));
-  const row=(key,title,plain,items,context)=>items.length?`<div class="row-head"><h3 class="row-title">${glueEmoji(title)}</h3>${viewAllBtn(key,plain,context)}</div><ul class="hrow">${items.map(x=>miniCard({...x,context})).join("")}</ul>`:"";
+  const row=(key,title,plain,items,context)=>items.length?`<div class="row-head"><h3 class="row-title">${glueEmoji(title.split(" — ")[0])}</h3>${viewAllBtn(key,plain,context)}</div><ul class="hrow">${items.map(x=>miniCard({...x,context})).join("")}</ul>`:"";
   /* v157: rows in the same take() order as before; the empty notice
      now shows only when NO row survived the filters.
      v163: every row carries «عرض الكل» — endless taste recs in a
