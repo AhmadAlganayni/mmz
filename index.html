@@ -43,7 +43,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=149" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=150" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2558,6 +2558,23 @@ textarea{min-height:88px;line-height:1.6}
 .topbar{align-items:center;gap:8px}
 .top-gear{width:46px;height:46px;min-height:46px;flex:0 0 46px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
 .top-greet{min-height:46px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2}
+/* ===== v150 (Ahmad 12:56-12:58): service-tile names parallel +
+   centered, Rotten Tomatoes breathing room =====
+   Names were not on one baseline and the longest name sat against
+   the tile border while shorter names floated centered. Now one
+   fixed two-row grid (icon row / name row) for all three tiles,
+   equal inline padding on every tile, one font size sized so
+   «Rotten Tomatoes» keeps the same clear margin from both borders
+   as IMDb/Letterboxd, chain pinned to the corner — never counted
+   in centering, never pushing the name. Equal boxes unchanged. */
+.quick-row .qchip,.link-grid .link-chip{display:grid!important;grid-template-rows:16px 14px!important;align-items:center!important;justify-items:center!important;row-gap:3px!important;padding-inline:10px!important}
+.link-grid .link-chip{grid-template-rows:20px 14px!important}
+.quick-row .qchip .brand-ic,.link-grid .link-chip .brand-ic{margin:0!important;align-self:center}
+.quick-row .qname,.link-grid .qname{height:14px!important;min-height:14px!important;line-height:14px!important;font-size:clamp(9px,2.55vw,11px)!important}
+.quick-row .qname bdi,.link-grid .qname bdi{height:14px;line-height:14px}
+.quick-row .qchain,.link-grid .qchain{position:absolute!important;inset-inline-end:4px!important;inset-inline-start:auto!important;top:3px!important;bottom:auto!important;transform:none!important;font-size:9px!important;line-height:1!important}
+@media(max-width:340px){.quick-row .qchip,.link-grid .link-chip{padding-inline:8px!important}.quick-row .qname,.link-grid .qname{font-size:8.6px!important}}
+
 .random-pick{min-height:56px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 @media(max-width:380px){
   .drawer-tab{font-size:11px!important}
@@ -2655,7 +2672,7 @@ textarea{min-height:88px;line-height:1.6}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=149&retry="+Date.now();
+      s.src="app.js?v=150&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -2663,6 +2680,6 @@ textarea{min-height:88px;line-height:1.6}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=149" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=150" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

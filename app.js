@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v149-2026-12-23";
+const VERSION = "v150-2026-12-23";
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -606,7 +606,7 @@ function refreshSectionById(id,htmlFn){
   if(!el||el.hasAttribute("data-defer-section")) return false;
   const tmp=document.createElement("div"); tmp.innerHTML=htmlFn();
   const fresh=tmp.firstElementChild; if(!fresh) return false;
-  el.replaceWith(fresh); wire(fresh);
+  el.replaceWith(fresh); purgeExcludedCards(fresh); wire(fresh);
   idleLater(()=>loadPosters(),800);
   return true;
 }
@@ -945,7 +945,7 @@ function mergeStoredBeforeSave(force){
   }catch{}finally{ mergingStored=false; }
 }
 function getTitleIndex(){
-  const n=[dataVersion,state.movies.length,state.watchedSet.length,(state.diary||[]).length,(state.knownTitles||[]).length,(state.watchedRegistry||[]).length,(state.unwatchedTitles||[]).length].join("|");
+  const n=[dataVersion,state.movies.length,state.watchedSet.length,(state.diary||[]).length,(state.knownTitles||[]).length,(state.watchedRegistry||[]).length,(state.unwatchedTitles||[]).length,(state.sync||[]).length,(state.notForMe||[]).length].join("|");
   if(titleIndex&&titleIndex.n===n) return titleIndex;
   const watchedYears=new Map(), libraryTitles=new Set(), libraryIds=new Set(), watchedIds=new Set();
   const addWatched=(title,year,originalTitle)=>{ for(const t of identityKeys(title,originalTitle)){
@@ -994,6 +994,28 @@ const inLibraryTitle=(title,src)=>{ const idx=getTitleIndex();
 const isExcludedTitle=(title,year,type,src)=>
   isWatchedTitle(title,year,src)||inLibraryTitle(title,src)
   ||state.notForMe.includes(String(title||"").toLowerCase());
+/* v150 (Ahmad 12:58-12:59, standing absolute rule): watched/rated
+   NEVER appears in recommendations on ANY list/section. Render
+   gates existed, but a side view (Animation/Arab-Asian/genre) is a
+   preserved DOM node and backgroundRender() defers while any modal
+   is open — so evidence arriving after the section painted (linked
+   import, another copy, harvest) left Klaus/Song of the Sea on
+   screen. Final DOM sweep: every recommendation card carries
+   data-rec-context; anything excluded is removed in place, modal
+   open or not, without rebuilding the page or losing scroll.
+   Own want row + Top4 are his deliberate lists, exempt. Release
+   cards keep in-library (reminder) but never watched/rated. */
+function purgeExcludedCards(root){
+  try{
+    (root||document).querySelectorAll("[data-rec-context]").forEach(c=>{
+      const ctx=c.dataset.recContext;
+      if(ctx==="own"||ctx==="top4") return;
+      const t=c.dataset.cardTitle, y=c.dataset.cardYear?Number(c.dataset.cardYear):null;
+      const bad=ctx==="release"?isWatchedTitle(t,y):isExcludedTitle(t,y,c.dataset.cardType);
+      if(bad) c.remove();
+    });
+  }catch{}
+}
 function rememberWatched(title,year,type){
   /* v141: explicit watched clears any unwatch tombstone + enters
      the permanent registry (persisted by the caller's save). */
@@ -2402,6 +2424,7 @@ function render(){
   transplant(prevSideNode,$("#sideView"));
   transplant(prevWhereNode,document.querySelector(".where-sheet"));
   transplant(prevShowNode,document.querySelector(".show-sheet"));
+  purgeExcludedCards(); /* v150: preserved side-view node can never keep an excluded card */
   mmzGuard("wire",()=>wire());
   fieldSave.forEach((v,k)=>{ const el=document.getElementById(k)
     ||document.querySelector(`[data-acct-form="${k.split("|")[0]}"] [name="${k.split("|")[1]}"]`);
@@ -2478,6 +2501,7 @@ function openView(name,opener){
   const old=$("#sideView");
   if(old) old.replaceWith(fresh);
   else { const bd=$("#drawerBackdrop"); if(bd) bd.before(fresh); else $("#app").appendChild(fresh); }
+  purgeExcludedCards(fresh);
   wire(fresh);
   document.body.classList.add("drawer-open");
   hideToTop();
@@ -2567,6 +2591,9 @@ let overlayPointerDown=false,lastInteractAt=0,lastScrollAt=0,pendingBackgroundRe
 function modalOpen(){ return !!(state.drawer||state.view||state.where||state.show
   ||detailIsOpen(document.querySelector("#detail"))); }
 function backgroundRender(){
+  /* v150: exclusion purge is instant even when the rebuild must
+     wait — a watched/rated card never lingers in an open section. */
+  purgeExcludedCards();
   /* v116: never rebuild under a scrolling finger — that was the
      light bounce back up while scrolling down. Wait for stillness. */
   if(modalOpen()||overlayPointerDown||Date.now()-lastScrollAt<900){
@@ -3990,7 +4017,7 @@ window.addEventListener("online",()=>{ postersRequested=false; loadPosters(); })
    poster at inline-start = right). */
 function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,strong}){
   if(isExcludedTitle(title,year,type)) return ""; /* v138 gate */
-  return `<li class="pcard" data-card-title="${esc(title)}" data-card-year="${year||""}" data-card-type="${type||"movie"}">
+  return `<li class="pcard" data-rec-context="rec" data-card-title="${esc(title)}" data-card-year="${year||""}" data-card-type="${type||"movie"}">
     <button type="button" class="pwrap" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer">
       <span class="pfall" style="background:linear-gradient(165deg,${hue(title)},#120e1a 135%)"><span class="font-display" dir="ltr" style="font-size:${title.length>22?12:title.length>15?14:title.length>10?16:19}px">${esc(title)}</span></span>
       ${posterImg(title,"pimg")}${isWatchedTitle(title,year)?'<span class="watched-badge">👁 شاهدته</span>':""}
@@ -5272,7 +5299,7 @@ function tasteProfile(){
 }
 const personalizeCache=new WeakMap();
 function personalize(pool){
-  const ck=dataVersion+"|"+state.movies.length+"|"+state.watchedSet.length+"|"+(state.diary||[]).length+"|"+(state.knownTitles||[]).length+"|"+(state.sync||[]).length+"|"+state.genrePrefs.liked.join(",")+"|"+state.genrePrefs.disliked.join(",")+"|"+state.notForMe.join(",");
+  const ck=dataVersion+"|"+state.movies.length+"|"+state.watchedSet.length+"|"+(state.diary||[]).length+"|"+(state.knownTitles||[]).length+"|"+(state.watchedRegistry||[]).length+"|"+(state.unwatchedTitles||[]).length+"|"+(state.sync||[]).length+"|"+state.genrePrefs.liked.join(",")+"|"+state.genrePrefs.disliked.join(",")+"|"+state.notForMe.join(",");
   const hit=personalizeCache.get(pool);
   if(hit&&hit.key===ck) return hit.result;
   const {signal,w,typeScore,typeHigh,decades,genreLearn,catLearn}=tasteProfile();
@@ -5571,7 +5598,7 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer,context}){
   }else{ /* recommendation / discovery / section — not his yet */
     actions=`${actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent")}${hideWatched?"":watchedBtn(title,year,type)}${whereBtn(title,year,type)}${actBtn(`data-not-for-me="${esc(title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(title)}`)}`;
   }
-  return `<li class="mini" data-card-title="${esc(title)}" data-card-year="${year||""}" data-card-type="${type||"movie"}">
+  return `<li class="mini" data-rec-context="${context||"rec"}" data-card-title="${esc(title)}" data-card-year="${year||""}" data-card-type="${type||"movie"}">
     <button type="button" class="mini-poster" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="${tdir}" style="font-size:14px">${esc(title)}</span>
       ${posterImg(title,"pimg",libByTitle(title,year))}${isWatchedTitle(title,year)?'<span class="watched-badge">👁 شاهدته</span>':""}
@@ -5777,7 +5804,7 @@ function comingSoonSection(){
     const inLib=inLibraryTitle(x.title,x);
     const rem=reminderFor(x.title);
     const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${x.year||""}" data-rel-type="${x.type||"movie"}" data-rel-iso="${x.iso||""}" data-rel-label="${esc(x.dateLabel||"")}"`;
-    return `<li class="mini" data-card-title="${esc(x.title)}" data-card-year="${x.year||""}" data-card-type="${x.type||"movie"}">
+    return `<li class="mini" data-rec-context="release" data-card-title="${esc(x.title)}" data-card-year="${x.year||""}" data-card-type="${x.type||"movie"}">
       <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" aria-label="صفحة ${esc(x.title)} والإعلان" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
         ${x.poster||posterFor(x.title)?`<span class="mini-fall font-display" dir="ltr" style="font-size:14px">${esc(x.title)}</span>`:'<span class="mini-noposter-cover"><span aria-hidden="true">🎬</span><span>لم يُنشر ملصق رسمي بعد</span></span>'}
         ${posterImg(x.title,"pimg",x.poster?{poster:x.poster}:null)}
@@ -6007,7 +6034,8 @@ function sectionCards(pool,filter){
      section rises first; watched/watchlist/unreleased excluded by
      personalize's single gate. filter: category or film/series. */
   const entries=pool.filter(([t,y,ty,cat,why,kind])=>
-    filter==="all"||cat===filter||kind===filter||(filter==="series"&&ty==="series")||(filter==="movie"&&ty==="movie"));
+    (filter==="all"||cat===filter||kind===filter||(filter==="series"&&ty==="series")||(filter==="movie"&&ty==="movie"))
+    &&!isExcludedTitle(t,y,ty)); /* v150: sections obey the same absolute gate, before personalize */
   const byTitle=new Map(entries.map(e=>[normTitle(e[0]),e]));
   return personalize(entries.map(([t,y,ty,cat,why])=>[t,y,ty,86,`${CAT_AR[cat]} · ${why}`]))
     .map(r=>{ const e=byTitle.get(normTitle(r.title));
@@ -8397,10 +8425,11 @@ setTimeout(resumePendingLink,500);
    ONCE and ask for one paste — never invent an account. */
 idleLater(async()=>{ try{
   if(!navigator.onLine) return;
-  const stamps=store.get("platform-refresh-v147",{})||{};
+  const stamps=store.get("platform-refresh-v150",{})||{}; /* v150: one forced refresh so rated/watched evidence lands now */
   const now=Date.now(); let changed=false, stampDirty=false;
-  const watchedKeys=()=>new Set(state.movies.filter(m=>m.status==="watched")
-    .map(m=>titleKey(m.title)+"|"+(m.year||"")));
+  const watchedKeys=()=>new Set([...state.movies.filter(m=>m.status==="watched"||m.rating)
+    .map(m=>titleKey(m.title)+"|"+(m.year||"")),
+    ...(state.watchedRegistry||[]).map(e=>"reg|"+titleKey(e.title)+"|"+(e.year||""))]);
   for(const key of ["imdb","letterboxd","anilist","mal"]){
     const acct=state.accounts[key];
     if(!acct||(!acct.username&&!acct.profileUrl)){
@@ -8425,10 +8454,10 @@ idleLater(async()=>{ try{
     const after=watchedKeys();
     if([...after].some(k=>!before.has(k))) changed=true;
   }
-  if(stampDirty) store.set("platform-refresh-v147",stamps);
+  if(stampDirty) store.set("platform-refresh-v150",stamps);
   if(changed){ harvestKnown();
     state.recs=(state.recs||[]).filter(r=>!isExcludedTitle(r.title,r.year,r.type,r));
-    commitSave(); backgroundRender();
+    commitSave(); purgeExcludedCards(); backgroundRender();
     notify("حُدِّث ما شاهدته من حساباتك المرتبطة ✓ ولن يُرشَّح لك مجددًا"); }
 }catch{} },3000); /* v147: idle but prompt — never vs first paint */
 if(sessionStorage.getItem("mmz-updated-to")===VERSION){
