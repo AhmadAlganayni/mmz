@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v168-2026-12-23";
+const VERSION = "v169-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -231,8 +231,71 @@ section.plain>.filters{margin-top:14px}
 .award-cat-line b{font-size:12.5px;line-height:1.55;color:var(--text,#f5efe2)}
 .award-cat-line span{font-size:11.5px;line-height:1.5;color:var(--dim,#a79fb5)}
 .award-cat-line .award-person{font-size:12.5px}
+
+/* v169 (Ahmad 16:44-16:46 «وبوستر sentimental value… هو ده البوستر
+   الرسمي مش عارف»): yes — official Norwegian theatrical poster,
+   but its ratio (~0.70) is wider than the 2/3 frame, so cover
+   cropped the title bleeding to both edges. GENERAL rule: any
+   poster whose natural ratio differs from its frame shows WHOLE
+   (contain) over a blurred fill of itself — never cropped art,
+   never plain bars. Exact 2/3 posters keep filling edge to edge. */
+.poster-full-wrap{position:relative;overflow:hidden;background:#14101f}
+.poster-full-wrap::before{content:"";position:absolute;inset:-12%;z-index:0;background-image:var(--poster-bg);background-size:cover;background-position:center;filter:blur(18px) brightness(.55) saturate(1.15);transform:scale(1.15)}
+img.poster-full{object-fit:contain!important;object-position:center!important;z-index:1;background:transparent!important;padding:0!important}
+.detail-hero img.pimg-detail.poster-full{background:linear-gradient(160deg,#241d33,#120e1a)!important}
+/* v169 (Ahmad 16:49-16:50 «رجوع… طالعة من مكانها… المفروض رجوع
+   ما بتبقاش على يمين اللوجو»): root cause — a blanket rule made
+   .sideview-back a 44px circle (meant for ✕/× icon buttons), so
+   the text «رجوع →» was clipped inside it, squeezed at the edge
+   right of the logo. GENERAL header constant: side-page header
+   mirrors the home topbar — logo at the start (right in RTL),
+   title beside it, back as a full pill at the end (left), never
+   a circle, never clipped; every header title shrinks/wraps
+   before its action button ever does. */
+.sideview-head{display:grid!important;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:10px;padding-inline-start:max(12px,env(safe-area-inset-right));padding-inline-end:max(12px,env(safe-area-inset-left))}
+.sideview-brand{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;flex:0 0 40px}
+.sideview-brand .top-logo{width:40px;height:40px;flex:0 0 40px;border-radius:12px}
+.sideview-head>b{min-width:0;text-wrap:balance;line-height:1.35;overflow-wrap:anywhere}
+.sideview-back{width:auto!important;min-width:78px;height:44px;min-height:44px;flex:0 0 auto;padding:0 16px!important;border-radius:999px!important;white-space:nowrap;overflow:visible;display:inline-flex;align-items:center;justify-content:center}
+.drawer-head>b,.signin-head>b{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;line-height:1.4}
+.drawer-head .drawer-close,.signin-head .signin-close{flex:0 0 44px}
+.sec-head,.row-head{min-width:0}
+.sec-head h2,.row-head .row-title{min-width:0;overflow-wrap:anywhere}
+.sec-head .view-all-btn,.row-head .view-all-btn{flex:0 0 auto}
+@media(max-width:340px){.sideview-head{grid-template-columns:36px minmax(0,1fr) auto;gap:8px}.sideview-brand,.sideview-brand .top-logo{width:36px;height:36px;flex-basis:36px}.sideview-back{min-width:68px;padding:0 12px!important}.sideview-head>b{font-size:16px}}
 }`;
 document.head.appendChild(_cs); }catch{}
+/* v169 general poster fit (see CSS above): measure every poster
+   image as it loads; non-frame-ratio art gets poster-full. */
+try{
+ const POSTER_SEL="img.pimg,img.libimg,.mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.film-card img,img.pimg-detail,.diary-poster img,.follow-poster img";
+ const fitPoster=img=>{
+  try{
+   if(!img||!img.naturalWidth||!img.naturalHeight) return;
+   if(img.dataset.posterTitle==="Baywatch") return; /* baked bars: zoom-crop stays */
+   const frame=(img.clientWidth&&img.clientHeight)?img.clientWidth/img.clientHeight:2/3;
+   const ratio=img.naturalWidth/img.naturalHeight;
+   if(Math.abs(ratio-frame)/frame<=0.015){ img.classList.remove("poster-full"); return; }
+   img.classList.add("poster-full");
+   const wrap=img.parentElement;
+   if(wrap&&!img.classList.contains("pimg-detail")){
+     wrap.classList.add("poster-full-wrap");
+     const src=img.currentSrc||img.src;
+     if(src) wrap.style.setProperty("--poster-bg",`url("${src.replace(/"/g,"%22")}")`);
+   }
+  }catch{}
+ };
+ document.addEventListener("load",e=>{ const t=e.target;
+   if(t&&t.tagName==="IMG"&&t.matches&&t.matches(POSTER_SEL)) fitPoster(t); },true);
+ const scanPosters=()=>{ try{ document.querySelectorAll(POSTER_SEL).forEach(img=>{
+   if(img.complete&&img.naturalWidth) fitPoster(img); }); }catch{} };
+ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",scanPosters);
+ else scanPosters();
+ let _fitT=0;
+ new MutationObserver(()=>{ clearTimeout(_fitT); _fitT=setTimeout(scanPosters,120); })
+   .observe(document.documentElement,{childList:true,subtree:true});
+}catch{}
+
 
 /* v47 export/import arrows (Ahmad): one symmetric icon set everywhere —
    export = arrow DOWN into tray (download/out), import = arrow UP out of
@@ -3083,9 +3146,9 @@ function sideView(){
   const vTitle=typeof v.title==="function"?v.title():v.title;
   return `<div class="sideview${state.view==="stats"?" statsview":""}" id="sideView" role="dialog" aria-modal="true" aria-label="${esc(vTitle)}">
     <div class="sideview-head">
-      <button class="btn sideview-back" id="viewBack" aria-label="رجوع إلى الرئيسية">رجوع →</button>
       <span class="sideview-brand">${logoHtml("top-logo",40)}</span>
       <b>${esc(vTitle)}</b>
+      <button type="button" class="btn sideview-back" id="viewBack" aria-label="رجوع إلى الرئيسية">رجوع →</button>
     </div>
     <div class="sideview-body" id="sideViewBody">${v.body()}</div>
   </div>`;
@@ -6887,7 +6950,7 @@ function newsItems(){
   return out;
 }
 function newsCard(x){
-  const cat=NEWS_CAT[x.category]||NEWS_CAT.news;
+  const cat=x._headline?"🏆 حديث الجوائز":(NEWS_CAT[x.category]||NEWS_CAT.news);
   const headline=x.titleAr||x.title;
   return `<li class="mini news-card">
     <a class="news-img" href="${esc(x.link)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(headline)} — ${esc(x.source||"")}">
@@ -7196,8 +7259,25 @@ function awardCard(x){
       ${released&&!watched?whereBtn(x.title,x.year,x.type||"movie"):""}
     </span></li>`;
 }
+/* v169 (Ahmad 16:47 «هو طبيعي الخبر ده يبقى جاي في الجوايز ولا»):
+   client mirror of the worker rule, so a misclassified item already
+   cached on the device (Eastwood obituary, summary mentioning his
+   Academy Awards) disappears on update without waiting for a
+   refresh. The story must BE about an award: non-awards story
+   types in the headline never qualify, ceremony evidence must be
+   in the headline, a headline awards action needs a ceremony or
+   award category as its object. */
+function isAwardsHeadline(x){
+  const head=String(x?.title||""), body=String(x?.summary||"");
+  if(/\b(rumor|rumour|leak|leaked|reportedly|predictions?|predicted|odds|ranked|ranking|things you|quiz|review|recap|might|could)\b/i.test(head)) return false;
+  if(/\b(dead|dies|died|death|obituary|passes away|passed away|tribute|remembered|in memoriam|legacy|birthday|turns \d+|interview|trailer|teaser|casting|cast as|joins the cast|box office|release date|filming|production begins|sequel|prequel|spin-?off|renewed|renewal|streaming|premiere date)\b/i.test(head)) return false;
+  const CER=/\b(oscars?|academy awards|emmys?|golden globes?|bafta|cannes|venice film festival|berlinale|berlin film festival|toronto international film festival|sundance|telluride|critics choice|screen actors guild|actor awards|palme d|golden lion|golden bear|golden shell|awards season|nominees|nominations|shortlist)\b/i;
+  if(CER.test(head)) return true;
+  return /\b(wins?|won|winner|winners|takes home|awarded|nominated|nominees|nominations|shortlist|longlist)\b/i.test(head)
+    && (CER.test(body)||/\b(best (picture|film|director|actor|actress|supporting|screenplay|animated|international|documentary|series|drama|comedy)|palme d|golden (lion|bear|shell|globe)|grand prix|jury prize|audience award|people's choice)\b/i.test(head));
+}
 function awardsHeadlines(){
-  return (state.awardsCache?.items||[]).filter(x=>x&&x.title&&x.link)
+  return (state.awardsCache?.items||[]).filter(x=>x&&x.title&&x.link&&isAwardsHeadline(x))
     .map(x=>({...x,_headline:true}));
 }
 function awardsSection(){
@@ -7233,7 +7313,8 @@ async function refreshAwards(manual){
       {attempts:1,race:true,cacheBust:manual?undefined:false});
     if(!j?.ok||!Array.isArray(j.items)) throw new Error("empty");
     const oldAr={}; (cache?.items||[]).forEach(x=>{ if(x.titleAr) oldAr[x.link]=x.titleAr; });
-    j.items.forEach(x=>{ if(oldAr[x.link]) x.titleAr=oldAr[x.link]; x.category="news"; });
+    j.items=j.items.filter(isAwardsHeadline);
+    j.items.forEach(x=>{ if(oldAr[x.link]) x.titleAr=oldAr[x.link]; x.category="awards"; });
     state.awardsCache={fetchedAt:Date.now(),updatedAt:j.updatedAt||new Date().toISOString(),items:j.items};
     store.set("awards-cache",state.awardsCache);
     const ae=document.activeElement;

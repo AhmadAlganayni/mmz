@@ -47,7 +47,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=168" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=169" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2481,7 +2481,7 @@ textarea{min-height:88px;line-height:1.6}
 .drawer-nav{position:sticky;top:44px;z-index:8;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 -14px;padding:8px 14px 10px;background:var(--surface);box-shadow:0 12px 18px -12px rgba(0,0,0,.7)}
 .drawer-tab{position:relative;width:100%;min-width:0;height:44px;min-height:44px;padding:0 2px!important;font-size:clamp(11px,3vw,13px)!important;font-weight:800;white-space:nowrap;border-radius:999px}
 .drawer-tab .tab-badge{top:-7px;inset-inline-end:-2px;min-width:20px;height:20px;padding:0 5px;font-size:11px;line-height:20px}
-.drawer-close,.sideview-back,.detail-close,.signin-close{width:44px;height:44px;min-height:44px;flex:0 0 44px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
+.drawer-close,.detail-close,.signin-close{width:44px;height:44px;min-height:44px;flex:0 0 44px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
 .sideview-head{display:flex;align-items:center;gap:10px;min-height:58px}
 .sideview-head h2{line-height:1.25;min-width:0}
 /* equal grids everywhere */
@@ -2780,6 +2780,34 @@ section.plain>.filters{margin-top:14px}
 .award-cat-line b{font-size:12.5px;line-height:1.55;color:var(--text,#f5efe2)}
 .award-cat-line span{font-size:11.5px;line-height:1.5;color:var(--dim,#a79fb5)}
 .award-cat-line .award-person{font-size:12.5px}
+
+/* v169 (Ahmad 16:44-16:46 «وبوستر sentimental value… هو ده البوستر
+   الرسمي مش عارف»): yes — official Norwegian theatrical poster,
+   but its ratio (~0.70) is wider than the 2/3 frame, so cover
+   cropped the title bleeding to both edges. GENERAL rule: any
+   poster whose natural ratio differs from its frame shows WHOLE
+   (contain) over a blurred fill of itself — never cropped art,
+   never plain bars. Exact 2/3 posters keep filling edge to edge. */
+.poster-full-wrap{position:relative;overflow:hidden;background:#14101f}
+.poster-full-wrap::before{content:"";position:absolute;inset:-12%;z-index:0;background-image:var(--poster-bg);background-size:cover;background-position:center;filter:blur(18px) brightness(.55) saturate(1.15);transform:scale(1.15)}
+img.poster-full{object-fit:contain!important;object-position:center!important;z-index:1;background:transparent!important;padding:0!important}
+.detail-hero img.pimg-detail.poster-full{background:linear-gradient(160deg,#241d33,#120e1a)!important}
+
+/* v169 (mirrors app.js critical): side-page header = home topbar
+   order — logo start/right, title beside it, «رجوع» full pill at
+   the end/left, never a 44px circle clipping its text; header
+   titles wrap before action buttons ever squeeze. */
+.sideview-head{display:grid!important;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:10px;padding-inline-start:max(12px,env(safe-area-inset-right));padding-inline-end:max(12px,env(safe-area-inset-left))}
+.sideview-brand{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;flex:0 0 40px}
+.sideview-brand .top-logo{width:40px;height:40px;flex:0 0 40px;border-radius:12px}
+.sideview-head>b{min-width:0;text-wrap:balance;line-height:1.35;overflow-wrap:anywhere}
+.sideview-back{width:auto!important;min-width:78px;height:44px;min-height:44px;flex:0 0 auto;padding:0 16px!important;border-radius:999px!important;white-space:nowrap;overflow:visible;display:inline-flex;align-items:center;justify-content:center}
+.drawer-head>b,.signin-head>b{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;line-height:1.4}
+.drawer-head .drawer-close,.signin-head .signin-close{flex:0 0 44px}
+.sec-head,.row-head{min-width:0}
+.sec-head h2,.row-head .row-title{min-width:0;overflow-wrap:anywhere}
+.sec-head .view-all-btn,.row-head .view-all-btn{flex:0 0 auto}
+@media(max-width:340px){.sideview-head{grid-template-columns:36px minmax(0,1fr) auto;gap:8px}.sideview-brand,.sideview-brand .top-logo{width:36px;height:36px;flex-basis:36px}.sideview-back{min-width:68px;padding:0 12px!important}.sideview-head>b{font-size:16px}}
 </style>
 
 
@@ -2867,7 +2895,7 @@ section.plain>.filters{margin-top:14px}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=168&retry="+Date.now();
+      s.src="app.js?v=169&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -2875,6 +2903,6 @@ section.plain>.filters{margin-top:14px}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=168" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=169" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
