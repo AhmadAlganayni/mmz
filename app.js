@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v130-2026-12-23";
+const VERSION = "v131-2026-12-23";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -1441,10 +1441,20 @@ function addMovie(title,year,type,status,ext=null,poster=null){
     :`⚠ «${title}» لم يُحفظ على الجهاز — مساحة التخزين ممتلئة على الأرجح.`);
   return m;
 }
-function logDiary(m,rating){
-  const rewatch=state.diary.some(d=>d.title.toLowerCase()===m.title.toLowerCase());
+function logDiary(m,rating,extra={}){
+  /* v131: episode marks log ONE labelled entry (season/episode/title),
+     never a pile of identical rewatch rows (Ahmad 02:59 Severance). */
+  const today=new Date().toISOString().slice(0,10);
+  if(extra.season&&extra.episode){
+    const dup=state.diary.find(d=>d.title.toLowerCase()===m.title.toLowerCase()
+      &&d.season===extra.season&&d.episode===extra.episode&&String(d.date||"").slice(0,10)===today);
+    if(dup){ dup.episodesCount=Math.max(dup.episodesCount||1,extra.episodesCount||1); return; }
+  }
+  const rewatch=!extra.season&&state.diary.some(d=>d.title.toLowerCase()===m.title.toLowerCase()&&!d.season);
   state.diary.unshift({id:Date.now()+Math.random(),movieId:m.id,title:m.title,year:m.year||null,type:m.type,
-    date:new Date().toISOString(),rating:rating??m.rating??null,rewatch,note:m.note||""});
+    date:new Date().toISOString(),rating:rating??m.rating??null,rewatch,note:m.note||"",
+    season:extra.season||null,episode:extra.episode||null,episodeTitle:extra.episodeTitle||null,
+    episodesCount:extra.episodesCount||null});
 }
 function updateMovie(m,patch,opts={}){
   const before={...m}; Object.assign(m,patch);
@@ -4274,7 +4284,8 @@ function wireEpisodes(d,m,ensureLib){
       else if(set.size){ if(target.aniStatus!=="rewatching") target.aniStatus="watching";
         if(target.status==="watched"){ target.status="want"; delete target.watchedAt; forgetWatched(target.title,target.year); } }
       else { target.aniStatus="planning"; if(target.status==="watched"){ target.status="want"; delete target.watchedAt; forgetWatched(target.title,target.year); } }
-      if(turningOn) logDiary(target,target.rating);
+      if(turningOn){ const epTitle=data.seasons.find(x=>x.season===season)?.episodes.find(e=>e.episode===episode)?.title||null;
+        logDiary(target,target.rating,{season,episode,episodeTitle:epTitle,episodesCount:changed.length}); }
       const queued=all?queueSync(target,"watched",null,null,null,{deferSave:true})
         :turningOn?queueSync(target,"episode_watched",null,null,{season,episode},{deferSave:true}):null;
       if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}
@@ -5398,14 +5409,48 @@ function calendarSection(){
   </section>`;
 }
 function diarySection(){
-  const items=state.diary.slice(0,state.pageLimits.diary);
+  /* v131 (Ahmad 02:59): episode marks used to pile up as identical
+     «Severance · إعادة مشاهدة» rows with no season/episode, no poster
+     and a huge empty side. Group same title+day entries into ONE
+     compact row: poster thumb, S/E label(s), count; legacy identical
+     rows collapse too. */
+  const groups=[]; const byKey=new Map();
+  for(const d of state.diary){
+    const day=String(d.date||d.at||"").slice(0,10);
+    const key=normTitle(d.title)+"|"+day+"|"+(d.season||d.rewatch?"ep":"");
+    let g=byKey.get(key);
+    if(!g){ g={...d,day,entries:[],eps:[]}; byKey.set(key,g); groups.push(g); }
+    g.entries.push(d);
+    if(d.season&&d.episode) g.eps.push(d);
+    if(d.rating&&!g.rating) g.rating=d.rating;
+  }
+  const items=groups.slice(0,state.pageLimits.diary);
+  const epLabel=g=>{
+    if(g.eps.length){
+      const sorted=[...g.eps].sort((a,b)=>a.season-b.season||a.episode-b.episode);
+      const last=sorted[sorted.length-1];
+      const count=Math.max(g.eps.length,...g.eps.map(e=>e.episodesCount||1));
+      const range=count>1?`شاهدت ${count} حلقة حتى `:"";
+      return `${range}الموسم ${last.season} · الحلقة ${last.episode}${last.episodeTitle?` — <bdi dir="ltr">${esc(last.episodeTitle)}</bdi>`:""}`;
+    }
+    if(g.entries.length>1) return `شاهدت ${g.entries.length} حلقة`;
+    return g.rewatch?"إعادة مشاهدة 🔁":"شاهدته 👁";
+  };
+  const row=g=>{
+    const m=state.movies.find(x=>normTitle(x.title)===normTitle(g.title));
+    const poster=posterFor(g.title,m);
+    return `<li class="diary-row">
+    <button type="button" class="diary-poster" data-open-title="${esc(g.title)}" data-open-year="${g.year||""}" data-open-type="${g.type||"movie"}" aria-label="صفحة ${esc(g.title)}" style="background:linear-gradient(160deg,${hue(g.title)},#120e1a 130%)">${poster?`<img src="${esc(posterSized(poster,342))}" alt="" loading="lazy" decoding="async">`:`<span dir="ltr">${esc(g.title[0]||"?")}</span>`}</button>
+    <span class="diary-meta">
+      <button type="button" class="font-display diary-title" dir="ltr" data-open-title="${esc(g.title)}" data-open-year="${g.year||""}" data-open-type="${g.type||"movie"}">${esc(g.title)}</button>
+      ${genreChips(g.title,m)}
+      <span class="diary-ep">${epLabel(g)}</span>
+      <span class="dim diary-date">${new Date(g.date).toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"short",year:"numeric"})}${g.rating?` · تقييمي ${g.rating}/10`:""}</span>
+      ${g.note?`<span class="dim">${esc(g.note)}</span>`:""}
+    </span></li>`; };
   return `<section class="card" id="diary" aria-label="يومياتي"><h2>يومياتي 📔</h2>
   <p class="dim">تقييماتك من IMDb المرتبط بتاريخ تقييمك، وكل تقييم أو مشاهدة أو حلقة هنا، بالتاريخ.</p>
-  ${items.length?`<ul class="list">${items.map(d=>`<li class="sync-row">
-    <button type="button" class="font-display" dir="ltr" data-open-title="${esc(d.title)}" data-open-year="${d.year||""}" data-open-type="${d.type||"movie"}" style="background:none;border:0;color:inherit;font-size:17px;font-weight:700;cursor:pointer;padding:0;text-align:left">${esc(d.title)}</button>${genreChips(d.title)}
-    <span class="dim" style="font-size:12px">${new Date(d.date).toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"short",year:"numeric"})}${d.rating?` · تقييمي ${d.rating}/10`:""}${d.rewatch?" · إعادة مشاهدة 🔁":""}</span>
-    ${d.note?`<p class="dim" style="margin:4px 0 0">${esc(d.note)}</p>`:""}
-  </li>`).join("")}</ul>${loadMoreHtml("diary",items.length,state.diary.length)}`:`<p class="notice">لا توجد يوميات بعد — اربط IMDb واستورد قائمتك فتأتي تقييماتك هنا، أو قيّم أي عنوان.</p>`}
+  ${items.length?`<ul class="list diary-list">${items.map(row).join("")}</ul>${loadMoreHtml("diary",items.length,groups.length)}`:`<p class="notice">لا توجد يوميات بعد — اربط IMDb واستورد قائمتك فتأتي تقييماتك هنا، أو قيّم أي عنوان.</p>`}
   </section>`;
 }
 function settingsSection(){

@@ -5,9 +5,9 @@
 // Never serve index.html for a script request (the old race could,
 // on a slow network, killing boot), and one failed precache asset
 // must not block install/activation.
-const CACHE = "mmz-v130-2026-12-23";
+const CACHE = "mmz-v131-2026-12-23";
 const POSTER_CACHE = "mmz-posters-v2";
-const ASSETS = ["./", "index.html", "app.js?v=130", "icon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
+const ASSETS = ["./", "index.html", "app.js?v=131", "icon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE)
     .then(c => Promise.allSettled(ASSETS.map(a => c.add(a))))
@@ -39,7 +39,7 @@ self.addEventListener("fetch", e => {
     // Instant from cache when present; network refreshes behind it.
     e.respondWith((async () => {
       const hit = await caches.match(e.request, { ignoreSearch: isNav })
-        || (isNav ? await caches.match("index.html") : await caches.match("app.js?v=130"));
+        || (isNav ? await caches.match("index.html") : await caches.match("app.js?v=131"));
       if (hit) { e.waitUntil(network.catch(() => {})); return hit; }
       try { return await network; }
       catch {
