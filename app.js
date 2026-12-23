@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v172-2026-12-23";
+const VERSION = "v173-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -467,6 +467,18 @@ h2 .set-ic svg,h3 .set-ic svg,.drawer-head .set-ic svg{width:19px;height:19px}
 .mini .card-syn,.mini .mini-why{flex:1 1 auto}
 .sec-grid .mini-actions,.hrow .mini-actions{margin-top:auto!important;padding-top:10px!important}
 .award-card .award-cats{flex:0 0 auto}
+/* v173 (Ahmad 19:52): a banner that names a destination is itself
+   the button — «قريبًا في تقويمك» opens the calendar. General:
+   notify(msg,{label,run}) renders one full-width tappable toast
+   with a clear open cue; plain confirmations stay plain. */
+button.toast{width:100%;font:inherit;cursor:pointer;display:flex;align-items:center;gap:10px;text-align:start}
+button.toast:active{transform:scale(.99)}
+button.toast:focus-visible{outline:2px solid var(--accent,#e8b34b);outline-offset:2px}
+.toast-msg{flex:1 1 auto;min-width:0;line-height:1.55}
+.toast-open{flex:0 0 auto;color:var(--accent,#e8b34b);font-weight:900;white-space:nowrap}
+.notice-action{width:100%;font:inherit;color:inherit;cursor:pointer;text-align:center}
+.notice-action:active{transform:scale(.99)}
+.notice-action:focus-visible{outline:2px solid var(--accent,#e8b34b);outline-offset:2px}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -905,12 +917,12 @@ function resumePendingLink(){
   if(Date.now()-new Date(pl.at||0).getTime()<4000) return; // spurious focus right after tap
   pl.returned=true; store.set("pending-link",pl);
   if(!state.onboarded){ state.onboardStep=1; render();
-    notify(`أهلًا بعودتك 👋 أكمل ربط ${svc.name}: الصق اسم المستخدم أو رابط ملفك هنا — لم يُربط بعد.`); return; }
+    notify(`أهلًا بعودتك 👋 أكمل ربط ${svc.name}: الصق اسم المستخدم أو رابط ملفك هنا — لم يُربط بعد.`,{label:"افتح حساباتي",run:()=>openDrawer("accounts","accounts")}); return; }
   state.drawer=true; state.drawerTarget="accounts"; state.drawerTab="accounts"; state.editingAccount=pl.key;
   render(); scrollDrawerToCard(pl.key);
   const input=document.querySelector(`[data-acct-form="${pl.key}"] input[name="profileUrl"]`)
     ||document.querySelector(`[data-acct-form="${pl.key}"] input[name="username"]`);
-  notify(`أهلًا بعودتك 👋 أكمل ربط ${svc.name}: الصق اسم المستخدم أو رابط ملفك هنا واحفظ — لم يُربط بعد.`);
+  notify(`أهلًا بعودتك 👋 أكمل ربط ${svc.name}: الصق اسم المستخدم أو رابط ملفك هنا واحفظ — لم يُربط بعد.`,{label:"افتح حساباتي",run:()=>openDrawer("accounts","accounts")});
 }
 
 const TYPE_AR={movie:"فيلم",series:"مسلسل",anime:"أنمي"};
@@ -1014,7 +1026,7 @@ let state={
   watchlistImports: store.get("watchlist-imports", {}), pendingLink: store.get("pending-link", null), proxyUrl: normalizeProxyUrl(store.get("proxy-url", ""))||DEFAULT_PROXY_URL, proxyHealth: store.get("proxy-health", null),
   onboarded: store.get("onboarded", null), onboardStep:0, onboardFavs:[], installBannerDismissed: store.get("install-banner-dismissed", false),
   discFilter:{type:"all",minRating:0}, scopeFilters:{}, arabAsianFilter:"all", animationFilter:"all", csvPreview:null, genreBrowse:null, viewAll:null,
-  notice:"", undo:null, view:null, viewOpener:null, openedSync:store.get("opened-sync",null), editingAccount:null, kbPad:0, where:null, drawer:false, drawerTarget:null, drawerTab:"accounts", drawerOpener:null,
+  notice:"", noticeAction:null, undo:null, view:null, viewOpener:null, openedSync:store.get("opened-sync",null), editingAccount:null, kbPad:0, where:null, drawer:false, drawerTarget:null, drawerTab:"accounts", drawerOpener:null,
   dl: store.get("download", {status:"idle",done:0,total:0,at:null}),
   following: store.get("following", []), customLists: store.get("custom-lists", []), openListId:null, sharedList:null, sharePublic: store.get("share-public", true), shareList: store.get("share-list", "watchlist"), followView:null,
   pageLimits:{library:30,watched:30,diary:30,calendar:30,stats:30,viewAll:30}, statsList:null, /* v106: lighter first DOM, sentinel grows */
@@ -1288,7 +1300,7 @@ function saveNow(){
   if(ok){ dataRevN=Math.max(dataRevN,+(store.get("rev",{})?.n||0))+1; baseRevN=dataRevN;
     store.set("rev",{tab:TAB_ID,n:dataRevN,at:Date.now()}); }
   else if(Date.now()-saveWarnAt>60000){ saveWarnAt=Date.now();
-    try{ notify("⚠ تعذّر الحفظ في تخزين المتصفح الخاص بالموقع رغم تنظيف الذاكرة المؤقتة — صدّر نسخة احتياطية من الإعدادات ثم أعد المحاولة."); }catch{} }
+    try{ notify("⚠ تعذّر الحفظ في تخزين المتصفح الخاص بالموقع رغم تنظيف الذاكرة المؤقتة — صدّر نسخة احتياطية من الإعدادات ثم أعد المحاولة.",{label:"افتح دون اتصال",run:()=>openDrawer("offline","offline")}); }catch{} }
   if(ok) scheduleBackup(); /* light, idle, at most every 5 min */
   return ok;
 }
@@ -1460,14 +1472,32 @@ function noticeStack(){
 }
 function paintNotice(){
   let el=document.getElementById("mmzToast");
+  const act=state.noticeAction;
   if(!state.notice){ el?.remove(); return; }
-  if(!el){ el=document.createElement("div"); el.id="mmzToast"; el.className="toast"; el.setAttribute("role","status"); noticeStack().prepend(el); }
+  /* v173: destination banners are real buttons, never dead text.
+     Rebuild only when tappable/plain shape changes. */
+  if(el&&((el.tagName==="BUTTON")!==!!act)){ el.remove(); el=null; }
+  if(!el){ el=document.createElement(act?"button":"div"); el.id="mmzToast"; el.className="toast";
+    if(act){ el.type="button"; el.setAttribute("aria-haspopup","dialog"); }
+    else el.setAttribute("role","status");
+    noticeStack().prepend(el); }
   /* dataset, not textContent: iconified toast text has no emoji left
      to compare, and re-writing it would churn on every paint */
-  if(el.dataset.notice!==state.notice){ el.dataset.notice=state.notice; el.textContent=state.notice; }
+  const sig=state.notice+"\u0001"+(act?.label||"");
+  if(el.dataset.notice!==sig){ el.dataset.notice=sig;
+    if(act){ el.setAttribute("aria-label",state.notice+" — "+act.label);
+      el.innerHTML=`<span class="toast-msg">${esc(state.notice)}</span><span class="toast-open">${esc(act.label)} ←</span>`;
+      el.onclick=()=>{ const run=state.noticeAction?.run;
+        state.notice=""; state.noticeAction=null; clearTimeout(notify._t); paintNotice();
+        if(run) mmzGuard("notice-action",run); };
+    }else{ el.removeAttribute("aria-label"); el.onclick=null; el.textContent=state.notice; } }
 }
-function notify(msg){ state.notice=msg; paintNotice(); clearTimeout(notify._t);
-  notify._t=setTimeout(()=>{ state.notice=""; paintNotice(); },5000); }
+function notify(msg,action){ state.notice=msg;
+  state.noticeAction=action&&typeof action.run==="function"
+    ?{label:action.label||"افتح",run:action.run}:null;
+  paintNotice(); clearTimeout(notify._t);
+  notify._t=setTimeout(()=>{ state.notice=""; state.noticeAction=null; paintNotice(); },
+    state.noticeAction?9000:5000); }
 function paintUndo(){
   let el=document.getElementById("mmzUndo");
   if(!state.undo){ el?.remove(); return; }
@@ -7664,7 +7694,10 @@ function checkReleaseReminders(){
     }
   });
   save();
-  notify(`🎉 صدر الآن: ${due.map(r=>"«"+r.title+"»").join(" و")} — افتح صفحته واضغط «أين أشاهده؟» لمعرفة مكان عرضه.`);
+  notify(`🎉 صدر الآن: ${due.map(r=>"«"+r.title+"»").join(" و")} — اضغط لفتح ${due.length===1?"صفحته":"الإصدارات"} ومعرفة أين تشاهده.`,
+    due.length===1
+      ?{label:"افتح صفحته",run:()=>openDetail(state.movies.find(m=>normTitle(m.title)===normTitle(due[0].title)&&(m.year||null)===(due[0].year||null))||{id:"temp-"+due[0].title,title:due[0].title,year:due[0].year||null,type:due[0].type||"movie",status:null,rating:null,_temp:true})}
+      :{label:"افتح الإصدارات",run:()=>openViewAll("comingAll","صدر حديثًا وقادم قريبًا 🎬")});
 }
 function setReminder(title,year,type,iso,dateLabel,stage){
   title=canonTitle(title);
@@ -7743,7 +7776,8 @@ async function checkNewInstallments(){
       const shown=alerts.slice(0,3);
       if(typeof Notification!=="undefined"&&Notification.permission==="granted")
         shown.forEach(a=>{ try{ new Notification("🔔 "+a.kind+" — MMZ",{body:`«${a.title}»${a.dateLabel?" · "+a.dateLabel:""}`,icon:"icon-192.png",tag:"mmz-inst-"+normTitle(a.title)}); }catch{} });
-      notify(`🔔 ${shown.map(a=>`${a.kind}: «${a.title}»${a.iso?(daysUntil(a.iso)>0?" — يصدر "+(a.dateLabel||a.iso):" — صدر "+(a.dateLabel||a.iso)):""}`).join(" · ")}${alerts.length>3?` · و${alerts.length-3} غيرها في «صدر حديثًا وقادم»`:""}`);
+      notify(`🔔 ${shown.map(a=>`${a.kind}: «${a.title}»${a.iso?(daysUntil(a.iso)>0?" — يصدر "+(a.dateLabel||a.iso):" — صدر "+(a.dateLabel||a.iso)):""}`).join(" · ")}${alerts.length>3?` · و${alerts.length-3} غيرها`:""} في «صدر حديثًا وقادم».`,
+        {label:"افتح الإصدارات",run:()=>openViewAll("comingAll","صدر حديثًا وقادم قريبًا 🎬")});
     }
   }catch(e){ mmzDiag("installments",e); }
   finally{ installmentCheckBusy=false; }
@@ -7762,7 +7796,8 @@ async function addComingSoon(u){
   commitSave(); if(!wasInPlace) render(); else updateStatsInPlace();
   notify(iso
     ?`🔔 أُضيف «${title}» لقائمتك، وسننبّهك عند صدوره (${dateLabel||dateLabelAr(iso)}) — تنبيه داخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وإشعار على جهازك":""}.`
-    :`🔔 أُضيف «${title}» لقائمتك وفعّلنا تذكيره — موعد صدوره غير معلن بعد، وسننبّهك حين يُعلن الموعد ويقترب.`);
+    :`🔔 أُضيف «${title}» لقائمتك وفعّلنا تذكيره — موعد صدوره غير معلن بعد، وسننبّهك حين يُعلن الموعد ويقترب.`,
+    {label:"افتح تقويمك",run:()=>openView("calendar","calendar")});
 }
 /* v110 (Ahmad 23:50-23:51): «الموقع لوحده دايما بيدور على آخر
    المستجدات والمنتظر والأخبار» — the SITE keeps this section
@@ -7928,7 +7963,7 @@ function comingSoonSection(){
     ${remBanner}
     <div class="filters" role="group" aria-label="فلتر الجديد والقادم" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[["all","الكل"],["cinema","سينما"],["streaming","بثّ"]].map(([k,l])=>`<button type="button" class="chip ${state.updFilter===k?"on":""}" data-upd-filter="${k}" aria-pressed="${state.updFilter===k}">${l}</button>`).join("")}</div>
     <p class="dim releases-note">يُحدَّث تلقائيًا من IMDb وAniList (${upd})، وقد تتغير التواريخ. «ذكّرني» أو «أضفه» يفعّل التذكير. 🆕 صدر · ⏳ قادم قريبًا · 🎬 ما زال في الإنتاج.</p>
-    ${due.length?`<p class="notice" role="status">🎉 صدر الآن من قائمتك: ${due.map(r=>`<b dir="ltr">${esc(r.title)}</b>`).join(" · ")}</p>`:""}
+    ${due.length?`<button type="button" class="notice notice-action" data-view="calendar" aria-label="صدر الآن من قائمتك — افتح تقويمك">🎉 صدر الآن من قائمتك: ${due.map(r=>`<b dir="ltr">${esc(r.title)}</b>`).join(" · ")} — افتح تقويمك ←</button>`:""}
     ${grp("coming-released",released,true,"🆕 صدر حديثًا")}
     ${grp("coming-finished",finished,false,"⏳ قادم قريبًا")}
     ${grp("coming-production",inProduction,false,"🎬 لم يصدر بعد — ما زال في الإنتاج")}
@@ -10278,7 +10313,7 @@ async function refreshPlatformWatched(force){
     const noticeOnce=(key,msg)=>{
       if(store.get("platform-notice-v160-"+key,false)) return;
       store.set("platform-notice-v160-"+key,true);
-      setTimeout(()=>notify(msg),1200); };
+      setTimeout(()=>notify(msg,{label:"افتح حساباتي",run:()=>openDrawer("accounts","accounts")}),1200); };
     for(const key of ["imdb","letterboxd","anilist","mal"]){
       const acct=state.accounts[key];
       const svcName=svcByKey(key)?.name||key;
@@ -10946,7 +10981,8 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       offerUndo(`أُلغي تذكير «${u[0]}».`,()=>{ state.reminders.unshift(existing); save(); refreshSectionById("coming",comingSoonSection); }); return; }
     setReminder(u[0],u[4],"movie",RELEASE_ISO[u[0]]||null,RELEASE_ISO[u[0]]?u[1]:"موعد غير معلن بعد",u[7]||null);
     await requestNotifyPermission(); refreshSectionById("coming",comingSoonSection);
-    notify(`🔔 سننبّهك عند صدور «${u[0]}» (${u[1]}) — داخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وبإشعار على جهازك":""}.`); });
+    notify(`🔔 سننبّهك عند صدور «${u[0]}» (${u[1]}) — داخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وبإشعار على جهازك":""}.`,
+      {label:"افتح تقويمك",run:()=>openView("calendar","calendar")}); });
   root.querySelectorAll("[data-upd-filter]").forEach(b=>b.onclick=()=>{ state.updFilter=b.dataset.updFilter; refreshSectionById("coming",comingSoonSection); });
   root.querySelectorAll("[data-rel-add]").forEach(b=>b.onclick=()=>smoothCardAction(b,()=>addComingSoon({title:b.dataset.relTitle,year:b.dataset.relYear?Number(b.dataset.relYear):null,type:b.dataset.relType,iso:b.dataset.relIso||null,stage:b.dataset.relStage||null,dateLabel:b.dataset.relLabel})));
   root.querySelectorAll("[data-rel-remind]").forEach(b=>b.onclick=async()=>{
@@ -10967,7 +11003,8 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     offerUndo(`🔔 فُعِّل تذكير «${title}» (${label}).`,()=>{ removeReminder(title,year); save(); paint(false); refreshRel(); });
     notify(iso
       ?`🔔 سننبّهك عند صدور «${title}» (${label}) — داخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وبإشعار على جهازك":""}.`
-      :`🔔 فُعِّل تذكير «${title}» — موعد صدوره غير معلن بعد، وسننبّهك حين يُعلن الموعد ويقترب.`); });
+      :`🔔 فُعِّل تذكير «${title}» — موعد صدوره غير معلن بعد، وسننبّهك حين يُعلن الموعد ويقترب.`,
+      {label:"افتح تقويمك",run:()=>openView("calendar","calendar")}); });
   root.querySelectorAll("[data-trend-filter]").forEach(b=>b.onclick=()=>{ state.trendFilter=b.dataset.trendFilter; refreshSectionById("trending",trendingSection); });
   root.querySelectorAll("[data-award-filter]").forEach(b=>b.onclick=()=>{ state.awardFilter=b.dataset.awardFilter; refreshSectionById("awards",awardsSection); });
   root.querySelectorAll("[data-box-filter]").forEach(b=>b.onclick=()=>{ state.boxFilter=b.dataset.boxFilter; refreshSectionById("boxoffice",boxOfficeSection); });
@@ -11465,7 +11502,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     }catch(e){
       state.proxyHealth={ok:false,at:new Date().toISOString(),
         msg:`تعذّر الاختبار الآن (${e?.name==="AbortError"?"انتهت المهلة":"اتصال مؤقت"}) — الاستيراد نفسه يعيد المحاولة تلقائيًا، جرّب الاستيراد أو أعد الاختبار بعد قليل.`};
-      save(); render(); notify("لم يرد الخادم الوسيط — التفاصيل في «حساباتي».");
+      save(); render(); notify("لم يرد الخادم الوسيط — التفاصيل في «حساباتي».",{label:"افتح حساباتي",run:()=>openDrawer("accounts","accounts")});
     }
   };
   root.querySelectorAll("[data-csv-fallback]").forEach(b=>b.onclick=()=>{
@@ -11487,7 +11524,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     if(!name){ notify("اكتب اسم القائمة أولًا."); return; }
     const l={id:Date.now(),name,desc:$("#listDescInput").value.trim().slice(0,200),items:[],at:new Date().toISOString()};
     state.customLists.unshift(l); state.openListId=l.id; save(); render();
-    notify(`أُنشئت قائمة «${name}» 📚 أضف إليها من مكتبتك.`); });
+    notify(`أُنشئت قائمة «${name}» 📚 أضف إليها من مكتبتك.`,{label:"افتح قوائمي",run:()=>openView("lists","lists")}); });
   root.querySelectorAll("[data-list-open]").forEach(b=>b.onclick=()=>{ state.openListId=+b.dataset.listOpen; render();
     const body=$("#sideViewBody"); if(body) body.scrollTop=0; });
   root.querySelectorAll("[data-list-back]").forEach(b=>b.onclick=()=>{ state.openListId=null; render(); });
@@ -11839,7 +11876,8 @@ idleLater(()=>mmzGuard("cal-notice",()=>{ if(!sessionStorage.getItem("mmz-cal-no
   sessionStorage.setItem("mmz-cal-notice","1");
   const soon=calendarItems().filter(x=>{
     const days=(new Date(x.iso)-new Date())/86400000; return days>=-1&&days<=14; });
-  if(soon.length) setTimeout(()=>notify(`📅 قريبًا في تقويمك: ${soon.slice(0,3).map(x=>x.title+" ("+dateLabelAr(x.iso)+")").join(" · ")}`),900);
+  if(soon.length) setTimeout(()=>notify(`📅 قريبًا في تقويمك: ${soon.slice(0,3).map(x=>x.title+" ("+dateLabelAr(x.iso)+")").join(" · ")}`,
+    {label:"افتح تقويمك",run:()=>openView("calendar","calendar")}),900);
 } }),6000);
 
 /* v37 prefetch detail info when a card is hovered/focused/touched */
