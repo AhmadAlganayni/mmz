@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v187-2026-12-23";
+const VERSION = "v188-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -350,6 +350,7 @@ img.poster-full{object-fit:contain!important;object-position:center!important;z-
 .mini-title,.mini-meta,.mini-why,.news-title,.news-orig,.news-meta,.award-person,.award-cat-line{text-align:center}
 .mini-title,.mini-meta{display:block;width:100%}
 .genre-chips{min-height:30px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px}
+.mini .genre-chips{flex-wrap:wrap!important;height:auto!important;overflow:visible!important}.mini .genre-chip{font-size:11px!important;padding:2px 8px!important}
 .ratings-row{display:flex;justify-content:center}
 .mini .badge,.news-badge,.award-badge,.onday-badge{align-self:center!important;text-align:center}
 .sec-grid .mini-actions,.hrow .mini-actions{margin-top:10px!important;padding-top:0!important}
@@ -673,7 +674,7 @@ dialog#detail::backdrop{background:#05040a!important}
    absorbs optional-row differences, neighbours stretch to one row
    height with actions on one baseline, poster frame never grows,
    and every action label wraps INSIDE its equal button. Destination
-   badges («في أخبار اليوم»…) are real doors to that news/section. */
+   badges («في الأخبار»…) are real doors to that news/section. */
 .hrow,.sec-grid,.list2,.lib-grid{align-items:stretch!important}
 .hrow>li,.sec-grid>li,.list2>li,.lib-grid>li{align-self:stretch!important;min-width:0!important}
 .hrow .mini,.sec-grid .mini,.list2 .pcard,.lib-grid .lib-card{height:100%!important;min-width:0!important}
@@ -790,7 +791,7 @@ dialog#detail::backdrop{background:#05040a!important}
 @media(max-width:360px){.because-head{padding:6px 9px 7px!important;column-gap:6px!important}.because-lead{font-size:12px!important}.because-anchor{font-size:13px!important}.because-rate{padding:1px 7px!important;font-size:11.5px!important}}
 
 /* v184 (Ahmad 21:49-21:51): «ايه القرف ده» — evidence badges
-   («في أخبار اليوم»/«في شباك التذاكر #1»/«صدر حديثًا») ballooned
+   («في الأخبار»/«في شباك التذاكر #1»/«صدر حديثًا») ballooned
    into huge red slabs and neighbour cards ended at different
    heights. ROOT CAUSES, general: (1) .badge-link{font:inherit}
    silently overrode the 11px badge size with the card's ~17px,
@@ -888,6 +889,28 @@ dialog#detail::backdrop{background:#05040a!important}
 
 
 
+
+/* v188 designer signature: a drawn cinema-marquee plaque, not plain
+   text — MMZ navy/gold/red identity, film perforations, marquee bulbs,
+   twin spotlights and the real supplied logo at its centre. The same
+   rules travel in app.js critical CSS and index.html. */
+.drawer section.card.designer-credit{position:relative!important;isolation:isolate!important;overflow:hidden!important;padding:0!important;min-height:274px!important;direction:ltr!important;text-align:center!important;border:1px solid rgba(232,179,75,.48)!important;background:radial-gradient(circle at 50% -18%,rgba(245,201,107,.30),transparent 42%),radial-gradient(circle at 8% 110%,rgba(224,35,46,.20),transparent 38%),radial-gradient(circle at 94% 108%,rgba(47,91,171,.28),transparent 40%),linear-gradient(155deg,#13294f 0%,#07162f 48%,#120d24 100%)!important;box-shadow:inset 0 0 0 1px rgba(255,233,187,.08),inset 0 1px 0 rgba(255,255,255,.10),0 14px 34px rgba(0,0,0,.34)!important}
+.designer-credit-art{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:0!important;pointer-events:none!important}
+.designer-credit-inner{position:relative!important;z-index:1!important;display:flex!important;flex-direction:column!important;align-items:center!important;padding:26px 28px 17px!important}
+.designer-credit-zone{color:#f5d98b!important;font-size:10px!important;font-weight:800!important;line-height:1!important;letter-spacing:.34em!important;text-indent:.34em!important;text-shadow:0 0 14px rgba(245,201,107,.45)!important}
+.designer-credit-logo{margin-top:11px!important;padding:5px!important;border-radius:23px!important;background:linear-gradient(145deg,rgba(255,226,154,.95),rgba(232,179,75,.72) 42%,rgba(224,35,46,.78))!important;box-shadow:0 12px 28px rgba(0,0,0,.42),0 0 24px rgba(245,185,63,.24),inset 0 1px 0 rgba(255,255,255,.55)!important;line-height:0!important}
+.designer-credit-logo .logo-wrap{border-radius:18px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)!important}
+.designer-credit-by{margin-top:13px!important;color:#a9c0df!important;font-size:10.5px!important;font-weight:800!important;line-height:1!important;letter-spacing:.30em!important;text-indent:.30em!important;text-transform:uppercase!important;text-shadow:0 1px 8px rgba(0,0,0,.55)!important}
+.designer-credit-name{margin-top:5px!important;font-family:system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif!important;font-size:clamp(28px,8vw,32px)!important;font-weight:800!important;line-height:1!important;letter-spacing:.04em!important;text-indent:.04em!important;white-space:nowrap!important;background:linear-gradient(180deg,#fff0bd 0%,#f5c86b 42%,#e8a83e 72%,#b97a1d 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;filter:drop-shadow(0 2px 0 rgba(126,18,29,.62)) drop-shadow(0 5px 12px rgba(0,0,0,.42))!important}
+.designer-credit-rule{position:relative!important;width:142px!important;height:3px!important;margin-top:10px!important;border-radius:999px!important;background:linear-gradient(90deg,transparent,#f5c86b 34%,#e0232e 66%,transparent)!important;box-shadow:0 0 12px rgba(232,179,75,.35)!important}
+.designer-credit-rule::after{content:""!important;position:absolute!important;left:50%!important;top:50%!important;width:0!important;height:0!important;transform:translate(-38%,-50%)!important;border-top:5px solid transparent!important;border-bottom:5px solid transparent!important;border-left:8px solid #ffd76a!important;filter:drop-shadow(0 0 5px rgba(255,215,106,.75))!important}
+.designer-credit-email{margin-top:12px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:40px!important;padding:0 15px!important;border:1px solid rgba(245,201,107,.55)!important;border-radius:999px!important;background:linear-gradient(180deg,rgba(245,201,107,.16),rgba(7,22,47,.72))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 8px 20px rgba(0,0,0,.28),0 0 16px rgba(245,185,63,.10)!important;color:#ffe29a!important;font-size:13.5px!important;font-weight:750!important;line-height:1!important;letter-spacing:.01em!important;text-decoration:none!important;white-space:nowrap!important;transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease!important;-webkit-tap-highlight-color:transparent!important}
+.designer-credit-email svg{flex:0 0 auto!important;color:#f5c86b!important;filter:drop-shadow(0 0 5px rgba(245,201,107,.45))!important}
+.designer-credit-email:hover,.designer-credit-email:focus-visible{border-color:rgba(255,226,154,.92)!important;background:linear-gradient(180deg,rgba(245,201,107,.24),rgba(19,41,79,.82))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 24px rgba(0,0,0,.32),0 0 22px rgba(245,185,63,.20)!important;outline:none!important}
+.designer-credit-email:active{transform:scale(.98)!important}
+@media(max-width:340px){.designer-credit-email{font-size:12.5px!important;padding-inline:12px!important}}
+@media(max-width:380px){.drawer section.card.designer-credit{min-height:270px!important}.designer-credit-inner{padding-inline:26px!important}.designer-credit-name{font-size:clamp(27px,7.8vw,30px)!important}}
+@media(max-width:340px){.designer-credit-inner{padding-inline:22px!important}.designer-credit-name{font-size:25.5px!important}.designer-credit-zone{letter-spacing:.26em!important;text-indent:.26em!important}}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -980,6 +1003,38 @@ const ICON_EXPORT=ioIcon("down"), ICON_IMPORT=ioIcon("up");
    persistent asset cache that updates never delete + precaches 192. */
 const LOGO_SVG=`<svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#04122e"/><path d="M84 428 L84 96 L150 96 L256 300 L256 392 L196 268 L196 428 Z" fill="#f5b93f"/><path d="M428 428 L428 96 L362 96 L256 300 L256 392 L316 268 L316 428 Z" fill="#e0232e"/><path d="M240 330 L282 352 L240 374 Z" fill="#ffd76a"/></svg>`;
 const logoHtml=(cls,size,alt)=>`<span class="logo-wrap ${cls}" style="width:${size}px;height:${size}px" role="img" aria-label="${alt||"شعار MMZ"}">${LOGO_SVG}<img class="logo-img" src="icon-192.png?v=92" alt="" width="${size}" height="${size}" decoding="async" onerror="this.remove()"></span>`;
+/* v188: Ahmad asked users to know MMZ is his design, in English and
+   in the site's own visual identity — a creative drawn SVG cinema
+   marquee around the real logo, never a plain white credit line. */
+function designerCreditHtml(){
+  return `<section class="card designer-credit" aria-label="Designed by Ahmad Alganayni — contact ahmadalganayni@gmail.com">
+    <svg class="designer-credit-art" viewBox="0 0 360 274" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id="mmzCreditGlow" cx="50%" cy="34%" r="58%"><stop offset="0%" stop-color="#f5c86b" stop-opacity=".34"/><stop offset="48%" stop-color="#2f5bab" stop-opacity=".16"/><stop offset="100%" stop-color="#04122e" stop-opacity="0"/></radialGradient>
+        <linearGradient id="mmzCreditGold" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#e0232e"/><stop offset="50%" stop-color="#f5c86b"/><stop offset="100%" stop-color="#e0232e"/></linearGradient>
+      </defs>
+      <rect width="360" height="274" fill="url(#mmzCreditGlow)"/>
+      <polygon points="42,14 154,116 96,116" fill="#f5c86b" opacity=".10"/>
+      <polygon points="318,14 264,116 206,116" fill="#e0232e" opacity=".11"/>
+      <path d="M25 254 V52 Q25 17 60 17 H300 Q335 17 335 52 V254" fill="none" stroke="url(#mmzCreditGold)" stroke-width="2" opacity=".72"/>
+      <path d="M25 254 V52 Q25 17 60 17 H300 Q335 17 335 52 V254" fill="none" stroke="#ffe29a" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 19" opacity=".92"/>
+      <path d="M12 34 V240 M348 34 V240" stroke="#dbe7ff" stroke-width="7" stroke-dasharray="8 11" opacity=".20"/>
+      <path d="M12 34 V240 M348 34 V240" stroke="#07162f" stroke-width="2" stroke-dasharray="8 11" opacity=".55"/>
+      <g fill="#ffe29a"><path d="M58 58 l2.5 6.5 L67 67 l-6.5 2.5 L58 76 l-2.5-6.5 L49 67 l6.5-2.5Z"/><path d="M304 54 l2 5.2 5.2 2-5.2 2-2 5.2-2-5.2-5.2-2 5.2-2Z"/><circle cx="83" cy="42" r="2"/><circle cx="278" cy="42" r="2"/><circle cx="45" cy="118" r="2.2"/><circle cx="316" cy="122" r="2.2"/></g>
+      <path d="M38 257 Q180 234 322 257" fill="none" stroke="#f5c86b" stroke-width="2" opacity=".48"/>
+      <path d="M58 263 Q180 246 302 263" fill="none" stroke="#e0232e" stroke-width="2" opacity=".42"/>
+    </svg>
+    <div class="designer-credit-inner">
+      <div class="designer-credit-zone">MY MOVIE ZONE</div>
+      <div class="designer-credit-logo">${logoHtml("designer-credit-logo-img",72,"MMZ logo")}</div>
+      <div class="designer-credit-by">Designed by</div>
+      <div class="designer-credit-name">Ahmad Alganayni</div>
+      <div class="designer-credit-rule" aria-hidden="true"></div>
+      <a class="designer-credit-email" href="mailto:ahmadalganayni@gmail.com?subject=MMZ%20%E2%80%94%20My%20Movie%20Zone" aria-label="Email Ahmad Alganayni at ahmadalganayni@gmail.com" title="Email Ahmad Alganayni"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg><span>ahmadalganayni@gmail.com</span></a>
+    </div>
+  </section>`;
+}
+
 /* v154 (Ahmad 13:14): the four quick stats were plain numbers and
    only «قيّمتها» carried an emoji star. One drawn SVG set instead —
    eye / list / star / star — same 18px glyph in the same 30px
@@ -1376,6 +1431,17 @@ function resumePendingLink(){
 }
 
 const TYPE_AR={movie:"فيلم",series:"مسلسل",anime:"أنمي"};
+/* v188 audit: western animation (Ted) is a series with animation
+   genre, not Japanese anime. «أنمي» only with Japanese evidence:
+   AniList origin, animation-pool Japanese entry, or Japanese script
+   in the original title. Category filter still mixes both (v178). */
+function displayTypeAr(title,type,src){
+  if(type!=="anime") return TYPE_AR[type]||"";
+  const pool=(typeof animationPoolEntry==="function")?animationPoolEntry({title}):null;
+  if(src?.origin==="japanese"||pool?.cat==="japanese"||/[\u3040-\u30ff\u4e00-\u9fff]/.test(String(src?.originalTitle||"")))
+    return "أنمي";
+  return src?.format==="MOVIE"?"فيلم":"مسلسل";
+}
 const MOODS=[["laugh","أريد أن أضحك"],["thrill","إثارة وتشويق"],["cry","دراما مؤثرة"],["think","يجعلني أفكر"],["chill","ليلة هادئة"],["horror","رعب"],["romance","رومانسي"],["epic","ملحمي ومغامرة"]];
 // Neutral starter catalogue for instant suggestions + mood picks.
 // It is not any user's library, ratings, or personal taste profile.
@@ -1408,7 +1474,7 @@ const UPDATES=[
  ["Dune: Part Three","18 ديسمبر 2026","recent","تتواصل ملحمة فيلنوف في خيال علمي ملحمي ثقيل.",2026,"Dune: Part Three","cinema"],
  ["Ray Gunn","18 ديسمبر 2026 · Netflix","recent","رسوم متحركة نوار خيال علمي من براد بيرد، محقق خاص في مدينة بشر وفضائيين.",2026,"Ray Gunn","streaming"],
  ["The Debut","11 ديسمبر 2026","recent","كوميديا موسيقية من جيسي أيزنبرغ عن ربة منزل تنضم لمسرح مجتمعي.",2026,"The Debut (2026 film)","cinema"],
- ["Bad Day","11 ديسمبر 2026 · Netflix","recent","كوميديا حركة بكاميرون دياز، أم تحاول بلوغ مباراة ابنتها رغم كل العوائق.",2026,"Bad Day (2026 film)","streaming"],
+ ["Bad Day","11 ديسمبر 2026 · Netflix","recent","كوميديا حركة من بطولة كاميرون دياز، أم تحاول بلوغ مباراة ابنتها رغم كل العوائق.",2026,"Bad Day (2026 film)","streaming"],
  ["Violent Night 2","4 ديسمبر 2026","recent","يعود سانتا ديفيد هاربر للقتال، وهذه المرة مع السيدة كلوز.",2026,"Violent Night 2","cinema"],
  ["La Bola Negra","2 ديسمبر 2026 · Netflix","recent","ملحمة إسبانية من لوس خافيس تربط ثلاثة رجال عبر عصور مختلفة.",2026,"La Bola Negra","streaming"],
  ["The Man with the Bag","2 ديسمبر 2026 · Prime Video","recent","كوميديا حركة عائلية، سانتا يستعيد كيس هداياه المسروق.",2026,"The Man with the Bag","streaming"],
@@ -1416,15 +1482,15 @@ const UPDATES=[
  ["Tender Loving Care","4 ديسمبر 2026","recent","دراما إنسانية هادئة جديدة من Mike Leigh.",2026,"Tender Loving Care (2026 film)","cinema"],
  ["Ink","11 ديسمبر 2026","recent","دراما تاريخية وسيرة من Danny Boyle.",2026,"Ink (2026 film)","cinema"],
  ["In Waves","11 ديسمبر 2026 · Netflix","recent","رسوم متحركة رومانسية درامية دافئة.",2026,"In Waves (film)","streaming"],
- ["King","24 ديسمبر 2026","upcoming","فيلم حركة وإثارة هندي بشاروخان في دور قاتل من العالم السفلي.",2026,"King (2026 film)","cinema","finished"],
+ ["King","24 ديسمبر 2026","upcoming","فيلم حركة وإثارة هندي من بطولة شاروخان في دور قاتل من العالم السفلي.",2026,"King (2026 film)","cinema","finished"],
  ["Artificial","25 ديسمبر 2026 (محدود)","upcoming","دراما كوميدية من المخرج المؤلف Luca Guadagnino.",2026,"Artificial (2026 film)","cinema","finished"],
  ["Werwulf","25 ديسمبر 2026","upcoming","رعب أجواء تاريخي من Robert Eggers.",2026,"Werwulf","cinema","finished"],
  ["Look Back","30 ديسمبر 2026","upcoming","اقتباس حيّ (تمثيلي) من مانجا تاتسوكي فوجيموتو بإخراج هيروكازو كوريئيدا — ليس أنمي؛ دراما عن الصداقة والفن.",2026,"Look Back (2026 film)","cinema","finished"],
  ["Children of Blood and Bone","15 يناير 2027","upcoming","فانتازيا ملحمية واسعة العالم والشخصيات.",2027,"Children of Blood and Bone","cinema","finished"],
- ["Love & War","21 يناير 2027","upcoming","دراما ثقيلة من Sanjay Leela Bhansali برانبير وعاليا وفيكي.",2027,"Love & War (film)","cinema","post"],
+ ["Love & War","21 يناير 2027","upcoming","دراما ثقيلة من سانجاي ليلا بهنسالي، من بطولة رانبير وعاليا وفيكي.",2027,"Love & War (film)","cinema","post"],
  ["The Rescue","29 يناير 2027","upcoming","دراما وإثارة مشوقة.",2027,"The Rescue (2027 film)","cinema","post"],
  ["Ice Age: Boiling Point","5 فبراير 2027","upcoming","رسوم متحركة ومغامرة لليلة خفيفة.",2027,"Ice Age: Boiling Point","cinema","post"],
- ["Wife and Dog","فبراير 2027","upcoming","إثارة وجريمة درامية بأنطوني هوبكنز وروزاموند بايك.",2027,"Wife & Dog","cinema","finished"],
+ ["Wife and Dog","فبراير 2027","upcoming","إثارة وجريمة درامية من بطولة أنطوني هوبكنز وروزاموند بايك.",2027,"Wife & Dog","cinema","finished"],
  ["Panic Carefully","9 أبريل 2027","upcoming","إثارة وجريمة من سام إسماعيل: محققة فيدرالية تطارد إرهابيًا سيبرانيًا مقنّعًا، بجوليا روبرتس وإليزابيث أولسن وإيدي ريدماين.",2027,"Panic Carefully","cinema","post"],
 ];
 
@@ -4823,6 +4889,20 @@ function offlineSection(){
    against IMDb-listing aggregators) + Wikipedia page for the poster.
    Titles absent here show «غير مقيّم بعد» — never an invented number. */
 const TITLE_META={
+ /* v188: crime-saga kin added so «لأنك منحت…» can actually offer
+    the closest famous titles; IMDb values verified 2026-12-23,
+    RT/LB fetched live by the ratings queue (never invented). */
+ "The Godfather Part II":{imdb:9.0,wiki:"The Godfather Part II"},
+ "The Irishman":{imdb:7.8,wiki:"The Irishman"},"Casino":{imdb:8.2,wiki:"Casino (1995 film)"},
+ "Miller's Crossing":{imdb:7.7,wiki:"Miller's Crossing"},"Carlito's Way":{imdb:7.9,wiki:"Carlito's Way"},
+ "Boardwalk Empire":{imdb:8.6,wiki:"Boardwalk Empire"},"A Bronx Tale":{imdb:7.8,wiki:"A Bronx Tale"},
+ "City of God":{imdb:8.6,wiki:"City of God (2002 film)"},"Heat":{imdb:8.3,wiki:"Heat (1995 film)"},
+ "Scarface":{imdb:8.3,wiki:"Scarface (1983 film)"},"L.A. Confidential":{imdb:8.2,wiki:"L.A. Confidential (film)"},
+ "Se7en":{imdb:8.6,wiki:"Seven (1995 film)"},"The Untouchables":{imdb:7.8,wiki:"The Untouchables (film)"},
+ "Road to Perdition":{imdb:7.7,wiki:"Road to Perdition"},"Donnie Brasco":{imdb:7.7,wiki:"Donnie Brasco"},
+ "Sleepers":{imdb:7.5,wiki:"Sleepers"},"Mean Streets":{imdb:7.2,wiki:"Mean Streets"},
+ "American Gangster":{imdb:7.8,wiki:"American Gangster (film)"},
+ "Once Upon a Time in the West":{imdb:8.5,wiki:"Once Upon a Time in the West"},
  /* v141 verified on Ahmad's cards 2026-12-23 — embedded so a wiped
     cache can never turn these «—» again */
  "Pluto":{imdb:8.1,rt:100,lb:4.4,wiki:"Pluto (manga)"},
@@ -5257,6 +5337,24 @@ const POSTERS={
 };
 /* v37 instant Arabic synopses: professional Arabic, embedded for every pool title. */
 const SYNOPSIS_AR={
+ "The Irishman": "يستعيد فرانك شيران العجوز حياته سائقًا وقاتلًا مأجورًا في عالم المافيا والنقابات، وعلاقته بجيمي هوفا، في وداع سكورسيزي الحزين لعالم العصابات.",
+ "Casino": "يدير سام «آيس» روثستاين كازينو في لاس فيغاس لحساب المافيا، فتتصاعد الطموحات والخيانات حتى تنهار الإمبراطورية من داخلها.",
+ "Miller's Crossing": "يجد مستشار زعيم عصابات نفسه بين ولائه لصديقه وحربه مع عصابة منافسة، في نوار أنيق من الأخوين كوين عن الولاء والخيانة.",
+ "Carlito's Way": "يخرج كارليتو بريغانتي من السجن عازمًا على حياة شريفة، لكن أصدقاء الماضي وديونه القديمة يجرّونه عودة إلى الشارع.",
+ "Boardwalk Empire": "في أتلانتيك سيتي زمن حظر الكحول، يدير ناكي طومسون المدينة بالسياسة والتهريب معًا، بينما تولد عصابات أمريكا الحديثة حوله.",
+ "A Bronx Tale": "يشهد الصبي كالوجيرو جريمة فيحمي زعيم الحي، فينشأ ممزقًا بين أبيه الشريف وعالم العصابات الذي يغريه، من إخراج روبرت دي نيرو.",
+ "City of God": "في أحياء ريو دي جانيرو الفقيرة، يروي المصور الشاب صعود عصابات المخدرات من الستينات إلى الثمانينات، حيث الطفولة نفسها مسلحة.",
+ "Heat": "يخطط لص محترف لسرقته الأخيرة في لوس أنجلوس بينما يطارده محقق عنيد يشبهه أكثر مما يعترف، في مواجهة مايكل مان الأسطورية.",
+ "Scarface": "يصل اللاجئ الكوبي توني مونتانا إلى ميامي بلا شيء، فيصعد بالعنف والطموح إلى قمة تجارة المخدرات ثم يسقط سقوطًا مدويًا.",
+ "L.A. Confidential": "ثلاثة محققين مختلفين يحققون في مذبحة بمقهى في لوس أنجلوس الخمسينات، فيكشفون فسادًا يصل إلى قلب الشرطة نفسها.",
+ "Se7en": "يطارد محقق على وشك التقاعد وشريكه الشاب قاتلًا متسلسلًا يبني جرائمه على الخطايا السبع المميتة، في مدينة لا تتوقف أمطارها.",
+ "The Untouchables": "يقود إليوت نيس فريقًا صغيرًا لا يُشترى ضد إمبراطورية آل كابوني في شيكاغو زمن الحظر، بمساعدة الشرطي العجوز جيم مالون.",
+ "Road to Perdition": "حين تُقتل عائلة القاتل المأجور مايكل سوليفان، يهرب بابنه الناجي من المافيا التي خدمها عمره كله، طالبًا الانتقام والخلاص معًا.",
+ "Donnie Brasco": "يتسلل عميل المباحث الفيدرالية جوزيف بيستوني إلى عائلة مافيا باسم دوني براسكو، فيعيش بينهم حتى يكاد يفقد نفسه الحقيقية.",
+ "Sleepers": "بعد سنوات في إصلاحية قاسية دمّرت طفولتهم، يجتمع أربعة أصدقاء من حي هيلز كيتشن على خطة انتقام ممن عذّبهم.",
+ "Mean Streets": "في حي إيطاليا الصغيرة بنيويورك، يحاول تشارلي التوفيق بين طموحه في عالم العصابات وصديقه المتهور جوني بوي وضميره الكاثوليكي، في بدايات سكورسيزي.",
+ "American Gangster": "يبني فرانك لوكاس إمبراطورية هيروين في هارلم كأنها شركة محترمة، بينما يطارد المحقق ريتشي روبرتس الخيط حتى القمة.",
+ "Once Upon a Time in the West": "يصل غريب يعزف الهارمونيكا إلى بلدة حدودية تتصارع عليها السكك الحديدية والعصابات، في ملحمة ليوني عن موت الغرب القديم وولادة أمريكا الحديثة.",
  /* v172: every awards-record title carries an embedded Arabic
     synopsis (verified against sources 2026-12-23) so an awards
     card never sits on «النبذة غير متاحة» while its neighbour has
@@ -5349,10 +5447,10 @@ const SYNOPSIS_AR={
  "Avengers: Doomsday": "يجتمع الأفنجرز والإكس-من والفانتاستك فور لأول مرة لمواجهة فيكتور فون دوم، في معركة مصيرية عبر الأكوان المتوازية.",
  "Ray Gunn": "في مدينة مستقبلية يتشاركها البشر والفضائيون، يحقق المحقق الخاص راي غان في قضية غامضة على نهج أفلام النوار، من المخرج براد بيرد.",
  "The Debut": "تنضم ربة المنزل الخجولة مونا إلى إنتاج مسرحي مجتمعي، فتشتعل حرب فنية صغيرة تكشف طموحها المدفون، في كوميديا موسيقية من جيسي أيزنبرغ.",
- "Bad Day": "تعد الأم جوي ابنتها بحضور مباراتها، لكن سلسلة عوائق عبثية لا تنتهي تقف في طريقها طوال اليوم، في كوميديا حركة بكاميرون دياز.",
+ "Bad Day": "تعد الأم جوي ابنتها بحضور مباراتها، لكن سلسلة عوائق عبثية لا تنتهي تقف في طريقها طوال اليوم، في كوميديا حركة من بطولة كاميرون دياز.",
  "Violent Night 2": "يعود سانتا كلوز المحارب لمواجهة عصابة تهدد مركزًا تجاريًا ليلة عيد الميلاد، وتنضم إليه هذه المرة السيدة كلوز في القتال.",
  "La Bola Negra": "ملحمة إسبانية من لوس خافيس تتشابك فيها حيوات ثلاثة رجال عبر أعوام 1932 و1937 و2017، مستوحاة من عمل غير مكتمل للوركا.",
- "The Man with the Bag": "يُسرق كيس هدايا سانتا كلوز، فيستعين بمجرم تائب لاستعادته قبل عيد الميلاد، في كوميديا حركة عائلية بأرنولد شوارزنيغر.",
+ "The Man with the Bag": "يُسرق كيس هدايا سانتا كلوز، فيستعين بمجرم تائب لاستعادته قبل عيد الميلاد، في كوميديا حركة عائلية من بطولة أرنولد شوارزنيغر.",
  "Dune: Part Three": "تتواصل ملحمة بول أتريديس في عالم أراكيس الصحراوي بعد صعوده إلى السلطة، حيث تتصاعد الحروب والصراعات على التوابل ومصير الإمبراطورية.",
  "Ink": "دراما تاريخية وسيرة من المخرج داني بويل تتناول عالم الصحافة وصناعة الأخبار وصراعات القوة داخلها.",
  "In Waves": "دراما رومانسية متحركة دافئة عن الحب والفقد وركوب الأمواج، مستوحاة من قصة حقيقية مؤثرة.",
@@ -5368,8 +5466,8 @@ const SYNOPSIS_AR={
  "Artificial": "دراما كوميدية من لوكا غوادانينو تدور في عالم الذكاء الاصطناعي وشركات التقنية وطموحات صانعيها.",
  "Behemoth!": "دراما موسيقية من توني غيلروي عن عازف تشيلو، يؤديه بيدرو باسكال، يعود إلى لوس أنجلوس لمواجهة ماضيه وعائلته.",
  "Tender Loving Care": "دراما إنسانية هادئة من مايك لي عن أشخاص عاديين وعلاقاتهم اليومية بما فيها من حنان وصراعات صامتة.",
- "Love & War": "دراما تاريخية فخمة من سانجاي ليلا بهنسالي عن مثلث حب وصراع في زمن الحرب، ببطولة رانبير كابور وعاليا بهات وفيكي كوشال.",
- "Wife and Dog": "إثارة جريمة درامية بأنطوني هوبكنز وروزاموند بايك عن الزواج والخيانة والأسرار التي تنقلب إلى خطر.",
+ "Love & War": "دراما تاريخية فخمة من سانجاي ليلا بهنسالي عن مثلث حب وصراع في زمن الحرب، من بطولة رانبير كابور وعاليا بهات وفيكي كوشال.",
+ "Wife and Dog": "إثارة جريمة درامية من بطولة أنطوني هوبكنز وروزاموند بايك عن الزواج والخيانة والأسرار التي تنقلب إلى خطر.",
  "12 Angry Men": "يتداول اثنا عشر محلفًا قضية شاب متهم بالقتل، ويقاوم أحدهم الإجماع المتسرع مطالبًا بفحص الأدلة والشك المعقول.",
  "Alien": "تستجيب سفينة الشحن نوسترومو لنداء استغاثة من كوكب مهجور، فيصعد على متنها مخلوق قاتل يطارد الطاقم واحدًا تلو الآخر.",
  "Amadeus": "يروي المؤلف سالييري، الغارق في الغيرة، قصة عبقرية موتسارت الصاخبة وصراعه مع موهبة لا يستطيع مجاراتها.",
@@ -5714,13 +5812,26 @@ function openRatePopup(title,year,type,anchorBtn){
    synopsis on the card: embedded SYNOPSIS_AR / cached titleInfo
    instantly, otherwise fetched in background (same sources/cache as
    detail, no trailer) for visible cards first and painted in place. */
+/* v188 (Ahmad 22:17): «كوميديا حركة بكاميرون دياز» reads wrong —
+   actor credit after a genre is «من بطولة …», never a bare ب glued
+   to the name. General guard for embedded, cached and translated
+   synopses alike; stoplist keeps بصري/بالألوان/بأجواء-type phrases. */
+function fixSynopsisPhrasing(text){
+  let t=String(text||"");
+  t=t.replace(/ببطولة\s+/g,"من بطولة ");
+  const GENRE="(?:كوميديا|دراما|إثارة|رعب|جريمة|أكشن|حركة|فيلم|مسلسل|أنمي|عائلية|تاريخية|موسيقية|رومانسية|درامية|هندي|هندية|مصري|مصرية)";
+  const STOP="بصري|بصرية|بالألوان|بلا|بمدينة|بقرية|بعنوان|باسم|بشكل|بصورة|بقصة|بأجواء|بأسلوب|بنكهة|بطابع|بروح|بقلب|بلمسة|بموسيقى|بألوان|بأداء|بتمثيل|بإخراج|بتوقيع|بنابض|بمبهج";
+  const NAME="[\\u0621-\\u064A]{3,}";
+  t=t.replace(new RegExp("("+GENRE+"(?:\\s+(?:و)?"+GENRE+"){0,2})\\s+(?!(?:"+STOP+")(?![\\u0621-\\u064A]))ب(?!ال)("+NAME+"(?:\\s+"+NAME+")?(?=[،.]|\\s+و"+NAME+"|\\s+في\\s+دور|$))","g"),"$1 من بطولة $2");
+  return t;
+}
 function cardSynopsisText(title,year,type){
   const t=canonTitle(title);
   const vi=versionIdentity(t,year);
   if(vi?.suppressEmbedded) return "اقتباس حيّ (تمثيلي) بإخراج هيروكازو كوريئيدا من مانجا تاتسوكي فوجيموتو — تتنافس طالبتان موهوبتان في رسم المانجا وتتقاربان عبر الفن، في قصة مؤثرة عن الصداقة والطموح والفقد.";
-  if(SYNOPSIS_AR[t]) return SYNOPSIS_AR[t];
+  if(SYNOPSIS_AR[t]) return fixSynopsisPhrasing(SYNOPSIS_AR[t]);
   const c=typeof titleInfoCache!=="undefined"?titleInfoCache[infoKey({title:t,year,type:type||"movie"})]:null;
-  return c?.synopsis&&c.synopsisLang!=="en"?c.synopsis:"";
+  return c?.synopsis&&c.synopsisLang!=="en"?fixSynopsisPhrasing(c.synopsis):"";
 }
 function cardSynopsisHtml(title,year,type,cls){
   const syn=cardSynopsisText(title,year,type);
@@ -6444,28 +6555,56 @@ const posterAttempted=new Map(); // title -> last fail time (retry after 60s)
    embedded genre map, e.g. The Secret of Kells) fetches its genres
    once (AniList/TVMaze/iTunes via fetchTitleInfo, exact title+year)
    and paints the chips in place — no render, no scroll move. */
-const _genreTried=new Set();
+const _genreTried=new Map(); /* title|year -> last attempt (retry, never once-forever) */
+const _genreInflight=new Set();
 function ensureGenres(){
-  if(typeof fetchTitleInfo!=="function") return;
+  if(typeof fetchTitleInfo!=="function"||!navigator.onLine) return;
+  const vh=window.innerHeight||800, vw=window.innerWidth||400, now=Date.now();
+  const jobs=[]; const seen=new Set();
   document.querySelectorAll(".genre-empty").forEach(el=>{
     const card=el.closest("[data-card-title]"); if(!card) return;
     const title=card.dataset.cardTitle, year=Number(card.dataset.cardYear)||null,
       type=card.dataset.cardType||"movie", k=normTitle(title)+"|"+(year||"");
-    if(_genreTried.has(k)) return; _genreTried.add(k);
-    fetchTitleInfo({title,year,type}).then(()=>{
-      const gs=genresFor(title,findMovie(title,year));
+    if(seen.has(k)||_genreInflight.has(k)) return;
+    if(now-(_genreTried.get(k)||0)<30000) return;
+    const r=card.getBoundingClientRect();
+    if(r.bottom<-600||r.top>vh+600||r.right<-300||r.left>vw+300) return;
+    seen.add(k); jobs.push({title,year,type,k,dist:Math.abs(r.top-vh/2)});
+  });
+  jobs.sort((a,b)=>a.dist-b.dist).slice(0,18).forEach(({title,year,type,k})=>{
+    _genreTried.set(k,now); _genreInflight.add(k);
+    /* v188: fetch with the work's full identity from wherever the
+       site already knows it — display title alone missed foreign /
+       new titles, so their chips stayed empty all session. */
+    const known=(()=>{ try{
+      const pools=[...(typeof releasesItems==="function"?releasesItems():[]),
+        ...(()=>{ try{ const t=trendingItems(); return [...t.movies,...t.series,...t.anime]; }catch{ return []; } })(),
+        ...(typeof boxOfficeItems==="function"?boxOfficeItems():[]),
+        ...(typeof onThisDayItems==="function"?onThisDayItems():[])];
+      return pools.find(x=>normTitle(canonTitle(x.title))===normTitle(canonTitle(title))
+        &&(!year||!x.year||Math.abs(x.year-year)<=1))||null;
+    }catch{ return null; } })();
+    const lib=typeof findMovie==="function"?findMovie(title,year):null;
+    fetchTitleInfo({title,year,type,
+      originalTitle:known?.originalTitle||lib?.originalTitle||null,
+      ext:known?.ext||(known?.imdbId?{imdb:known.imdbId}:null)||lib?.ext||null,
+      genres:known?.genres||lib?.genres||null},{noTrailer:true}).then(info=>{
+      const gs=genresFor(title,{year,type,genres:info?.genres?.length?info.genres:(known?.genres||lib?.genres||null)});
       if(!gs.length) return;
       document.querySelectorAll("[data-card-title]").forEach(c=>{
         if(normTitle(c.dataset.cardTitle)!==normTitle(title)) return;
+        if(year&&c.dataset.cardYear&&Math.abs(Number(c.dataset.cardYear)-year)>1) return;
         const empty=c.querySelector(".genre-empty");
-        if(empty){ const tmp=document.createElement("span"); tmp.innerHTML=genreChips(title,findMovie(title,year));
+        if(empty){ const tmp=document.createElement("span");
+          tmp.innerHTML=genreChips(title,{year,type,genres:info?.genres?.length?info.genres:gs});
           if(tmp.firstElementChild){ empty.replaceWith(tmp.firstElementChild); wire(c); } }
       });
-    }).catch(()=>{});
+    }).catch(()=>{}).finally(()=>_genreInflight.delete(k));
   });
 }
 async function loadPosters(){
   try{ loadCardSynopses(); }catch{}
+  try{ ensureGenres(); }catch{} /* v188: not gated behind the poster queue */
   /* v139 visible-first retry: a card WITH an <img> that never
      loaded (lazy starved on weak 4G / poisoned cache) was treated
      as "has poster" and stayed gradient. Promote visible unloaded
@@ -6493,7 +6632,6 @@ async function loadPosters(){
   if(postersRequested||!navigator.onLine) return;
   if(userBusy()){ setTimeout(loadPosters,1500); return; } /* v140: never vs scroll */
   postersRequested=true;
-  try{ ensureGenres(); }catch{}
   /* v178: poster universe is keyed by WORK identity (title+year+
      type), never title alone — Look Back 2026 (live-action) used
      to claim the slot and its art painted the 2024 anime card. */
@@ -6612,17 +6750,17 @@ window.addEventListener("online",()=>{ postersRequested=false; loadPosters(); au
 
 /* Elegant poster card shared by recommendations + updates (RTL:
    poster at inline-start = right). */
-function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,strong}){
+function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,strong,genres,poster}){
   if(isExcludedTitle(title,year,type)) return ""; /* v138 gate */
   return `<li class="pcard" data-rec-context="rec" data-card-title="${esc(title)}" data-card-year="${year||""}" data-card-type="${type||"movie"}">
     <button type="button" class="pwrap" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer">
       <span class="pfall" style="background:linear-gradient(165deg,${hue(title)},#120e1a 135%)"><span class="font-display" dir="ltr" style="font-size:${title.length>22?12:title.length>15?14:title.length>10?16:19}px">${titleHtml(title)}</span></span>
-      ${posterImg(title,"pimg",{year,type})}${isWatchedTitle(title,year)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
+      ${posterImg(title,"pimg",{year,type,genres,poster:poster||null})}${isWatchedTitle(title,year)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
     </button>
     <div class="pbody">
       <div class="ptitle"><button type="button" class="font-display" dir="${displayDir(title)}" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:left">${titleHtml(displayTitle(title))}</button></div>
       <p class="pbadges">${type||year?`<span class="pmeta">${type?TYPE_AR[type]||esc(type):""}${type&&year?" · ":""}${year?`<span dir="ltr">${year}</span>`:""}</span>`:""}${score?`<span class="badge match">توافق <span dir="ltr">${score}%</span></span>`:""}${strong?`<span class="badge match">⭐ ترشيحات قوية</span>`:""}</p>
-      ${genreChips(title,{year,type})}
+      ${genreChips(title,{year,type,genres})}
       ${dateLabel?`<p class="pdate-line">📅 ${esc(dateLabel)}</p>`:""}
       ${ratingsRow(title,imdb,year)}
       ${myRatingBox(title,year)}
@@ -6815,12 +6953,12 @@ function condensedRow(item,context,extraAction){
   const removeBtn=lib?actBtn(`data-lib-remove="${lib.id}"`,"trash","إزالة","lib-remove",`إزالة ${esc(title)} من القائمة`):"";
   let actions;
   if(extraAction) actions=(!released&&lib?.status!=="watched")
-    ?`${actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"bell",rem?"مفعّل ✓":"ذكّرني")}${rs.iso?showBtn(title,year,type,dateLabelAr(rs.iso),"cinema"):pendingDateBtn()}${extraAction}`
+    ?`${actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"bell",rem?"مفعّل ✓":"ذكّرني")}${rs.iso?showBtn(title,year,type,dateLabelAr(rs.iso),""):pendingDateBtn()}${extraAction}`
     :extraAction;
   else if(context==="watched"||lib?.status==="watched")
     actions=`${whereBtn(title,year,type,true)}${watchedBtn(title,year,type,lib)}${context==="watched"?"":removeBtn}`;
   else if(!released)
-    actions=`${actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"bell",rem?"مفعّل ✓":"ذكّرني")}${rs.iso?showBtn(title,year,type,dateLabelAr(rs.iso),"cinema"):pendingDateBtn()}${removeBtn}`;
+    actions=`${actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"bell",rem?"مفعّل ✓":"ذكّرني")}${rs.iso?showBtn(title,year,type,dateLabelAr(rs.iso),""):pendingDateBtn()}${removeBtn}`;
   else actions=`${watchedBtn(title,year,type)}${whereBtn(title,year,type,true)}${removeBtn}`;
   const gs=genresFor(title,lib||item);
   const tdir=/[\u0600-\u06FF]/.test(title)?"rtl":"ltr";
@@ -7015,7 +7153,8 @@ function libraryList(ignoreTypeFilter=false){
   return sortPersonalList(deduped);
 }
 function librarySection(){
-  const counts={all:state.movies.length,want:state.movies.filter(m=>m.status==="want").length,watched:state.movies.filter(m=>m.status==="watched").length,fav:state.movies.filter(m=>m.fav).length,movie:state.movies.filter(m=>categoryPass(m,"movie")).length,series:state.movies.filter(m=>categoryPass(m,"series")).length,anime:state.movies.filter(m=>categoryPass(m,"anime")).length};
+  const baseMovies=(()=>{const seen=new Set();return state.movies.filter(m=>{const k=imdbIdOf(m)||titleKey(m.title)+"|"+(m.year||"");if(seen.has(k))return false;seen.add(k);return true;});})();
+  const counts={all:baseMovies.length,want:baseMovies.filter(m=>m.status==="want").length,watched:baseMovies.filter(m=>m.status==="watched").length,fav:baseMovies.filter(m=>m.fav).length,movie:baseMovies.filter(m=>categoryPass(m,"movie")).length,series:baseMovies.filter(m=>categoryPass(m,"series")).length,anime:baseMovies.filter(m=>categoryPass(m,"anime")).length};
   const list=libraryList();
   const q=state.search.trim().toLowerCase();
   /* v160: two explicit equal rows — status (3) then fav/types (4) —
@@ -7024,7 +7163,7 @@ function librarySection(){
      the 7 chips back into a 3-column grid with a lonely last chip. */
   const filterRows=[
     [["all",`الكل (${counts.all})`],["want",`قائمتي (${counts.want})`],["watched",`شاهدته (${counts.watched})`]],
-    [["fav",`المفضلة ♥ (${counts.fav})`],["movie",`أفلام (${counts.movie})`],["series",`مسلسلات (${counts.series})`],["anime",`أنمي (${counts.anime})`]]
+    [["fav",`المفضلة ♥ (${counts.fav})`],["movie",`أفلام (${counts.movie})`],["series",`مسلسلات (${counts.series})`],["anime",`أنمي وأنيميشن (${counts.anime})`]]
   ];
   const card=libraryCard;
   return `<section class="plain" id="library" aria-label="مكتبتي">
@@ -7145,7 +7284,7 @@ async function translateAr(text){
   const joined=parts.join(" ").trim();
   /* v172: chunks already cached — storing the joined copy too doubled
      the largest cache in the app. Cap before write. */
-  if(joined){ capCacheObj(trCache,1200); store.set("tr-cache",trCache); return joined; }
+  if(joined){ const fixed=fixSynopsisPhrasing(joined); capCacheObj(trCache,1200); store.set("tr-cache",trCache); return fixed; }
   return null;
 }
 
@@ -7232,7 +7371,13 @@ async function fetchTitleInfoInner(m,opts){
   /* v141: a cached EMPTY synopsis (weak-network failure) blocked
      retry for 6h — «غير متاحة» for Catch-22/Defending Jacob. The
      dice/detail force path bypasses the negative cache. */
-  if(cached&&!opts?.forceSynopsis&&(SYNOPSIS_AR[m.title]||(cached.synopsis&&plotOnly(cached.synopsis)===cached.synopsis)||(!cached.synopsis&&!cached.synopsisEn&&Date.now()-(cached.synTriedAt||0)<30*60*1000))) return cached;
+  /* v188: a cache entry with a synopsis but NO genres used to return
+     forever, so ensureGenres could never fill the chips. Refetch
+     until genres land (bounded by a 30-min stamp, like synopses). */
+  const cachedGenresOk=!!(cached?.genres?.length||m.genres?.length
+    ||(typeof GENRE_OF!=="undefined"&&GENRE_OF[m.title]?.length)
+    ||Date.now()-(cached?.genresTriedAt||0)<30*60*1000);
+  if(cached&&cachedGenresOk&&!opts?.forceSynopsis&&(SYNOPSIS_AR[m.title]||(cached.synopsis&&plotOnly(cached.synopsis)===cached.synopsis)||(!cached.synopsis&&!cached.synopsisEn&&Date.now()-(cached.synTriedAt||0)<30*60*1000))) return cached;
   const info=cached?{...cached}:{trailer:trailerUrl(m),poster:posterFor(m.title,m)};
   delete info.synopsis; delete info.synopsisLang; // v89: purge cached production synopsis, refetch story (synopsisEn kept for v127 translation retry)
   const _syn=cardSynopsisText(m.title,m.year,m.type); if(_syn){info.synopsis=_syn;info.synopsisLang="ar";}
@@ -7287,6 +7432,11 @@ async function fetchTitleInfoInner(m,opts){
         if(j.releaseDate) info.releaseDate=j.releaseDate;
         if(j.stage) info.stage=j.stage;
         if(j.certificateReason) info.certificateReason=j.certificateReason;
+        /* v188: IMDb genres/runtime were queried by the worker and
+           dropped on BOTH sides — the main genre source for movies. */
+        if(j.genres?.length&&!info.genres?.length) info.genres=j.genres;
+        if(j.runtimeSec&&!info.runtimeMin) info.runtimeMin=Math.round(j.runtimeSec/60);
+        if(j.originalTitle&&!info.originalTitle) info.originalTitle=j.originalTitle;
         applyReleaseInfo(m.title,m.year||j.year||null,j); }
       return j?.found&&j.plot?(plotOnly(j.plot)||j.plot.slice(0,700)):null;
     }catch{ return null; } })();
@@ -7325,7 +7475,8 @@ async function fetchTitleInfoInner(m,opts){
       const res=(await r.json()).results||[];
       const hit=res.find(x=>altNames.some(a=>exactTitle(x.trackName||"",a))&&(!m.year||!yearOfText(x.releaseDate)||Math.abs(yearOfText(x.releaseDate)-m.year)<=1));
       if(hit){ if(hit.trackTimeMillis) info.runtimeMin=Math.round(hit.trackTimeMillis/60000);
-        if(hit.primaryGenreName) info.genres=[hit.primaryGenreName];
+        const itGenres=[hit.primaryGenreName,...(hit.genres||[])].filter(Boolean);
+        if(itGenres.length) info.genres=[...new Set(itGenres)];
         if(hit.artistName) info.director=hit.artistName;
         if(!info.synopsis&&(hit.longDescription||hit.shortDescription)){ info.synopsisEn=plotOnly(hit.longDescription||hit.shortDescription)||undefined; } }
     }
@@ -7346,7 +7497,8 @@ async function fetchTitleInfoInner(m,opts){
   if(!info.trailerId&&!opts?.noTrailer) fetchTrailerId(m,info,key); // v90: background, never blocks synopsis; v121 card synopses skip it
   if(!info.synopsis&&info.synopsisEn){ try{ const tr=await Promise.race([translateAr(info.synopsisEn),new Promise(r=>setTimeout(()=>r(null),5000))]); if(tr){info.synopsis=tr;info.synopsisLang="ar"; delete info.synopsisEn;} }catch{} }
   if(info.genres?.length){ const lib=state.movies.find(x=>canonTitle(x.title)===m.title&&(!m.year||!x.year||x.year===m.year));
-    if(lib&&!(lib.genres&&lib.genres.length)){ lib.genres=[...new Set(info.genres.map(g=>GENRE_KEYS[genreLabel(g)]||g))]; save(); } }
+    if(lib&&!(lib.genres&&lib.genres.length)){ lib.genres=[...new Set(info.genres.flatMap(genreLabels).map(g=>GENRE_KEYS[g]||g))]; save(); } }
+  info.genresTriedAt=Date.now();
   info.synTriedAt=Date.now();
   if(Object.keys(info).length){ titleInfoCache[key]=info; persistTitleInfo(); }
   return info;
@@ -7370,21 +7522,16 @@ function similarTitles(m){
   (typeof ARAB_ASIAN_POOL!=="undefined"?ARAB_ASIAN_POOL:[]).forEach(([t,y,ty])=>add(t,y,ty));
   (typeof ANIMATION_POOL!=="undefined"?ANIMATION_POOL:[]).forEach(([t,y,ty])=>add(t,y,ty));
   CATALOG.forEach(([t,y,ty])=>add(t,y,ty));
-  const animKin=(a,b)=>(a==="animation"||a==="anime")&&(b==="animation"||b==="anime");
-  return [...pool.values()]
+  /* v188: same kinship law as «لأنك منحت…» — closest in genre/
+     atmosphere and most famous first, watched/rated/library
+     skipped, farther kin only after true kin. */
+  const candidates=[...pool.values()]
     .filter(x=>!isExcludedTitle(x.title,x.year,x.type,x)&&!state.notForMe.includes(x.title.toLowerCase())&&isReleasedTitle(x.title,x.year))
-    .map(x=>{
-      const theirs=new Set(keysOf(x.title,x));
-      const shared=[...mine].filter(g=>theirs.has(g));
-      const sameType=x.type===m.type, kin=animKin(x.type,m.type)||shared.includes("animation");
-      if(!shared.length||!(shared.length>=2||sameType||kin)) return null;
-      const jaccard=shared.length/new Set([...mine,...theirs]).size;
-      const era=(m.year&&x.year)?Math.min(3,Math.abs(m.year-x.year)/25):0;
-      const score=shared.length*10+jaccard*6+(sameType?3:kin?2:0)-era+((metaFor(x.title).imdb||7)-7)*0.3;
-      const labels=shared.map(g=>GENRES.find(([k])=>k===g)?.[1]||g);
-      return {...x,score,why:`يشبهه في: ${labels.join(" · ")}`};
-    })
-    .filter(Boolean).sort((a,b)=>b.score-a.score).slice(0,12);
+    .map(x=>({...x,_genres:keysOf(x.title,x)}));
+  return kinshipOrder(candidates,[...mine],m.type,m.year)
+    .map(x=>({...x,score:x._kin,
+      why:`يشبهه في: ${x._shared.map(g=>GENRES.find(([k])=>k===g)?.[1]||g).join(" · ")}`}))
+    .slice(0,12);
 }
 const trailerUrl=m=>`https://www.youtube.com/results?search_query=${enc(m.title+" "+(m.year||"")+" official trailer")}`;
 /* Any title (library or not) opens its page; back closes one step. */
@@ -7998,7 +8145,7 @@ function openDetail(m,restoring){
     <button type="button" class="btn" id="dNextSeason">موسم جديد</button>
   </div>
   <div class="filters">${ANI_STATUSES.map(([k,l])=>`<button type="button" class="chip${m.aniStatus===k?" on":""}" data-ani-status="${k}" aria-pressed="${m.aniStatus===k}">${l}</button>`).join("")}</div>`:""}
-  ${similarTitles(m).length?`<h3>عناوين مشابهة له</h3><ul class="hrow">${similarTitles(m).map(x=>miniCard({title:x.title,year:x.year,type:x.type,imdb:metaFor(x.title).imdb,why:x.why||""})).join("")}</ul>`:""}
+  ${similarTitles(m).length?`<h3>عناوين مشابهة له</h3><ul class="hrow">${similarTitles(m).map(x=>miniCard({...x,imdb:metaFor(x.title).imdb,why:x.why||""})).join("")}</ul>`:""}
   ${m._temp?"":`  <label style="display:block;margin-top:16px;font-weight:700;font-size:14px">ملاحظاتك
     <textarea id="dNote" rows="3" placeholder="ما الذي أعجبك أو لم يعجبك؟" style="margin-top:6px">${esc(m.note||"")}</textarea></label>
   <button type="button" class="btn" id="dSaveNote" style="width:100%;margin-top:8px">احفظ الملاحظة</button>`}
@@ -8090,7 +8237,7 @@ function openDetail(m,restoring){
       b.innerHTML=`<p class="dim">بيانات الطاقم والتصنيف العمري غير متاحة بعد لهذا العنوان.</p>`; },10000);
   fetchTitleInfo(m).then(info=>{
     const box=$("#dInfo",d); if(!box||!detailIsOpen(d)) return;
-    const genres=[...new Set(((info.genres&&info.genres.length)?info.genres:((typeof GENRE_OF!=="undefined"&&GENRE_OF[canonTitle(m.title)])||m.genres||[])).map(genreLabel).filter(Boolean))];
+    const genres=genresFor(m.title,{...m,genres:info.genres?.length?info.genres:m.genres});
     const bits=[];
     if(info.runtimeMin) bits.push(`المدة: <b dir="ltr">${info.runtimeMin}</b> دقيقة`);
     if(genres.length&&!genresFor(m.title,m).length) bits.push(`الأنواع: ${genres.map(esc).join(" · ")}`); // v90: no duplicate genres (chips already in head)
@@ -8098,7 +8245,7 @@ function openDetail(m,restoring){
     if(info.director) bits.push(`المخرج: <b dir="ltr">${esc(info.director)}</b>`);
     if(info.trailerThumb){ const pb=$("#dTrailerPlay",d); if(pb&&!pb.querySelector("img[data-trailer-thumb]")) pb.insertAdjacentHTML("afterbegin",`<img data-trailer-thumb src="${esc(info.trailerThumb)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85">`); }
     box.innerHTML=`${bits.length?`<p class="dim" style="margin:12px 0 0">${bits.join(" — ")}</p>`:""}
-      ${info.synopsis&&info.synopsisLang!=="en"?`<h3>النبذة</h3><p>${esc(info.synopsis)}</p>`:(cardSynopsisText(m.title,m.year,m.type)?`<h3>النبذة</h3><p>${esc(cardSynopsisText(m.title,m.year,m.type))}</p>`:`<h3>النبذة</h3><p class="dim">النبذة غير متاحة بعد لهذا العنوان.</p>`)}
+      ${info.synopsis&&info.synopsisLang!=="en"?`<h3>النبذة</h3><p>${esc(fixSynopsisPhrasing(info.synopsis))}</p>`:(cardSynopsisText(m.title,m.year,m.type)?`<h3>النبذة</h3><p>${esc(cardSynopsisText(m.title,m.year,m.type))}</p>`:`<h3>النبذة</h3><p class="dim">النبذة غير متاحة بعد لهذا العنوان.</p>`)}
       `;
   }).catch(()=>{ const box=$("#dInfo",d); if(box) box.innerHTML=""; });
   if(!_unreleased) loadAvailability("detailAvail",m.title,m.year,m.type);
@@ -8185,18 +8332,18 @@ function openDetail(m,restoring){
 /* Recommendations: taste-anchored, includes series + anime */
 const REC_POOL={
   laugh:[["The Grand Budapest Hotel",2014,"movie",88,"كوميديا Wes Anderson الأنيقة والمبهجة بصريًا."],["Coco",2017,"movie",86,"رسوم متحركة دافئة ومضحكة عن العائلة والذاكرة."],["Spy x Family",2022,"anime",84,"أنمي عائلي خفيف وممتع."],["Paddington 2",2017,"movie",87,"ألطف كوميديا عائلية في السنوات الأخيرة."],["The Intouchables",2011,"movie",86,"صداقة فرنسية تضحك وتبكي معًا."],["Ted Lasso",2020,"series",85,"مدرب متفائل يصلح فريقًا وقلوبًا."],["Groundhog Day",1993,"movie",85,"يوم واحد يتكرر حتى يتعلم بطله الحياة."],["Dr. Strangelove",1964,"movie",84,"سخرية كوبريك السوداء من الحرب الباردة."],["Brooklyn Nine-Nine",2013,"series",83,"كوميديا مركز شرطة خفيفة وسريعة."],["Mob Psycho 100",2016,"anime",84,"قوة خارقة وكوميديا وقلب بسيط."],["3 Idiots",2009,"movie",84,"كوميديا هندية عن التعليم والصداقة."],["الكيت كات",1991,"movie",85,"ضحك مصري أيقوني من قلب الحارة."]],
-  thrill:[["Severance",2022,"series",92,"إثارة مؤسسية باردة وغامضة."],["Prisoners",2013,"movie",90,"إثارة وجريمة ثقيلة، من عائلة Memories of Murder وParasite."],["Monster",2004,"anime",89,"أنمي إثارة نفسية ومطاردة عقول مشوقة."],["Zodiac",2007,"movie",88,"مطاردة قاتل حقيقي بلا إجابات سهلة."],["Memories of Murder",2003,"movie",89,"تحقيق كوري يبقى في الذاكرة طويلًا."],["Mindhunter",2017,"series",88,"ميلاد علم تتبع القتلة المتسلسلين."],["Gone Girl",2014,"movie",87,"زواج ينقلب إلى لغز إعلامي قاتم."],["Nightcrawler",2014,"movie",86,"طموح ليلي بلا ضمير في لوس أنجلوس."],["Death Note",2006,"anime",88,"معركة عقول بين عبقريين."],["The Silence of the Lambs",1991,"movie",88,"مواجهة هانيبال ليكتر الشهيرة."],["Shutter Island",2010,"movie",86,"جزيرة وأسرار ونهاية تقلب كل شيء."],["Pluto",2023,"anime",87,"غموض روبوتي مؤثر من عالم أسترو بوي."]],
+  thrill:[["Severance",2022,"series",92,"إثارة مؤسسية باردة وغامضة."],["Prisoners",2013,"movie",90,"إثارة وجريمة ثقيلة، من عائلة Memories of Murder وParasite."],["Monster",2004,"anime",89,"أنمي إثارة نفسية ومطاردة عقول مشوقة."],["Zodiac",2007,"movie",88,"مطاردة قاتل حقيقي بلا إجابات سهلة."],["Memories of Murder",2003,"movie",89,"تحقيق كوري يبقى في الذاكرة طويلًا."],["Mindhunter",2017,"series",88,"ميلاد علم تتبع القتلة المتسلسلين."],["Gone Girl",2014,"movie",87,"زواج ينقلب إلى لغز إعلامي قاتم."],["Nightcrawler",2014,"movie",86,"طموح ليلي بلا ضمير في لوس أنجلوس."],["Death Note",2006,"anime",88,"معركة عقول بين عبقريين."],["The Silence of the Lambs",1991,"movie",88,"مواجهة هانيبال ليكتر الشهيرة."],["Shutter Island",2010,"movie",86,"جزيرة وأسرار ونهاية تقلب كل شيء."],["Pluto",2023,"anime",87,"غموض روبوتي مؤثر من عالم أسترو بوي."],["The Irishman",2019,"movie",93,"سكورسيزي يودّع عالم المافيا بندم عجوز يتذكر كل شيء."],["Casino",1995,"movie",91,"إمبراطورية قمار تبنيها المافيا ثم تأكل نفسها."],["Miller's Crossing",1990,"movie",90,"نوار عصابات أنيق من الأخوين كوين، ولاء وخيانة."],["Carlito's Way",1993,"movie",90,"مجرم تائب يحاول الخروج فلا يتركه الماضي."],["Boardwalk Empire",2010,"series",88,"أتلانتيك سيتي في زمن الحظر، سياسة وعصابات."],["A Bronx Tale",1993,"movie",87,"صبي بين أبيه الشريف وزعيم الحي، ودرس العمر."],["City of God",2002,"movie",91,"أحياء ريو الفقيرة تصنع عصاباتها وأطفالها ضحايا."],["Heat",1995,"movie",90,"لص محترف ومحقق عنيد، وجهًا لوجه في لوس أنجلوس."],["Scarface",1983,"movie",89,"صعود توني مونتانا الدموي من لا شيء إلى كل شيء."],["L.A. Confidential",1997,"movie",90,"لوس أنجلوس الخمسينات: شرطة فاسدة وجريمة بلا براءة."],["Se7en",1995,"movie",90,"محققان وقاتل يبني جرائمه على الخطايا السبع."],["The Untouchables",1987,"movie",87,"إليوت نيس ضد آل كابوني في شيكاغو زمن الحظر."],["Road to Perdition",2002,"movie",87,"قاتل مأجور يهرب بابنه من المافيا التي خدمها."],["Donnie Brasco",1997,"movie",86,"عميل متخفٍّ يعيش داخل المافيا حتى يكاد يصبح منها."],["Sleepers",1996,"movie",86,"أربعة أصدقاء وجرح قديم وانتقام بعد سنوات."],["Mean Streets",1973,"movie",85,"سكورسيزي الشاب في شوارع نيويورك الصغيرة القاسية."],["American Gangster",2007,"movie",87,"إمبراطورية مخدرات تُبنى كشركة، ومحقق يطاردها."]],
   cry:[["Frieren: Beyond Journey's End",2023,"anime",91,"دراما هادئة عن الزمن والفقد، قريبة من ألم Your Name."],["Manchester by the Sea",2016,"movie",88,"دراما حزن صريحة ومؤثرة."],["Kotch",1971,"movie",85,"دراما دافئة ومؤثرة من السبعينيات."],["Grave of the Fireflies",1988,"anime",90,"أبكى أفلام الأنمي على الإطلاق."],["Ikiru",1952,"movie",89,"كوروساوا ومعنى أن تعيش حقًا."],["Aftersun",2022,"movie",87,"ذكريات أب وابنته كما لم تُروَ من قبل."],["Past Lives",2023,"movie",87,"حب قديم ولقاء بعد عقود."],["Shoplifters",2018,"movie",87,"عائلة بالحب لا بالدم."],["Violet Evergarden",2018,"anime",86,"رسائل تعلّم بطلتها معنى المشاعر."],["Tokyo Story",1953,"movie",88,"أوزو وأعظم دراما عائلية."],["كفرناحوم",2018,"movie",86,"طفل يقاضي والديه في بيروت."],["Coco",2017,"movie",86,"الذاكرة والعائلة في أبهى صورها."]],
   think:[["Dark",2017,"series",94,"سفر عبر الزمن وغموض عائلي متشابك بإحكام."],["Arrival",2016,"movie",90,"خيال علمي فكري على نهج Interstellar وInception."],["Steins;Gate",2011,"anime",88,"سفر عبر الزمن في أنمي، لعشاق Dark وDeath Note."],["2001: A Space Odyssey",1968,"movie",89,"كوبريك يطرح أسئلة الإنسان والكون."],["Blade Runner 2049",2017,"movie",88,"ما الذي يجعلنا بشرًا؟ في أبهى صورة."],["Ex Machina",2014,"movie",87,"ذكاء اصطناعي واختبار لا يرحم."],["Her",2013,"movie",86,"حب في زمن أنظمة التشغيل."],["Mr. Robot",2015,"series",88,"اختراق وهوية وعالم ينهار من الداخل."],["Ghost in the Shell",1995,"anime",87,"روح وجسد في مستقبل سيبراني."],["Paprika",2006,"anime",86,"أحلام تتسرب إلى الواقع."],["Eternal Sunshine of the Spotless Mind",2004,"movie",87,"لو محوت ذكريات الحب، هل تنجو؟"],["Children of Men",2006,"movie",87,"مستقبل بلا أطفال وأمل واحد أخير."]],
   chill:[["Amélie",2001,"movie",87,"أمسية ملوّنة هادئة ورومانسية."],["Soul",2020,"movie",86,"رسوم متحركة مريحة تدعو إلى التأمل، بلا ثقل."],["Laid-Back Camp",2018,"anime",82,"أنمي بالغ الهدوء، مناسب لأمسية مسترخية."],["Kiki's Delivery Service",1989,"anime",86,"ميازاكي وساحرة صغيرة تتعلم الاستقلال."],["My Neighbor Totoro",1988,"anime",87,"طفولة وغابة وروح لطيفة."],["Paddington 2",2017,"movie",86,"دفء وضحك بلا أي قسوة."],["Paterson",2016,"movie",84,"شاعر سائق حافلة وأيام هادئة جميلة."],["Before Sunrise",1995,"movie",86,"ليلة واحدة في فيينا تغيّر كل شيء."],["The Secret Life of Walter Mitty",2013,"movie",84,"أحلام يقظة تتحول إلى مغامرة حقيقية."],["Chungking Express",1994,"movie",85,"ونغ كار واي وحب المدينة الهادئ."],["Chef",2014,"movie",83,"طعام وطريق وعلاقة أب بابنه."],["Spy x Family",2022,"anime",84,"عائلة مصطنعة تصبح حقيقية بالحب."]],
   horror:[["The Witch",2015,"movie",80,"رعب أجواء وقصة أولًا، بلا مبالغة."],["Monster",2004,"anime",86,"رعب نفسي بطيء، لا صدمات رخيصة."],["True Detective",2014,"series",89,"جريمة قاتمة على نهج Sopranos وBreaking Bad."],["Alien",1979,"movie",88,"رعب فضائي ما يزال يخيف."],["Hereditary",2018,"movie",85,"حزن عائلي يتحول إلى كابوس."],["The Thing",1982,"movie",87,"عزلة قطبية وشك في كل وجه."],["Get Out",2017,"movie",85,"رعب اجتماعي ذكي ومقلق."],["Audition",1999,"movie",84,"ميكي يقلب الرومانسية إلى رعب."],["Cure",1997,"movie",84,"قتل بلا ذاكرة في تحفة يابانية."],["Perfect Blue",1997,"anime",86,"هوية تنهار أمام المرآة."],["The Haunting of Hill House",2018,"series",87,"بيت مسكون وجراح عائلة."],["Tumbbad",2018,"movie",84,"رعب هندي بصري مذهل."]],
   romance:[["Your Name",2016,"anime",95,"رومانسية أنمي مؤثرة عن الزمن واللقاء."],["La La Land",2016,"movie",86,"رومانسية موسيقية حالمة."],["Love Story",1970,"movie",84,"رومانسية كلاسيكية بسيطة وما تزال مؤلمة."],["Before Sunrise",1995,"movie",87,"حديث ليلة واحدة لا يُنسى."],["In the Mood for Love",2000,"movie",88,"أجمل قصة حب لم تحدث."],["Past Lives",2023,"movie",87,"ماذا لو التقينا في حياة أخرى؟"],["Casablanca",1942,"movie",87,"رومانسية الحرب العالمية الثانية الخالدة."],["Amélie",2001,"movie",86,"حب خجول في باريس الملونة."],["Portrait of a Lady on Fire",2019,"movie",86,"نظرات ورسم وحب محكوم بالفراق."],["Pride & Prejudice",2005,"movie",85,"أوستن في أرقى اقتباساتها."],["Fruits Basket",2019,"anime",85,"حب وشفاء ولعنة عائلية."],["Chungking Express",1994,"movie",85,"حب على إيقاع مدينة لا تنام."]],
-  epic:[["Vinland Saga",2019,"anime",90,"ملحمة فايكنج في أنمي، على نهج Attack on Titan."],["Mad Max: Fury Road",2015,"movie",88,"حركة ملحمية نقية، قريبة من طاقة Dark Knight."],["Lawrence of Arabia",1962,"movie",93,"ملحمة كلاسيكية تليق بالشاشة الكبيرة."],["The Lord of the Rings: The Fellowship of the Ring",2001,"movie",91,"بداية أعظم ملحمة فانتازيا سينمائية."],["Seven Samurai",1954,"movie",90,"كوروساوا يصنع قالب أفلام الفرق."],["Dune",2021,"movie",88,"فيلنوف يبني أراكيس على الشاشة."],["Gladiator",2000,"movie",87,"انتقام في حلبة روما."],["Ran",1985,"movie",88,"ملحمة كوروساوا الأخيرة العظيمة."],["Attack on Titan",2013,"anime",90,"ملحمة عمالقة قاتمة لا ترحم."],["Master and Commander: The Far Side of the World",2003,"movie",86,"بحر وحرب وصداقة في عصر الشراع."],["Kingdom of Heaven",2005,"movie",85,"القدس في ملحمة تاريخية واسعة."],["Fullmetal Alchemist: Brotherhood",2009,"anime",90,"أنمي شبه كامل من أوله لآخره."]],
+  epic:[["Vinland Saga",2019,"anime",90,"ملحمة فايكنج في أنمي، على نهج Attack on Titan."],["Mad Max: Fury Road",2015,"movie",88,"حركة ملحمية نقية، قريبة من طاقة Dark Knight."],["Lawrence of Arabia",1962,"movie",93,"ملحمة كلاسيكية تليق بالشاشة الكبيرة."],["The Lord of the Rings: The Fellowship of the Ring",2001,"movie",91,"بداية أعظم ملحمة فانتازيا سينمائية."],["Seven Samurai",1954,"movie",90,"كوروساوا يصنع قالب أفلام الفرق."],["Dune",2021,"movie",88,"فيلنوف يبني أراكيس على الشاشة."],["Gladiator",2000,"movie",87,"انتقام في حلبة روما."],["Ran",1985,"movie",88,"ملحمة كوروساوا الأخيرة العظيمة."],["Attack on Titan",2013,"anime",90,"ملحمة عمالقة قاتمة لا ترحم."],["Master and Commander: The Far Side of the World",2003,"movie",86,"بحر وحرب وصداقة في عصر الشراع."],["Kingdom of Heaven",2005,"movie",85,"القدس في ملحمة تاريخية واسعة."],["Fullmetal Alchemist: Brotherhood",2009,"anime",90,"أنمي شبه كامل من أوله لآخره."],["Once Upon a Time in the West",1968,"movie",92,"ليوني يودّع الغرب الأمريكي بملحمة انتقام خالدة."]],
   /* Strong fallback: never runs dry. IMDb >= 8.0 classics across
      genres/eras/anime, labelled honestly «ترشيحات قوية». */
   strong:[
    ["The Shawshank Redemption",1994,"movie",95,"الأعلى تقييمًا على IMDb، دراما أمل لا تشيخ."],
-   ["The Godfather",1972,"movie",94,"ملحمة الجريمة التي عرّفت نوعها."],
+   ["The Godfather",1972,"movie",94,"ملحمة الجريمة التي عرّفت نوعها."],["The Godfather Part II",1974,"movie",95,"صعود مايكل وسقوطه، وشباب فيتو كورليوني — أعظم تتمة في تاريخ السينما."],
    ["Breaking Bad",2008,"series",95,"من أعلى المسلسلات تقييمًا في التاريخ."],
    ["Fullmetal Alchemist: Brotherhood",2009,"anime",93,"أنمي شبه كامل، من أعلى عناوين IMDb تقييمًا."],
    ["The Dark Knight",2008,"movie",93,"أقوى أفلام الأبطال الخارقين وأكثرها جدية."],
@@ -8428,6 +8575,10 @@ function shareEligible(x,out){
    sparsest; the explicit «تنويعة الليلة»/العربية والآسيوية lane
    opts out — there the user chose it himself. */
 function globalTasteOrder(items){
+  /* v188: kinship tiers first — the global/national gradient runs
+     INSIDE each tier, never across them. */
+  if((items||[]).some(x=>x._tier===2))
+    return [1,2].flatMap(t=>globalTasteOrder(items.filter(x=>(x._tier||1)===t)));
   const learn=tasteProfile().catLearn; /* once: no per-item profile scans (v180 lag lesson) */
   const global=[], byCat=new Map();
   (items||[]).forEach(x=>{ const cat=nationalCatOf(x);
@@ -8494,12 +8645,13 @@ function personalize(pool,opts){
          faces near his taste each day, never random chaos */
       const daySeed=new Date().toISOString().slice(0,10);
       let h=0; const hs=title+"|"+daySeed; for(let i=0;i<hs.length;i++) h=(h*31+hs.charCodeAt(i))>>>0;
-      const explore=(h%100)/100*2.2;
+      const explore=(h%100)/100*1.2;
       let delta=(typeScore[type]||0)+Math.min(4,(decades[Math.floor((year||0)/10)*10]||0)*1.5)
-        +(meta.imdb?(meta.imdb-7.5)*2:0)+genreDelta+catDelta+explore;
+        +(meta.imdb?(meta.imdb-7.5)*3:0)+genreDelta+catDelta+explore;
       /* Genre taste applies immediately (onboarding picks count even
          before any rating); the rest scales with the user's data. */
-      const score=Math.max(30,Math.min(99,Math.round(base+genreDelta*(w?1:0.8)+(delta-genreDelta)*w-nationalPenalty+fameBonus)));
+      const rawScore=base+genreDelta*(w?1:0.8)+(delta-genreDelta)*w-nationalPenalty+fameBonus;
+      const score=Math.max(30,Math.min(99,Math.round(rawScore)));
       let reason=why;
       const lovedGenre=gs.map(g=>[g,genreLearn[g]||0]).sort((a,b)=>b[1]-a[1])[0];
       if(signal>=2&&cat&&catLearn[cat]>=6)
@@ -8510,7 +8662,7 @@ function personalize(pool,opts){
         reason+=` وذوقك يؤكدها: ${typeHigh[type]} ${TYPE_AR[type]==="فيلم"?"فيلمًا":TYPE_AR[type]==="مسلسل"?"مسلسلًا":"أنمي"} قيّمته عاليًا.`;
       else if(signal>=3&&meta.imdb>=8.5)
         reason+=` وتقييمه العالي يتوافق مع متوسط تقييماتك.`;
-      return {title,year,type,score,why:reason,imdb:meta.imdb,wiki:meta.wiki,cat};
+      return {title,year,type,score,rawScore,why:reason,imdb:meta.imdb,wiki:meta.wiki,cat};
     })
     .sort((a,b)=>b.score-a.score);
   const ordered=opts?.proportion===false?result:nationalShareOrder(result);
@@ -8640,7 +8792,7 @@ const GENRE_OF={
  "Chungking Express":["romance","drama","comedy"],"Coco":["animation","family","fantasy"],"Code Geass":["animation","action","scifi"],
  "Cowboy Bebop":["animation","scifi","action"],"Crouching Tiger, Hidden Dragon":["action","adventure","romance"],
  "Dangal":["biography","drama","sport"],"Dark":["scifi","mystery","thriller"],"Death Note":["animation","mystery","thriller"],
- "Decision to Leave":["romance","mystery","crime"],"Drive My Car":["drama","romance"],"Avengers: Doomsday":["action","adventure","scifi"],"Bad Day":["comedy","action"],"Dune: Part Three":["scifi","adventure","action"],
+ "Decision to Leave":["romance","mystery","crime"],"Drive My Car":["drama","romance"],"Avengers: Doomsday":["action","adventure","scifi"],"Bad Day":["comedy","action"],"The Angry Birds Movie 3":["animation","action","adventure"],"Proxies":["crime","drama","mystery"],"Give Me Some Sugah":["drama"],"Ted: The Animated Series":["animation","comedy"],"Unaccustomed Earth":["drama","family","romance"],"Frisco King":["crime","drama"],"Dune: Part Three":["scifi","adventure","action"],
  "Ethos":["drama"],"Farewell My Concubine":["drama","romance","history"],"Fargo":["crime","thriller","comedy"],
  "Fight Club":["drama","thriller"],"Finding Nemo":["animation","adventure","family"],"Forrest Gump":["drama","romance","comedy"],
  "Frieren: Beyond Journey's End":["animation","fantasy","drama"],"Fullmetal Alchemist: Brotherhood":["animation","action","adventure"],
@@ -8691,25 +8843,43 @@ const GENRE_OF={
  "باب الحديد":["drama","romance","thriller"],"بحب السيما":["drama","comedy","romance"],
  "تراب الماس":["crime","thriller","mystery"],"ذيب":["adventure","drama","war"],"سهر الليالي":["romance","drama","comedy"],
  "على كف عفريت":["drama","thriller","crime"],"عمارة يعقوبيان":["drama","romance"],"عمر":["thriller","drama","romance"],
- "كفرناحوم":["drama","family"],"يد إلهية":["drama","comedy","war"]};
+ "كفرناحوم":["drama","family"],"يد إلهية":["drama","comedy","war"],"The Irishman":["crime","drama","biography"],"Casino":["crime","drama"],"Miller's Crossing":["crime","drama","thriller"],"Carlito's Way":["crime","drama","thriller"],"Boardwalk Empire":["crime","drama","history"],"A Bronx Tale":["crime","drama"],"City of God":["crime","drama"],"Heat":["crime","drama","thriller"],"Scarface":["crime","drama"],"L.A. Confidential":["crime","mystery","drama"],"Se7en":["crime","mystery","thriller"],"The Untouchables":["crime","drama","history"],"Road to Perdition":["crime","drama","thriller"],"Donnie Brasco":["crime","drama","biography"],"Sleepers":["crime","drama","thriller"],"Mean Streets":["crime","drama"],"American Gangster":["crime","drama","biography"],"Once Upon a Time in the West":["western","drama"]};
 /* English genre names (AniList/TVMaze/iTunes/CSV) -> Arabic label. */
-const GENRE_AR_EN={"action":"أكشن","adventure":"مغامرة","animation":"أنيميشن","anime":"أنمي","biography":"سيرة","comedy":"كوميديا","crime":"جريمة","documentary":"وثائقي","drama":"دراما","family":"عائلي","fantasy":"فانتازيا","history":"تاريخي","historical":"تاريخي","horror":"رعب","kids":"عائلي","mecha":"ميكا","music":"موسيقي","musical":"موسيقي","mystery":"غموض","psychological":"نفسي","romance":"رومانسي","sci-fi":"خيال علمي","science fiction":"خيال علمي","scifi":"خيال علمي","slice of life":"حياة يومية","sport":"رياضي","sports":"رياضي","supernatural":"خارق للطبيعة","thriller":"إثارة","war":"حربي","western":"غربي"};
+const GENRE_AR_EN={"action":"أكشن","adventure":"مغامرة","animation":"أنيميشن","anime":"أنمي","biography":"سيرة","comedy":"كوميديا","crime":"جريمة","documentary":"وثائقي","drama":"دراما","family":"عائلي","fantasy":"فانتازيا","history":"تاريخي","historical":"تاريخي","horror":"رعب","kids":"عائلي","children":"عائلي","mecha":"ميكا","music":"موسيقي","musical":"موسيقي","mystery":"غموض","psychological":"نفسي","romance":"رومانسي","sci-fi":"خيال علمي","science fiction":"خيال علمي","scifi":"خيال علمي","slice of life":"حياة يومية","sport":"رياضي","sports":"رياضي","supernatural":"خارق للطبيعة","thriller":"إثارة","war":"حربي","western":"غربي","politics":"سياسي","news":"إخباري","reality":"واقعي","talk":"حواري","soap":"دراما","game show":"مسابقات","film noir":"جريمة","film-noir":"جريمة","neo-noir":"جريمة","superhero":"أكشن","spy":"إثارة","martial arts":"أكشن","disaster":"إثارة","coming of age":"دراما","epic":"مغامرة","short":"قصير","adult":"للبالغين"};
 const GENRE_KEYS=Object.fromEntries([...GENRES.map(([k,l])=>[l,k]),...Object.entries(GENRE_AR_EN).map(([en,ar])=>[ar,en.replace(/[^a-z]/g,"")])]);
-function genreLabel(g){
-  const raw=String(g||"").trim(); if(!raw) return null;
-  const byKey=GENRES.find(([k])=>k===raw.toLowerCase()); if(byKey) return byKey[1];
-  if(/[\u0600-\u06FF]/.test(raw)) return raw;
-  return GENRE_AR_EN[raw.toLowerCase()]||null; // unknown English never shown raw
+function genreLabels(g){
+  const raw=String(g||"").trim(); if(!raw) return [];
+  const byKey=GENRES.find(([k])=>k===raw.toLowerCase()); if(byKey) return [byKey[1]];
+  if(/[\u0600-\u06FF]/.test(raw)) return [raw];
+  const direct=GENRE_AR_EN[raw.toLowerCase()]; if(direct) return [direct];
+  /* v188 (Ahmad 22:15 «فين توصيف Angry Birds»): sources name genres
+     compound — iTunes/TVMaze «Kids & Family», «Action & Adventure»,
+     «Sci-Fi & Fantasy», «War & Politics» — and the old exact-match
+     label returned null, so a card WITH genres painted none. Split
+     compounds and translate every part; unknown English still never
+     shows raw. */
+  return [...new Set(raw.split(/\s*(?:&|\/|,)\s*/).flatMap(part=>{
+    const p=part.trim().toLowerCase(); if(!p) return [];
+    const k=GENRES.find(([key])=>key===p); if(k) return [k[1]];
+    return GENRE_AR_EN[p]?[GENRE_AR_EN[p]]:[];
+  }))];
 }
+function genreLabel(g){ return genreLabels(g)[0]||null; }
 function genresFor(title,src){
   const canon=canonTitle(title);
   const vi=versionIdentity(canon,src?.year);
-  let list=vi?vi.genres:(src?.genres?.length?src.genres:GENRE_OF[canon]||null);
-  if(!list||!list.length){
-    const hit=Object.entries(typeof titleInfoCache!=="undefined"?titleInfoCache:{}).find(([k,v])=>k.startsWith(normTitle(canon)+"|")&&v.genres?.length);
-    list=hit?.[1]?.genres||[];
-  }
-  return [...new Set((list||[]).map(genreLabel).filter(Boolean))].slice(0,3);
+  if(vi) return [...new Set((vi.genres||[]).flatMap(genreLabels))].slice(0,3);
+  /* v188: merge every known source instead of first-non-empty wins —
+     a feed copy carrying only an untranslatable label used to block
+     the embedded map and the fetched cache, leaving the slot blank. */
+  const cache=typeof titleInfoCache!=="undefined"?titleInfoCache:{};
+  const exact=cache[normTitle(canon)+"|"+(src?.year||"")+"|"+(src?.type||"movie")];
+  const anyYear=Object.entries(cache).find(([k,v])=>k.startsWith(normTitle(canon)+"|")&&v.genres?.length)?.[1];
+  const feed=(typeof releasesItems==="function"?releasesItems():[])
+    .find(x=>normTitle(x.title)===normTitle(canon)&&(!src?.year||!x.year||x.year===src.year));
+  const list=[...(src?.genres||[]),...(GENRE_OF[canon]||[]),...(feed?.genres||[]),
+    ...(exact?.genres||[]),...(anyYear?.genres||[])];
+  return [...new Set(list.flatMap(genreLabels))].slice(0,3);
 }
 function genreChips(title,src,plain){
   const gs=genresFor(title,src); if(!gs.length) return `<span class="genre-chips genre-empty" aria-hidden="true"></span>`;
@@ -8738,12 +8908,12 @@ function genreSection(){
   return `<section class="plain" id="genreBrowse" aria-label="عناوين ${esc(g.label)}">
     <h2>${glueEmoji(esc(g.label)+" 🎬")}</h2>
     <p class="dim">عناوين ${esc(g.label)} مرتبة وفق ذوقك — ما شاهدته أو قيّمته أو في قائمتك لا يظهر هنا.</p>
-    ${items.length?`<ul class="sec-grid">${items.map(r=>miniCard({title:r.title,year:r.year,type:r.type,imdb:r.imdb,why:r.why,trailer:true})).join("")}</ul>`
+    ${items.length?`<ul class="sec-grid">${items.map(r=>miniCard({...r,trailer:true})).join("")}</ul>`
     :`<p class="notice">لا عناوين ${esc(g.label)} جديدة لك الآن — ربما شاهدتها كلها أو هي في قائمتك.</p>`}
   </section>`;
 }
 const RELEASE_ISO={"Avengers: Doomsday":"2026-12-18","Ray Gunn":"2026-12-18","The Debut":"2026-12-11","Bad Day":"2026-12-11","Violent Night 2":"2026-12-04","La Bola Negra":"2026-12-02","The Man with the Bag":"2026-12-02","Dune: Part Three":"2026-12-18","Behemoth!":"2026-12-04","Tender Loving Care":"2026-12-04","Ink":"2026-12-11","In Waves":"2026-12-11","King":"2026-12-24","Artificial":"2026-12-25","Werwulf":"2026-12-25","Look Back":"2026-12-30","Children of Blood and Bone":"2027-01-15","Love & War":"2027-01-21","The Rescue":"2027-01-29","Ice Age: Boiling Point":"2027-02-05","Wife and Dog":"2027-02-01","Panic Carefully":"2027-04-09"};
-function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer,context}){
+function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer,context,genres,poster,originalTitle,ext,imdbId,format,chart}){
   /* v138 permanent gate at render: no recommendation surface can
      paint a watched/library title, whatever cache built the row.
      His own want row (context own) and Top4 are intentional. */
@@ -8756,7 +8926,7 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer,context}){
   const released=rs.released;
   const rem=reminderFor(title,rs.year||year);
   const relData=`data-rel-title="${esc(title)}" data-rel-year="${rs.year||year||""}" data-rel-type="${type||"movie"}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(dateLabelAr(rs.iso)):"موعد غير معلن بعد"}"`;
-  const showOrPending=rs.iso?showBtn(title,year,type,dateLabelAr(rs.iso),venue||"cinema"):pendingDateBtn();
+  const showOrPending=rs.iso?showBtn(title,year,type,dateLabelAr(rs.iso),venue||""):pendingDateBtn();
   const remindBtn=actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور");
   const removeBtn=lib?actBtn(`data-lib-remove="${lib.id}"`,"🗑","إزالة","lib-remove",`إزالة ${esc(title)} من القائمة`):"";
   /* v111 button logic per place (Ahmad 23:57-23:58): a button must
@@ -8782,14 +8952,14 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer,context}){
   return `<li class="mini" data-rec-context="${context||"rec"}" data-card-title="${esc(title)}" data-card-year="${year||""}" data-card-type="${type||"movie"}">
     <button type="button" class="mini-poster" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="${tdir}" style="font-size:14px">${titleHtml(displayTitle(title))}</span>
-      ${posterImg(title,"pimg",{...(lib||{}),year,type,poster:lib?.poster||null})}${isWatchedTitle(title,year)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
+      ${posterImg(title,"pimg",{...(lib||{}),year,type,genres:genres?.length?genres:lib?.genres,poster:poster||lib?.poster||null})}${isWatchedTitle(title,year)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
     </button>
     <button type="button" class="mini-title" dir="${tdir}" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(displayTitle(title))}</button>
-    <span class="mini-meta">${TYPE_AR[type]||""}${year?` · <span dir="ltr">${year}</span>`:""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
-    ${genreChips(title,{year,type})}
+    <span class="mini-meta">${displayTypeAr(title,type,{genres,originalTitle})}${year?` · <span dir="ltr">${year}</span>`:""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
+    ${genreChips(title,{year,type,genres:genres?.length?genres:lib?.genres})}
     ${ratingsRow(title,imdb,year)}
     ${myRatingBox(title,year)}
-    ${(context==="own"||context==="top4")?cardSynopsisHtml(title,year,type):`<span class="mini-why" dir="rtl">${whyHtml(why||"")}</span>`}
+    ${(context==="own"||context==="top4"||!String(why||"").trim())?cardSynopsisHtml(title,year,type):`<span class="mini-why" dir="rtl">${whyHtml(why)}</span>`}
     <span class="mini-actions">${actions}</span></li>`;
 }
 function discoveryPool(){
@@ -8920,6 +9090,9 @@ const daysUntil=iso=>{ if(!iso) return null;
   const today=new Date(); today.setHours(0,0,0,0);
   const d=new Date(iso+"T00:00:00"); if(isNaN(d)) return null;
   return Math.round((d-today)/86400000); };
+/* v188 accuracy audit: «صدر حديثًا» is a DATE claim, everywhere —
+   released within 60 days, never an old seed/feed title. */
+const isRecentRelease=x=>{ const n=daysUntil(x?.iso||x?.releaseDate); return n!==null&&n<=0&&n>=-60; };
 const countdownAr=iso=>{ const n=daysUntil(iso);
   if(n===null) return "";
   if(n<0) return "صدر بالفعل 🎉";
@@ -9096,7 +9269,7 @@ const dateLabelAr=iso=>{ if(!iso) return "موعد غير معلن بعد";
 function releasesItems(){
   const map=new Map();
   UPDATES.forEach((u,i)=>map.set(normTitle(u[0]),{
-    title:u[0],dateLabel:u[1],kind:u[2],why:u[3],year:u[4],venue:u[6]||"cinema",
+    title:u[0],dateLabel:u[1],kind:u[2],why:u[3],year:u[4],venue:u[6]||null,
     stage:u[7]||null,iso:RELEASE_ISO[u[0]]||null,type:"movie",poster:null,genres:null,
     anticipation:60+i,embedded:true}));
   const auto=[...(state.releasesCache?.recent||[]),...(state.releasesCache?.upcoming||[])];
@@ -9104,13 +9277,13 @@ function releasesItems(){
     const k=normTitle(a.title), prev=map.get(k);
     map.set(k,{...(prev||{}),title:a.title,originalTitle:a.originalTitle||prev?.originalTitle||null,
       year:(a.releaseDate?Number(a.releaseDate.slice(0,4)):null)||a.year||prev?.year||null,
-      type:a.type||prev?.type||"movie",format:a.format||prev?.format||null,iso:a.releaseDate||prev?.iso||null,
+      type:a.type||prev?.type||"movie",format:a.format||prev?.format||null,origin:a.origin||prev?.origin||null,iso:a.releaseDate||prev?.iso||null,
       dateLabel:a.releaseDate?dateLabelAr(a.releaseDate):(prev?.dateLabel||"موعد غير معلن بعد"),
-      venue:a.venue||prev?.venue||"cinema",
+      venue:a.venue||prev?.venue||null,
       stage:a.stage||prev?.stage||null,poster:a.poster||prev?.poster||null,
       genres:a.genres?.length?a.genres:(prev?.genres||null),
       plot:a.plot||prev?.plot||null,why:prev?.why||a.whyAr||null,
-      imdbRating:a.imdbRating??prev?.imdbRating??null,
+      imdbRating:a.imdbRating??prev?.imdbRating??null,votes:a.votes??prev?.votes??null,
       anticipation:a.anticipation??prev?.anticipation??90,imdbId:a.imdbId||prev?.imdbId||null,embedded:!!prev?.embedded});
   }
   return [...map.values()];
@@ -9170,19 +9343,26 @@ async function translateReleaseWhys(){
   }catch{} finally{ relWhyBusy=false; }
 }
 /* v163: release card shared by home groups + «عرض الكل» page. */
-function releaseVenue(x){ return x.venue||"cinema"; }
+function releaseVenue(x){ return x.venue||null; }
 function releaseStatusBadge(x){
   switch(x.stage){
     case "finished": case "released": return "⏳ قادم قريبًا";
     case "filming": return "🎬 لم يصدر بعد — جارٍ التصوير";
     case "post": return "🎬 لم يصدر بعد — ما بعد الإنتاج";
     case "pre": return "🎬 لم يصدر بعد — لم يبدأ تصويره";
-    default: return "🎬 لم يصدر بعد";
+    default: return "🎬 لم يصدر بعد — مرحلته غير معلنة";
   } }
 function releaseWhy(x){
   if(x.why) return x.why;
-  const gs=(x.genres||[]).map(genreLabel).filter(Boolean).slice(0,2);
-  return `${gs.length?gs.join(" و")+" — ":""}${x.stage==="post"?"في ما بعد الإنتاج الآن.":x.stage==="filming"?"جارٍ تصويره الآن.":x.stage==="pre"?"لم يبدأ تصويره بعد.":"من أكثر العناوين انتظارًا الآن."}`;
+  const gs=genresFor(x.title,x).slice(0,2);
+  const pre=gs.length?gs.join(" و")+" — ":"";
+  /* v188 (Ahmad 22:16 «Proxies صدر… من أكثر الأفلام المنتظرة ازاي»):
+     a released title is not «منتظَر». Say when it came out instead;
+     anticipation language only for genuinely unreleased titles. */
+  const n=daysUntil(x.iso);
+  if(n!==null&&n<=0) return `${pre}صدر ${x.dateLabel||dateLabelAr(x.iso)}.`;
+  if(x.kind==="recent"||x.stage==="released") return `${pre}صدر حديثًا.`;
+  return `${pre}${x.stage==="post"?"في ما بعد الإنتاج الآن.":x.stage==="filming"?"جارٍ تصويره الآن.":x.stage==="pre"?"لم يبدأ تصويره بعد.":(x.anticipation&&x.anticipation<=20?"من أكثر العناوين انتظارًا الآن.":"موعد صدوره أو مرحلته غير معلنة بعد.")}`;
 }
 function releaseCard(x,isNew){
   const inLib=inLibraryTitle(x.title,x,x.year);
@@ -9196,7 +9376,7 @@ function releaseCard(x,isNew){
       ${posterImg(x.title,"pimg",{year:x.year,type:x.type,poster:x.poster||null})}
     </button>
     <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
-    <span class="mini-meta">${TYPE_AR[x.type]||"فيلم"} · ${releaseVenue(x)==="streaming"?"📺 بثّ":"🎟️ سينما"}${x.year?` · <span dir="ltr">${x.year}</span>`:""}</span>
+    <span class="mini-meta">${displayTypeAr(x.title,x.type,x)}${releaseVenue(x)?" · "+(releaseVenue(x)==="streaming"?"📺 بثّ":"🎟️ سينما"):""}${x.year?` · <span dir="ltr">${x.year}</span>`:""}</span>
     ${x.originalTitle&&x.originalTitle!==x.title?`<span class="mini-meta mini-orig" dir="ltr">${esc(x.originalTitle)}</span>`:""}
     ${genreChips(x.title,x)}
     <button type="button" class="badge match badge-link" data-view-all="${isNew?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات">${isNew?"🆕 صدر حديثًا":releaseStatusBadge(x)}</button>
@@ -9207,27 +9387,27 @@ function releaseCard(x,isNew){
     <span class="mini-actions">
       ${inLib?actBtn("disabled","✓","في قائمتك"):actBtn(`data-rel-add="1" ${relData}`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${isNew?watchedBtn(x.title,x.year,x.type||"movie"):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
-      ${isNew?whereBtn(x.title,x.year,x.type||"movie"):(rs.iso||x.iso)?showBtn(x.title,x.year,x.type||"movie",x.dateLabel,releaseVenue(x)):pendingDateBtn()}
+      ${isNew?whereBtn(x.title,x.year,x.type||"movie"):(rs.iso||x.iso)?showBtn(x.title,x.year,x.type||"movie",x.dateLabel,releaseVenue(x)||""):pendingDateBtn()}
     </span></li>`;}
 function comingSoonSection(){
-  const venueOf=x=>x.venue||"cinema";
+  const venueOf=x=>x.venue||null;
   const statusBadge=x=>{
     switch(x.stage){
       case "finished": case "released": return "⏳ قادم قريبًا";
       case "filming": return "🎬 لم يصدر بعد — جارٍ التصوير";
       case "post": return "🎬 لم يصدر بعد — ما بعد الإنتاج";
       case "pre": return "🎬 لم يصدر بعد — لم يبدأ تصويره";
-      default: return "🎬 لم يصدر بعد";
+      default: return "🎬 لم يصدر بعد — مرحلته غير معلنة";
     }};
   const all=releasesItems()
     .filter(x=>!isWatchedTitle(x.title,x.year,x))
     .filter(x=>state.updFilter==="all"||venueOf(x)===state.updFilter);
-  const released=all.filter(x=>{const n=daysUntil(x.iso);return n!==null?n<=0:(x.kind==="recent"||x.stage==="released");})
+  const released=all.filter(isRecentRelease)
     .sort((a,b)=>String(b.iso||"").localeCompare(String(a.iso||""))).slice(0,18);
   const notYet=all.filter(x=>!released.includes(x))
     .sort((a,b)=>(a.anticipation||90)-(b.anticipation||90)||String(a.iso||"9999").localeCompare(String(b.iso||"9999")));
-  const finished=notYet.filter(x=>x.stage==="finished"||x.stage==="released").slice(0,24);
-  const inProduction=notYet.filter(x=>x.stage!=="finished"&&x.stage!=="released").slice(0,24);
+  const finished=notYet.filter(x=>x.stage==="finished"||x.stage==="released"||(x.iso&&!["filming","post","pre"].includes(x.stage))).slice(0,24);
+  const inProduction=notYet.filter(x=>["filming","post","pre"].includes(x.stage)||!x.iso).slice(0,24);
   if(!released.length&&!notYet.length) return "";
   const due=dueReminders();
   const rems=[...(state.reminders||[])].sort((a,b)=>String(a.iso||"9999").localeCompare(String(b.iso||"9999")));
@@ -9242,11 +9422,11 @@ function comingSoonSection(){
     <div class="sec-head"><h2>صدر حديثًا وقادم قريبًا 🎬${due.length?` <button type="button" class="badge match badge-link" data-view-all="coming-released" data-view-all-title="صدر حديثًا" aria-label="افتح ما صدر حديثًا">🎉 ${due.length} صدر الآن</button>`:""}</h2>${viewAllBtn("comingAll","صدر حديثًا وقادم قريبًا 🎬")}</div>
     ${remBanner}
     <div class="filters" role="group" aria-label="فلتر الجديد والقادم" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[["all","الكل"],["cinema","سينما"],["streaming","بثّ"]].map(([k,l])=>`<button type="button" class="chip ${state.updFilter===k?"on":""}" data-upd-filter="${k}" aria-pressed="${state.updFilter===k}">${l}</button>`).join("")}</div>
-    <p class="dim releases-note">يُحدَّث تلقائيًا من IMDb وAniList (${upd})، وقد تتغير التواريخ. «ذكّرني» أو «أضفه» يفعّل التذكير. 🆕 صدر · ⏳ قادم قريبًا · 🎬 ما زال في الإنتاج.</p>
+    <p class="dim releases-note">يُحدَّث تلقائيًا من IMDb وAniList (${upd})، وقد تتغير التواريخ. «ذكّرني» أو «أضفه» يفعّل التذكير. 🆕 صدر خلال 60 يومًا · ⏳ قادم بتاريخ معلن · 🎬 لم يصدر بعد. فلتر سينما/بثّ يظهر المعروف مكان عرضه فقط.</p>
     ${due.length?`<button type="button" class="notice notice-action" data-view="calendar" aria-label="صدر الآن من قائمتك — افتح تقويمك">🎉 صدر الآن من قائمتك: ${due.map(r=>`<b dir="ltr">${esc(r.title)}</b>`).join(" · ")} — افتح تقويمك ←</button>`:""}
     ${grp("coming-released",released,true,"🆕 صدر حديثًا")}
     ${grp("coming-finished",finished,false,"⏳ قادم قريبًا")}
-    ${grp("coming-production",inProduction,false,"🎬 لم يصدر بعد — ما زال في الإنتاج")}
+    ${grp("coming-production",inProduction,false,"🎬 لم يصدر بعد")}
   </section>`;
 }
 
@@ -9297,7 +9477,7 @@ function newsCard(x){
     <a class="badge match news-badge badge-link" href="${esc(safeHref(x.link))}" target="_blank" rel="noopener noreferrer" aria-label="افتح الخبر: ${esc(headline)}">${cat} ↗</a>
     <span class="news-copy card-flex-zone"><span class="news-title" dir="auto">${esc(headline)}</span>
     <span class="news-orig" dir="ltr">${x.titleAr&&x.titleAr!==x.title?esc(x.title):""}</span></span>
-    <span class="news-meta">${esc(x.source||"")} · ${x.stageStatus?"حالة إنتاج مؤكدة":esc(newsDateLabel(x.publishedAt))}</span>
+    <span class="news-meta">${esc(x.source||"")} · ${x.stageStatus?"حالة إنتاج من IMDb":esc(newsDateLabel(x.publishedAt))}</span>
     <span class="mini-actions"><a class="btn btn-accent" href="${esc(safeHref(x.link))}" target="_blank" rel="noopener noreferrer">${x.category==="trailer"?"شاهد التريلر":"اقرأ الخبر"}</a></span>
   </li>`;
 }
@@ -9468,7 +9648,7 @@ function trendingItems(){
       buzz:!!(buzzNews||buzzAwards||boxHit||buzzRelease||climb),
       taste:(x.genres||[]).some(g=>liked.has(g))};
   }).filter(x=>!isWatchedTitle(x.title,x.year,x)
-    &&!state.movies.some(m=>m.rating&&normTitle(m.title)===normTitle(x.title)));
+    &&!state.movies.some(m=>m.rating&&sameWork(m,x)));
   return {movies:tag(c.movies,"movie"),series:tag(c.series,"series"),anime:tag(c.anime,"anime")};
 }
 function trendMoveBadge(x){
@@ -9500,7 +9680,7 @@ function trendingCard(x){
     <span class="mini-meta">${TYPE_AR[x.type]||"فيلم"}${x.year?` · <span dir="ltr">${x.year}</span>`:""} · ${x.chart==="anime"?"AniList":"IMDb"}</span>
     ${genreChips(x.title,x)}
     <span class="trend-evidence card-flex-zone">${trendMoveBadge(x)}
-    ${x.buzzNews?(x.buzzNewsLink?`<a class="badge match badge-link" href="${esc(safeHref(x.buzzNewsLink))}" target="_blank" rel="noopener noreferrer" aria-label="افتح الخبر عن ${esc(x.title)}${x.buzzNewsHeadline?`: ${esc(x.buzzNewsHeadline)}`:""}">💬 في أخبار اليوم${x.buzzNews>1?` (${x.buzzNews})`:""} ↗</a>`:`<button type="button" class="badge match badge-link" data-view-all="newsAll" data-view-all-title="نبض الشاشة" aria-label="افتح أخبار اليوم عن ${esc(x.title)}">💬 في أخبار اليوم${x.buzzNews>1?` (${x.buzzNews})`:""}</button>`):""}
+    ${x.buzzNews?(x.buzzNewsLink?`<a class="badge match badge-link" href="${esc(safeHref(x.buzzNewsLink))}" target="_blank" rel="noopener noreferrer" aria-label="افتح الخبر عن ${esc(x.title)}${x.buzzNewsHeadline?`: ${esc(x.buzzNewsHeadline)}`:""}">💬 في الأخبار${x.buzzNews>1?` (${x.buzzNews})`:""} ↗</a>`:`<button type="button" class="badge match badge-link" data-view-all="newsAll" data-view-all-title="نبض الشاشة" aria-label="افتح أخبار اليوم عن ${esc(x.title)}">💬 في الأخبار${x.buzzNews>1?` (${x.buzzNews})`:""}</button>`):""}
     ${x.buzzAwards?(x.buzzAwardsLink?`<a class="badge match badge-link" href="${esc(safeHref(x.buzzAwardsLink))}" target="_blank" rel="noopener noreferrer" aria-label="افتح خبر الجوائز عن ${esc(x.title)}">🏆 في حديث الجوائز ↗</a>`:`<button type="button" class="badge match badge-link" data-view-all="awards-headlines" data-view-all-title="حديث الجوائز" aria-label="افتح حديث الجوائز">🏆 في حديث الجوائز</button>`):""}
     ${x.buzzBox?`<button type="button" class="badge match badge-link" data-view-all="boxoffice-race" data-view-all-title="سباق نهاية الأسبوع" aria-label="افتح شباك التذاكر — ${esc(x.title)} في مركز شباك التذاكر ${x.buzzBox}">🎟️ شباك التذاكر: المركز <bdi dir="ltr">#${x.buzzBox}</bdi></button>`:""}
     ${x.buzzRelease?`<button type="button" class="badge match badge-link" data-view-all="${x.buzzRelease==="recent"?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">${x.buzzRelease==="recent"?"🆕 صدر حديثًا":"📅 يصدر قريبًا"}</button>`:""}
@@ -9510,7 +9690,7 @@ function trendingCard(x){
     <span class="mini-actions">
       ${inLib?actBtn("disabled","✓","في قائمتك"):actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${released?watchedBtn(x.title,x.year,x.type||"movie",x):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
-      ${released?whereBtn(x.title,x.year,x.type||"movie"):rs.iso?showBtn(x.title,x.year,x.type||"movie",dateLabelAr(rs.iso),x.venue||"cinema"):pendingDateBtn()}
+      ${released?whereBtn(x.title,x.year,x.type||"movie"):rs.iso?showBtn(x.title,x.year,x.type||"movie",dateLabelAr(rs.iso),x.venue||""):pendingDateBtn()}
     </span></li>`;
 }
 function trendingSection(){
@@ -9612,7 +9792,7 @@ const AWARDS_RECORD=[
   cat:"أفضل ممثل مساعد",ceremony:"الأوسكار 2026"},
  {title:"Weapons",year:2025,type:"movie",row:"oscars",status:"winner",person:"Amy Madigan",
   cat:"أفضل ممثلة مساعدة",ceremony:"الأوسكار 2026"},
- {title:"KPop Demon Hunters",year:2025,type:"anime",row:"oscars",status:"winner",
+ {title:"KPop Demon Hunters",year:2025,type:"movie",row:"oscars",status:"winner",
   cat:"أفضل فيلم أنيميشن",ceremony:"الأوسكار 2026"},
  {title:"Sentimental Value",year:2025,type:"movie",row:"oscars",status:"winner",
   cat:"أفضل فيلم دولي — النرويج",ceremony:"الأوسكار 2026"},
@@ -9717,14 +9897,14 @@ function awardsSection(){
     :"يُرصد تلقائيًا عند الفتح";
   const grp=(key,items,title,card)=>items.length?`<div class="row-head"><h3 class="row-title">${glueEmoji(title)} (${items.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${items.map(card||awardCard).join("")}</ul>`:"";
   const rows=(f==="all"||f==="season"?grp("awards-season",byRow("season"),"🎟️ سباق الموسم الآن — مرشحون"):"")
-    +(f==="all"||f==="oscars"?grp("awards-oscars",byRow("oscars"),"🎬 الأوسكار 2026 — الفائزون"):"")
-    +(f==="all"||f==="emmys"?grp("awards-emmys",byRow("emmys"),"📺 الإيمي 2026 — الفائزون"):"")
+    +(f==="all"||f==="oscars"?grp("awards-oscars",byRow("oscars"),"🎬 الأوسكار 2026 — أبرز الفائزون"):"")
+    +(f==="all"||f==="emmys"?grp("awards-emmys",byRow("emmys"),"📺 الإيمي 2026 — أبرز الفائزون"):"")
     +(f==="all"||f==="festivals"?grp("awards-festivals",byRow("festivals"),"🌍 المهرجانات الكبرى 2026"):"")
     +(f==="all"||f==="headlines"?grp("awards-headlines",headlines,"🗞️ حديث الجوائز",newsCard):"");
   return `<section class="plain" id="awards" aria-label="موسم الجوائز — الأوسكار والإيمي والمهرجانات">
     <div class="sec-head"><h2>موسم الجوائز&nbsp;🏆</h2>${viewAllBtn("awardsAll","موسم الجوائز 🏆")}</div>
     <div class="filters" role="group" aria-label="فلتر الجوائز" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[["all","الكل"],["season","سباق الموسم"],["oscars","الأوسكار"],["emmys","الإيمي"],["festivals","المهرجانات"],["headlines","حديث الجوائز"]].map(([k,l])=>`<button type="button" class="chip ${f===k?"on":""}" data-award-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
-    ${scopeChips("awards")}<p class="dim releases-note">سجل موثّق لا ترشيحات: مرشحو الغولدن غلوب واختيار النقاد 2027، فائزو الأوسكار والإيمي 2026، وجوائز كان وفينيسيا وبرلين الكبرى — و«حديث الجوائز» يرصده الموقع بنفسه (${upd}) من مصادر الناشرين، كل خبر بمصدره وتاريخه.</p>
+    ${scopeChips("awards")}<p class="dim releases-note">سجل موثّق لا ترشيحات: أبرز مرشحي الغولدن غلوب واختيار النقاد 2027، وأبرز فائزي الأوسكار والإيمي 2026، والجوائز الكبرى في كان وفينيسيا وبرلين وتورونتو وسان سيباستيان — و«حديث الجوائز» يرصده الموقع بنفسه (${upd}) من مصادر الناشرين، كل خبر بمصدره وتاريخه.</p>
     ${rows||scopeEmpty("awards")||`<p class="notice">جارٍ رصد حديث الجوائز تلقائيًا… سيظهر هنا فور وصوله.</p>`}
   </section>`;
 }
@@ -9840,7 +10020,7 @@ function boxOfficeSection(){
   const miles=sItems.filter(x=>x.milestone);
   const grp=(key,list,title)=>list.length?`<div class="row-head"><h3 class="row-title">${glueEmoji(title)} (${list.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${list.map(boxOfficeCard).join("")}</ul>`:"";
   const rows=(f==="all"||f==="race"?grp("boxoffice-race",sItems,"🏁 سباق نهاية الأسبوع"):"")
-    +(f==="all"||f==="world"?grp("boxoffice-world",byWorld,"🌍 الأعلى عالميًا الآن"):"")
+    +(f==="all"||f==="world"?grp("boxoffice-world",byWorld,"🌍 الأعلى عالميًا بين أفلام الأسبوع"):"")
     +(f==="all"||f==="miles"?grp("boxoffice-miles",miles,"🏆 إنجازات الشباك"):"");
   return `<section class="plain" id="boxoffice" aria-label="شباك التذاكر">
     <div class="sec-head"><h2>شباك التذاكر&nbsp;🎟️</h2>${viewAllBtn("boxofficeAll","شباك التذاكر 🎟️")}</div>
@@ -9915,9 +10095,9 @@ function onThisDaySection(){
   const classic=sItems.filter(x=>x.year&&x.year<1980);
   const modern=sItems.filter(x=>x.year&&x.year>=1980);
   const grp=(key,list,title)=>list.length?`<div class="row-head"><h3 class="row-title">${glueEmoji(title)} (${list.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${list.map(onThisDayCard).join("")}</ul>`:"";
-  const rows=(f==="all"||f==="miles"?grp("onday-miles",miles,"🎂 محطات كبرى اليوم"):"")
-    +(f==="all"||f==="modern"?grp("onday-modern",modern,"🎬 ذكريات حديثة"):"")
-    +(f==="all"||f==="classic"?grp("onday-classic",classic,"🏛️ كلاسيكيات خالدة"):"");
+  const rows=(f==="all"||f==="miles"?grp("onday-miles",miles,"🎂 محطات الذكرى اليوم"):"")
+    +(f==="all"||f==="modern"?grp("onday-modern",modern,"🎬 ذكريات منذ 1980"):"")
+    +(f==="all"||f==="classic"?grp("onday-classic",classic,"🏛️ قبل 1980"):"");
   return `<section class="plain" id="onday" aria-label="في مثل هذا اليوم">
     <div class="sec-head"><h2>في مثل هذا اليوم&nbsp;📅</h2>${viewAllBtn("ondayAll","في مثل هذا اليوم 📅")}</div>
     <div class="filters upd-filters" role="group" aria-label="فلتر في مثل هذا اليوم">${[["all","الكل"],["miles","محطات"],["modern","حديثة"],["classic","كلاسيكية"]].map(([k,l])=>`<button type="button" class="chip ${f===k?"on":""}" data-onday-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
@@ -9987,12 +10167,52 @@ function relatedToAnchor(genres,anchorGenres){
     return {ok:true,shared};
   return {ok:false,shared};
 }
+
+/* v188 (Ahmad 22:11-22:13): «لأنك منحت Once Upon a Time in
+   America 9» offered The Wire then Raise the Red Lantern — as if
+   drama+history equalled crime+drama. His rule, general: know
+   what the viewer loves; recommend the CLOSEST in genre and
+   atmosphere, the most famous/strongest globally first, skip
+   everything already watched/rated/in his list (personalize
+   already excludes those), then the next closest, gradually —
+   categories he loves weigh in, always inside kinship to the
+   anchor work. Closeness is WEIGHTED: the anchor's defining
+   (first) genre counts most, so crime+drama >> drama+history;
+   a title missing the defining genre is a farther tier that
+   only appears after every true kin is exhausted. Fame =
+   verified ratings; taste = the unclamped personalize score
+   (his genres/categories/types/eras). */
+function kinshipOrder(items,anchorGenres,anchorType,anchorYear){
+  const aw=[3.4,2,0.8,0.6,0.45], cf=[1,0.85,0.7,0.55,0.45];
+  const total=anchorGenres.reduce((a,g,i)=>a+(aw[i]||0.5),0)||1;
+  const primary=anchorGenres[0];
+  const scored=(items||[]).map(r=>{
+    const gs=(typeof GENRE_OF!=="undefined"&&GENRE_OF[r.title])||r._genres||[];
+    const shared=anchorGenres.filter(g=>gs.includes(g));
+    let closeness=0;
+    shared.forEach(g=>{ closeness+=(aw[anchorGenres.indexOf(g)]||0.5)*(cf[gs.indexOf(g)]||0.4); });
+    closeness/=total;
+    const foreign=gs.filter(g=>!anchorGenres.includes(g)
+      &&["comedy","family","animation","musical"].includes(g)).length;
+    const meta=metaFor(r.title);
+    const fame=(meta.imdb?(meta.imdb-7.8)*7:0)+(meta.rt>=90?2.5:meta.rt>=80?1:0)
+      +(meta.lb>=4.2?2.5:meta.lb>=3.9?1:0);
+    const taste=(r.rawScore??r.score??85)*0.25;
+    const era=(anchorYear&&r.year)?Math.max(0,3-Math.abs(anchorYear-r.year)/18):0;
+    const kin=closeness*70+fame+taste+(r.type===anchorType?5:0)+era-foreign*4;
+    const tier=shared.includes(primary)?1:2;
+    const ok=relatedToAnchor(gs,anchorGenres).ok||shared.length>=2
+      ||(shared.length===1&&shared[0]===primary);
+    return {...r,_kin:kin,_tier:tier,_shared:shared,_kinOk:ok};
+  }).filter(r=>r._kinOk);
+  return scored.sort((a,b)=>(a._tier-b._tier)||(b._kin-a._kin));
+}
 /* v170 (Ahmad 17:08): every new section keeps the GLOBAL row as
    the primary, with optional «عربي وآسيوي» and «أنمي» subsections
    for different tastes. One scope filter per section, equal
    thirds, global is the default and never disappears. */
 function scopeOf(x){
-  const title=x?.title||"", text=normTitle(title+" "+(x?.originalTitle||"")+" "+(x?.summary||""));
+  const title=x?.title||"", text=normTitle(title+" "+(x?.originalTitle||""));
   const cat=typeof categoryOf==="function"?categoryOf(title):null;
   const inPool=(pool,cats)=>{ try{ return (pool||[]).some(([t,y,ty,c])=>(!cats||cats.includes(c))&&text.includes(normTitle(t))); }catch{ return false; } };
   if(x?.type==="anime"||x?.chart==="anime"||cat==="anime-japanese"
@@ -10009,7 +10229,7 @@ const scopeOfSection=s=>(state.scopeFilters||{})[s]||"global";
 const scopePass=(s,x)=>{ const sc=scopeOfSection(s); return sc==="global"||scopeOf(x)===sc; };
 function scopeChips(s){
   const sc=scopeOfSection(s);
-  return `<div class="filters scope-filters" role="group" aria-label="نطاق القسم: عالمي أو عربي وآسيوي أو أنمي">${[["global","🌍 عالمي"],["arabAsian","عربي وآسيوي"],["anime","أنمي"]].map(([k,l])=>`<button type="button" class="chip ${sc===k?"on":""}" data-scope-filter="${s}:${k}" aria-pressed="${sc===k}">${l}</button>`).join("")}</div>`;
+  return `<div class="filters scope-filters" role="group" aria-label="نطاق القسم: عالمي أو عربي وآسيوي أو أنمي">${[["global","🌍 عالمي"],["arabAsian","عربي وآسيوي"],["anime","أنمي وأنيميشن"]].map(([k,l])=>`<button type="button" class="chip ${sc===k?"on":""}" data-scope-filter="${s}:${k}" aria-pressed="${sc===k}">${l}</button>`).join("")}</div>`;
 }
 const scopeEmpty=s=>scopeOfSection(s)!=="global"?`<p class="notice">لا عناوين ${scopeOfSection(s)==="anime"?"أنمي":"عربية وآسيوية"} في هذا القسم الآن — «عالمي» هو الأساسي، وستظهر هنا فور وصولها.</p>`:"";
 function discoverySection(){
@@ -10045,12 +10265,9 @@ function discoverySection(){
      shared genres rank first, same type as the anchor is preferred,
      and the card line states the shared genres explicitly. */
   const anchorGenreList=[...anchorGenres];
-  const becauseRaw=personalize(allPoolTuples())
-    .map(r=>{ const rel=relatedToAnchor((typeof GENRE_OF!=="undefined"&&GENRE_OF[r.title])||[],anchorGenreList);
-      return {...r,_g:rel.shared.length,_shared:rel.shared,_rel:rel.ok,
-        why:rel.shared.length?`${r.why} يشاركه ${rel.shared.map(g=>(GENRES.find(([k])=>k===g)||[])[1]||g).join(" و")}.`:r.why}; })
-    .filter(r=>r._rel)
-    .sort((a,b)=>((b._g>=2)-(a._g>=2))||(b._g*6+b.score+(b.type===topRated?.type?3:0))-(a._g*6+a.score+(a.type===topRated?.type?3:0)));
+  const becauseRaw=kinshipOrder(personalize(allPoolTuples()),anchorGenreList,topRated?.type,topRated?.year)
+    .map(r=>({...r,_g:r._shared.length,
+      why:r._shared.length?`${r.why} يشاركه ${r._shared.map(g=>(GENRES.find(([k])=>k===g)||[])[1]||g).join(" و")}.`:r.why}));
   const becauseOrdered=nationalShareOrder(becauseRaw);
   const genreCounts={};
   state.genrePrefs.liked.forEach(g=>genreCounts[g]=(genreCounts[g]||0)+3);
@@ -10060,10 +10277,12 @@ function discoverySection(){
   const topGenre=Object.entries(genreCounts).sort((a,b)=>b[1]-a[1])[0]?.[0];
   const genreLabelAr=(GENRES.find(([k])=>k===topGenre)||[])[1];
   const want=take(state.movies.filter(m=>m.status==="want"&&!isWatchedTitle(m.title,m.year)&&isReleasedTitle(m.title,m.year,m))
-    .map(m=>({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,_ownWant:true})),24);
-  const fresh=take(UPDATES.filter(u=>u[2]==="recent"&&isReleasedTitle(u[0],u[4])&&!state.notForMe.includes(u[0].toLowerCase())&&!isWatchedTitle(u[0],u[4])&&!inLibraryTitle(u[0],null,u[4]))
-    .map(u=>({title:u[0],year:u[4],type:"movie",imdb:null,why:u[3],venue:u[6]}))
-,18);
+    .map(m=>({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,genres:m.genres,poster:m.poster,originalTitle:m.originalTitle,ext:m.ext,_ownWant:true})),24);
+  const fresh=take(releasesItems().filter(isRecentRelease)
+    .sort((a,b)=>String(b.iso).localeCompare(String(a.iso)))
+    .map(x=>({title:x.title,year:x.year,type:x.type||"movie",imdb:x.imdbRating??null,
+      why:releaseWhy(x),venue:x.venue||null,genres:x.genres||null,poster:x.poster||null,
+      originalTitle:x.originalTitle||null,ext:x.imdbId?{imdb:x.imdbId}:null})),18);
   const moodTuples=[...(REC_POOL[state.mood]||[]),...(MOOD_RELATED[state.mood]||[]).flatMap(k=>REC_POOL[k]||[])];
   const eligible=list=>{ const seen=new Set(),out=[];
     for(const x of list||[]){ const k=normTitle(x.title);
@@ -10098,6 +10317,17 @@ function discoverySection(){
   if(specs.length){
     const cap=Math.max(6,Math.min(18,Math.ceil(unionSize/specs.length)));
     const taken=new Set(used), cursor={};
+    /* v188: the because row's closest titles are secured FIRST —
+       round-robin let genre/mood rows steal #2/#3 kin, so the row
+       opened with a farther title. Six secured, rest round-robin
+       (no row starves: v163 lesson kept). */
+    if(specs.includes("because")){
+      for(const x of cand.because){
+        if(allocated.because.length>=Math.min(6,cap)) break;
+        if(taken.has(normTitle(x.title))||!shareEligible(x,allocated.because)) continue;
+        taken.add(normTitle(x.title)); allocated.because.push(x);
+      }
+    }
     let progressed=true;
     while(progressed){ progressed=false;
       for(const key of specs){
@@ -10257,7 +10487,7 @@ function viewAllData(key){
   const rec=(items,note)=>({items,kind:"mini",context:null,endless:true,note});
   if(key==="want"){
     const items=sortPersonalList(state.movies.filter(m=>m.status==="want"&&!isWatchedTitle(m.title,m.year))
-      .map(m=>({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,id:m.id,rating:m.rating||null,genres:m.genres,_ownWant:true})));
+      .map(m=>({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,id:m.id,rating:m.rating||null,genres:m.genres,poster:m.poster,originalTitle:m.originalTitle,ext:m.ext,_ownWant:true})));
     return {items,kind:"mini",context:"own",endless:false,
       note:"كل قائمة مشاهدتك — الصادر والقادم، اضغط أي عنوان لصفحته."};
   }
@@ -10289,7 +10519,7 @@ function viewAllData(key){
       :key==="awardsAll"?[...mergeAwardTitles(AWARDS_RECORD),...headlines]
       :mergeAwardTitles(AWARDS_RECORD.filter(x=>"awards-"+x.row===key));
     return {items,kind:"awards",context:null,endless:false,
-      note:"سجل موثّق: مرشحون وفائزون ونجوم — الأوسكار والإيمي والمهرجانات وسباق الموسم، وحديث الجوائز بمصدره وتاريخه."};
+      note:"سجل موثّق لأبرز المرشحين والفائزين والنجوم — الأوسكار والإيمي والمهرجانات وسباق الموسم، وحديث الجوائز بمصدره وتاريخه."};
   }
   if(key.startsWith("boxoffice")){
     const items=boxOfficeItems();
@@ -10307,15 +10537,15 @@ function viewAllData(key){
       note:"أفلام صدرت أول مرة في مثل هذا اليوم — التاريخ من Wikidata والبوستر والتقييم من IMDb.",empty:"جارٍ جمع ذكريات اليوم تلقائيًا… ستظهر هنا فور وصولها."};
   }
   if(key.startsWith("coming")){
-    const venueOf=x=>x.venue||"cinema";
+    const venueOf=x=>x.venue||null;
     const all=releasesItems().filter(x=>!isWatchedTitle(x.title,x.year,x))
       .filter(x=>state.updFilter==="all"||venueOf(x)===state.updFilter);
-    const released=all.filter(x=>{const n=daysUntil(x.iso);return n!==null?n<=0:(x.kind==="recent"||x.stage==="released");})
+    const released=all.filter(isRecentRelease)
       .sort((a,b)=>String(b.iso||"").localeCompare(String(a.iso||""))).map(x=>({...x,_isNew:true}));
-    const notYet=all.filter(x=>!released.some(r=>normTitle(r.title)===normTitle(x.title)))
+    const notYet=all.filter(x=>!released.some(r=>sameWork(r,x)))
       .sort((a,b)=>(a.anticipation||90)-(b.anticipation||90)||String(a.iso||"9999").localeCompare(String(b.iso||"9999")));
-    const finished=notYet.filter(x=>x.stage==="finished"||x.stage==="released");
-    const production=notYet.filter(x=>x.stage!=="finished"&&x.stage!=="released");
+    const finished=notYet.filter(x=>x.stage==="finished"||x.stage==="released"||(x.iso&&!["filming","post","pre"].includes(x.stage)));
+    const production=notYet.filter(x=>["filming","post","pre"].includes(x.stage)||!x.iso);
     const items=key==="coming-released"?released:key==="coming-finished"?finished
       :key==="coming-production"?production:[...released,...finished,...production];
     return {items,kind:"release",context:null,endless:false,
@@ -10326,12 +10556,9 @@ function viewAllData(key){
     if(topRated){
       const anchorGenres=new Set(GENRE_OF[topRated.title]||topRated.genres||[]);
       const anchorGenreList=[...anchorGenres];
-      const primary=personalize(allPoolTuples())
-        .map(r=>{ const rel=relatedToAnchor(genresFor(r.title,r).map(l=>GENRE_KEYS[l]||l),anchorGenreList);
-          return {...r,_g:rel.shared.length,_rel:rel.ok,
-            why:rel.shared.length?`${r.why} يشاركه ${rel.shared.map(g=>(GENRES.find(([k])=>k===g)||[])[1]||g).join(" و")}.`:r.why}; })
-        .filter(r=>r._rel)
-        .sort((a,b)=>((b._g>=2)-(a._g>=2))||(b._g*6+b.score)-(a._g*6+a.score));
+      const primary=kinshipOrder(personalize(allPoolTuples()),anchorGenreList,topRated.type,topRated.year)
+        .map(r=>({...r,_g:r._shared.length,
+          why:r._shared.length?`${r.why} يشاركه ${r._shared.map(g=>(GENRES.find(([k])=>k===g)||[])[1]||g).join(" و")}.`:r.why}));
       const primaryOrdered=nationalShareOrder(primary);
       return rec(vaEndless(primaryOrdered,true,x=>relatedToAnchor(genresFor(x.title,x).map(l=>GENRE_KEYS[l]||l),anchorGenreList).ok),
         "كلها قريبة منه في النوع والأجواء — «المزيد» يجلب عناوين جديدة مرتبطة به فقط حتى تنفد كل العناوين المرتبطة المعروفة، وما شاهدته أو قيّمته أو في قائمتك لا يظهر هنا.");
@@ -10346,21 +10573,25 @@ function viewAllData(key){
         .forEach(g=>genreCounts[g]=(genreCounts[g]||0)+(m.fav?2:1)); });
     const topGenre=Object.entries(genreCounts).sort((a,b)=>b[1]-a[1])[0]?.[0];
     if(topGenre){
-      const primary=personalize(allPoolTuples()
-        .filter(([t])=>(GENRE_OF[t]||[]).includes(topGenre)));
-      return rec(vaEndless(primary,true,x=>(GENRE_OF[x.title]||[]).includes(topGenre)),
+      const inGenre=x=>genresFor(x.title,x).some(l=>(GENRE_KEYS[l]||l)===topGenre);
+      const primary=personalize(allPoolTuples()).filter(inGenre);
+      return rec(vaEndless(primary,true,inGenre),
         "من نوعك المفضل فقط — «المزيد» يجلب عناوين جديدة منه حتى تنفد المعروفة.");
     }
     key="discoverAll";
   }
   if(key==="fresh"){
-    const primary=releasesItems()
-      .filter(x=>{const n=daysUntil(x.iso);return n!==null?n<=0:x.kind==="recent";})
-      .sort((a,b)=>String(b.iso||"").localeCompare(String(a.iso||"")))
-      .map(x=>({title:x.title,year:x.year,type:x.type||"movie",imdb:x.imdbRating??null,
-        why:releaseWhy(x),venue:x.venue}));
-    return rec(vaEndless(primary,true),
-      "الصادر حديثًا أولًا، ثم ترشيحات قوية وفق ذوقك — «المزيد» يجلب عناوين جديدة.");
+    /* v188 audit: this page was endless — after the recent titles it
+       appended the whole taste pool, so Frieren (2023) sat under
+       «صدر حديثًا» and the count claimed 151. Recent means recent:
+       released within the feed window, newest first, finite. */
+    const items=releasesItems()
+      .filter(isRecentRelease)
+      .filter(x=>!isExcludedTitle(x.title,x.year,x.type,x))
+      .sort((a,b)=>String(b.iso||"").localeCompare(String(a.iso||""))||(b.votes||0)-(a.votes||0))
+      .map(x=>({...x,imdb:x.imdbRating??null,why:releaseWhy(x)}));
+    return {items,kind:"mini",context:null,endless:false,
+      note:"أحدث ما صدر، الأحدث أولًا — بتاريخ الصدور الحقيقي."};
   }
   if(key==="mixed"){
     const primary=personalize([
@@ -10372,7 +10603,8 @@ function viewAllData(key){
   if(key==="moodAll"||key==="moodRow"){
     const tuples=[...(REC_POOL[state.mood]||[]),
       ...(MOOD_RELATED[state.mood]||[]).flatMap(k=>REC_POOL[k]||[])];
-    const moodGenres=new Set(tuples.flatMap(([t,y,ty])=>genresFor(t,{year:y,type:ty}).map(l=>GENRE_KEYS[l]||l)));
+    const MOOD_CORE={laugh:["comedy"],thrill:["thriller","crime","mystery"],cry:["drama","romance"],think:["drama","mystery","scifi"],chill:["comedy","drama","family","animation"],horror:["horror","thriller"],romance:["romance"],epic:["adventure","action","fantasy","history","war"]};
+    const moodGenres=new Set(MOOD_CORE[state.mood]||[]);
     return rec(vaEndless(personalize(tuples),false,
       x=>genresFor(x.title,x).some(l=>moodGenres.has(GENRE_KEYS[l]||l))),
       "وفق مزاجك الليلة وذوقك — «المزيد» يجلب عناوين جديدة من أجواء هذا المزاج حتى تنفد المعروفة. غيّر المزاج من الرئيسية ويتغير هذا كله.");
@@ -10380,8 +10612,8 @@ function viewAllData(key){
   if(key==="strong"){
     const primary=personalize(REC_POOL.strong||[])
       .map(r=>({...r,why:r.imdb?`ترشيح قوي بتقييم IMDb ${Number(r.imdb).toFixed(1)} — ${r.why}`:r.why}));
-    return rec(vaEndless(primary,true),
-      "ترشيحات قوية عالية التقييم، مرتبة وفق ذوقك — «المزيد» يجلب عناوين جديدة حتى تنفد المعروفة.");
+    return rec(vaEndless(primary,true,x=>Number(x.imdb)>=8),
+      "ترشيحات قوية بتقييم IMDb 8 فأكثر، مرتبة وفق ذوقك — «المزيد» يجلب عناوين جديدة حتى تنفد المعروفة.");
   }
   /* discoverAll / new / fallback */
   return rec(vaEndless(diverseOrder(personalize(allPoolTuples()),999),true),
@@ -10433,7 +10665,7 @@ function viewAllSection(){
   const personal=data.kind==="library"||data.kind==="watched"||data.context==="own";
   const ulClass=personal&&listIsRows()?"condensed-list":data.kind==="library"?"grid lib-grid":data.kind==="watched"?"list list2":"sec-grid";
   const catLabel=(CATEGORY_OPTIONS.find(([k])=>k===category)||[])[1]||"الكل";
-  const catNote=category==="all"?"المعروض الآن: كل عناوين هذا القسم."
+  const catNote=category==="all"?"كل عناوين هذا القسم."
     :category==="anime"?`المعروض الآن: أنمي وأنيميشن — ياباني وعالمي، أفلامًا ومسلسلات${data.endless?" مخلوطة وفق ذوقك":""} داخل هذا القسم.`
     :`المعروض الآن: ${catLabel} فقط داخل هذا القسم.`;
   const emptyText=category!=="all"
@@ -10597,14 +10829,14 @@ function sectionCardItems(pool,filter,mixAnime=false){
 }
 function sectionCards(pool,filter,mixAnime=false){
   return sectionCardItems(pool,filter,mixAnime)
-    .map(r=>miniCard({title:r.title,year:r.year,type:r.type,imdb:r.imdb,why:r.why,trailer:true}));
+    .map(r=>miniCard({...r,trailer:true}));
 }
 function arabAsianSection(){
   const f=state.arabAsianFilter||"all";
   const cards=sectionCards(ARAB_ASIAN_POOL,f);
   return `<section class="plain" id="arabAsian" aria-label="السينما العربية والآسيوية">
     <h2>السينما العربية والآسيوية&nbsp;🌏</h2>
-    <p class="dim">أقوى ما قدمته السينما العربية واليابانية والكورية والصينية والهندية والتركية — ملصق وتقييمات موثقة ونبذة عربية وإعلان داخل صفحة كل عنوان.</p>
+    <p class="dim">مختارات قوية من السينما العربية واليابانية والكورية والصينية والهندية والتركية — ملصق وتقييمات موثقة ونبذة عربية وإعلان داخل صفحة كل عنوان.</p>
     <div class="filters sec-filters" role="group" aria-label="فلاتر السينما العربية والآسيوية">
       ${ARAB_ASIAN_FILTERS.map(([k,l])=>`<button type="button" class="chip${f===k?" on":""}" data-arab-asian-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}
     </div>
@@ -10679,7 +10911,7 @@ function calendarItems(){
       year:Number(x.iso.slice(0,4)),type:x.type||"movie",poster:x.poster||null,genres:x.genres||null}));
   const fromReminders=(state.reminders||[])
     .filter(r=>!r.iso||r.iso>=today)
-    .map(r=>({title:r.title,iso:r.iso||null,venue:r.iso?"cinema":"",stage:r.stage||null,
+    .map(r=>({title:r.title,iso:r.iso||null,venue:"",stage:r.stage||null,
       year:r.iso?Number(r.iso.slice(0,4)):(r.year||null),type:r.type||"movie",reminder:true}));
   const fromWant=state.movies.filter(m=>m.status==="want")
     .map(m=>{ const rs=releaseState(m.title,m.year,m);
@@ -10795,7 +11027,7 @@ function settingsSection(){
   <p class="dim" style="margin:6px 0 0">إخفاؤه لا يوقف المزامنة ولا يمسّ الطابور — العدد يبقى ظاهرًا داخل تبويب «المزامنة» نفسه.</p>
   <h3>${setIcon("pin")}موقعي للسينمات</h3>
   ${locationPicker()}
-  </section>`+tasteSection();
+  </section>`+tasteSection()+designerCreditHtml();
 }
 function tasteStats(){
   const rated=state.movies.filter(m=>m.rating);
@@ -10839,7 +11071,7 @@ function profileSection(){
   <h3>${setIcon("user")}اسمك</h3>
   <form id="profileNameForm"><div class="profile-name-row"><input id="profileNameInput" maxlength="40" autocomplete="name" dir="auto" placeholder="اسمك" value="${esc(state.profileName||"")}" aria-label="اسمك"><button class="btn btn-accent profile-name-save" type="submit">حفظ الاسم</button></div><p class="dim" style="margin:6px 0 0">يظهر في تحية الشريط العلوي وفي ملفك عند مشاركته، ويُحفظ على جهازك وفي النسخة الاحتياطية.</p></form>
   <h3>أقوى أربعة</h3>
-  ${top4.length?`<ul class="hrow">${top4.map(m=>miniCard({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,why:m.rating?`تقييمي ${m.rating}/10`:"",hideWatched:true,context:"top4"})).join("")}</ul>`
+  ${top4.length?`<ul class="hrow">${top4.map(m=>miniCard({...m,imdb:m.imdb||metaFor(m.title).imdb,why:m.rating?`تقييمي ${m.rating}/10`:"",hideWatched:true,context:"top4"})).join("")}</ul>`
     :`<p class="notice">${candidates.length?"اختر أقوى أربعة من مفضلتك أو تقييماتك العالية أدناه.":"لا مرشحين بعد — أضف عناوين وعلّمها "+setIcon("heartFill")+" أو قيّمها 8 فأكثر، وستظهر هنا للاختيار."}</p>`}
   <div class="top4-grid">${[0,1,2,3].map(i=>`
     <label class="top4-field"><span>${["الأول","الثاني","الثالث","الرابع"][i]}</span><select data-top4="${i}" aria-label="اختيار العنوان رقم ${i+1}">
