@@ -2617,7 +2617,7 @@ textarea{min-height:88px;line-height:1.6}
 .suggest-wrap{position:relative!important;width:100%!important;max-width:100%!important;min-width:0!important}
 .search-icon{position:absolute;inset-inline-start:18px;top:50%;transform:translateY(-50%);z-index:3;display:grid;place-items:center;color:var(--accent);pointer-events:none}
 .search-icon svg{width:21px;height:21px}
-#titleInput{width:100%!important;max-width:100%!important;height:60px!important;min-height:60px!important;border-radius:999px!important;border:1px solid rgba(232,179,75,.28)!important;background:linear-gradient(180deg,#241d33,#1a1526)!important;color:var(--text)!important;font-size:16px!important;font-weight:600;padding:0 54px 0 58px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 30px rgba(0,0,0,.30);outline:none;transition:border-color .18s,box-shadow .18s}
+#titleInput{width:100%!important;max-width:100%!important;height:60px!important;min-height:60px!important;border-radius:999px!important;border:1px solid rgba(232,179,75,.28)!important;background:linear-gradient(180deg,#241d33,#1a1526)!important;color:var(--text)!important;font-size:16px!important;font-weight:600;padding:0 58px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 30px rgba(0,0,0,.30);outline:none;transition:border-color .18s,box-shadow .18s}
 #titleInput::placeholder{color:#9d94ae;font-weight:500;font-size:15px}
 #titleInput:focus{border-color:rgba(232,179,75,.85)!important;box-shadow:0 0 0 4px rgba(232,179,75,.16),0 16px 36px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.07)}
 .search-clear{position:absolute!important;left:9px!important;right:auto!important;inset-inline-end:auto!important;top:50%!important;transform:translateY(-50%)!important;width:42px!important;height:42px!important;min-height:42px!important;margin:0!important;padding:0!important;border-radius:50%!important;background:rgba(232,179,75,.16)!important;color:var(--accent)!important;font-size:16px!important;display:grid!important;place-items:center!important;z-index:4!important}
@@ -2636,7 +2636,7 @@ textarea{min-height:88px;line-height:1.6}
 .suggest .sug-add:disabled{background:var(--accent)!important;color:var(--on-accent)!important;opacity:1!important}
 .suggest .badge{flex:0 0 auto}
 .sug-empty{padding:16px;text-align:center;color:var(--dim)}
-@media(max-width:380px){.search-head h2{font-size:19px}#titleInput{height:56px!important;min-height:56px!important;font-size:15px!important;padding:0 50px 0 54px!important}.search-icon{inset-inline-start:15px}.search-clear{left:7px!important;width:40px!important;height:40px!important;min-height:40px!important}}
+@media(max-width:380px){.search-head h2{font-size:19px}#titleInput{height:56px!important;min-height:56px!important;font-size:15px!important;padding:0 54px!important}.search-icon{inset-inline-start:15px}.search-clear{left:7px!important;width:40px!important;height:40px!important;min-height:40px!important}}
 
 /* ===== v158: release filters one row + drawn action icons +
    «أتابع حاليًا» entry (mirrors critical CSS in app.js) ===== */
@@ -2686,6 +2686,9 @@ header .stats-4 .stat:active{transform:scale(.97)}
 #library .lib-filters{display:grid!important;gap:8px}
 #library .lib-filters .chip{grid-column:auto!important;width:100%;min-width:0;height:44px;min-height:44px;padding:0 2px;font-size:12.5px;white-space:nowrap}
 @media(max-width:340px){#library .lib-filters .chip{font-size:11.5px}}
+/* v161: search placeholder never under the magnifier (mirrors app.js critical) */
+#titleInput{padding-inline-start:58px!important;padding-inline-end:58px!important;text-align:start}
+@media(max-width:380px){#titleInput{padding-inline-start:54px!important;padding-inline-end:54px!important}}
 </style>
 
 

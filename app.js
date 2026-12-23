@@ -71,6 +71,14 @@ body.drawer-open{overscroll-behavior:none}
 .suggest-wrap{position:relative}
 .search-icon{position:absolute;inset-inline-start:18px;top:50%;transform:translateY(-50%);z-index:3;display:grid;place-items:center;color:var(--accent,#e8b34b);pointer-events:none}
 .search-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+/* v161 (Ahmad 14:22): placeholder read «نب اسم…» — its first
+   letters hid under the magnifier because #titleInput padding
+   lived only in index.html and a cache mismatch shrank it.
+   Critical padding travels in app.js: 58px inline-start clears
+   the icon (18+21) with room, 58px inline-end clears the ×. */
+#titleInput{box-sizing:border-box;padding-inline-start:58px!important;padding-inline-end:58px!important;text-align:start}
+#titleInput::placeholder{opacity:.8}
+@media(max-width:380px){#titleInput{padding-inline-start:54px!important;padding-inline-end:54px!important}}
 /* v156 (Ahmad 13:25): rating popup — nice card in the middle of
    the screen, big stars in two rows of five with the number under
    each, so 7 or 8 is an easy, sure tap. Critical CSS travels in
@@ -3137,7 +3145,7 @@ function addSection(){ return `
     <div class="row">
       <div class="suggest-wrap">
         <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span>
-        <input id="titleInput" enterkeyhint="search" aria-label="اسم العنوان" role="combobox" aria-expanded="false" aria-controls="suggestList" autocomplete="off" dir="auto" placeholder="اكتب اسم الفيلم أو المسلسل أو الأنمي…">
+        <input id="titleInput" enterkeyhint="search" aria-label="اسم العنوان" role="combobox" aria-expanded="false" aria-controls="suggestList" autocomplete="off" dir="auto" placeholder="ابحث عن فيلم أو مسلسل أو أنمي…">
         <button type="button" id="searchClear" class="search-clear" aria-label="مسح البحث" hidden>✕</button><ul class="suggest" id="suggestList" role="listbox" aria-label="اقتراحات" hidden></ul>
       </div>
     </div>
@@ -5530,7 +5538,9 @@ function openDetail(m,restoring){
       :`<button type="button" class="btn detail-state${watchedMark?" on":""}" id="dStatus" aria-pressed="${watchedMark}"><span class="card-act-ic" aria-hidden="true">${actIcon("eye")}</span>شاهدته${watchedMark?" ✓":""}</button>`}
     ${m._temp
       ?`<button type="button" class="btn btn-accent detail-state" id="dAddWant"><span class="card-act-ic" aria-hidden="true">${actIcon("plus")}</span>أضفه لقائمتي</button>`
-      :`<button type="button" class="btn detail-state on" id="dInList" aria-pressed="true" title="في قائمتك">✓ في قائمتك</button>`}
+      :m.status==="want"
+      ?`<button type="button" class="btn detail-state on" id="dInList" aria-pressed="true" title="في قائمة مشاهدتك">✓ في قائمتك</button>`
+      :`<button type="button" class="btn detail-state" id="dMoveWant" aria-pressed="false" title="انقله إلى قائمة مشاهدتك"><span class="card-act-ic" aria-hidden="true">${actIcon("plus")}</span>أريد مشاهدته</button>`}
   </div>
   <div class="scoregrid" data-detail-ratings-title="${esc(normTitle(canonTitle(m.title)))}" data-detail-ratings-year="${m.year||""}">
     <div data-rate-service="imdb"><b dir="ltr" data-rate-value>${_mr.imdb?"★ "+Number(_mr.imdb).toFixed(1)+"/10":_unreleased?"غير مقيّم بعد":"—"}</b><span class="svc-badge">${brandIcon("imdb")}IMDb</span></div>
@@ -5725,6 +5735,16 @@ function openDetail(m,restoring){
     const btn=card?.querySelector("[data-lib-remove],[data-mark-watched]")||card;
     if(btn) smoothCardAction(btn,()=>removeFromLibrary(m.id)); else removeFromLibrary(m.id); };
   const inListBtn=$("#dInList",d); if(inListBtn) inListBtn.onclick=()=>notify(`«${m.title}» في قائمتك بالفعل ✓ — للإزالة اضغط «إزالة من قائمتي» بالأسفل.`);
+  /* v161 (Ahmad 14:22, Pluto): «شاهدته» and «في قائمتك» are two
+     DIFFERENT lists — marking watched lit BOTH because any library
+     entry showed «✓ في قائمتك». Now «في قائمتك» = status want only;
+     a watched title offers «أريد مشاهدته» (off), and pressing it
+     MOVES it: watched evidence tombstoned via updateMovie, status
+     want, rating/fav/note kept, never both lit again. */
+  const moveWant=$("#dMoveWant",d); if(moveWant) moveWant.onclick=()=>{
+    updateMovie(m,{status:"want",watchedAt:null,
+      aniStatus:m.aniStatus==="completed"?"planning":m.aniStatus});
+    openDetail(m); };
   $("#dFav",d).onclick=()=>{ const target=ensureLib("want"); updateMovie(target,{fav:!target.fav}); openDetail(target); };
   const ne=$("#dNextEp",d); if(ne) ne.onclick=()=>{ bumpEpisode(m); openDetail(m); };
   const ns=$("#dNextSeason",d); if(ns) ns.onclick=()=>{ m.progress={season:(m.progress?.season||1)+1,episode:0}; m.aniStatus="watching"; save(); render(); openDetail(m); };
