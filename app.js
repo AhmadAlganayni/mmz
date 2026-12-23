@@ -9,7 +9,10 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v158-2026-12-23";
+const VERSION = "v165-2026-12-23";
+/* v165: MMZ restores every place itself; browser auto-restoration
+   on history.back() (rating popup) jumped home to the top. */
+try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -19,6 +22,17 @@ const mmzDiag=(where,e)=>{ try{ (window.__mmzErrors=window.__mmzErrors||[]).push
 const mmzGuard=(where,fn,fb)=>{ try{ return fn(); }catch(e){ mmzDiag(where,e); return fb; } };
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* v164 title wrap (Ahmad 14:36): a title must break elegantly —
+   «DAN DA DAN Season / 3» left the number orphaned alone. Keep
+   Season/Part/Chapter/Episode/Vol. glued to its number (NBSP) so
+   «Season 3» moves to the next line together, glue a short final
+   word to the word before it, and let a colon subtitle break
+   after the colon. Display only — data attributes keep esc(). */
+const titleHtml=t=>{let h=esc(t);
+  h=h.replace(/\b(Season|Part|Chapter|Episode|Volume|Vol\.|Book|Act)\s+(\d+|[IVX]+|One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten)\b/gi,"$1\u00A0$2");
+  h=h.replace(/:\s+/g,": <wbr>");
+  const w=h.split(" "); if(w.length>=3&&w[w.length-1].replace(/<[^>]+>/g,"").length<=3) h=w.slice(0,-1).join(" ")+"\u00A0"+w[w.length-1];
+  return h;};
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
 const enc = encodeURIComponent;
 /* v103 all-devices: <dialog>.showModal is missing on older Safari /
@@ -83,11 +97,16 @@ body.drawer-open{overscroll-behavior:none}
    the screen, big stars in two rows of five with the number under
    each, so 7 or 8 is an easy, sure tap. Critical CSS travels in
    app.js so a cache mismatch can never leave it unstyled. */
-.rate-pop-wrap{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:18px;background:rgba(5,4,10,.66);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);animation:mmzRateFade .16s ease}
+.rate-pop-wrap{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:18px;background:rgba(5,4,10,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:mmzRateFade .16s ease;will-change:opacity}
+.rate-pop-wrap.closing{animation:mmzRateFadeOut .15s ease forwards;pointer-events:none}
+@keyframes mmzRateFadeOut{from{opacity:1}to{opacity:0}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.rate-pop-wrap{background:rgba(5,4,10,.88)}}
 @keyframes mmzRateFade{from{opacity:0}to{opacity:1}}
-.rate-pop{width:min(392px,100%);max-height:calc(100dvh - 36px);overflow:auto;border-radius:26px;padding:20px 18px 18px;text-align:center;color:var(--text,#f5efe0);background:linear-gradient(165deg,#2a2138,#171221 70%);border:1px solid rgba(232,179,75,.38);box-shadow:0 30px 80px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.07);animation:mmzRatePop .18s ease}
+.rate-pop{width:min(392px,100%);max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);will-change:transform,opacity;overflow:auto;border-radius:26px;padding:20px 18px 18px;text-align:center;color:var(--text,#f5efe0);background:linear-gradient(165deg,#2a2138,#171221 70%);border:1px solid rgba(232,179,75,.38);box-shadow:0 30px 80px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.07);animation:mmzRatePop .18s ease}
 @keyframes mmzRatePop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.rate-pop-wrap,.rate-pop{animation:none}}
+.rate-pop-wrap.closing .rate-pop{animation:mmzRatePopOut .15s ease forwards}
+@keyframes mmzRatePopOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(8px) scale(.98)}}
+@media(prefers-reduced-motion:reduce){.rate-pop-wrap,.rate-pop,.rate-pop-wrap.closing,.rate-pop-wrap.closing .rate-pop{animation:none}}
 .rate-pop-head{display:flex;align-items:flex-start;gap:10px;text-align:start}
 .rate-pop-head>div{flex:1 1 auto;min-width:0}
 .rate-pop-kicker{font-size:12px;font-weight:800;color:var(--accent,#e8b34b);letter-spacing:.02em}
@@ -132,7 +151,49 @@ body.drawer-open{overscroll-behavior:none}
 .btn-accent .card-act-ic{color:inherit}
 .watch-now-entry{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:46px;min-height:46px;margin-top:8px;border-radius:999px;border:1px solid rgba(232,179,75,.35);background:linear-gradient(165deg,rgba(232,179,75,.16),rgba(232,179,75,.05));color:var(--accent,#e8b34b);font:inherit;font-size:14.5px;font-weight:900;cursor:pointer}
 .watch-now-entry .nav-ic{color:inherit}
-.watch-now-entry:active{transform:scale(.985)}`;
+.watch-now-entry:active{transform:scale(.985)}
+/* v163: «عرض الكل» on every home section/row — same elegant pill,
+   title and button on one baseline, never wrapping the title away.
+   Critical rules travel in app.js (cache-mismatch proof). */
+.row-head,.sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.row-head{margin:22px 0 0}
+.row-head .row-title{margin:0;min-width:0}
+.sec-head h2{margin:0;min-width:0}
+.view-all-btn{flex:0 0 auto;min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid rgba(232,179,75,.45);background:rgba(232,179,75,.10);color:var(--accent,#e8b34b);font:inherit;font-size:13px;font-weight:900;cursor:pointer;white-space:nowrap}
+.view-all-btn:active{transform:scale(.97)}
+.view-all-btn:focus-visible{outline:2px solid var(--accent,#e8b34b);outline-offset:2px}
+.sec-head-side{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+/* v164: news/trailers today + paired top entries, symmetric. */
+.entry-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.entry-pair .watch-now-entry{margin-top:0;font-size:13.5px;padding:0 6px;text-align:center;text-decoration:none}
+.news-card{display:flex;flex-direction:column;gap:7px;min-width:0}
+.news-img{position:relative;display:block;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:linear-gradient(160deg,#2a2140,#120e1a 135%);color:#fff;text-decoration:none}
+.news-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.news-img .news-fall{position:absolute;inset:0;display:grid;place-items:center;font-size:34px}
+.news-badge{align-self:flex-start}
+.news-title{font-weight:900;line-height:1.45;font-size:15px}
+.news-orig{font-size:11.5px;color:var(--dim,#a79fb5);line-height:1.35}
+.news-meta{font-size:12px;color:var(--dim,#a79fb5)}
+.news-card .mini-actions{margin-top:auto}
+.news-card .mini-actions a{display:flex;align-items:center;justify-content:center;text-decoration:none}
+@media(max-width:360px){.entry-pair .watch-now-entry{font-size:12px}}
+/* v164: ratings progress pill sat bottom inline-start (right in RTL)
+   over right-aligned headings («التالي» screenshot) — move it to the
+   opposite corner under the to-top button, smaller and quieter. */
+.rtlb-progress{position:fixed!important;top:auto!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;inset-inline-start:auto!important;inset-inline-end:12px!important;margin:0!important;max-width:36vw;font-size:10px;padding:3px 10px;opacity:.78;z-index:55;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#upnext .sec-head{scroll-margin-bottom:64px}
+/* v164 title wrap: balanced lines, no orphan word/number */
+.mini-title,.lib-title,.ptitle .font-display,.detail-title,.film-title,.diary-title,.top-rated-title,.rate-pop-title,.mini-fall,.lib-fall,.pfall .font-display,.news-title{text-wrap:balance;hyphens:none;overflow-wrap:break-word;word-break:normal}
+/* v165 compatibility fallback where :has() is unsupported */
+@supports not selector(:has(*)){
+.pactions.act-count-3,.mini-actions.act-count-3,.lib-actions.act-count-3{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.pactions.act-count-1,.mini-actions.act-count-1,.lib-actions.act-count-1{grid-template-columns:minmax(0,1fr)!important}
+.pactions.act-count-5>button:last-child,.mini-actions.act-count-5>button:last-child,.lib-actions.act-count-5>button:last-child{grid-column:1/-1!important}
+.filters.act-count-2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.filters.act-count-4,.filters.act-count-8{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.filters.act-count-6{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.mini-poster .mini-noposter-cover~.mini-fall{display:none!important}
+}`;
 document.head.appendChild(_cs); }catch{}
 
 /* v47 export/import arrows (Ahmad): one symmetric icon set everywhere —
@@ -175,7 +236,8 @@ const NAV_ICONS={
  follow:'<circle cx="9" cy="8.5" r="3.5"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><path d="M16 5.6a3.5 3.5 0 0 1 0 5.8M17.5 14.9A5.5 5.5 0 0 1 20.5 20"/>',
  globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5S9.6 5.8 12 3.5Z"/>',
  palette:'<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-.8-.6-1.3-.6-2.1 0-1 .8-1.7 1.9-1.7H17a4 4 0 0 0 4-4c0-4.2-4-7.5-9-7.5Z"/><circle cx="7.5" cy="10.5" r="1" fill="currentColor"/><circle cx="11" cy="7" r="1" fill="currentColor"/><circle cx="15.5" cy="9" r="1" fill="currentColor"/>',
- play:'<circle cx="12" cy="12" r="8.5"/><path d="m10 8.2 6 3.8-6 3.8Z" fill="currentColor" stroke="none"/>'
+ play:'<circle cx="12" cy="12" r="8.5"/><path d="m10 8.2 6 3.8-6 3.8Z" fill="currentColor" stroke="none"/>',
+ news:'<path d="M4 5h13v14H6a2 2 0 0 1-2-2Z"/><path d="M17 8h2a1 1 0 0 1 1 1v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 13h7M7 17h4"/>'
 };
 const navIcon=k=>`<span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${NAV_ICONS[k]}</svg></span>`;
 
@@ -379,15 +441,15 @@ let state={
   notForMe: store.get("not-for-me", []), genrePrefs: store.get("genre-prefs", {liked:[],disliked:[]}),
   location: store.get("location", {country:"EG",city:"",label:"مصر"}),
   profileName: store.get("profile-name", ""), profileAvatar: store.get("profile-avatar", null), namePromptDismissed: store.get("name-prompt-dismissed", false),
-  releasesCache: store.get("releases-cache", null), watchedSet: store.get("watched-set", []), removedTitles: store.get("removed-titles", []), knownTitles: store.get("known-titles", []), watchedRegistry: store.get("watched-registry", []), unwatchedTitles: store.get("unwatched-titles", []), watchedSort:"recent", reminders: store.get("reminders", []),
+  releasesCache: store.get("releases-cache", null), newsCache: store.get("news-cache", null), watchedSet: store.get("watched-set", []), removedTitles: store.get("removed-titles", []), knownTitles: store.get("known-titles", []), watchedRegistry: store.get("watched-registry", []), unwatchedTitles: store.get("unwatched-titles", []), watchedSort:"recent", reminders: store.get("reminders", []),
   libraryMigrationV21: store.get("library-migration-v21", false),
   watchlistImports: store.get("watchlist-imports", {}), pendingLink: store.get("pending-link", null), proxyUrl: normalizeProxyUrl(store.get("proxy-url", ""))||DEFAULT_PROXY_URL, proxyHealth: store.get("proxy-health", null),
   onboarded: store.get("onboarded", null), onboardStep:0, onboardFavs:[], installBannerDismissed: store.get("install-banner-dismissed", false),
-  discFilter:{type:"all",minRating:0}, arabAsianFilter:"all", animationFilter:"all", csvPreview:null, genreBrowse:null,
+  discFilter:{type:"all",minRating:0}, arabAsianFilter:"all", animationFilter:"all", csvPreview:null, genreBrowse:null, viewAll:null,
   notice:"", undo:null, view:null, viewOpener:null, openedSync:store.get("opened-sync",null), editingAccount:null, kbPad:0, where:null, drawer:false, drawerTarget:null, drawerTab:"accounts", drawerOpener:null,
   dl: store.get("download", {status:"idle",done:0,total:0,at:null}),
   following: store.get("following", []), customLists: store.get("custom-lists", []), openListId:null, sharedList:null, sharePublic: store.get("share-public", true), shareList: store.get("share-list", "watchlist"), followView:null,
-  pageLimits:{library:30,watched:30,diary:30,calendar:30,stats:30}, statsList:null, /* v106: lighter first DOM, sentinel grows */
+  pageLimits:{library:30,watched:30,diary:30,calendar:30,stats:30,viewAll:30}, statsList:null, /* v106: lighter first DOM, sentinel grows */
 };
 for(const k of ["sync","recs","diary","top4","notForMe","watchedSet","removedTitles","knownTitles","watchedRegistry","unwatchedTitles","reminders","following","customLists"]) if(!Array.isArray(state[k])) state[k]=[];
 for(const k of ["accounts","watchlistImports"]) if(!state[k]||typeof state[k]!=="object"||Array.isArray(state[k])) state[k]={};
@@ -1305,15 +1367,38 @@ const isExcludedTitle=(title,year,type,src)=>
    open or not, without rebuilding the page or losing scroll.
    Own want row + Top4 are his deliberate lists, exempt. Release
    cards keep in-library (reminder) but never watched/rated. */
+function cleanupEmptyRows(root){
+  /* v163 (Ahmad 14:30): marking the sole «اكتشاف جديد لك» card
+     watched left its heading orphaned directly above «مزاج
+     الليلة» — two headings stacked, ugly collapse. A row whose
+     last card leaves takes its heading (and «عرض الكل») with it,
+     everywhere, the same instant. */
+  try{
+    (root||document).querySelectorAll("ul.hrow").forEach(ul=>{
+      if(ul.querySelector("[data-card-title]")) return;
+      const head=ul.previousElementSibling;
+      if(head&&head.classList&&head.classList.contains("row-head")) head.remove();
+      ul.remove();
+    });
+  }catch{}
+}
 function purgeExcludedCards(root){
   try{
+    let removed=0;
     (root||document).querySelectorAll("[data-rec-context]").forEach(c=>{
       const ctx=c.dataset.recContext;
       if(ctx==="own"||ctx==="top4") return;
       const t=c.dataset.cardTitle, y=c.dataset.cardYear?Number(c.dataset.cardYear):null;
       const bad=ctx==="release"?isWatchedTitle(t,y):isExcludedTitle(t,y,c.dataset.cardType);
-      if(bad) c.remove();
+      if(bad){ c.remove(); removed++; }
     });
+    cleanupEmptyRows(root);
+    /* Evidence arriving late (linked import/harvest) must REFILL
+       the row from the pool, not just delete — schedule the
+       scroll-preserving background rebuild. */
+    if(removed){ const rows=[...document.querySelectorAll("#discover ul.hrow")];
+      if(!rows.length||rows.some(r=>r.querySelectorAll("[data-card-title]").length<6))
+        pendingBackgroundRender=true; }
   }catch{}
 }
 function rememberWatched(title,year,type){
@@ -2307,6 +2392,7 @@ function removeTitleCardsInPlace(title,exceptCard){
     if(c.closest("#watched,#library,#statsList")) return;
     c.remove();
   });
+  cleanupEmptyRows(document);
 }
 
 /* One tap «شاهدته» on any card: library watched + diary today + sync
@@ -2576,6 +2662,12 @@ function smoothCardAction(btn,fn,opts={}){
       }
     });
     if(opts.removeDuplicates!==false) removeTitleCardsInPlace(title,card);
+    cleanupEmptyRows(document);
+    /* refill only a row left short/empty — background rebuild
+       preserves scroll, and a healthy row is never refreshed */
+    if(!container||!container.isConnected
+      ||container.querySelectorAll("[data-card-title]").length<6)
+      pendingBackgroundRender=true;
     refreshHomesInPlace(card);
     restoreScroll();
     requestAnimationFrame(restoreScroll);
@@ -2677,7 +2769,7 @@ function saveNavNow(){
     const frames=[...detailStack.map(f=>_frameSnap(f)),...(currentFrame&&detailIsOpen(d)?[_frameSnap(currentFrame,d.scrollTop)]:[])].filter(Boolean);
     const snap={at:Date.now(),homeScroll:window.scrollY||0,
       search:inp?inp.value:"",view:state.view||null,viewScroll:body?body.scrollTop:0,
-      genreBrowse:state.genreBrowse||null,statsList:state.statsList||null,
+      genreBrowse:state.genreBrowse||null,statsList:state.statsList||null,viewAll:state.viewAll||null,viewAllLimit:state.pageLimits.viewAll||30,
       animationFilter:state.animationFilter||"all",arabAsianFilter:state.arabAsianFilter||"all",
       drawer:!!state.drawer,drawerTab:state.drawerTab||null,drawerScroll:dr?dr.scrollTop:0,
       frames};
@@ -2703,6 +2795,8 @@ function restoreNav(){
   try{
     if(snap.genreBrowse) state.genreBrowse=snap.genreBrowse;
     if(snap.statsList) state.statsList=snap.statsList;
+    if(snap.viewAll){ state.viewAll=snap.viewAll;
+      if(snap.viewAllLimit) state.pageLimits.viewAll=snap.viewAllLimit; }
     if(snap.animationFilter) state.animationFilter=snap.animationFilter;
     if(snap.arabAsianFilter) state.arabAsianFilter=snap.arabAsianFilter;
     const inp=$("#titleInput");
@@ -2757,11 +2851,11 @@ function stopTrailer(){
    without blocking, header+search paint first and the heavy
    sections fill in one per frame, background work waits for idle. */
 let bootSectionsPending=true, bootFillScheduled=false;
-const BOOT_SECTIONS=[["discovery",()=>discoverySection()],["coming",()=>comingSoonSection()],
+const BOOT_SECTIONS=[["discovery",()=>discoverySection()],["coming",()=>comingSoonSection()],["news",()=>newsSection()],
   ["upnext",()=>upNextSection()],["mood",()=>moodSection()],
   ["watched",()=>watchedSection()],["library",()=>librarySection()]];
 const bootPlaceholders=()=>BOOT_SECTIONS.map(([k])=>
-  `<div data-defer-section="${k}"${{discovery:' id="discover"',coming:' id="coming"',mood:' id="mood"',watched:' id="watched"',library:' id="library"'}[k]||""} aria-hidden="true"></div>`).join("");
+  `<div data-defer-section="${k}"${{discovery:' id="discover"',coming:' id="coming"',news:' id="news"',mood:' id="mood"',watched:' id="watched"',library:' id="library"'}[k]||""} aria-hidden="true"></div>`).join("");
 /* v140 freeze audit: background scans (posters 1162 titles, ratings
    universe, DOM rect walks) ran as ONE synchronous task each and
    competed with scroll/taps on a weak phone = visible freeze.
@@ -2793,7 +2887,7 @@ function fillBootSections(){
       const appEl2=document.querySelector("#app"); if(appEl2) appEl2.style.minHeight="";
       idleLater(()=>loadPosters(),2500); return; }
     const [key,fn]=next, slot=document.querySelector(`[data-defer-section="${key}"]`);
-    if(slot){ try{ slot.outerHTML=fn(); const fresh=document.getElementById({discovery:"discover",coming:"coming",mood:"mood",watched:"watched",library:"library"}[key]||""); wire(fresh||document); }catch(e){ mmzDiag("boot-section:"+key,e); slot.remove(); } }
+    if(slot){ try{ slot.outerHTML=fn(); const fresh=document.getElementById({discovery:"discover",coming:"coming",news:"news",mood:"mood",watched:"watched",library:"library"}[key]||""); wire(fresh||document); }catch(e){ mmzDiag("boot-section:"+key,e); slot.remove(); } }
     requestAnimationFrame(()=>setTimeout(step,0)); // yield: paint + input between sections
   };
   requestAnimationFrame(()=>setTimeout(step,0));
@@ -2808,7 +2902,7 @@ function render(){
      first finishes the boot synchronously instead. */
   if(bootSectionsPending&&document.querySelector("#app .topbar"))
     bootSectionsPending=false;
-  posterEagerBudget=8; /* v106: indexes key on dataVersion — render must not throw them away */
+  posterEagerBudget=4; /* v164: 4 high-priority posters, not 8 competing on weak 4G */ /* v106: indexes key on dataVersion — render must not throw them away */
   /* v79: background renders (RT/LB fill, posters, toast) must never
      steal focus / close the keyboard while typing. Capture the
      focused field and restore it synchronously after re-render. */
@@ -2836,8 +2930,9 @@ function render(){
     const k=el.id||((el.form?.dataset?.acctForm||"")+"|"+(el.name||""));
     if(k) fieldSave.set(k,el.type==="checkbox"?el.checked:el.value); });
   const prevSide=$("#sideViewBody"), prevSideScroll=prevSide?prevSide.scrollTop:0;
-  const rowKey=r=>{ const sec=r.closest("section"); const head=r.previousElementSibling;
-    return (sec?.id||"")+"|"+(head&&/^H[23]$/.test(head.tagName)?head.textContent.trim().slice(0,60):""); };
+  const rowKey=r=>{ const sec=r.closest("section");
+    const head=r.previousElementSibling;
+    return (sec?.id||"")+"|"+(head?head.textContent.trim().slice(0,60):""); };
   const prevRows=new Map([...document.querySelectorAll(".hrow")].map(r=>[rowKey(r),r.scrollLeft]));
   const appEl=$("#app"), prevAppH=appEl?appEl.offsetHeight:0;
   const watched=state.movies.filter(m=>m.status==="watched");
@@ -2867,7 +2962,7 @@ function render(){
     <nav class="nav" aria-label="تنقل سريع">
       <a href="#mood">${navIcon("tonight")}ترشيحات الليلة</a><a href="#discover">${navIcon("discover")}اكتشف</a><a href="#coming">${navIcon("releases")}صدر حديثًا وقادم</a><button type="button" class="navchip" data-view="calendar" aria-haspopup="dialog">${navIcon("calendar")}تقويمي</button><button type="button" class="navchip" data-view="diary" aria-haspopup="dialog">${navIcon("diary")}يومياتي</button><button type="button" class="navchip" data-view="lists" aria-haspopup="dialog">${navIcon("lists")}قوائمي</button><button type="button" class="navchip" data-view="follow" aria-haspopup="dialog">${navIcon("follow")}المتابعة</button><button type="button" class="navchip" data-view="arabAsian" aria-haspopup="dialog">${navIcon("globe")}العربية والآسيوية</button><button type="button" class="navchip" data-view="animation" aria-haspopup="dialog">${navIcon("palette")}الأنيميشن</button>
     </nav>
-    <button type="button" class="watch-now-entry" data-view="watching" aria-haspopup="dialog">${navIcon("play")}أتابع حاليًا${watchingItems().length?` (${watchingItems().length})`:""}</button>
+    <div class="entry-pair"><button type="button" class="watch-now-entry" data-view="watching" aria-haspopup="dialog">${navIcon("play")}أتابع حاليًا${watchingItems().length?` (${watchingItems().length})`:""}</button><a class="watch-now-entry" href="#news">${navIcon("news")}نبض الشاشة</a></div>
     ${!isInstalled()&&!state.installBannerDismissed?`<div class="notice install-banner" role="status">
       ${logoHtml("top-logo",36)}
       <span class="install-banner-text"><b>ثبّت <bdi dir="ltr">MMZ</bdi> تطبيقًا على هاتفك</b><small>${installGuide()}</small></span>
@@ -2876,7 +2971,7 @@ function render(){
     </div>`:""}
 
   </header>
-  ${safeSection("add",addSection)}${bootSectionsPending?bootPlaceholders():safeSection("discovery",discoverySection)+safeSection("coming",comingSoonSection)+safeSection("upnext",upNextSection)+safeSection("mood",moodSection)+safeSection("watched",watchedSection)+safeSection("library",librarySection)}${safeSection("side",sideView)}
+  ${safeSection("add",addSection)}${bootSectionsPending?bootPlaceholders():safeSection("discovery",discoverySection)+safeSection("coming",comingSoonSection)+safeSection("news",newsSection)+safeSection("upnext",upNextSection)+safeSection("mood",moodSection)+safeSection("watched",watchedSection)+safeSection("library",librarySection)}${safeSection("side",sideView)}
   <div class="backdrop ${state.drawer?"open":""}" id="drawerBackdrop" ${state.drawer?"":"hidden"}></div>
   <aside class="drawer ${state.drawer?"open":""}" id="drawer" role="dialog" aria-modal="true" aria-label="الإعدادات والحسابات والمزامنة" style="padding-bottom:calc(20px + env(safe-area-inset-bottom) + ${state.kbPad||0}px)" ${state.drawer?"":"hidden"}>${state.drawer?safeSection("drawer",()=>drawerInnerHtml(pending)):""}</aside>${safeSection("where",whereSheet)}${safeSection("show",showSheet)}
   <button type="button" id="toTopBtn" class="to-top" aria-label="العودة إلى الأعلى">↑</button>${safeSection("onboarding",onboardingHtml)}`;
@@ -2941,6 +3036,7 @@ const SIDE_VIEWS={
   animation:{title:"الأنيميشن 🎨",body:()=>animationSection()},
   watching:{title:"أتابع حاليًا",body:()=>watchingSection()},
   genre:{title:()=>state.genreBrowse?`عناوين ${state.genreBrowse.label}`:"التصنيف",body:()=>genreSection()},
+  viewAll:{title:()=>state.viewAll?state.viewAll.title:"عرض الكل",body:()=>viewAllSection()},
   stats:{title:()=>state.statsList?state.statsList.title:"قائمتي",body:()=>statsListSection()},
 };
 function sideView(){
@@ -2956,9 +3052,32 @@ function sideView(){
     <div class="sideview-body" id="sideViewBody">${v.body()}</div>
   </div>`;
 }
+/* v163: back from any side page («عرض الكل» included) returns to
+   the EXACT home place — page scroll and every horizontal row's
+   scroll — captured before the side page opens, restored on close. */
+let homeReturn=null;
+const hrowKey=r=>{ const sec=r.closest("section");
+  const head=r.previousElementSibling;
+  return (sec?.id||"")+"|"+(head?head.textContent.trim().slice(0,60):""); };
+function captureHomeReturn(){
+  homeReturn={y:window.scrollY||0,
+    rows:new Map([...document.querySelectorAll(".hrow")].map(r=>[hrowKey(r),r.scrollLeft]))};
+}
+function restoreHomeReturn(){
+  if(!homeReturn||state.drawer) return;
+  const {y,rows}=homeReturn; homeReturn=null;
+  const apply=()=>{
+    if(Math.abs((window.scrollY||0)-y)>1) window.scrollTo({top:y,behavior:"instant"});
+    document.querySelectorAll(".hrow").forEach(r=>{
+      const v=rows.get(hrowKey(r));
+      if(v&&Math.abs(r.scrollLeft-v)>1) r.scrollLeft=v; });
+  };
+  apply(); requestAnimationFrame(apply);
+}
 function openView(name,opener){
   if(!SIDE_VIEWS[name]) return;
   const wasOpen=!!state.view;
+  if(!wasOpen) captureHomeReturn();
   state.view=name; state.viewOpener=opener||name;
   if(name==="diary") state.pageLimits.diary=PAGE_SIZE;
   if(name==="calendar") state.pageLimits.calendar=PAGE_SIZE;
@@ -2979,9 +3098,11 @@ function openView(name,opener){
 function closeView(fromPop){
   if(!state.view) return;
   if(state.view==="stats") state.statsList=null;
+  if(state.view==="viewAll") state.viewAll=null;
   state.view=null; state.viewOpener=null;
   const node=$("#sideView"); if(node) node.remove();
   if(!state.drawer) document.body.classList.remove("drawer-open");
+  restoreHomeReturn(); /* v163: exact home scroll, one step back */
   if(recsDirty) markRecsDirty();
   if(!fromPop){ viewPopping=true; history.back(); }
 }
@@ -3056,7 +3177,7 @@ function backdropTap(el,fn){ if(!el) return; let downOn=false;
   el.onpointerdown=e=>{ downOn=e.target===el; };
   el.onclick=e=>{ const ok=e.detail===0||downOn; downOn=false; if(ok) fn(); }; }
 let overlayPointerDown=false,lastInteractAt=0,lastScrollAt=0,pendingBackgroundRender=false,pendingUpdateVersion=null;
-function modalOpen(){ return !!(state.drawer||state.view||state.where||state.show
+function modalOpen(){ return !!(window.__mmzRatePop||state.drawer||state.view||state.where||state.show
   ||detailIsOpen(document.querySelector("#detail"))); }
 function backgroundRender(){
   /* v150: exclusion purge is instant even when the rebuild must
@@ -3804,6 +3925,8 @@ const SYNOPSIS_AR={
  "Monster": "ينقذ الطبيب الياباني تينما حياة صبي بدل عمدة المدينة، فيكبر الصبي ليصبح قاتلًا متسلسلًا، وينطلق تينما في رحلة عبر أوروبا لوقف الوحش الذي أنقذه.",
  "Frieren: Beyond Journey's End": "بعد هزيمة ملك الشياطين، تعيش الساحرة الإلفة فريرين قرونًا أطول من رفاقها البشر، فتبدأ رحلة جديدة لتفهم مشاعرهم وقيمة الوقت القصير الذي قضته معهم.",
  "Manchester by the Sea": "يعود لي تشاندلر إلى بلدته بعد وفاة شقيقه ليصبح وصيًا على ابن أخيه المراهق، فيواجه ماضيه المؤلم وحزنه الذي لم يبرأ.",
+ "Nomadland": "بعد إغلاق مصنع بلدتها في نيفادا ووفاة زوجها، تبيع فيرن معظم ممتلكاتها وتعيش في شاحنة صغيرة تجوب بها الغرب الأمريكي بحثًا عن عمل موسمي، وتلتقي رحّالة حقيقيين يعيشون مثلها على الطريق.",
+ "The Rider": "يتعرض فارس الروديو الشاب برادي لإصابة خطيرة في الرأس تمنعه الأطباء بعدها من الركوب، فيحاول أن يجد معنى لحياته وهويته بعيدًا عن الخيول التي كانت كل عالمه في محمية باين ريدج.",
  "Kotch": "يرفض الأرمل المسن جوزيف كوتشر الانتقال لدار رعاية، ويغادر بيت ابنه ليعيش بحرية ويرافق جليسة أطفال شابة حامل في رحلة إنسانية دافئة.",
  "Looking for Mr. Goodbar": "تعيش المعلمة تيريزا حياة مزدوجة في نيويورك السبعينيات بين عملها نهارًا وبحثها المحفوف بالمخاطر عن الحب والحرية في الحانات ليلًا.",
  "Arrival": "تستعين الحكومة باللغوية لويز بانكس للتواصل مع كائنات فضائية هبطت في اثنتي عشرة سفينة، فتغير لغتهم إدراكها للزمن وحياتها كلها.",
@@ -4063,22 +4186,58 @@ function applyRating(title,year,type,n,anchorBtn){
   }
   pendingBackgroundRender=true;
 }
+/* v165 (Ahmad 14:39 Paprika): after rating, home jumped to the
+   top. Causes: history.back() browser scroll-restoration, the
+   background render queued by applyRating running while/just
+   after the popup closed, and no exit animation (card vanished).
+   Fix: capture the exact place on open (page + side view + every
+   horizontal row), defer background renders while open
+   (modalOpen), animate out, then restore the place across the
+   history pop — cancelled instantly if the user scrolls. */
+function captureRatePlace(){
+  const side=document.querySelector("#sideViewBody");
+  return {y:window.scrollY||0,sideY:side?side.scrollTop:0,
+    rows:[...document.querySelectorAll(".hrow")].map(r=>r.scrollLeft)};
+}
+function restoreRatePlace(place){
+  if(!place) return;
+  let cancelled=false;
+  const cancel=()=>{cancelled=true;};
+  addEventListener("touchmove",cancel,{passive:true,once:true});
+  addEventListener("wheel",cancel,{passive:true,once:true});
+  const apply=()=>{ if(cancelled) return;
+    if(Math.abs((window.scrollY||0)-place.y)>1) window.scrollTo({top:place.y,behavior:"instant"});
+    const side=document.querySelector("#sideViewBody");
+    if(side&&Math.abs(side.scrollTop-place.sideY)>1) side.scrollTop=place.sideY;
+    document.querySelectorAll(".hrow").forEach((r,i)=>{
+      if(place.rows[i]&&Math.abs(r.scrollLeft-place.rows[i])>1) r.scrollLeft=place.rows[i]; });
+  };
+  apply(); requestAnimationFrame(apply);
+  setTimeout(apply,80); setTimeout(apply,220); setTimeout(apply,420);
+}
 function closeRatePopup(fromPop){
-  const w=document.querySelector(".rate-pop-wrap"); if(!w) return;
-  const anchor=w._anchor; w.remove(); window.__mmzRatePop=false;
-  document.body.classList.remove("rate-pop-open");
-  if(anchor&&anchor.isConnected&&!w._saved){ try{anchor.focus({preventScroll:true});}catch{} }
-  if(!fromPop){ window.__mmzRatePopping=true; history.back(); }
+  const w=document.querySelector(".rate-pop-wrap"); if(!w||w._closing) return;
+  w._closing=true;
+  const anchor=w._anchor, place=w._place, saved=w._saved;
+  const reduced=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  w.classList.add("closing");
+  setTimeout(()=>{
+    w.remove(); window.__mmzRatePop=false;
+    document.body.classList.remove("rate-pop-open");
+    if(anchor&&anchor.isConnected&&!saved){ try{anchor.focus({preventScroll:true});}catch{} }
+    if(!fromPop){ window.__mmzRatePopping=true; history.back(); }
+    restoreRatePlace(place);
+  },reduced?0:150);
 }
 function openRatePopup(title,year,type,anchorBtn){
   document.querySelector(".rate-pop-wrap")?.remove();
   const cur=libByTitle(title,year)?.rating||0;
   const wrap=document.createElement("div");
-  wrap.className="rate-pop-wrap"; wrap._anchor=anchorBtn||null; wrap._saved=false;
+  wrap.className="rate-pop-wrap"; wrap._anchor=anchorBtn||null; wrap._saved=false; wrap._place=captureRatePlace();
   wrap.innerHTML=`<div class="rate-pop" role="dialog" aria-modal="true" aria-label="قيّم ${esc(title)} من 10 نجوم">
     <div class="rate-pop-head"><div>
       <div class="rate-pop-kicker">⭐ قيّمه</div>
-      <div class="rate-pop-title" dir="auto">${esc(title)}${year?` <span class="dim" dir="ltr">(${year})</span>`:""}</div>
+      <div class="rate-pop-title" dir="auto">${titleHtml(title)}${year?` <span class="dim" dir="ltr">(${year})</span>`:""}</div>
     </div><button type="button" class="rate-pop-close" aria-label="أغلق">✕</button></div>
     <p class="rate-pop-sub">اختر تقييمك من 10 نجوم — اضغط النجمة ويُحفظ فورًا.</p>
     <div class="rate-pop-stars" dir="ltr" role="group" aria-label="اختر تقييمك من 10">
@@ -4235,6 +4394,20 @@ try{ if(!store.get("poster-v94",false)){ let changed=false;
   if(changed){ store.set("posters",posterCache); save(); }
   store.set("poster-v94",true);
 } }catch{}
+/* v165 (Ahmad 14:41): Insomniacs After School is BOTH a 2023 anime
+   series and a 2023 live-action film. The IMDb poster lookup
+   returned the live-action film first and the wrong art was then
+   cached on-device, so a source-order fix alone would never show.
+   Purge that one ambiguous cached poster once; the AniList-first
+   anime chain below refetches the anime key art. A live-action
+   movie entry is untouched. */
+try{ if(!store.get("poster-v165-insomniacs",false)){ let changed=false;
+  for(const k of Object.keys(posterCache))
+    if(canonTitle(k)==="Insomniacs After School"&&!/s4\.anilist\.co/.test(posterCache[k]||"")){ delete posterCache[k]; changed=true; }
+  state.movies.forEach(m=>{ if(canonTitle(m.title)==="Insomniacs After School"&&m.type==="anime"&&m.poster&&!/s4\.anilist\.co/.test(m.poster)){ m.poster=null; changed=true; } });
+  if(changed){ store.set("posters",posterCache); save(); }
+  store.set("poster-v165-insomniacs",true);
+} }catch{}
 /* v33 best-poster rule: embedded TMDB key art first; new/search titles fetch AniList extraLarge -> TVMaze original -> iTunes 600 -> Wikipedia 500, never logo-only. v32 posters everywhere, anytime: embedded POSTERS first, then the
    on-device cache, then a live chain (Wikipedia pageimages -> iTunes
    artwork -> TVMaze/AniList) that caches the result on the library
@@ -4272,20 +4445,40 @@ const titleEn=t=>TITLE_EN[canonTitle(t)]||metaFor(t).wiki||t;
    Yakobean"; يد إلهية = "Yadon ilaheyya"), Wikipedia has no
    pageimage for some, and anime FILMS failed the type check.
    Every lookup now tries all known names. */
-const LOOKUP_ALIASES={"Insomniacs After School":["Kimi wa Houkago Insomnia","Kimi wa Hokago Insomnia","Kimi wa Hōkago Insomunia"],"باب الحديد":["Cairo Station","Bab el Hadid"],"عمارة يعقوبيان":["Omaret Yakobean","The Yacoubian Building"],"تراب الماس":["Diamond Dust"],"على كف عفريت":["Beauty and the Dogs"],"يد إلهية":["Yadon ilaheyya","Divine Intervention"],"بحب السيما":["I Love Cinema"],"سهر الليالي":["Sahar El Layaly","Sleepless Nights"],"أسماء":["Asmaa"],"Dr. Strangelove":["Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb"],"Ghost in the Shell":["Kôkaku kidôtai","Kokaku Kidotai","Koukaku Kidoutai"]};
+const LOOKUP_ALIASES={"Insomniacs After School":["Kimi wa Houkago Insomnia","Kimi wa Hokago Insomnia","Kimi wa Hōkago Insomunia"],"باب الحديد":["Cairo Station","Bab el Hadid"],"عمارة يعقوبيان":["Omaret Yakobean","The Yacoubian Building"],"تراب الماس":["Diamond Dust"],"على كف عفريت":["Beauty and the Dogs"],"يد إلهية":["Yadon ilaheyya","Divine Intervention"],"بحب السيما":["I Love Cinema"],"سهر الليالي":["Sahar El Layaly","Sleepless Nights"],"أسماء":["Asmaa"],"Dr. Strangelove":["Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb"],"Ghost in the Shell":["Kôkaku kidôtai","Kokaku Kidotai","Koukaku Kidoutai"],
+/* v165: IMDb writes Russiago/Season 2, AniList Russia-go/2nd Season */
+"Tokidoki Bosotto Russiago de Dereru Tonari no Alya-san Season 2":["Tokidoki Bosotto Russia-go de Dereru Tonari no Alya-san 2nd Season","Alya Sometimes Hides Her Feelings in Russian Season 2"],
+"Sousou no Frieren 3rd Season":["Frieren: Beyond Journey's End Season 3","Sousou no Frieren Season 3"]};
 const titleAliases=t=>[...new Set([canonTitle(t),...(LOOKUP_ALIASES[canonTitle(t)]||[]),titleEn(t)])].filter(Boolean);
 /* v33 speed: cards load w342 (never original), detail w500; lazy below
    fold, first posters eager, async decode, fade-in over shimmer. */
+/* v164 poster-speed audit (Ahmad 14:32: posters sometimes lag):
+   (1) only TMDB/Amazon URLs were resized — AniList extraLarge,
+   TVMaze original, iTunes 600 and YouTube hqdefault shipped full
+   size to ~168px cards; every known host now downsizes.
+   (2) 8 eager high-priority posters competed at once; now 4.
+   (3) known-CORS hosts load crossorigin so the SW caches the ONE
+   response it can verify instead of a failed CORS probe + a second
+   opaque fetch (see sw.js). */
 const posterSized=(u,w)=>{ if(!u) return u;
   if(/image\.tmdb\.org|media\.themoviedb\.org/.test(u)) return u.replace(/\/t\/p\/(w\d+|original)\//,`/t/p/w${w}/`);
   if(u.includes("m.media-amazon.com")) return u.replace(/@\._V1_.*\.jpg$/,`@._V1_UX${w}_.jpg`);
+  if(/mzstatic\.com/.test(u)) return u.replace(/\/\d+x\d+bb\.(jpg|png)/,`/${w}x${Math.round(w*1.5)}bb.$1`);
+  if(/s4\.anilist\.co/.test(u)) return u.replace(/\/cover\/(?:extraLarge|large|medium)\//,w<=185?"/cover/medium/":"/cover/large/");
+  if(/static\.tvmaze\.com/.test(u)&&w<=342) return u.replace(/original_untouched/,"medium_portrait");
+  if(/i\.ytimg\.com/.test(u)) return u.replace(/\/(?:hqdefault|maxresdefault|sddefault)\.jpg/,w<=342?"/mqdefault.jpg":"/hqdefault.jpg");
   /* v103: Wikimedia originals are already small; a synthesized thumb
      wider than the original returns 400 (LOTR). Use the original. */
   return u; };
-let posterEagerBudget=6;
+const posterSrcset=u=>{
+  if(!/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.com/.test(u||"")) return "";
+  return ` srcset="${esc(posterSized(u,185))} 185w, ${esc(posterSized(u,342))} 342w, ${esc(posterSized(u,500))} 500w" sizes="(max-width:640px) 46vw, 180px"`;
+};
+const posterCors=u=>/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.com|upload\.wikimedia\.org|thumb\.wikimedia\.org/.test(u||"")?' crossorigin="anonymous"':"";
+let posterEagerBudget=4;
 const posterImg=(title,cls,movie)=>{const u=posterFor(title,movie); if(!u) return "";
   const eager=posterEagerBudget-->0;
-  return `<img class="${cls}" src="${esc(posterSized(u,342))}" alt="ملصق ${esc(title)}" loading="${eager?"eager":"lazy"}" ${eager?'fetchpriority="high"':""} decoding="async" referrerpolicy="no-referrer" data-poster-title="${esc(title)}" data-poster-year="${movie?.year||""}" data-poster-type="${movie?.type||""}" onload="this.classList.add('loaded')" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`;};
+  return `<img class="${cls}" src="${esc(posterSized(u,342))}"${posterSrcset(u)} alt="ملصق ${esc(title)}" loading="${eager?"eager":"lazy"}" ${eager?'fetchpriority="high"':""} decoding="async" referrerpolicy="no-referrer"${posterCors(u)} data-poster-title="${esc(title)}" data-poster-year="${movie?.year||""}" data-poster-type="${movie?.type||""}" onload="this.classList.add('loaded')" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`;};
 const posterFetching=new Map();
 let posterCacheTimer=null;
 function schedulePosterCacheSave(){ clearTimeout(posterCacheTimer);
@@ -4299,6 +4492,7 @@ function schedulePosterCacheSave(){ clearTimeout(posterCacheTimer);
    source times out, title variants get a second pass, and a broken
    URL is bypassed, never returned again. */
 const posterFetch=(url,opts={},ms=6000)=>{
+  if(typeof AbortController==="undefined") return fetch(url,opts); /* very old WebView */
   const c=new AbortController(); const t=setTimeout(()=>c.abort(),ms);
   return fetch(url,{...opts,signal:c.signal}).finally(()=>clearTimeout(t));
 };
@@ -4330,12 +4524,18 @@ async function fetchPoster(title,year,type,opts={}){
         return null; },
       async()=>{ // AniList cover (anime)
         if(type!=="anime") return null;
+        /* v165: single Media(search) returns season 1 for a season-3
+           query (Frieren) and exact-check then rejects its poster.
+           Scan the top matches and accept the exact season. */
         const r=await posterFetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({query:"query($s:String){Media(search:$s,type:ANIME){title{english romaji} seasonYear coverImage{extraLarge large}}}",variables:{s:title}})});
-        const j=await r.json(); const md=j.data?.Media;
-        if(!md||![title,...titleAliases(title)].some(n=>exactTitle(md.title?.english||"",n)||exactTitle(md.title?.romaji||"",n))) return null;
-        if(year&&md.seasonYear&&Math.abs(md.seasonYear-year)>1) return null;
-        const c=md.coverImage; return c?.extraLarge||c?.large; },
+          body:JSON.stringify({query:"query($s:String){Page(page:1,perPage:10){media(search:$s,type:ANIME,sort:SEARCH_MATCH){title{english romaji} synonyms seasonYear startDate{year} coverImage{extraLarge large}}}}",variables:{s:title}})});
+        const j=await r.json(); const list=j.data?.Page?.media||[];
+        const names=[title,...titleAliases(title)];
+        const md=list.find(x=>names.some(n=>exactTitle(x.title?.english||"",n)||exactTitle(x.title?.romaji||"",n)||(x.synonyms||[]).some(sy=>exactTitle(sy,n)))
+          &&(!year||!(x.seasonYear||x.startDate?.year)||Math.abs((x.seasonYear||x.startDate.year)-year)<=1));
+        if(!md) return null;
+        const c=md.coverImage, cover=c?.extraLarge||c?.large;
+        return cover&&!/\/default\.(?:jpg|png)/i.test(cover)?cover:null; },
       async()=>{ // TVMaze (series/anime key art), year-checked
         if(type==="movie") return null;
         const r=await posterFetch(`https://api.tvmaze.com/singlesearch/shows?q=${enc(alias)}`);
@@ -4371,8 +4571,15 @@ async function fetchPoster(title,year,type,opts={}){
         return pages.find(ok)?.thumbnail.source; },
     ];
     /* v108: sources race in parallel (priority order kept) — a
-       sequential chain could take 20s+ per visible card. */
-    const results=await Promise.all(tries.map(t=>t().catch(()=>null)));
+       sequential chain could take 20s+ per visible card.
+       v165: for ANIME the priority order itself was the bug —
+       IMDb/proxy came first and a same-title same-year live-action
+       adaptation (Insomniacs After School, 2023 film vs 2023 anime)
+       won over the correct AniList cover. AniList is the anime
+       authority and now wins; TVMaze/Wikipedia next; the IMDb
+       proxy is last for anime, never first. */
+    const ordered=type==="anime"?[tries[1],tries[2],tries[4],tries[3],tries[0]]:tries;
+    const results=await Promise.all(ordered.map(t=>t().catch(()=>null)));
     for(const u of results){ if(u&&!bypass.has(posterCanon(u))&&!brokenPosterUrls.has(posterCanon(u))){ posterCache[title]=u; schedulePosterCacheSave(); return u; } }
     return null;
   })();
@@ -4503,16 +4710,21 @@ async function loadPosters(){
      broken-poster path (bypass source, fetch a replacement). */
   try{
     const vh2=window.innerHeight||800;
+    let promoted=0;
     document.querySelectorAll("img[data-poster-title]:not(.loaded)").forEach(img=>{
       const r=img.getBoundingClientRect();
       if(r.bottom<0||r.top>vh2+200) return;
+      if(promoted>=6&&img.loading!=="eager") return; /* v164: never promote the whole page to high priority */
+      promoted++;
       if(img.complete&&img.naturalWidth>0){ img.classList.add("loaded"); return; }
       if(img.complete&&img.naturalWidth===0){ window.__mmzPosterRetry&&window.__mmzPosterRetry(img); return; }
       img.loading="eager"; try{ img.fetchPriority="high"; }catch{}
       if(!img.dataset.watchdog){ img.dataset.watchdog="1";
-        setTimeout(()=>{ if(img.isConnected&&!img.classList.contains("loaded")
-          &&!(img.complete&&img.naturalWidth>0))
-          window.__mmzPosterRetry&&window.__mmzPosterRetry(img); },5000); }
+        /* v164: 5s condemned slow-but-valid loads on weak 4G and
+           duplicated the fetch. 12s, and only a BROKEN complete
+           image retries; an incomplete one is still arriving. */
+        setTimeout(()=>{ if(img.isConnected&&img.complete&&img.naturalWidth===0)
+          window.__mmzPosterRetry&&window.__mmzPosterRetry(img); },12000); }
     });
   }catch{}
   if(postersRequested||!navigator.onLine) return;
@@ -4554,21 +4766,21 @@ async function loadPosters(){
   const now=Date.now();
   const missing=[...universe].filter(([t])=>(domMissing.has(t)||!posterFor(t))&&now-(posterAttempted.get(t)||0)>30000);
   if(!missing.length){ postersRequested=false; return; }
-  const batch=missing.slice(0,8);
+  const batch=missing.slice(0,domMissing.size?12:8); /* v164: visible missing first, bigger visible batch */
   (async()=>{
     let i=0,failed=false;
     const worker=async()=>{ while(i<batch.length){ const [t,[y,ty]]=batch[i++];
       const u=await fetchPoster(t,y,ty);
       if(u){ posterAttempted.delete(t); paintPoster(t,u); }
       else { posterAttempted.set(t,Date.now()); failed=true; } } };
-    await Promise.all([worker(),worker()]); /* v140: 2 workers, weak-network friendly */
+    await Promise.all(domMissing.size?[worker(),worker(),worker()]:[worker(),worker()]); /* v164: 3 workers only for on-screen posters */
     postersRequested=false; // painted in place, never a re-render
     if(!navigator.onLine) return;
     if(missing.length>batch.length) setTimeout(loadPosters,700);
     else if(failed) setTimeout(loadPosters,30000); // retry round, sooner
   })();
 }
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ checkReleaseReminders(); checkNewInstallments(); loadPosters(); refreshReleases(false); } });
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ checkReleaseReminders(); checkNewInstallments(); loadPosters(); refreshReleases(false); refreshNews(false); } });
 window.addEventListener("online",()=>{ postersRequested=false; loadPosters(); });
 
 /* Elegant poster card shared by recommendations + updates (RTL:
@@ -4577,11 +4789,11 @@ function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,s
   if(isExcludedTitle(title,year,type)) return ""; /* v138 gate */
   return `<li class="pcard" data-rec-context="rec" data-card-title="${esc(title)}" data-card-year="${year||""}" data-card-type="${type||"movie"}">
     <button type="button" class="pwrap" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer">
-      <span class="pfall" style="background:linear-gradient(165deg,${hue(title)},#120e1a 135%)"><span class="font-display" dir="ltr" style="font-size:${title.length>22?12:title.length>15?14:title.length>10?16:19}px">${esc(title)}</span></span>
+      <span class="pfall" style="background:linear-gradient(165deg,${hue(title)},#120e1a 135%)"><span class="font-display" dir="ltr" style="font-size:${title.length>22?12:title.length>15?14:title.length>10?16:19}px">${titleHtml(title)}</span></span>
       ${posterImg(title,"pimg")}${isWatchedTitle(title,year)?'<span class="watched-badge">👁 شاهدته</span>':""}
     </button>
     <div class="pbody">
-      <div class="ptitle"><button type="button" class="font-display" dir="ltr" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:left">${esc(title)}</button></div>
+      <div class="ptitle"><button type="button" class="font-display" dir="ltr" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:left">${titleHtml(title)}</button></div>
       <p class="pbadges">${type||year?`<span class="pmeta">${type?TYPE_AR[type]||esc(type):""}${type&&year?" · ":""}${year?`<span dir="ltr">${year}</span>`:""}</span>`:""}${score?`<span class="badge match">توافق <span dir="ltr">${score}%</span></span>`:""}${strong?`<span class="badge match">⭐ ترشيحات قوية</span>`:""}</p>
       ${genreChips(title)}
       ${dateLabel?`<p class="pdate-line">📅 ${esc(dateLabel)}</p>`:""}
@@ -4601,7 +4813,7 @@ function moodSection(){
     ?`ترشيحات وفق ذوق ${state.profileName?esc(state.profileName):"ذوقك"} (${ownRated} تقييمًا) — تُضبط من تقييماتك ومفضلتك وقائمتك، وكلما قيّمت أكثر أصبحت أدق.`
     :"ترشيحات قوية عالية التقييم، وتتشكل وفق ذوقك كلما قيّمت وأضفت.";
   return `<section class="plain" id="mood" aria-label="ترشيحات حسب المزاج">
-    <h2>ما مزاجك الليلة؟</h2>
+    <div class="sec-head"><h2>ما مزاجك الليلة؟</h2>${viewAllBtn("moodAll","ترشيحات الليلة 🌙")}</div>
     <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px">
       ${MOODS.map(([k,l])=>`<button class="btn" data-mood="${k}" aria-pressed="${state.mood===k}" style="padding:12px 4px">${l}</button>`).join("")}
     </div>
@@ -4723,32 +4935,22 @@ function watchedItems(){
   return items;
 }
 const watchedCount=()=>watchedItems().length;
-function watchedSection(){
-  const items=watchedItems();
-  const byId=new Map(state.movies.map(m=>[m.id,m])); /* v106: was find() per card */
+/* v163: watched card shared by home + «عرض الكل». */
+function watchedCardHtml(it){
+  const lib=it.movieId?state.movies.find(m=>m.id===it.movieId):libByTitle(it.title,it.year);
   const fmtDate=iso=>{ if(!iso) return "تاريخ المشاهدة غير مسجل";
     try{ return "✓ شاهدته "+new Date(iso).toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"long",year:"numeric"}); }
     catch{ return "✓ شاهدته "+String(iso).slice(0,10); } };
-  return `<section class="card" id="watched" aria-label="شاهدته">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
-      <h2>👁 شاهدته</h2><b style="color:var(--accent)">${items.length} عنوان</b></div>
-    <p class="dim">كل ما علّمته بأنك شاهدته، ولن يظهر في الترشيحات مجددًا.</p>
-    <div class="filters" role="group" aria-label="فرز شاهدته">
-      <button class="chip${state.watchedSort==="recent"?" on":""}" data-watched-sort="recent" aria-pressed="${state.watchedSort==="recent"}">الأحدث مشاهدة</button>
-      <button class="chip${state.watchedSort==="highest"?" on":""}" data-watched-sort="highest" aria-pressed="${state.watchedSort==="highest"}">الأعلى تقييمًا</button>
-    </div>
-    ${items.length?`<ul class="list list2">${items.slice(0,state.pageLimits.watched).map(it=>{
-      const poster=posterFor(it.title,byId.get(it.movieId));
-      return `<li class="pcard watched-card" data-card-title="${esc(it.title)}" data-card-year="${it.year||""}" data-card-type="${it.type||"movie"}">
+  return `<li class="pcard watched-card" data-card-title="${esc(it.title)}" data-card-year="${it.year||""}" data-card-type="${it.type||"movie"}">
         <button type="button" class="pwrap" data-open-title="${esc(it.title)}" data-open-year="${it.year||""}" data-open-type="${it.type||"movie"}" aria-label="صفحة ${esc(it.title)}" style="border:0;padding:0;cursor:pointer">
-          <span class="pfall" style="background:linear-gradient(165deg,${hue(it.title)},#120e1a 135%)"><span class="font-display" dir="ltr" style="font-size:14px">${esc(it.title)}</span></span>
-          ${posterImg(it.title,"pimg",byId.get(it.movieId))}
+          <span class="pfall" style="background:linear-gradient(165deg,${hue(it.title)},#120e1a 135%)"><span class="font-display" dir="ltr" style="font-size:14px">${titleHtml(it.title)}</span></span>
+          ${posterImg(it.title,"pimg",lib)}
         </button>
         <div class="pbody">
-          <div class="ptitle"><span class="font-display" dir="ltr">${esc(it.title)}</span></div>
+          <div class="ptitle"><span class="font-display" dir="ltr">${titleHtml(it.title)}</span></div>
           <p class="pbadges"><span class="pmeta">${TYPE_AR[it.type]||""}${it.year?" · "+it.year:""}</span>
 </p>
-          ${genreChips(it.title,byId.get(it.movieId))}
+          ${genreChips(it.title,lib)}
           ${ratingsRow(it.title,it.imdb,it.year)}
           ${it.rating?myRatingBox(it.title,it.year,{rating:it.rating}):ratePanelBox(it.title,it.year,it.type)}
           <p class="pwhy dim watched-date">${fmtDate(it.watchedAt)}</p>
@@ -4756,7 +4958,19 @@ function watchedSection(){
             ${whereBtn(it.title,it.year,it.type)}
             ${actBtn(`data-unmark-watched="${esc(it.title)}" data-watched-year="${it.year||""}"`,"↩","لم أشاهده")}
           </div>
-        </div></li>`;}).join("")}</ul>${loadMoreHtml("watched",Math.min(state.pageLimits.watched,items.length),items.length)}`
+        </div></li>`;
+}
+function watchedSection(){
+  const items=watchedItems();
+  return `<section class="card" id="watched" aria-label="شاهدته">
+    <div class="sec-head">
+      <h2>👁 شاهدته</h2><span class="sec-head-side"><b style="color:var(--accent)">${items.length} عنوان</b>${viewAllBtn("watchedAll","شاهدته 👁")}</span></div>
+    <p class="dim">كل ما علّمته بأنك شاهدته، ولن يظهر في الترشيحات مجددًا.</p>
+    <div class="filters" role="group" aria-label="فرز شاهدته">
+      <button class="chip${state.watchedSort==="recent"?" on":""}" data-watched-sort="recent" aria-pressed="${state.watchedSort==="recent"}">الأحدث مشاهدة</button>
+      <button class="chip${state.watchedSort==="highest"?" on":""}" data-watched-sort="highest" aria-pressed="${state.watchedSort==="highest"}">الأعلى تقييمًا</button>
+    </div>
+    ${items.length?`<ul class="list list2">${items.slice(0,state.pageLimits.watched).map(watchedCardHtml).join("")}</ul>${loadMoreHtml("watched",Math.min(state.pageLimits.watched,items.length),items.length)}`
     :`<p class="notice">لم تعلّم أي عنوان بأنك شاهدته بعد. اضغط «👁 شاهدته» على أي ترشيح شاهدته بالفعل، وسيظهر هنا ولن يُرشَّح لك مجددًا.</p>`}
   </section>`;
 }
@@ -4791,12 +5005,12 @@ function libraryCard(m){
       ?`<button type="button" class="btn lib-act" data-showtimes data-show-title="${esc(m.title)}" data-show-year="${m.year||""}" data-show-type="${m.type||"movie"}" aria-label="مواعيد العرض: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("calendar")}</span><span class="lib-act-lb">مواعيد</span></button>`:"";
     return `<li class="lib-card" data-card-title="${esc(m.title)}" data-card-year="${m.year||""}" data-card-type="${m.type||"movie"}">
       <button type="button" class="lib-poster" data-detail="${m.id}" aria-label="تفاصيل ${esc(m.title)}" style="background:linear-gradient(160deg,${hue(m.title)},#120e1a 130%)">
-        <span class="lib-fall font-display" dir="ltr">${esc(m.title)}</span>
+        <span class="lib-fall font-display" dir="ltr">${titleHtml(m.title)}</span>
         ${posterImg(m.title,"libimg",m)}
         <span class="lib-poster-badges">${m.fav?`<span class="lib-fav" aria-label="في المفضلة">♥</span>`:""}${m.status==="watched"?`<span class="watched-badge">👁 شاهدته</span>`:""}${!released?`<span class="badge">🎬 لم يصدر بعد</span>`:""}</span>
       </button>
       <div class="lib-body">
-        <button type="button" class="lib-title font-display" data-detail="${m.id}" dir="ltr">${esc(m.title)}</button>
+        <button type="button" class="lib-title font-display" data-detail="${m.id}" dir="ltr">${titleHtml(m.title)}</button>
         ${m.originalTitle&&m.originalTitle!==m.title?`<span class="lib-orig" dir="ltr">${esc(m.originalTitle)}</span>`:""}
         <p class="lib-meta">${m.year?`<span dir="ltr">${m.year}</span> · `:""}${TYPE_AR[m.type]||""}${m.seasons?` · ${m.seasons} موسم`:""}${m.episodes?` · ${m.episodes} حلقة`:""}${m.source?` · من ${esc(m.source)}`:""}</p>
         ${genreChips(m.title,m)}
@@ -4888,7 +5102,7 @@ function librarySection(){
   ];
   const card=libraryCard;
   return `<section class="plain" id="library" aria-label="مكتبتي">
-    <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>مكتبتي</h2><span class="dim">${Math.min(state.pageLimits.library,list.length)} من ${list.length} عنوان</span></div>
+    <div class="sec-head"><h2>مكتبتي</h2><span class="sec-head-side"><span class="dim">${Math.min(state.pageLimits.library,list.length)} من ${list.length} عنوان</span>${viewAllBtn("libraryAll","مكتبتي")}</span></div>
     ${filterRows.map((row,i)=>`<div class="filters lib-filters" style="display:grid;grid-template-columns:repeat(${row.length},minmax(0,1fr));gap:8px;margin-top:${i?8:12}px">${row.map(([k,l])=>`<button class="chip ${state.filter===k?"on":""}" data-filter="${k}" aria-pressed="${state.filter===k}" style="width:100%;min-width:0;height:44px;min-height:44px;padding:0 2px;font-size:12.5px;white-space:nowrap">${l}</button>`).join("")}</div>`).join("")}
     <div class="row" style="margin-top:12px">
       <input id="libSearch" aria-label="ابحث في مكتبتك" placeholder="ابحث باسم العنوان…" value="${esc(state.search)}" style="background:var(--surface)">
@@ -4933,7 +5147,7 @@ function tasteSection(){
     <h3>توزيع تقييماتك</h3>
     ${Object.entries(dist).sort((a,b)=>b[0]-a[0]).map(([score,count])=>`<button type="button" class="stat-bar-row stat-bar-btn" data-stats-list="rating" data-stats-key="${score}" aria-label="افتح العناوين التي قيّمتها ${score} من 10: ${count} عنوانًا"><span class="stat-bar-label" dir="ltr"><b>${score} / 10</b></span><span class="bar"><i style="width:${Math.max(2,count/maxDist*100)}%;background:var(--crimson)"></i></span><span class="stat-bar-count"><b>${count}</b> عنوان</span></button>`).join("")}
     <h3>${top.length?`عناوينك ذات التسع درجات فأكثر (${top.length})`:"أعلى عناوينك تقييمًا"}</h3>
-    <div class="top-rated-grid">${shownTop.map(m=>`<button type="button" class="top-rated-chip" data-open-title="${esc(m.title)}" data-open-year="${m.year||""}" data-open-type="${m.type||"movie"}" aria-label="صفحة ${esc(m.title)} — تقييمك ${m.rating} من 10"><span class="top-rated-title" dir="ltr"><bdi>${esc(m.title)}</bdi></span><span class="top-rated-score" dir="ltr">⭐ ${m.rating}/10</span></button>`).join("")}</div>
+    <div class="top-rated-grid">${shownTop.map(m=>`<button type="button" class="top-rated-chip" data-open-title="${esc(m.title)}" data-open-year="${m.year||""}" data-open-type="${m.type||"movie"}" aria-label="صفحة ${esc(m.title)} — تقييمك ${m.rating} من 10"><span class="top-rated-title" dir="ltr"><bdi>${titleHtml(m.title)}</bdi></span><span class="top-rated-score" dir="ltr">⭐ ${m.rating}/10</span></button>`).join("")}</div>
     ${genres.length?`<h3>أنواعك الأكثر حضورًا في مكتبتك</h3>
     ${genres.map(([g,c])=>`<button type="button" class="stat-bar-row stat-bar-btn" data-stats-list="genre" data-stats-key="${esc(g)}" data-stats-label="${esc(g)}" aria-label="افتح عناوينك في ${esc(g)}: ${c} عنوانًا"><span class="stat-bar-label">${esc(g)}</span><span class="bar"><i style="width:${Math.max(4,c/maxGenre*100)}%"></i></span><b class="stat-bar-count">${c}</b></button>`).join("")}`:""}
     <p class="dim" style="margin-top:16px;font-size:12px">كل الأرقام هنا من مكتبتك وتقييماتك في MMZ فقط، وتتحدث كلما أضفت أو قيّمت.</p>
@@ -4954,7 +5168,10 @@ const titleInfoCache=store.get("titleInfo",{});
    that merely contains the title is never accepted. Stale title-only
    cache entries from earlier versions are ignored (key changed). */
 const infoKey=m=>normTitle(m.title)+"|"+(m.year||"")+"|"+(m.type||"movie");
-const exactTitle=(a,b)=>{const f=x=>normTitle(x).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/&/g," and ").replace(/['’]/g,"").replace(/[^a-z0-9\u0600-\u06FF]+/g," ").trim().replace(/\s+/g," ");return f(a)===f(b);};
+const exactTitle=(a,b)=>{const f=x=>normTitle(x).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/&/g," and ").replace(/['’]/g,"").replace(/[^a-z0-9\u0600-\u06FF]+/g," ").trim().replace(/\s+/g," ")
+  /* v165: AniList says «2nd Season», IMDb «Season 2» — same title,
+     Alya S2 poster was rejected on word order alone. */
+  .replace(/\b(\d+)(?:st|nd|rd|th) (season|part|cour)\b/g,"$2 $1");return f(a)===f(b);};
 const yearOfText=t=>{const mm=String(t||"").match(/\b(19|20)\d{2}\b/);return mm?Number(mm[0]):null;};
 function wikiCandidateOk(m,pageTitle,extract,description){
   const base=String(pageTitle||"").replace(/\s*\([^)]*\)\s*$/,"");
@@ -5239,15 +5456,56 @@ function familyVerdict(info){
   if(/^\d+\+$/.test(cert)){ const n=parseInt(cert); return n>=16?["⚠️ لا يناسب الأطفال دون "+n+" عامًا","تصنيفه العمري "+cert+"."]:["👨‍👩‍👧 يصلح من عمر "+n+" عامًا فأكثر","تصنيفه العمري "+cert+"."]; }
   return null;
 }
+/* v165 (Ahmad 14:41): IMDb has no primaryImage for many Japanese
+   voice actors (Gen Satō / Konomi Tamura showed the 🎭 mask while
+   the English dub actor had a photo), and AniList was only a
+   fallback when the WHOLE cast was empty — so missing photos were
+   never filled. Now AniList voice-actor/staff photos fill ONLY the
+   missing ones, matched by exact person name (never by character:
+   the Japanese and English actors of one character are different
+   people). Runs on cached entries too, so a 7-day-old cached cast
+   heals on next open instead of waiting out the cache. */
+async function fillAnimePeoplePhotos(m,info){
+  if(m.type!=="anime"||!info?.found) return info;
+  const people=[...(info.cast||[]),...(info.directors||[])];
+  if(!people.length||people.every(p=>p.photo)) return info;
+  try{
+    const names=[canonTitle(m.title),...titleAliases(m.title)];
+    for(const s of names){
+      const r=await fetchT("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({query:"query($s:String){Media(search:$s,type:ANIME){title{english romaji} synonyms seasonYear characters(sort:ROLE,perPage:18){edges{voiceActors(language:JAPANESE){name{full} image{large}} en:voiceActors(language:ENGLISH){name{full} image{large}}}} staff(sort:RELEVANCE,perPage:25){edges{node{name{full} image{large}}}}}}",variables:{s}})});
+      const md=(await r.json()).data?.Media; if(!md) continue;
+      const titleOk=names.some(n=>exactTitle(md.title?.english||"",n)||exactTitle(md.title?.romaji||"",n)||(md.synonyms||[]).some(sy=>exactTitle(sy,n)));
+      if(!titleOk||(m.year&&md.seasonYear&&Math.abs(md.seasonYear-m.year)>1)) continue;
+      const photos=new Map();
+      const addPhoto=p=>{ const u=p?.image?.large;
+        if(p?.name?.full&&u&&!/\/default\.(?:jpg|png)/i.test(u)) photos.set(normTitle(p.name.full).normalize("NFD").replace(/[\u0300-\u036f]/g,""),u); };
+      for(const e of md.characters?.edges||[]){ (e.voiceActors||[]).forEach(addPhoto); (e.en||[]).forEach(addPhoto); }
+      for(const e of md.staff?.edges||[]) addPhoto(e.node);
+      let changed=false;
+      for(const p of people){ if(p.photo||!p.name) continue;
+        const u=photos.get(normTitle(p.name).normalize("NFD").replace(/[\u0300-\u036f]/g,""));
+        if(u){ p.photo=u; changed=true; } }
+      if(changed) info._photosFilled=true;
+      return info;
+    }
+  }catch{}
+  return info;
+}
 async function fetchTitlePeople(m){
   const key=infoKey({...m,title:canonTitle(m.title)});
   const hit=peopleCache[key];
-  if(hit&&Date.now()-(hit.at||0)<7*864e5) return hit.data;
+  if(hit&&Date.now()-(hit.at||0)<7*864e5){
+    const healed=await fillAnimePeoplePhotos(m,hit.data);
+    if(healed?._photosFilled){ delete healed._photosFilled; peopleCache[key]={at:hit.at,data:healed}; store.set("titlePeople125",peopleCache); }
+    return healed;
+  }
   const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
   const id=m.ext?.imdb||releasesItems().find(x=>normTitle(x.title)===normTitle(m.title))?.imdbId||"";
   const alt=m.originalTitle&&m.originalTitle!==m.title?m.originalTitle:(titleEn(m.title)!==m.title?titleEn(m.title):"");
   const j=await fetchProxyJson(`${base}/title-info?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}`,15000);
-  if(j?.ok){ peopleCache[key]={at:Date.now(),data:j}; store.set("titlePeople125",peopleCache); }
+  if(j?.ok){ await fillAnimePeoplePhotos(m,j); delete j._photosFilled;
+    peopleCache[key]={at:Date.now(),data:j}; store.set("titlePeople125",peopleCache); }
   return j;
 }
 function personBtn(p,cls,inner){ return `<button type="button" class="${cls}" data-person-id="${esc(p.id)}" data-person-name="${esc(p.name)}" data-person-photo="${esc(p.photo||"")}" aria-label="صفحة ${esc(p.name)}">${inner}</button>`; }
@@ -5323,7 +5581,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
   const isUpcomingWork=t=>isUntitledWork(t)||!t.year||Number(t.year)>new Date().getFullYear();
   const filmCard=t=>`<button type="button" class="film-card" data-film-title="${esc(t.title)}" data-film-year="${t.year||""}" data-film-type="${t.type||"movie"}" aria-label="صفحة ${esc(t.title)}">
     ${t.poster?`<img src="${esc(posterSized(t.poster,342))}" alt="ملصق ${esc(t.title)}" loading="lazy" decoding="async">`:`<span class="film-fall">🎬</span>`}
-    <span class="film-title" dir="ltr">${esc(t.title)}</span>
+    <span class="film-title" dir="ltr">${titleHtml(t.title)}</span>
     <span class="film-meta">${TYPE_AR[t.type]||""}${t.year?` · <span dir="ltr">${t.year}</span>`:""}</span>
     ${t.imdbRating?`<span class="film-rate" dir="ltr" title="تقييم IMDb" aria-label="تقييم IMDb ${Number(t.imdbRating).toFixed(1)} من 10">${brandIcon("imdb")}<b>★ ${Number(t.imdbRating).toFixed(1)}/10</b></span>`
       :isUpcomingWork(t)?`<span class="film-upcoming">${isUntitledWork(t)?"لم يصدر بعد · بلا عنوان رسمي بعد":"لم تُعلن سنة إصداره بعد"}</span>`
@@ -5533,7 +5791,7 @@ function openDetail(m,restoring){
   <div class="hero detail-hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
     <button class="btn detail-close" id="dClose" aria-label="أغلق التفاصيل">×</button>
     ${posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),500))}" decoding="async" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:`<span class="pimg-detail detail-noposter" role="img" aria-label="جارٍ جلب ملصق ${esc(m.title)}"><span aria-hidden="true">🎬</span><small>جارٍ جلب الملصق…</small></span>`}
-    <span class="font-display detail-title" dir="ltr">${esc(m.title)}</span>
+    <span class="font-display detail-title" dir="ltr">${titleHtml(m.title)}</span>
     ${m.originalTitle&&m.originalTitle!==m.title?`<span class="detail-orig" dir="ltr">${esc(m.originalTitle)}</span>`:""}
     ${genreChips(m.title,m)}
     <p class="detail-meta"><span class="badge" style="background:rgba(0,0,0,.35);color:#f3efe6">${TYPE_AR[m.type]}</span>
@@ -6089,7 +6347,7 @@ const GENRE_OF={
  "Looking for Mr. Goodbar":["drama","thriller","crime"],"Love & War":["romance","drama","history"],"Love Story":["romance","drama"],
  "Mad Max: Fury Road":["action","adventure","scifi"],"Magnificent Century":["drama","history","romance"],
  "Manchester by the Sea":["drama"],"Memories of Murder":["crime","mystery","thriller"],"Mob Psycho 100":["animation","comedy","action"],
- "Monster":["animation","crime","thriller"],"Mustang":["drama","family"],"Oldboy":["thriller","mystery","drama"],
+ "Monster":["animation","crime","thriller"],"Mustang":["drama","family"],"Nomadland":["drama","western"],"Oldboy":["thriller","mystery","drama"],
  "Once Upon a Time in America":["crime","drama","history"],"Once Upon a Time in Anatolia":["crime","drama","mystery"],
  "Parasite":["thriller","drama","comedy"],"Paris, Texas":["drama","romance"],"Pather Panchali":["drama","family"],
  "Perfect Blue":["animation","thriller","horror"],"Persona":["crime","mystery","drama"],
@@ -6107,7 +6365,7 @@ const GENRE_OF={
  "The Handmaiden":["thriller","romance","mystery"],"The Lion King":["animation","adventure","drama"],
  "The Lord of the Rings: The Fellowship of the Ring":["fantasy","adventure","action"],
  "The Lord of the Rings: The Return of the King":["fantasy","adventure","action"],"The Matrix":["scifi","action"],
- "The Prestige":["mystery","drama","thriller"],"The Rescue":["drama","thriller"],
+ "The Prestige":["mystery","drama","thriller"],"The Rescue":["drama","thriller"],"The Rider":["drama","western"],
  "The Shawshank Redemption":["drama","crime"],"The Silence of the Lambs":["thriller","crime","horror"],
  "The Sopranos":["crime","drama"],"The Wild Pear Tree":["drama","family"],"The Wire":["crime","drama"],
  "The Witch":["horror","drama","mystery"],"Tokyo Story":["drama","family"],"Toy Story":["animation","comedy","adventure"],
@@ -6210,10 +6468,10 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer,context}){
   }
   return `<li class="mini" data-rec-context="${context||"rec"}" data-card-title="${esc(title)}" data-card-year="${year||""}" data-card-type="${type||"movie"}">
     <button type="button" class="mini-poster" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(title)},#120e1a 135%)">
-      <span class="mini-fall font-display" dir="${tdir}" style="font-size:14px">${esc(title)}</span>
+      <span class="mini-fall font-display" dir="${tdir}" style="font-size:14px">${titleHtml(title)}</span>
       ${posterImg(title,"pimg",libByTitle(title,year))}${isWatchedTitle(title,year)?'<span class="watched-badge">👁 شاهدته</span>':""}
     </button>
-    <button type="button" class="mini-title" dir="${tdir}" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${esc(title)}</button>
+    <button type="button" class="mini-title" dir="${tdir}" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(title)}</button>
     <span class="mini-meta">${TYPE_AR[type]||""}${year?` · <span dir="ltr">${year}</span>`:""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
     ${genreChips(title)}
     ${ratingsRow(title,imdb,year)}
@@ -6400,7 +6658,7 @@ function releasesItems(){
       genres:a.genres?.length?a.genres:(prev?.genres||null),
       plot:a.plot||prev?.plot||null,why:prev?.why||a.whyAr||null,
       imdbRating:a.imdbRating??prev?.imdbRating??null,
-      anticipation:a.anticipation??prev?.anticipation??90,embedded:!!prev?.embedded});
+      anticipation:a.anticipation??prev?.anticipation??90,imdbId:a.imdbId||prev?.imdbId||null,embedded:!!prev?.embedded});
   }
   return [...map.values()];
 }
@@ -6457,6 +6715,44 @@ async function translateReleaseWhys(){
         refreshSectionById("coming",comingSoonSection); }
   }catch{} finally{ relWhyBusy=false; }
 }
+/* v163: release card shared by home groups + «عرض الكل» page. */
+function releaseVenue(x){ return x.venue||"cinema"; }
+function releaseStatusBadge(x){
+  switch(x.stage){
+    case "finished": case "released": return "⏳ قادم قريبًا";
+    case "filming": return "🎬 لم يصدر بعد — جارٍ التصوير";
+    case "post": return "🎬 لم يصدر بعد — ما بعد الإنتاج";
+    case "pre": return "🎬 لم يصدر بعد — لم يبدأ تصويره";
+    default: return "🎬 لم يصدر بعد";
+  } }
+function releaseWhy(x){
+  if(x.why) return x.why;
+  const gs=(x.genres||[]).map(genreLabel).filter(Boolean).slice(0,2);
+  return `${gs.length?gs.join(" و")+" — ":""}${x.stage==="post"?"في ما بعد الإنتاج الآن.":x.stage==="filming"?"جارٍ تصويره الآن.":x.stage==="pre"?"لم يبدأ تصويره بعد.":"من أكثر العناوين انتظارًا الآن."}`;
+}
+function releaseCard(x,isNew){
+  const inLib=inLibraryTitle(x.title,x,x.year);
+  const rem=reminderFor(x.title);
+  const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${x.year||""}" data-rel-type="${x.type||"movie"}" data-rel-iso="${x.iso||""}" data-rel-label="${esc(x.dateLabel||"")}"`;
+  return `<li class="mini" data-rec-context="release" data-card-title="${esc(x.title)}" data-card-year="${x.year||""}" data-card-type="${x.type||"movie"}">
+    <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" aria-label="صفحة ${esc(x.title)} والإعلان" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
+      ${x.poster||posterFor(x.title)?`<span class="mini-fall font-display" dir="ltr" style="font-size:14px">${titleHtml(x.title)}</span>`:'<span class="mini-noposter-cover"><span aria-hidden="true">🎬</span><span>لم يُنشر ملصق رسمي بعد</span></span>'}
+      ${posterImg(x.title,"pimg",x.poster?{poster:x.poster}:null)}
+    </button>
+    <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
+    <span class="mini-meta">${TYPE_AR[x.type]||"فيلم"} · ${releaseVenue(x)==="streaming"?"📺 بثّ":"🎟️ سينما"}${x.year?` · <span dir="ltr">${x.year}</span>`:""}</span>
+    ${x.originalTitle&&x.originalTitle!==x.title?`<span class="mini-meta mini-orig" dir="ltr">${esc(x.originalTitle)}</span>`:""}
+    ${genreChips(x.title,x.genres?{genres:x.genres}:null)}
+    <span class="badge match" style="align-self:flex-start">${isNew?"🆕 صدر حديثًا":releaseStatusBadge(x)}</span>
+    <span class="badge date-badge">📅 ${esc(x.dateLabel||dateLabelAr(x.iso))}${isNew||!x.iso?"":" · "+countdownAr(x.iso)}</span>
+    ${ratingsRow(x.title,x.imdbRating??null,x.year)}
+    ${myRatingBox(x.title,x.year)}
+    <span class="mini-why" dir="rtl">${whyHtml(releaseWhy(x))}</span>
+    <span class="mini-actions">
+      ${inLib?actBtn("disabled","✓","في قائمتك"):actBtn(`data-rel-add="1" ${relData}`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
+      ${isNew?watchedBtn(x.title,x.year,x.type||"movie"):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
+      ${isNew?whereBtn(x.title,x.year,x.type||"movie"):showBtn(x.title,x.year,x.type||"movie",x.dateLabel,releaseVenue(x))}
+    </span></li>`;}
 function comingSoonSection(){
   const venueOf=x=>x.venue||"cinema";
   const statusBadge=x=>{
@@ -6482,45 +6778,128 @@ function comingSoonSection(){
   const remBanner=rems.length===1
     ?`<button type="button" class="badge match rem-banner" data-view="calendar" aria-label="تذكيرك: ${esc(rems[0].title)} — افتح تقويمك لإدارته">🔔 تذكير: <bdi dir="ltr">${esc(rems[0].title)}</bdi> · ${esc(rems[0].dateLabel||dateLabelAr(rems[0].iso))} · ${countdownAr(rems[0].iso)}</button>`
     :rems.length?`<button type="button" class="badge match rem-banner" data-view="calendar" aria-label="تذكيراتك (${rems.length}) — افتح تقويمك">🔔 ${rems.length} تذكير: ${rems.slice(0,3).map(r=>`<bdi dir="ltr">${esc(r.title)}</bdi>`).join(" · ")}${rems.length>3?" …":""} — افتح تقويمك</button>`:"";
-  const whyOf=x=>x.why||(()=>{ const gs=(x.genres||[]).map(genreLabel).filter(Boolean).slice(0,2);
-    return `${gs.length?gs.join(" و")+" — ":""}${x.stage==="post"?"في ما بعد الإنتاج الآن.":x.stage==="filming"?"جارٍ تصويره الآن.":x.stage==="pre"?"لم يبدأ تصويره بعد.":"من أكثر العناوين انتظارًا الآن."}`; })();
-  const card=(x,isNew)=>{
-    const inLib=inLibraryTitle(x.title,x,x.year);
-    const rem=reminderFor(x.title);
-    const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${x.year||""}" data-rel-type="${x.type||"movie"}" data-rel-iso="${x.iso||""}" data-rel-label="${esc(x.dateLabel||"")}"`;
-    return `<li class="mini" data-rec-context="release" data-card-title="${esc(x.title)}" data-card-year="${x.year||""}" data-card-type="${x.type||"movie"}">
-      <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" aria-label="صفحة ${esc(x.title)} والإعلان" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
-        ${x.poster||posterFor(x.title)?`<span class="mini-fall font-display" dir="ltr" style="font-size:14px">${esc(x.title)}</span>`:'<span class="mini-noposter-cover"><span aria-hidden="true">🎬</span><span>لم يُنشر ملصق رسمي بعد</span></span>'}
-        ${posterImg(x.title,"pimg",x.poster?{poster:x.poster}:null)}
-      </button>
-      <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${esc(x.title)}</button>
-      <span class="mini-meta">${TYPE_AR[x.type]||"فيلم"} · ${venueOf(x)==="streaming"?"📺 بثّ":"🎟️ سينما"}${x.year?` · <span dir="ltr">${x.year}</span>`:""}</span>
-      ${x.originalTitle&&x.originalTitle!==x.title?`<span class="mini-meta mini-orig" dir="ltr">${esc(x.originalTitle)}</span>`:""}
-      ${genreChips(x.title,x.genres?{genres:x.genres}:null)}
-      <span class="badge match" style="align-self:flex-start">${isNew?"🆕 صدر حديثًا":statusBadge(x)}</span>
-      <span class="badge date-badge">📅 ${esc(x.dateLabel||dateLabelAr(x.iso))}${isNew||!x.iso?"":" · "+countdownAr(x.iso)}</span>
-      ${ratingsRow(x.title,x.imdbRating??null,x.year)}
-      ${myRatingBox(x.title,x.year)}
-      <span class="mini-why" dir="rtl">${whyHtml(whyOf(x))}</span>
-      <span class="mini-actions">
-        ${inLib?actBtn("disabled","✓","في قائمتك"):actBtn(`data-rel-add="1" ${relData}`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
-        ${isNew?watchedBtn(x.title,x.year,x.type||"movie"):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
-        ${isNew?whereBtn(x.title,x.year,x.type||"movie"):showBtn(x.title,x.year,x.type||"movie",x.dateLabel,venueOf(x))}
-      </span></li>`;};
-  const grp=(items,isNew,title)=>items.length?`<h3 class="row-title">${title} (${items.length})</h3><ul class="hrow">${items.map(x=>card(x,isNew)).join("")}</ul>`:"";
+  const grp=(key,items,isNew,title)=>items.length?`<div class="row-head"><h3 class="row-title">${title} (${items.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${items.map(x=>releaseCard(x,isNew)).join("")}</ul>`:"";
   const upd=state.releasesCache?.fetchedAt
     ?`آخر تحديث: ${new Date(state.releasesCache.fetchedAt).toLocaleString("ar-EG-u-nu-latn",{day:"numeric",month:"long",hour:"numeric",minute:"2-digit"})}`
     :"يُحدَّث تلقائيًا عند الفتح";
   return `<section class="plain" id="coming" aria-label="صدر حديثًا وقادم قريبًا">
-    <h2>صدر حديثًا وقادم قريبًا 🎬${due.length?` <span class="badge match">🎉 ${due.length} صدر الآن</span>`:""}</h2>
+    <div class="sec-head"><h2>صدر حديثًا وقادم قريبًا 🎬${due.length?` <span class="badge match">🎉 ${due.length} صدر الآن</span>`:""}</h2>${viewAllBtn("comingAll","صدر حديثًا وقادم قريبًا 🎬")}</div>
     ${remBanner}
     <div class="filters upd-filters" role="group" aria-label="فلتر الجديد والقادم">${[["all","الكل"],["cinema","سينما"],["streaming","بثّ"]].map(([k,l])=>`<button class="chip ${state.updFilter===k?"on":""}" data-upd-filter="${k}" aria-pressed="${state.updFilter===k}">${l}</button>`).join("")}<button class="chip" data-releases-refresh="1" aria-label="حدّث المستجدات الآن"><span class="card-act-ic" aria-hidden="true">${actIcon("refresh")}</span>حدّث الآن</button></div>
     <p class="dim releases-note">يُحدَّث تلقائيًا من IMDb وAniList (${upd})، وقد تتغير التواريخ. «ذكّرني» أو «أضفه» يفعّل التذكير. 🆕 صدر · ⏳ قادم قريبًا · 🎬 ما زال في الإنتاج.</p>
     ${due.length?`<p class="notice" role="status">🎉 صدر الآن من قائمتك: ${due.map(r=>`<b dir="ltr">${esc(r.title)}</b>`).join(" · ")}</p>`:""}
-    ${grp(released,true,"🆕 صدر حديثًا")}
-    ${grp(finished,false,"⏳ قادم قريبًا")}
-    ${grp(inProduction,false,"🎬 لم يصدر بعد — ما زال في الإنتاج")}
+    ${grp("coming-released",released,true,"🆕 صدر حديثًا")}
+    ${grp("coming-finished",finished,false,"⏳ قادم قريبًا")}
+    ${grp("coming-production",inProduction,false,"🎬 لم يصدر بعد — ما زال في الإنتاج")}
   </section>`;
+}
+
+/* ===== v164 (Ahmad 14:34): «الموقع أول ما يشم خبر فيلم جديد…
+   بدأ تصوير أو post production… وsection trailers اللي نزلت
+   النهاردة». The site sniffs by itself: /news (publisher RSS,
+   strict categories, rumours excluded) refreshed on open/return
+   every 30 min + manual, merged with IMDb-confirmed filming /
+   post-production stages from /releases. Every card carries its
+   source + real publication date; a stage card is labelled a
+   confirmed status, never dressed up as today's event. */
+const NEWS_CAT={trailer:"▶️ وصل للتو",filming:"🎬 خلف الكاميرا · تصوير",post:"🎞️ خلف الكاميرا · ما بعد الإنتاج",news:"🗞️ حديث السينما"};
+function newsDateLabel(iso){
+  const t=Date.parse(iso||""); if(!Number.isFinite(t)) return "";
+  const d=new Date(t), now=new Date();
+  const sameDay=d.toDateString()===now.toDateString();
+  const yest=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1).toDateString()===d.toDateString();
+  const time=d.toLocaleTimeString("ar-EG-u-nu-latn",{hour:"numeric",minute:"2-digit"});
+  if(sameDay) return `اليوم ${time}`;
+  if(yest) return `أمس ${time}`;
+  return d.toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"long"})+" "+time;
+}
+function newsItems(){
+  const rss=(state.newsCache?.items||[]).filter(x=>x&&x.title&&x.link);
+  const stage=releasesItems()
+    .filter(x=>x.stage==="filming"||x.stage==="post")
+    .sort((a,b)=>(a.anticipation||90)-(b.anticipation||90))
+    .slice(0,18)
+    .map(x=>({title:x.title,titleAr:`«${x.title}» ${x.stage==="post"?"في ما بعد الإنتاج الآن":"جارٍ تصويره الآن"}`,
+      link:x.imdbId?`https://www.imdb.com/title/${x.imdbId}/`:`https://www.imdb.com/find/?q=${enc(x.title)}`,
+      source:"IMDb",category:x.stage,publishedAt:null,stageStatus:true,
+      summary:releaseWhy(x),image:x.poster||posterFor(x.title)}));
+  const seen=new Set(), out=[];
+  for(const x of [...rss,...stage]){
+    const k=normTitle(x.title)+"|"+x.category;
+    if(seen.has(k)) continue; seen.add(k); out.push(x);
+  }
+  return out;
+}
+function newsCard(x){
+  const cat=NEWS_CAT[x.category]||NEWS_CAT.news;
+  const headline=x.titleAr||x.title;
+  return `<li class="mini news-card">
+    <a class="news-img" href="${esc(x.link)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(headline)} — ${esc(x.source||"")}">
+      ${x.image?`<img src="${esc(posterSized(x.image,500))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`:`<span class="news-fall" aria-hidden="true">${x.category==="trailer"?"▶️":"🎬"}</span>`}
+    </a>
+    <span class="badge match news-badge">${cat}</span>
+    <span class="news-title" dir="auto">${esc(headline)}</span>
+    ${x.titleAr&&x.titleAr!==x.title?`<span class="news-orig" dir="ltr">${esc(x.title)}</span>`:""}
+    <span class="news-meta">${esc(x.source||"")} · ${x.stageStatus?"حالة إنتاج مؤكدة":esc(newsDateLabel(x.publishedAt))}</span>
+    <span class="mini-actions"><a class="btn btn-accent" href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">${x.category==="trailer"?"شاهد التريلر":"اقرأ الخبر"}</a></span>
+  </li>`;
+}
+function newsSection(){
+  const all=newsItems();
+  const trailers=all.filter(x=>x.category==="trailer").slice(0,12);
+  const production=all.filter(x=>x.category==="filming"||x.category==="post").slice(0,12);
+  const headlines=all.filter(x=>x.category==="news").slice(0,12);
+  const upd=state.newsCache?.fetchedAt
+    ?`آخر تحديث: ${new Date(state.newsCache.fetchedAt).toLocaleString("ar-EG-u-nu-latn",{day:"numeric",month:"long",hour:"numeric",minute:"2-digit"})}`
+    :"يُحدَّث تلقائيًا عند الفتح";
+  const grp=(key,items,title)=>items.length?`<div class="row-head"><h3 class="row-title">${title} (${items.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${items.map(newsCard).join("")}</ul>`:"";
+  return `<section class="plain" id="news" aria-label="نبض الشاشة — تريلرات وخلف الكاميرا وحديث السينما">
+    <div class="sec-head"><h2>نبض الشاشة 🗞️</h2>${viewAllBtn("newsAll","نبض الشاشة 🗞️")}</div>
+    <div class="filters upd-filters" role="group" aria-label="تحديث نبض الشاشة"><button class="chip" data-news-refresh="1" aria-label="حدّث نبض الشاشة الآن"><span class="card-act-ic" aria-hidden="true">${actIcon("refresh")}</span>حدّث الآن</button></div>
+    <p class="dim releases-note">مجلة MMZ الحية (${upd}): «وصل للتو» لأحدث التريلرات، «خلف الكاميرا» لبدء التصوير وما بعد الإنتاج، و«حديث السينما» للأخبار المؤكدة — من Collider و/Film وScreen Rant وحالات إنتاج IMDb. الشائعات مستبعدة، وكل بطاقة بمصدرها وتاريخها.</p>
+    ${all.length?grp("news-trailer",trailers,"▶️ وصل للتو — أحدث التريلرات")+grp("news-production",production,"🎬 خلف الكاميرا — تصوير وما بعد الإنتاج")+grp("news-headlines",headlines,"🗞️ حديث السينما — أخبار مؤكدة")
+      :`<p class="notice">جارٍ رصد نبض الشاشة… إن لم تظهر بعد لحظات اضغط «حدّث الآن».</p>`}
+  </section>`;
+}
+let newsRefreshing=false;
+async function refreshNews(manual){
+  if(newsRefreshing) return;
+  const cache=state.newsCache;
+  if(!manual&&cache?.fetchedAt&&Date.now()-cache.fetchedAt<30*60*1000) return;
+  if(typeof navigator!=="undefined"&&navigator.onLine===false){ if(manual) notify("لا اتصال الآن — يظهر آخر نبض محفوظ."); return; }
+  newsRefreshing=true;
+  try{
+    const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+    const j=await fetchProxyJson(base+"/news"+(manual?"?refresh=1":""),15000,
+      {attempts:1,race:true,cacheBust:manual?undefined:false});
+    if(!j?.ok||!Array.isArray(j.items)) throw new Error("empty");
+    const oldAr={}; (cache?.items||[]).forEach(x=>{ if(x.titleAr) oldAr[x.link]=x.titleAr; });
+    j.items.forEach(x=>{ if(oldAr[x.link]) x.titleAr=oldAr[x.link]; });
+    state.newsCache={fetchedAt:Date.now(),updatedAt:j.updatedAt||new Date().toISOString(),items:j.items};
+    store.set("news-cache",state.newsCache);
+    const ae=document.activeElement;
+    if(!state.drawer&&!state.view&&!detailIsOpen(document.querySelector("#detail"))
+       &&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))
+      refreshSectionById("news",newsSection);
+    if(manual) notify("حُدِّث نبض الشاشة ✓");
+    translateNewsTitles();
+  }catch{ if(manual) notify("تعذّر تحديث نبض الشاشة الآن — يظهر آخر نبض محفوظ."); }
+  finally{ newsRefreshing=false; }
+}
+let newsTrBusy=false;
+async function translateNewsTitles(){
+  if(newsTrBusy||!state.newsCache) return; newsTrBusy=true;
+  try{
+    const items=(state.newsCache.items||[]).filter(x=>x.title&&!x.titleAr).slice(0,18);
+    let changed=false;
+    for(const x of items){ const tr=await translateAr(x.title).catch(()=>null);
+      if(tr){ x.titleAr=tr; changed=true; } }
+    if(changed){ store.set("news-cache",state.newsCache);
+      const ae=document.activeElement;
+      if(!state.drawer&&!state.view&&!detailIsOpen(document.querySelector("#detail"))
+         &&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))
+        refreshSectionById("news",newsSection); }
+  }catch{} finally{ newsTrBusy=false; }
 }
 function discoverySection(){
   const topRated=[...state.movies].filter(m=>m.rating>=8).sort((a,b)=>b.rating-a.rating)[0];
@@ -6528,7 +6907,18 @@ function discoverySection(){
   const anchorRating=topRated?.rating;
   const f=state.discFilter;
   /* v83: long, diverse, taste-ranked rows, deduped across the whole
-     section — no row of 1-3 titles, no title repeated row to row. */
+     section — no row of 1-3 titles, no title repeated row to row.
+     v163 (Ahmad 14:30): rows used to take() sequentially, so
+     because/genre/want/fresh consumed the eligible pool first and
+     «اكتشاف جديد لك» — fifth in line — got ONE title (Spider-Verse,
+     which he had watched+rated; its evidence had not landed when
+     the row painted, and deleting it orphaned the heading).
+     Now every row's candidates are built first, filtered by the
+     SAME watched/rated/library gate, and allocated ROUND-ROBIN:
+     no row starves while another hoards 18, optional rows only
+     join when the pool can feed them, and a row that cannot reach
+     a respectable count is dropped and its titles redistributed
+     instead of rendering a lonely card under a heading. */
   const used=new Set();
   const take=(items,limit)=>{ const out=[];
     for(const x of items){ const k=normTitle(x.title);
@@ -6539,7 +6929,6 @@ function discoverySection(){
   const becauseRaw=personalize(allPoolTuples())
     .map(r=>({...r,_g:((typeof GENRE_OF!=="undefined"&&GENRE_OF[r.title])||[]).filter(g=>anchorGenres.has(g)).length}))
     .sort((a,b)=>(b._g*6+b.score)-(a._g*6+a.score));
-  const because=topRated?take(diverseOrder(becauseRaw,36),18):[];
   const genreCounts={};
   state.genrePrefs.liked.forEach(g=>genreCounts[g]=(genreCounts[g]||0)+3);
   state.movies.forEach(m=>{ if(m.fav||m.rating>=8)
@@ -6547,34 +6936,89 @@ function discoverySection(){
       .forEach(g=>genreCounts[g]=(genreCounts[g]||0)+(m.fav?2:1)); });
   const topGenre=Object.entries(genreCounts).sort((a,b)=>b[1]-a[1])[0]?.[0];
   const genreLabelAr=(GENRES.find(([k])=>k===topGenre)||[])[1];
-  const genreRow=topGenre?take(diverseOrder(personalize(allPoolTuples()
-    .filter(([t])=>((typeof GENRE_OF!=="undefined"&&GENRE_OF[t])||[]).includes(topGenre))),36),18):[];
   const want=take(state.movies.filter(m=>m.status==="want"&&!isWatchedTitle(m.title,m.year)&&isReleasedTitle(m.title,m.year,m))
     .map(m=>({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,_ownWant:true})),24);
   const fresh=take(UPDATES.filter(u=>u[2]==="recent"&&isReleasedTitle(u[0],u[4])&&!state.notForMe.includes(u[0].toLowerCase())&&!isWatchedTitle(u[0],u[4])&&!inLibraryTitle(u[0],null,u[4]))
     .map(u=>({title:u[0],year:u[4],type:"movie",imdb:null,why:u[3],venue:u[6]}))
 ,18);
   const moodTuples=[...(REC_POOL[state.mood]||[]),...(MOOD_RELATED[state.mood]||[]).flatMap(k=>REC_POOL[k]||[])];
-  const moodRow=take(fillRow(moodTuples,36,used),18);
-  const mixed=take(fillRow([...(typeof ARAB_ASIAN_POOL!=="undefined"?ARAB_ASIAN_POOL:[]).map(([t,y,ty,cat,w])=>[t,y,ty,86,`${CAT_AR[cat]} · ${w}`]),
-    ...(typeof ANIMATION_POOL!=="undefined"?ANIMATION_POOL:[]).map(([t,y,ty,cat,w])=>[t,y,ty,86,`${CAT_AR[cat]} · ${w}`])],36,used),18);
-  const strongRow=take(fillRow(REC_POOL.strong||[],36,used),18)
-    .map(r=>({...r,why:r.imdb?`ترشيح قوي بتقييم IMDb ${Number(r.imdb).toFixed(1)} — ${r.why}`:r.why}));
-  const row=(title,items,context)=>items.length?`<h3 class="row-title">${title}</h3><ul class="hrow">${items.map(x=>miniCard({...x,context})).join("")}</ul>`:"";
+  const eligible=list=>{ const seen=new Set(),out=[];
+    for(const x of list||[]){ const k=normTitle(x.title);
+      if(seen.has(k)||used.has(k)||!discPass(x)||isExcludedTitle(x.title,x.year,x.type,x)) continue;
+      seen.add(k); out.push(x); }
+    return out; };
+  const cand={
+    because:eligible(topRated?diverseOrder(becauseRaw,48):[]),
+    genre:eligible(topGenre?diverseOrder(personalize(allPoolTuples()
+      .filter(([t])=>((typeof GENRE_OF!=="undefined"&&GENRE_OF[t])||[]).includes(topGenre))),36):[]),
+    freshNew:eligible(fillRow(allPoolTuples(),48,new Set())),
+    moodRow:eligible(fillRow(moodTuples,36,new Set())),
+    mixed:eligible(fillRow([...(typeof ARAB_ASIAN_POOL!=="undefined"?ARAB_ASIAN_POOL:[]).map(([t,y,ty,cat,w])=>[t,y,ty,86,`${CAT_AR[cat]} · ${w}`]),
+      ...(typeof ANIMATION_POOL!=="undefined"?ANIMATION_POOL:[]).map(([t,y,ty,cat,w])=>[t,y,ty,86,`${CAT_AR[cat]} · ${w}`])],36,new Set())),
+    strong:eligible(fillRow(REC_POOL.strong||[],36,new Set()))
+      .map(r=>({...r,why:r.imdb?`ترشيح قوي بتقييم IMDb ${Number(r.imdb).toFixed(1)} — ${r.why}`:r.why})),
+  };
+  const unionSize=new Set(Object.values(cand).flat().map(x=>normTitle(x.title))).size;
+  /* allocation priority: primary taste row, discovery, mood first;
+     genre/mixed/strong join only when the pool can feed >=6 each */
+  const specs=[];
+  const addSpec=(key,optional)=>{ if(!cand[key].length) return;
+    if(optional&&(cand[key].length<4||unionSize<(specs.length+1)*6)) return;
+    specs.push(key); };
+  addSpec(topRated?"because":"strong",false);
+  addSpec("freshNew",false);
+  addSpec("moodRow",false);
+  addSpec("genre",true);
+  addSpec("mixed",true);
+  if(topRated) addSpec("strong",true);
+  const allocated={because:[],genre:[],freshNew:[],moodRow:[],mixed:[],strong:[]};
+  if(specs.length){
+    const cap=Math.max(6,Math.min(18,Math.ceil(unionSize/specs.length)));
+    const taken=new Set(used), cursor={};
+    let progressed=true;
+    while(progressed){ progressed=false;
+      for(const key of specs){
+        if(allocated[key].length>=cap) continue;
+        const list=cand[key]; let i=cursor[key]||0;
+        while(i<list.length&&taken.has(normTitle(list[i].title))) i++;
+        cursor[key]=i;
+        if(i>=list.length) continue;
+        taken.add(normTitle(list[i].title));
+        allocated[key].push(list[i]); cursor[key]=i+1; progressed=true;
+      } }
+    /* a row left with <4 while others are healthy is dropped and
+       its titles redistributed — never a 1-card «اكتشاف» again */
+    const totalAlloc=specs.reduce((n,k)=>n+allocated[k].length,0);
+    for(const key of [...specs]){
+      if(allocated[key].length>=4||specs.length<=1) continue;
+      if(totalAlloc<8&&allocated[key].length>=2) continue;
+      const orphans=allocated[key]; allocated[key]=[];
+      specs.splice(specs.indexOf(key),1);
+      for(const x of orphans){
+        const home=specs.find(k=>allocated[k].length<18);
+        if(home) allocated[home].push(x);
+      } }
+  }
+  const because=allocated.because, genreRow=allocated.genre,
+    newRow=allocated.freshNew, moodRow=allocated.moodRow,
+    mixed=allocated.mixed, strongRow=allocated.strong;
+  const row=(key,title,plain,items,context)=>items.length?`<div class="row-head"><h3 class="row-title">${title}</h3>${viewAllBtn(key,plain,context)}</div><ul class="hrow">${items.map(x=>miniCard({...x,context})).join("")}</ul>`:"";
   /* v157: rows in the same take() order as before; the empty notice
-     now shows only when NO row survived the filters. */
+     now shows only when NO row survived the filters.
+     v163: every row carries «عرض الكل» — endless taste recs in a
+     side page, back to this exact place. */
   const rowsHtml=[
-    topRated?row(`لأنك منحت <span dir="ltr">${esc(anchor)}</span> ${anchorRating} ⭐`,because):row("⭐ ترشيحات قوية",strongRow),
-    genreRow.length>=4?row(`من أنواعك المفضلة: ${esc(genreLabelAr||"")} ♥`,genreRow):"",
-    row("من قائمة مشاهدتك 🍿",want,"own"),
-    row("صدر حديثًا 📺",fresh),
-    row("اكتشاف جديد لك 🧭",take(fillRow(allPoolTuples(),36,used),18)),
-    row("مزاج الليلة 🌙",moodRow),
-    row("تنويعة الليلة 🌍 — عربي وآسيوي وأنيميشن",mixed),
-    topRated?row("⭐ ترشيحات قوية",strongRow):""
+    topRated?row("because",`لأنك منحت <span dir="ltr">${esc(anchor)}</span> ${anchorRating} ⭐`,`لأنك منحت ${anchor} ${anchorRating} ⭐`,because):row("strong","⭐ ترشيحات قوية","ترشيحات قوية ⭐",strongRow),
+    genreRow.length?row("genre",`من أنواعك المفضلة: ${esc(genreLabelAr||"")} ♥`,`من أنواعك المفضلة: ${genreLabelAr||""} ♥`,genreRow):"",
+    row("want","من قائمة مشاهدتك 🍿","من قائمة مشاهدتك 🍿",want,"own"),
+    row("fresh","صدر حديثًا 📺","صدر حديثًا 📺",fresh),
+    row("new","اكتشاف جديد لك 🧭","اكتشاف جديد لك 🧭",newRow),
+    row("moodRow","مزاج الليلة 🌙","مزاج الليلة 🌙",moodRow),
+    row("mixed","تنويعة الليلة 🌍 — عربي وآسيوي وأنيميشن","تنويعة الليلة 🌍 — عربي وآسيوي وأنيميشن",mixed),
+    topRated&&strongRow.length?row("strong","⭐ ترشيحات قوية","ترشيحات قوية ⭐",strongRow):""
   ].filter(Boolean).join("");
   return `<section class="plain" id="discover" aria-label="اكتشف">
-    <h2>${topRated?"اكتشف وفق ذوقك 🎬":"اكتشف — ترشيحات قوية ⭐"}</h2>
+    <div class="sec-head"><h2>${topRated?"اكتشف وفق ذوقك 🎬":"اكتشف — ترشيحات قوية ⭐"}</h2>${viewAllBtn("discoverAll",topRated?"اكتشف وفق ذوقك 🎬":"اكتشف — ترشيحات قوية ⭐")}</div>
     ${topRated?"":`<p class="dim">ترشيحات قوية عالية التقييم. أضف وقيّم، وسيتشكل ذوقك هنا تدريجيًا.</p>`}
     <!-- v155: «بثّ فقط»/«لم أشاهده بعد» removed (lies). v157 (Ahmad
          13:29–13:30): type row and rating-toggle row separated +
@@ -6587,6 +7031,177 @@ function discoverySection(){
     </div>
     <p class="disc-active" aria-live="polite">المعروض الآن: <b>${discSummaryText(f)}</b>${f.minRating?" — اضغط فلتر التقييم مرة أخرى لإلغائه.":""}${(f.type!=="all"||f.minRating)?` <button type="button" class="disc-reset" data-disc-reset>إعادة ضبط الكل</button>`:""}</p>
     ${rowsHtml||`<p class="notice">لا عناوين تطابق هذه الفلاتر الآن. <button type="button" class="btn" data-disc-reset>أعد ضبط الفلاتر</button></p>`}
+  </section>`;
+}
+
+/* ===== v163 (Ahmad): «عرض الكل» for EVERY home section/row.
+   One side page per section: recommendation rows continue
+   endlessly (primary row first, then taste-ranked fill from the
+   whole pool, then a fresh round in a different order — never a
+   dead end, never watched/rated/library/unreleased), own lists
+   (want/watched/library/coming) show everything paginated.
+   Back returns to the exact home scroll + row scroll (openView /
+   closeView capture above). */
+function viewAllBtn(key,title,context){
+  return `<button type="button" class="view-all-btn" data-view-all="${esc(key)}" data-view-all-title="${esc(title)}"${context?` data-view-all-context="${esc(context)}"`:""} aria-haspopup="dialog" aria-label="عرض الكل: ${esc(title)}">عرض الكل</button>`;
+}
+function openViewAll(key,title,context){
+  state.viewAll={key,title:title||"عرض الكل",context:context||null,round:0};
+  state.pageLimits.viewAll=PAGE_SIZE;
+  openView("viewAll","viewAll");
+}
+function vaDedupPush(out,seen,list,pass){
+  for(const x of list||[]){ if(!x||!x.title) continue;
+    const k=normTitle(x.title); if(seen.has(k)) continue;
+    if(pass&&!pass(x)) continue;
+    seen.add(k); out.push(x); }
+  return out;
+}
+function vaEndless(primary,useDiscFilter){
+  const seen=new Set(), out=[];
+  const pass=x=>!isExcludedTitle(x.title,x.year,x.type,x)
+    &&isReleasedTitle(x.title,x.year,x)
+    &&(!useDiscFilter||discPass(x));
+  vaDedupPush(out,seen,primary,pass);
+  /* taste fill: the whole pool, diverse order, same gates */
+  vaDedupPush(out,seen,diverseOrder(personalize(allPoolTuples()),999),pass);
+  vaDedupPush(out,seen,personalize(REC_POOL.strong||[]),pass);
+  return out;
+}
+function viewAllData(key){
+  const rec=(items,note)=>({items,kind:"mini",context:null,endless:true,note});
+  if(key==="want"){
+    const items=state.movies.filter(m=>m.status==="want"&&!isWatchedTitle(m.title,m.year))
+      .map(m=>({title:m.title,year:m.year,type:m.type,imdb:m.imdb||metaFor(m.title).imdb,_ownWant:true}));
+    return {items,kind:"mini",context:"own",endless:false,
+      note:"كل قائمة مشاهدتك — الصادر والقادم، اضغط أي عنوان لصفحته."};
+  }
+  if(key==="watchedAll") return {items:watchedItems(),kind:"watched",context:null,endless:false,
+    note:"كل ما شاهدته — ولن يظهر في الترشيحات مجددًا."};
+  if(key==="libraryAll") return {items:libraryList(),kind:"library",context:null,endless:false,
+    note:"مكتبتك كاملة بالفلتر والترتيب الحاليين في الرئيسية."};
+  if(key.startsWith("news")){
+    const all=newsItems();
+    const items=key==="news-trailer"?all.filter(x=>x.category==="trailer")
+      :key==="news-production"?all.filter(x=>x.category==="filming"||x.category==="post")
+      :key==="news-headlines"?all.filter(x=>x.category==="news"):all;
+    return {items,kind:"news",context:null,endless:false,
+      note:"أحدث ما رصده الموقع بنفسه — كل خبر بمصدره وتاريخ نشره، والشائعات مستبعدة."};
+  }
+  if(key.startsWith("coming")){
+    const venueOf=x=>x.venue||"cinema";
+    const all=releasesItems().filter(x=>!isWatchedTitle(x.title,x.year,x))
+      .filter(x=>state.updFilter==="all"||venueOf(x)===state.updFilter);
+    const released=all.filter(x=>{const n=daysUntil(x.iso);return n!==null?n<=0:x.kind==="recent";})
+      .sort((a,b)=>String(b.iso||"").localeCompare(String(a.iso||""))).map(x=>({...x,_isNew:true}));
+    const notYet=all.filter(x=>!released.some(r=>normTitle(r.title)===normTitle(x.title)))
+      .sort((a,b)=>(a.anticipation||90)-(b.anticipation||90)||String(a.iso||"9999").localeCompare(String(b.iso||"9999")));
+    const finished=notYet.filter(x=>x.stage==="finished"||x.stage==="released");
+    const production=notYet.filter(x=>x.stage!=="finished"&&x.stage!=="released");
+    const items=key==="coming-released"?released:key==="coming-finished"?finished
+      :key==="coming-production"?production:[...released,...finished,...production];
+    return {items,kind:"release",context:null,endless:false,
+      note:"يُحدَّث تلقائيًا من IMDb وAniList، وقد تتغير التواريخ. «ذكّرني» أو «أضفه» يفعّل التذكير."};
+  }
+  if(key==="because"){
+    const topRated=[...state.movies].filter(m=>m.rating>=8).sort((a,b)=>b.rating-a.rating)[0];
+    if(topRated){
+      const anchorGenres=new Set(GENRE_OF[topRated.title]||topRated.genres||[]);
+      const primary=personalize(allPoolTuples())
+        .map(r=>({...r,_g:(GENRE_OF[r.title]||[]).filter(g=>anchorGenres.has(g)).length}))
+        .sort((a,b)=>(b._g*6+b.score)-(a._g*6+a.score));
+      return rec(vaEndless(primary,true),
+        "الأقرب لذوقك أولًا، ثم ترشيحات قوية وفق ذوقك بلا توقف — ما شاهدته أو قيّمته أو في قائمتك لا يظهر هنا.");
+    }
+    key="strong";
+  }
+  if(key==="genre"){
+    const genreCounts={};
+    state.genrePrefs.liked.forEach(g=>genreCounts[g]=(genreCounts[g]||0)+3);
+    state.movies.forEach(m=>{ if(m.fav||m.rating>=8)
+      ((m.genres&&m.genres.length?m.genres:GENRE_OF[m.title])||[])
+        .forEach(g=>genreCounts[g]=(genreCounts[g]||0)+(m.fav?2:1)); });
+    const topGenre=Object.entries(genreCounts).sort((a,b)=>b[1]-a[1])[0]?.[0];
+    if(topGenre){
+      const primary=personalize(allPoolTuples()
+        .filter(([t])=>(GENRE_OF[t]||[]).includes(topGenre)));
+      return rec(vaEndless(primary,true),
+        "من نوعك المفضل أولًا، ثم ترشيحات قوية وفق ذوقك بلا توقف.");
+    }
+    key="discoverAll";
+  }
+  if(key==="fresh"){
+    const primary=releasesItems()
+      .filter(x=>{const n=daysUntil(x.iso);return n!==null?n<=0:x.kind==="recent";})
+      .sort((a,b)=>String(b.iso||"").localeCompare(String(a.iso||"")))
+      .map(x=>({title:x.title,year:x.year,type:x.type||"movie",imdb:x.imdbRating??null,
+        why:releaseWhy(x),venue:x.venue}));
+    return rec(vaEndless(primary,true),
+      "الصادر حديثًا أولًا، ثم ترشيحات قوية وفق ذوقك بلا توقف.");
+  }
+  if(key==="mixed"){
+    const primary=personalize([
+      ...ARAB_ASIAN_POOL.map(([t,y,ty,cat,w])=>[t,y,ty,86,`${CAT_AR[cat]} · ${w}`]),
+      ...ANIMATION_POOL.map(([t,y,ty,cat,w])=>[t,y,ty,86,`${CAT_AR[cat]} · ${w}`])]);
+    return rec(vaEndless(primary,true),
+      "عربي وآسيوي وأنيميشن وفق ذوقك، ثم ترشيحات قوية بلا توقف.");
+  }
+  if(key==="moodAll"||key==="moodRow"){
+    const tuples=[...(REC_POOL[state.mood]||[]),
+      ...(MOOD_RELATED[state.mood]||[]).flatMap(k=>REC_POOL[k]||[])];
+    return rec(vaEndless(personalize(tuples),false),
+      "وفق مزاجك الليلة وذوقك، وتستمر بترشيحات قوية بلا توقف — غيّر المزاج من الرئيسية ويتغير هذا كله.");
+  }
+  if(key==="strong"){
+    const primary=personalize(REC_POOL.strong||[])
+      .map(r=>({...r,why:r.imdb?`ترشيح قوي بتقييم IMDb ${Number(r.imdb).toFixed(1)} — ${r.why}`:r.why}));
+    return rec(vaEndless(primary,true),
+      "ترشيحات قوية عالية التقييم، مرتبة وفق ذوقك وتستمر بلا توقف.");
+  }
+  /* discoverAll / new / fallback */
+  return rec(vaEndless(diverseOrder(personalize(allPoolTuples()),999),true),
+    "اكتشاف وفق ذوقك بلا توقف — ما شاهدته أو قيّمته أو في قائمتك لا يظهر هنا أبدًا.");
+}
+function viewAllList(){
+  const va=state.viewAll||{key:"discoverAll",title:"عرض الكل",round:0};
+  const data=viewAllData(va.key);
+  let items=data.items;
+  if(data.endless&&va.round>0&&items.length>1){
+    const shift=(va.round*53)%items.length;
+    items=[...items.slice(shift),...items.slice(0,shift)];
+  }
+  return {va,data,items};
+}
+function viewAllCard(item,data){
+  if(data.kind==="library") return libraryCard(item);
+  if(data.kind==="watched") return watchedCardHtml(item);
+  if(data.kind==="release") return releaseCard(item,!!item._isNew);
+  if(data.kind==="news") return newsCard(item);
+  return miniCard({...item,context:data.context});
+}
+function viewAllMoreHtml(shown,total,endless){
+  if(shown<total) return loadMoreHtml("viewAll",shown,total);
+  if(endless&&total) return `<div class="load-more" style="text-align:center;padding:14px 0">
+    <button type="button" class="btn btn-accent" data-viewall-round>جولة جديدة بترتيب مختلف ↻</button>
+    <p class="dim" style="margin:8px 0 0">وصلت لنهاية هذه الجولة — الترشيحات لا تنتهي، ابدأ جولة جديدة وفق ذوقك.</p></div>`;
+  return "";
+}
+function nextViewAllRound(){
+  if(!state.viewAll) return;
+  state.viewAll.round=(state.viewAll.round||0)+1;
+  state.pageLimits.viewAll=PAGE_SIZE;
+  openView("viewAll","viewAll"); /* fresh round from the top */
+}
+function viewAllSection(){
+  const {va,data,items}=viewAllList();
+  const shown=items.slice(0,state.pageLimits.viewAll||PAGE_SIZE);
+  const ulClass=data.kind==="library"?"grid lib-grid":data.kind==="watched"?"list list2":"sec-grid";
+  return `<section class="plain" id="viewAllSection" aria-label="${esc(va.title)}">
+    <div class="sec-head"><h2>${esc(va.title)}</h2>
+      <b style="color:var(--accent)">${data.endless?shown.length+" عنوانًا ويستمر":items.length+" عنوان"}</b></div>
+    <p class="dim">${esc(data.note)}</p>
+    ${items.length?`<ul class="${ulClass}" id="viewAllGrid">${shown.map(x=>viewAllCard(x,data)).join("")}</ul>${viewAllMoreHtml(shown.length,items.length,data.endless)}`
+    :`<p class="notice">لا عناوين هنا الآن — ربما شاهدتها كلها أو هي في قائمتك. ارجع وجرّب قسمًا آخر.</p>`}
   </section>`;
 }
 
@@ -6777,8 +7392,8 @@ function watchingSection(){
   <p class="dim">كل ما بدأت مشاهدته ولم تُنهِه — اضغط العنوان لصفحة الحلقات، أو «حلقة تالية» لتسجيلها فورًا.</p>
   <ul class="hrow" style="flex-wrap:wrap;overflow:visible">${items.map(m=>`<li class="mini" data-card-title="${esc(m.title)}" data-card-year="${m.year||""}" data-card-type="${m.type||"movie"}">
     <button type="button" class="mini-poster" data-open-title="${esc(m.title)}" data-open-year="${m.year||""}" data-open-type="${m.type||"movie"}" aria-label="صفحة ${esc(m.title)} وحلقاته" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(m.title)},#120e1a 135%)">
-      <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${esc(m.title)}</span>${posterImg(m.title,"pimg",m)}</button>
-    <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(m.title)}" data-open-year="${m.year||""}" data-open-type="${m.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${esc(m.title)}</button>
+      <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${titleHtml(m.title)}</span>${posterImg(m.title,"pimg",m)}</button>
+    <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(m.title)}" data-open-year="${m.year||""}" data-open-type="${m.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(m.title)}</button>
     ${genreChips(m.title,m)}
     <span class="dim" style="font-size:12px">موسم ${m.progress?.season||1} · حلقة ${m.progress?.episode||0} · ${ANI_STATUSES.find(([k])=>k===m.aniStatus)?.[1]||"أتابع"}</span>
     <span class="mini-actions">${actBtn(`data-next-ep="${m.id}"`,"plus","حلقة تالية","btn-accent")}${whereBtn(m.title,m.year,m.type)}</span></li>`).join("")}</ul></section>`;
@@ -6786,13 +7401,13 @@ function watchingSection(){
 function upNextSection(){
   const items=watchingItems();
   if(!items.length) return "";
-  return `<section class="plain" id="upnext" aria-label="أتابع حاليًا — التالي"><h2>أتابع حاليًا — التالي</h2>
+  return `<section class="plain" id="upnext" aria-label="أتابع حاليًا — التالي"><div class="sec-head"><h2>أتابع حاليًا — التالي</h2><button type="button" class="view-all-btn" data-view="watching" aria-haspopup="dialog" aria-label="عرض الكل: أتابع حاليًا">عرض الكل</button></div>
   <ul class="hrow">${items.map(m=>`<li class="mini" data-card-title="${esc(m.title)}" data-card-year="${m.year||""}" data-card-type="${m.type||"movie"}">
     <div class="mini-poster" style="background:linear-gradient(165deg,${hue(m.title)},#120e1a 135%)">
-      <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${esc(m.title)}</span>
+      <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${titleHtml(m.title)}</span>
       ${posterImg(m.title,"pimg",m)}
     </div>
-    <b class="mini-title" dir="ltr">${esc(m.title)}</b>
+    <b class="mini-title" dir="ltr">${titleHtml(m.title)}</b>
     ${genreChips(m.title,m)}
     ${myRatingBox(m.title,m.year,m)}
     <span class="dim" style="font-size:12px">موسم ${m.progress?.season||1} · حلقة ${m.progress?.episode||0} · ${ANI_STATUSES.find(([k])=>k===m.aniStatus)?.[1]||"أتابع"}</span>
@@ -6830,7 +7445,7 @@ function calendarSection(){
     const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${x.year||""}" data-rel-type="${x.type||"movie"}" data-rel-iso="${x.iso||""}" data-rel-label="${esc(dateLabelAr(x.iso))}"`;
     return `<li class="cal-row" data-card-title="${esc(x.title)}" data-card-year="${x.year||""}" data-card-type="${x.type||"movie"}">
       <button type="button" class="cal-poster" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" aria-label="صفحة ${esc(x.title)}" style="background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
-        <span class="mini-fall font-display" dir="ltr">${esc(x.title)}</span>
+        <span class="mini-fall font-display" dir="ltr">${titleHtml(x.title)}</span>
         ${posterImg(x.title,"pimg",x.poster?{poster:x.poster}:null)}
       </button>
       <div class="cal-main">
@@ -6886,7 +7501,7 @@ function diarySection(){
     return `<li class="diary-row">
     <button type="button" class="diary-poster" data-open-title="${esc(g.title)}" data-open-year="${g.year||""}" data-open-type="${g.type||"movie"}" aria-label="صفحة ${esc(g.title)}" style="background:linear-gradient(160deg,${hue(g.title)},#120e1a 130%)">${poster?`<img src="${esc(posterSized(poster,342))}" alt="" loading="lazy" decoding="async">`:`<span dir="ltr">${esc(g.title[0]||"?")}</span>`}</button>
     <span class="diary-meta">
-      <button type="button" class="font-display diary-title" dir="ltr" data-open-title="${esc(g.title)}" data-open-year="${g.year||""}" data-open-type="${g.type||"movie"}">${esc(g.title)}</button>
+      <button type="button" class="font-display diary-title" dir="ltr" data-open-title="${esc(g.title)}" data-open-year="${g.year||""}" data-open-type="${g.type||"movie"}">${titleHtml(g.title)}</button>
       ${genreChips(g.title,m)}
       <span class="diary-ep">${epLabel(g)}</span>
       <span class="dim diary-date">${new Date(g.date).toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"short",year:"numeric"})}${g.rating?` · تقييمي ${g.rating}/10`:""}</span>
@@ -7280,7 +7895,7 @@ function proxyImportUrl(key,account){
    (workers.dev did; Vercel may too). Try hosts in order and name the
    failing host in the error so diagnosis is never guesswork. */
 const PROXY_HOSTS=[DEFAULT_PROXY_URL,LEGACY_PROXY_URL];
-const PROXY_ENDPOINTS=new Set(["/health","/resolve","/watchlist","/ratings","/list","/letterboxd","/rottentomatoes","/tmdb","/trakt","/anilist","/mal","/ratings-lookup","/resolve-user","/where","/poster","/trailer","/watched","/search","/releases","/title-info","/person","/episodes"]);
+const PROXY_ENDPOINTS=new Set(["/health","/resolve","/watchlist","/ratings","/list","/letterboxd","/rottentomatoes","/tmdb","/trakt","/anilist","/mal","/ratings-lookup","/resolve-user","/where","/poster","/trailer","/watched","/search","/releases","/news","/title-info","/person","/episodes"]);
 function proxyHostChain(url){
   let origin=""; try{origin=normalizeProxyUrl(new URL(url).origin)}catch{}
   const hosts=[origin,...PROXY_HOSTS].filter(Boolean);
@@ -7447,7 +8062,7 @@ let rtLbTimer=null;
 function scheduleRtLb(ms){ clearTimeout(rtLbTimer);
   rtLbTimer=setTimeout(()=>{ if(document.visibilityState==="visible") fillRtLb(); else scheduleRtLb(30000); },ms); }
 idleLater(()=>fillRtLb(),4000);
-idleLater(()=>refreshReleases(false),5000); /* v110: site updates releases by itself, after first paint */ // v101: ratings fill after first paint settles
+idleLater(()=>refreshReleases(false),5000); idleLater(()=>refreshNews(false),6500); /* v164 news sniffing after first paint */ /* v110: site updates releases by itself, after first paint */ // v101: ratings fill after first paint settles
 
 async function fetchProxyImport(key,account){
   const url=proxyImportUrl(key,account); if(!url) return null;
@@ -8040,6 +8655,15 @@ function csvImportHtml(){
 const wireOnce=(el,ev,fn,opts)=>{ if(!el) return; const k="wired_"+ev;
   if(el.dataset[k]) return; el.dataset[k]="1"; el.addEventListener(ev,fn,opts); };
 function wire(root=document){ /* v106: scoped wiring — refreshing one section never rescans #app */
+  /* v165 compatibility: action-row symmetry used CSS :has() only
+     (Safari <15.4 / Chrome <105 / old WebView got wrong columns).
+     Tag each row with its button count; CSS fallback mirrors :has. */
+  try{ const scope=root.querySelectorAll?root:document;
+    scope.querySelectorAll(".pactions,.mini-actions,.lib-actions,.filters").forEach(el=>{
+      const n=[...el.children].filter(c=>c.tagName==="BUTTON"||c.tagName==="A").length;
+      el.classList.remove("act-count-1","act-count-2","act-count-3","act-count-4","act-count-5","act-count-6","act-count-8");
+      if(n) el.classList.add("act-count-"+n); });
+  }catch{}
   /* v63 pagination: sentinel auto-loads the next 60 on scroll;
      the button inside is the no-observer fallback. */
   const grow=key=>{
@@ -8090,6 +8714,37 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
             if(nl){ nl.onclick=()=>grow("library");
               const sen=nl.closest("[data-load-sentinel]");
               if(sen&&window.__mmzPageObserver) window.__mmzPageObserver.observe(sen); } } }
+        idleLater(()=>loadPosters(),400);
+        return;
+      }
+    }
+    /* v163: «عرض الكل» grows by appending only — existing cards,
+       posters and the side scroll are never rebuilt mid-scroll. */
+    if(key==="viewAll"&&state.viewAll){
+      const prev=state.pageLimits.viewAll||PAGE_SIZE;
+      const {data,items}=viewAllList();
+      state.pageLimits.viewAll=prev+PAGE_SIZE;
+      const ul=document.querySelector("#viewAllGrid");
+      if(ul){
+        const tmp=document.createElement("ul");
+        tmp.innerHTML=items.slice(prev,state.pageLimits.viewAll)
+          .map(x=>viewAllCard(x,data)).join("");
+        wire(tmp); [...tmp.children].forEach(li=>ul.appendChild(li));
+        purgeExcludedCards(ul);
+        const lm=document.querySelector('#viewAllSection .load-more');
+        if(lm){ const shown=Math.min(state.pageLimits.viewAll,items.length);
+          const html=viewAllMoreHtml(shown,items.length,data.endless);
+          if(!html) lm.remove();
+          else { lm.outerHTML=html;
+            const nl=document.querySelector('#viewAllSection [data-load-more="viewAll"]');
+            if(nl){ nl.onclick=()=>grow("viewAll");
+              const sen=nl.closest("[data-load-sentinel]");
+              if(sen&&window.__mmzPageObserver) window.__mmzPageObserver.observe(sen); }
+            const rb=document.querySelector('#viewAllSection [data-viewall-round]');
+            if(rb) rb.onclick=()=>nextViewAllRound(); } }
+        const head=document.querySelector("#viewAllSection .sec-head b");
+        if(head&&data.endless) head.textContent=
+          Math.min(state.pageLimits.viewAll,items.length)+" عنوانًا ويستمر";
         idleLater(()=>loadPosters(),400);
         return;
       }
@@ -8436,6 +9091,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     offerUndo(`🔔 فُعِّل تذكير «${title}» (${label}).`,()=>{ state.reminders=state.reminders.filter(r=>normTitle(r.title)!==normTitle(title)); save(); paint(false); refreshRel(); });
     notify(`🔔 سننبّهك عند صدور «${title}» (${label}) — داخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وبإشعار على جهازك":""}.`); });
   root.querySelectorAll("[data-releases-refresh]").forEach(b=>b.onclick=async()=>{ b.disabled=true; b.innerHTML="جارٍ التحديث…"; await refreshReleases(true); });
+  root.querySelectorAll("[data-news-refresh]").forEach(b=>b.onclick=async()=>{ b.disabled=true; b.innerHTML="جارٍ التحديث…"; await refreshNews(true); });
   const sc=$("#showClose"); if(sc) sc.onclick=()=>closeShow(false);
   backdropTap($("#showBackdrop"),()=>closeShow(false));
   const wc=$("#whereClose"); if(wc) wc.onclick=()=>closeWhere(false);
@@ -8498,6 +9154,9 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       const n=$("#statsSearch"); if(n){ n.focus({preventScroll:true});
         try{n.setSelectionRange(pos,pos);}catch{} } },150); });
   root.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>openView(b.dataset.view,b.dataset.view));
+  root.querySelectorAll("[data-view-all]").forEach(b=>b.onclick=()=>
+    openViewAll(b.dataset.viewAll,b.dataset.viewAllTitle||"عرض الكل",b.dataset.viewAllContext||null));
+  root.querySelectorAll("[data-viewall-round]").forEach(b=>b.onclick=()=>nextViewAllRound());
   const vb=$("#viewBack"); if(vb) vb.onclick=()=>closeView(false);
   root.querySelectorAll("[data-stat-nav]").forEach(b=>b.onclick=()=>{
     const go=id=>{const t=document.getElementById(id); if(t) t.scrollIntoView({behavior:"smooth",block:"start"});};
@@ -8626,7 +9285,12 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       if(lt.startsWith(ql)) return 1;
       if(toks.every(t=>lt.includes(t))) return 2; return -1; };
     const seenSug=new Set(), cand=[];
-    const pushCand=(v,score)=>{ const k=v.title.toLowerCase()+"|"+(v.year||"");
+    /* v165: dedupe by title+year alone merged an anime series with
+       its same-title same-year live-action film (Insomniacs After
+       School, both 2023) into ONE suggestion with a mixed
+       type/poster. Movie vs TV/anime are different works. */
+    const sugGroup=v=>v.type==="movie"?"movie":"tv";
+    const pushCand=(v,score)=>{ const k=v.title.toLowerCase()+"|"+(v.year||"")+"|"+sugGroup(v);
       if(seenSug.has(k)||score<0) return; seenSug.add(k); cand.push({...v,_s:score}); };
     for(const m of state.movies){
       const s=Math.min(...[m.title,m.originalTitle].filter(Boolean)
@@ -8646,7 +9310,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     if(!cached) for(const [cq,items] of cache)
       if(ql.startsWith(cq)&&cq.length>=3){ cached=items.filter(v=>matchScore(v.title.toLowerCase())>=0); break; }
     const instant=[...local,...(cached||[])].filter((v,i,a)=>
-      a.findIndex(x=>x.title.toLowerCase()===v.title.toLowerCase()&&(!x.year||!v.year||Math.abs(x.year-v.year)<=1))===i).slice(0,8);
+      a.findIndex(x=>x.title.toLowerCase()===v.title.toLowerCase()&&sugGroup(x)===sugGroup(v)&&(!x.year||!v.year||Math.abs(x.year-v.year)<=1))===i).slice(0,8);
     showSuggestions(instant,instant.length?null:"جارٍ البحث…");
     if(cache.has(ql)) return; /* exact query already answered */
     clearTimeout(debounce);
@@ -8660,6 +9324,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
         const merged=[];
         for(const v of [...local,...remote]){
           const kept=merged.find(x=>canonTitle(x.title).toLowerCase()===canonTitle(v.title).toLowerCase()
+            &&sugGroup(x)===sugGroup(v)
             &&(!x.year||!v.year||Math.abs(x.year-v.year)<=1));
           if(kept){ /* local hit first, remote identity fields enrich it */
             kept.year=kept.year||v.year; kept.releaseDate=kept.releaseDate||v.releaseDate;
@@ -8682,7 +9347,10 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
         const j=await fetchProxyJson(`${base}/search?q=${enc(aliasQ)}`,7000,
           {attempts:1,race:true,cacheBust:false,signal:searchCtl.signal});
         const remote=(j.items||[]).map(x=>({...x,title:canonTitle(x.title),
-          poster:posterFor(canonTitle(x.title))||x.poster,sub:subFor(x)}));
+          /* v165: for anime the search hit's own poster (Animation-
+             verified server-side) beats a title-only cached poster,
+             which may be the live-action adaptation's art. */
+          poster:x.type==="anime"?(x.poster||posterFor(canonTitle(x.title))):(posterFor(canonTitle(x.title))||x.poster),sub:subFor(x)}));
         if(remote.length){ window.__mmzSearchCache.set(ql,remote);
           if(window.__mmzSearchCache.size>60) window.__mmzSearchCache.delete(window.__mmzSearchCache.keys().next().value);
           mergeShow(remote); return; }
@@ -9365,7 +10033,7 @@ document.addEventListener("click",e=>{
     const cap=p=>Promise.race([Promise.resolve().then(p).catch(()=>{}),
       new Promise(r=>setTimeout(r,6000))]); /* never hang the gesture */
     try{
-      await Promise.all([cap(()=>checkUpdate(true)),cap(()=>refreshReleases(true)),cap(()=>refreshPlatformWatched(true))]);
+      await Promise.all([cap(()=>checkUpdate(true)),cap(()=>refreshReleases(true)),cap(()=>refreshNews(true)),cap(()=>refreshPlatformWatched(true))]);
       try{ processSync("pull-refresh"); }catch{}
       scheduleRtLb(0); loadPosters(); checkReleaseReminders();
       if(!busy()||true) backgroundRender();

@@ -8,14 +8,14 @@
 //   stale-while-revalidate keeps it fresh, version check reloads.
 // - posters: cache-first, capped so they cannot eat the quota.
 // - version.json / non-GET / range / other cross-origin: untouched.
-const CACHE = "mmz-v162-2026-12-23";
+const CACHE = "mmz-v165-2026-12-23";
 const POSTER_CACHE = "mmz-posters-v3"; /* v139: v2 could hold poisoned opaque errors */
 const ASSET_CACHE = "mmz-assets-v1"; /* v140: icons live here, updates NEVER delete it */
 /* v137: precache the SHELL ONLY. icon-192+512 = 198KB used to
    compete with index+app on Ahmad's weak 4G during every update
    install, delaying takeover (stuck splash). Icons are runtime
    stale-while-revalidate below + fetched by Chrome for install. */
-const ASSETS = ["./", "index.html", "app.js?v=157", "icon.svg", "icon-192.png?v=92", "manifest.webmanifest"];
+const ASSETS = ["./", "index.html", "app.js?v=165", "icon.svg", "icon-192.png?v=92", "manifest.webmanifest"];
 const POSTER_HOSTS = ["upload.wikimedia.org","thumb.wikimedia.org","media.themoviedb.org","image.tmdb.org","is1-ssl.mzstatic.com","is2-ssl.mzstatic.com","is3-ssl.mzstatic.com","is4-ssl.mzstatic.com","is5-ssl.mzstatic.com","static.tvmaze.com","s4.anilist.co","m.media-amazon.com","images-na.ssl-images-amazon.com","ia.media-imdb.com"];
 const settled = p => Promise.resolve(p).catch(() => null);
 self.addEventListener("install", e => {
@@ -82,14 +82,21 @@ self.addEventListener("fetch", e => {
            never succeed. Only cache a response whose OK status we
            can SEE (CORS read); opaque fallbacks are served once,
            never stored. */
-        let res = null;
-        try { res = await fetch(e.request.url, { mode: "cors", credentials: "omit" }); } catch {}
-        if (res && res.ok) {
-          if (c) e.waitUntil(settled(c.put(e.request, res.clone())).then(() => trimPosters(c)));
+        /* v164 poster-speed audit: the old path ALWAYS probed with
+           a CORS fetch first; on hosts without CORS that probe
+           failed after a full round-trip and the poster was then
+           fetched a SECOND time opaque — double latency on weak
+           4G, exactly Ahmad's lagging posters. Now ONE fetch:
+           CORS-mode requests (known-CORS hosts, client sets
+           crossorigin) are verified + cached; no-cors requests go
+           straight through once, uncached (opaque status is still
+           never trusted into the cache, v139). */
+        if (e.request.mode === "cors") {
+          const res = await fetch(e.request.url, { mode: "cors", credentials: "omit" });
+          if (res.ok && c) e.waitUntil(settled(c.put(e.request, res.clone())).then(() => trimPosters(c)));
           return res;
         }
-        if (res && res.status === 404) return res; /* honest miss: client retries another source */
-        return await fetch(e.request); /* opaque fallback, uncached */
+        return await fetch(e.request);
       } catch { return new Response("", { status: 504 }); }
     })());
     return;

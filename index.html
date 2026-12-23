@@ -43,7 +43,11 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=160" fetchpriority="high">
+<link rel="dns-prefetch" href="https://upload.wikimedia.org">
+<link rel="dns-prefetch" href="https://s4.anilist.co">
+<link rel="dns-prefetch" href="https://static.tvmaze.com">
+<link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
+<link rel="preload" as="script" href="app.js?v=165" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2254,7 +2258,7 @@ body:has(dialog#detail[open]) .topbar{visibility:hidden}
 
 /* v127 person full cover + episodes + compact synopsis (Ahmad 02:42) */
 dialog#detail.person-mode{width:100vw!important;max-width:100vw!important;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;margin:0!important;border-radius:0;padding-top:calc(16px + env(safe-area-inset-top))!important}
-dialog#detail.person-mode.dialog-fallback{width:100vw!important;height:100dvh;max-height:100dvh}
+dialog#detail.person-mode.dialog-fallback{width:100vw!important;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh}
 .progress-badge{font-size:13px;padding:8px 12px;white-space:nowrap;flex:0 0 auto}
 .ep-summary{margin:4px 0 10px}
 .season-box{background:var(--surface2);border:1px solid var(--border);border-radius:14px;margin-top:8px;overflow:hidden}
@@ -2624,7 +2628,7 @@ textarea{min-height:88px;line-height:1.6}
 .search-clear[hidden]{display:none!important}
 .search-hint{margin:10px 0 0!important;font-size:12.5px;text-align:center;color:#9d94ae}
 .search-hint b{color:var(--accent)}
-.suggest{width:100%!important;max-width:100%!important;inset-inline:0!important;top:calc(100% + 10px)!important;max-height:min(62dvh,430px)!important;overflow:auto!important;overflow-x:hidden!important;background:linear-gradient(180deg,#211a30,#171221)!important;border:1px solid rgba(232,179,75,.28)!important;border-radius:22px!important;box-shadow:0 26px 60px rgba(0,0,0,.55)!important;padding:6px!important;z-index:60!important}
+.suggest{width:100%!important;max-width:100%!important;inset-inline:0!important;top:calc(100% + 10px)!important;max-height:min(62vh,430px)!important;max-height:min(62dvh,430px)!important;overflow:auto!important;overflow-x:hidden!important;background:linear-gradient(180deg,#211a30,#171221)!important;border:1px solid rgba(232,179,75,.28)!important;border-radius:22px!important;box-shadow:0 26px 60px rgba(0,0,0,.55)!important;padding:6px!important;z-index:60!important}
 .suggest li{display:flex!important;align-items:center!important;gap:6px;min-width:0;max-width:100%;border-radius:16px}
 .suggest li+li{margin-top:2px}
 .suggest li>button:first-child{flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;display:flex!important;align-items:center!important;gap:12px!important;min-height:76px!important;padding:8px 10px!important;border-radius:16px!important;text-align:start!important;background:transparent!important}
@@ -2661,7 +2665,7 @@ textarea{min-height:88px;line-height:1.6}
 /* ===== v156: rating popup (mirrors critical CSS in app.js) ===== */
 body.rate-pop-open{overflow:hidden}
 .rate-pop-wrap{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:18px;background:rgba(5,4,10,.66);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
-.rate-pop{width:min(392px,100%);max-height:calc(100dvh - 36px);overflow:auto;border-radius:26px;padding:20px 18px 18px;text-align:center;background:linear-gradient(165deg,#2a2138,#171221 70%);border:1px solid rgba(232,179,75,.38);box-shadow:0 30px 80px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.07)}
+.rate-pop{width:min(392px,100%);max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);overflow:auto;border-radius:26px;padding:20px 18px 18px;text-align:center;background:linear-gradient(165deg,#2a2138,#171221 70%);border:1px solid rgba(232,179,75,.38);box-shadow:0 30px 80px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.07)}
 .rate-pop-stars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:16px}
 .rate-pop-star{min-height:64px;border-radius:16px}
 .rate-pop-star .rp-glyph{font-size:31px;line-height:1}
@@ -2689,6 +2693,55 @@ header .stats-4 .stat:active{transform:scale(.97)}
 /* v161: search placeholder never under the magnifier (mirrors app.js critical) */
 #titleInput{padding-inline-start:58px!important;padding-inline-end:58px!important;text-align:start}
 @media(max-width:380px){#titleInput{padding-inline-start:54px!important;padding-inline-end:54px!important}}
+/* ===== v163: «عرض الكل» pill on every home section/row
+   (mirrors critical CSS in app.js) ===== */
+.row-head,.sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.row-head{margin:22px 0 0}
+.row-head .row-title{margin:0;min-width:0}
+.sec-head h2{margin:0;min-width:0}
+.view-all-btn{flex:0 0 auto;min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid rgba(232,179,75,.45);background:rgba(232,179,75,.10);color:var(--accent,#e8b34b);font:inherit;font-size:13px;font-weight:900;cursor:pointer;white-space:nowrap}
+.view-all-btn:active{transform:scale(.97)}
+.sec-head-side{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+
+/* v164 news/trailers (mirrors app.js critical) */
+.entry-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.entry-pair .watch-now-entry{margin-top:0;font-size:13.5px;padding:0 6px;text-align:center;text-decoration:none}
+.news-card{display:flex;flex-direction:column;gap:7px;min-width:0}
+.news-img{position:relative;display:block;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:linear-gradient(160deg,#2a2140,#120e1a 135%);color:#fff;text-decoration:none}
+.news-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.news-img .news-fall{position:absolute;inset:0;display:grid;place-items:center;font-size:34px}
+.news-badge{align-self:flex-start}
+.news-title{font-weight:900;line-height:1.45;font-size:15px}
+.news-orig{font-size:11.5px;color:var(--dim,#a79fb5);line-height:1.35}
+.news-meta{font-size:12px;color:var(--dim,#a79fb5)}
+.news-card .mini-actions{margin-top:auto}
+.news-card .mini-actions a{display:flex;align-items:center;justify-content:center;text-decoration:none}
+@media(max-width:360px){.entry-pair .watch-now-entry{font-size:12px}}
+/* v164: ratings progress pill sat bottom inline-start (right in RTL)
+   over right-aligned headings («التالي» screenshot) — move it to the
+   opposite corner under the to-top button, smaller and quieter. */
+.rtlb-progress{position:fixed!important;top:auto!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;inset-inline-start:auto!important;inset-inline-end:12px!important;margin:0!important;max-width:36vw;font-size:10px;padding:3px 10px;opacity:.78;z-index:55;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#upnext .sec-head{scroll-margin-bottom:64px}
+/* v164 title wrap (Ahmad 14:36): balanced title lines everywhere,
+   «Season 3» glued by NBSP in titleHtml — never an orphan number */
+.mini-title,.lib-title,.ptitle .font-display,.detail-title,.film-title,.diary-title,.top-rated-title,.rate-pop-title,.mini-fall,.lib-fall,.pfall .font-display,.news-title{text-wrap:balance;hyphens:none;overflow-wrap:break-word;word-break:normal}
+/* v165: rating exit animation + :has fallback + dvh fallbacks */
+.rate-pop-wrap{will-change:opacity}
+.rate-pop-wrap.closing{animation:mmzRateFadeOut .15s ease forwards;pointer-events:none}
+@keyframes mmzRateFadeOut{from{opacity:1}to{opacity:0}}
+.rate-pop{will-change:transform,opacity}
+.rate-pop-wrap.closing .rate-pop{animation:mmzRatePopOut .15s ease forwards}
+@keyframes mmzRatePopOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(8px) scale(.98)}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.rate-pop-wrap{background:rgba(5,4,10,.88)}}
+@media(prefers-reduced-motion:reduce){.rate-pop-wrap.closing,.rate-pop-wrap.closing .rate-pop{animation:none}}
+@supports not selector(:has(*)){
+.pactions.act-count-3,.mini-actions.act-count-3,.lib-actions.act-count-3{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.pactions.act-count-1,.mini-actions.act-count-1,.lib-actions.act-count-1{grid-template-columns:minmax(0,1fr)!important}
+.pactions.act-count-5>button:last-child,.mini-actions.act-count-5>button:last-child,.lib-actions.act-count-5>button:last-child{grid-column:1/-1!important}
+.filters.act-count-2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.filters.act-count-4,.filters.act-count-8{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.filters.act-count-6{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
 </style>
 
 
@@ -2776,7 +2829,7 @@ header .stats-4 .stat:active{transform:scale(.97)}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=160&retry="+Date.now();
+      s.src="app.js?v=165&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -2784,6 +2837,6 @@ header .stats-4 .stat:active{transform:scale(.97)}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=160" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=165" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
