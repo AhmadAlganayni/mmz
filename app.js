@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v200-2026-12-24";
+const VERSION = "v201-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1084,6 +1084,13 @@ button.toast{gap:8px!important}
    room, symmetric on the two sides. */
 .topbar{padding-inline:3px!important}
 .top-gear .pill-badge{top:-6px!important;inset-inline-end:0!important}
+/* v201 (Ahmad 00:43): the top bar itself felt clipped at its ends
+   because it stopped at the content column. It now runs the full
+   width of the screen — background and bottom line edge to edge —
+   with logo, greeting and gear comfortably inside; on wide
+   screens the content stays aligned with the page column. */
+.topbar{width:100vw!important;margin-inline:calc(50% - 50vw)!important;box-sizing:border-box!important;padding-inline-start:max(19px,calc(env(safe-area-inset-right) + 16px),calc(50vw - 536px))!important;padding-inline-end:max(19px,calc(env(safe-area-inset-left) + 16px),calc(50vw - 536px))!important;background:rgba(13,11,18,.94)!important;border-bottom:1px solid rgba(232,179,75,.18)!important}
+.sideview-head{padding-inline-start:max(16px,env(safe-area-inset-right))!important;padding-inline-end:max(16px,env(safe-area-inset-left))!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster

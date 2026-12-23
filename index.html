@@ -65,7 +65,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=200" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=201" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3628,6 +3628,13 @@ button.toast{gap:8px!important}
    room, symmetric on the two sides. */
 .topbar{padding-inline:3px!important}
 .top-gear .pill-badge{top:-6px!important;inset-inline-end:0!important}
+/* v201 (Ahmad 00:43): the top bar itself felt clipped at its ends
+   because it stopped at the content column. It now runs the full
+   width of the screen — background and bottom line edge to edge —
+   with logo, greeting and gear comfortably inside; on wide
+   screens the content stays aligned with the page column. */
+.topbar{width:100vw!important;margin-inline:calc(50% - 50vw)!important;box-sizing:border-box!important;padding-inline-start:max(19px,calc(env(safe-area-inset-right) + 16px),calc(50vw - 536px))!important;padding-inline-end:max(19px,calc(env(safe-area-inset-left) + 16px),calc(50vw - 536px))!important;background:rgba(13,11,18,.94)!important;border-bottom:1px solid rgba(232,179,75,.18)!important}
+.sideview-head{padding-inline-start:max(16px,env(safe-area-inset-right))!important;padding-inline-end:max(16px,env(safe-area-inset-left))!important}
 
 </style>
 
@@ -3720,7 +3727,7 @@ button.toast{gap:8px!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=200&retry="+Date.now();
+      s.src="app.js?v=201&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3728,6 +3735,6 @@ button.toast{gap:8px!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=200" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=201" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
