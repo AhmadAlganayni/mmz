@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v208-2026-12-24";
+const VERSION = "v209-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1121,6 +1121,12 @@ button.toast{gap:8px!important}
 /* v208: card action rows breathe — fewer, wider buttons, labels
    always whole inside their frames. */
 .mini-actions .btn,.pactions .btn,.condensed-actions .btn{flex:1 1 0!important;min-width:0!important}
+/* v209 (Ahmad 01:02): the top panel still sat inset. Root cause:
+   100vw + negative inline margins is over-constrained in RTL —
+   the browser discards one margin, so the panel never reached
+   both edges. Physical centring instead: left 50% + translate,
+   width 100vw, no margins — edge to edge on every device. */
+.topbar{position:sticky!important;top:0!important;left:50%!important;transform:translateX(-50%)!important;width:100vw!important;max-width:100vw!important;margin:0!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
