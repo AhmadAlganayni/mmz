@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v196-2026-12-24";
+const VERSION = "v197-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -37,7 +37,14 @@ const titleHtml=t=>{let h=esc(t);
   h=h.replace(/:\s+/g,": <wbr>");
   const w=h.split(" "); if(w.length>=3&&w[w.length-1].replace(/<[^>]+>/g,"").length<=3) h=w.slice(0,-1).join(" ")+"\u00A0"+w[w.length-1];
   return h;};
-const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
+/* v197: Latin titles/names inside Arabic reasons & synopses are
+   bidi-isolated generally — «Your Name» used to split/reorder
+   across lines («Your» on one line, «.Name» on the next). */
+const bidiHtml=t=>{let h=esc(t||"");const keep=[];const stash=m=>{keep.push(m);return "\uE000"+(keep.length-1)+"\uE001";};
+  h=h.replace(/«([^»]*[A-Za-z][^»]*)»/g,(m,p1)=>stash('«<bdi dir="ltr">'+p1+'</bdi>»'));
+  h=h.replace(/[A-Za-z][A-Za-z0-9'’.-]*(?:[ \u00A0]+(?:[A-Za-z][A-Za-z0-9'’.-]*|&))*/g,m=>{const t=m.match(/[.-]+$/);const core=t?m.slice(0,-t[0].length):m;return stash('<bdi dir="ltr">'+core+'</bdi>')+(t?t[0]:"");});
+  return h.replace(/\uE000(\d+)\uE001/g,(m,i)=>keep[+i]);};
+const whyHtml=bidiHtml;
 const enc = encodeURIComponent;
 /* v103 all-devices: <dialog>.showModal is missing on older Safari /
    in-app WebViews — detail must still open there, never throw. */
@@ -6088,7 +6095,7 @@ function cardSynopsisText(title,year,type){
 }
 function cardSynopsisHtml(title,year,type,cls){
   const syn=cardSynopsisText(title,year,type);
-  return `<span class="${cls||"mini-why"} card-syn" dir="rtl" data-syn-title="${esc(title)}" data-syn-year="${year||""}" data-syn-type="${type||"movie"}"${syn?"":' data-syn-pending="1"'}>${syn?esc(syn):"جارٍ جلب النبذة…"}</span>`;
+  return `<span class="${cls||"mini-why"} card-syn" dir="rtl" data-syn-title="${esc(title)}" data-syn-year="${year||""}" data-syn-type="${type||"movie"}"${syn?"":' data-syn-pending="1"'}>${syn?bidiHtml(syn):"جارٍ جلب النبذة…"}</span>`;
 }
 let cardSynRequested=false;
 const cardSynAttempted=new Map();
@@ -8398,7 +8405,7 @@ function openDetail(m,restoring){
     <div data-rate-service="letterboxd"><b dir="ltr" data-rate-value>${_mr.lb!=null?"★ "+Number(_mr.lb).toFixed(1)+"/5":_unreleased?"غير مقيّم بعد":"—"}</b><span class="svc-badge">${brandIcon("letterboxd")}Letterboxd</span></div>
     <div><b dir="ltr">${m.rating?m.rating+"/10":_unreleased?"غير مقيّم بعد":"—"}</b><span>تقييمي</span></div>
   </div>
-  <div id="dInfo">${cardSynopsisText(m.title,m.year,m.type)?`<h3>النبذة</h3><p>${esc(cardSynopsisText(m.title,m.year,m.type))}</p>`:`<p class="dim">جارٍ جلب النبذة والتفاصيل…</p>`}</div>
+  <div id="dInfo">${cardSynopsisText(m.title,m.year,m.type)?`<h3>النبذة</h3><p>${bidiHtml(cardSynopsisText(m.title,m.year,m.type))}</p>`:`<p class="dim">جارٍ جلب النبذة والتفاصيل…</p>`}</div>
   <div id="dPeople"><p class="dim" role="status">جارٍ جلب الطاقم والتصنيف العمري…</p></div>
   ${m.type!=="movie"?`<h3 class="ep-head">المواسم والحلقات 📺<span class="ep-season-count" id="dSeasonCount" hidden></span></h3><div id="dEpisodes"><p class="dim" role="status">جارٍ جلب المواسم والحلقات…</p></div>`:""}
   <h3>الإعلان 🎬</h3>
@@ -8542,7 +8549,7 @@ function openDetail(m,restoring){
     if(info.director) bits.push(`المخرج: <b dir="ltr">${esc(info.director)}</b>`);
     if(info.trailerThumb){ const pb=$("#dTrailerPlay",d); if(pb&&!pb.querySelector("img[data-trailer-thumb]")) pb.insertAdjacentHTML("afterbegin",`<img data-trailer-thumb src="${esc(info.trailerThumb)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85">`); }
     box.innerHTML=`${bits.length?`<p class="dim" style="margin:12px 0 0">${bits.join(" — ")}</p>`:""}
-      ${info.synopsis&&info.synopsisLang!=="en"?`<h3>النبذة</h3><p>${esc(fixSynopsisPhrasing(info.synopsis))}</p>`:(cardSynopsisText(m.title,m.year,m.type)?`<h3>النبذة</h3><p>${esc(cardSynopsisText(m.title,m.year,m.type))}</p>`:`<h3>النبذة</h3><p class="dim">النبذة غير متاحة بعد لهذا العنوان.</p>`)}
+      ${info.synopsis&&info.synopsisLang!=="en"?`<h3>النبذة</h3><p>${bidiHtml(fixSynopsisPhrasing(info.synopsis))}</p>`:(cardSynopsisText(m.title,m.year,m.type)?`<h3>النبذة</h3><p>${esc(cardSynopsisText(m.title,m.year,m.type))}</p>`:`<h3>النبذة</h3><p class="dim">النبذة غير متاحة بعد لهذا العنوان.</p>`)}
       `;
   }).catch(()=>{ const box=$("#dInfo",d); if(box) box.innerHTML=""; });
   if(!_unreleased) loadAvailability("detailAvail",m.title,m.year,m.type);
