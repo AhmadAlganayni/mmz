@@ -47,7 +47,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=182" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=183" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -146,6 +146,12 @@ section.card .pcard{background:var(--surface)}
 body.drawer-open{overflow:hidden}
 .backdrop{position:fixed;inset:0;z-index:60;background:rgba(5,4,10,.55);opacity:0;transition:opacity .25s}
 .backdrop.open{opacity:1}
+/* v183 (Ahmad 21:44): modal stacking scale, mirrored from app.js
+   critical CSS — backdrop above side pages, drawer above it,
+   sheet above drawer; outside tap closes, never presses behind. */
+.backdrop{position:fixed!important;inset:0!important;z-index:900!important;pointer-events:auto!important}
+.drawer{z-index:905!important}
+.where-sheet{z-index:910!important}
 .drawer{position:fixed;top:0;bottom:0;inset-inline-start:0;z-index:70;width:min(88vw,360px);background:var(--surface);color:var(--text);overflow-y:auto;overscroll-behavior:contain;padding:14px 14px calc(20px + env(safe-area-inset-bottom));box-shadow:0 0 44px rgba(0,0,0,.45);transform:translateX(105%);transition:transform .28s ease;border-start-end-radius:22px;border-end-end-radius:22px}
 .drawer.open{transform:translateX(0)}
 .drawer-head{position:sticky;top:-14px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);padding:14px 2px 10px;border-bottom:1px solid var(--border)}
@@ -3298,6 +3304,22 @@ dialog#detail::backdrop{background:#05040a!important}
 @media(max-width:340px){.pactions.act-count-4 .card-act-lb,.mini-actions.act-count-4 .card-act-lb,.lib-actions.act-count-4 .lib-act-lb,.pactions:has(>button:nth-child(4):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(4):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(4):last-child) .card-act-lb{font-size:8px!important}.pactions.act-count-4 .card-act-ic svg,.mini-actions.act-count-4 .card-act-ic svg,.lib-actions.act-count-4 .lib-act-ic svg,.pactions:has(>button:nth-child(4):last-child) .card-act-ic svg,.mini-actions:has(>button:nth-child(4):last-child) .card-act-ic svg,.lib-actions:has(>button:nth-child(4):last-child) .lib-act-ic svg{width:15px!important;height:15px!important}}
 @media(max-width:320px){.pactions.act-count-4,.mini-actions.act-count-4,.lib-actions.act-count-4,.pactions:has(>button:nth-child(4):last-child),.mini-actions:has(>button:nth-child(4):last-child),.lib-actions:has(>button:nth-child(4):last-child){gap:2px!important}.pactions.act-count-4 .card-act-lb,.mini-actions.act-count-4 .card-act-lb,.lib-actions.act-count-4 .lib-act-lb,.pactions:has(>button:nth-child(4):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(4):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(4):last-child) .lib-act-lb{font-size:7.5px!important}.pactions.act-count-4 .card-act-ic svg,.mini-actions.act-count-4 .card-act-ic svg,.lib-actions.act-count-4 .lib-act-ic svg,.pactions:has(>button:nth-child(4):last-child) .card-act-ic svg,.mini-actions:has(>button:nth-child(4):last-child) .card-act-ic svg,.lib-actions:has(>button:nth-child(4):last-child) .lib-act-ic svg{width:14px!important;height:14px!important}}
 
+/* v183 (Ahmad 21:40-21:42): «لأنك منحت Once Upon a Time in
+   America 9» wrapped to two lines beside «عرض الكل» and read
+   plain. The because-heading is now ONE line opposite the pill —
+   gold lead, anchor title, rating chip — in a themed gradient
+   capsule with a gold start bar. The anchor alone ellipsizes on
+   narrow screens; lead, chip and «عرض الكل» never wrap or shrink,
+   so no width can break the line. */
+.row-head:has(.because-head){flex-wrap:nowrap!important}
+.row-head .row-title:has(.because-head){flex:1 1 auto!important;min-width:0!important}
+.because-head{display:flex!important;align-items:center!important;gap:7px!important;min-width:0!important;max-width:100%!important;white-space:nowrap!important;padding:6px 10px!important;border:1px solid rgba(232,179,75,.32)!important;border-inline-start:3px solid var(--accent,#e8b34b)!important;border-radius:13px!important;background:linear-gradient(165deg,rgba(232,179,75,.15),rgba(232,179,75,.04) 60%,rgba(224,35,46,.07))!important;box-shadow:inset 0 1px 0 rgba(255,225,160,.12)}
+.because-lead{flex:0 0 auto!important;color:var(--accent,#e8b34b)!important;font-size:13px!important;font-weight:900!important}
+.because-anchor{flex:0 1 auto!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;color:#ffe9bb!important;font-size:clamp(12.5px,3.7vw,15.5px)!important;font-weight:900!important;letter-spacing:.1px}
+.because-rate{flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;gap:3px!important;padding:2px 8px!important;border-radius:999px!important;background:linear-gradient(165deg,#f5c86b,#e8b34b)!important;color:#241a05!important;font-size:12.5px!important;font-weight:900!important;line-height:1.5!important}
+.because-rate svg{width:13px!important;height:13px!important;color:#241a05!important}
+@media(max-width:360px){.because-head{gap:5px!important;padding:5px 8px!important}.because-lead{font-size:12px!important}.because-rate{padding:1px 7px!important;font-size:12px!important}}
+
 </style>
 
 
@@ -3385,7 +3407,7 @@ dialog#detail::backdrop{background:#05040a!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=182&retry="+Date.now();
+      s.src="app.js?v=183&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3393,6 +3415,6 @@ dialog#detail::backdrop{background:#05040a!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=182" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=183" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v182-2026-12-23";
+const VERSION = "v183-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -74,6 +74,17 @@ header .stats-4 .stat span{white-space:nowrap;font-size:11.5px}
 html{scroll-behavior:auto!important}body{overflow-anchor:none}
 body.drawer-open{overscroll-behavior:none}
 .drawer,.where-sheet,.show-sheet,.sideview-body,dialog{overscroll-behavior:contain!important;touch-action:pan-y}
+/* v183 (Ahmad 21:44 «اضغط أي مكان برا الصندوق يطلعني منه مش يضغط
+   على الحاجة اللي وراها»): one modal stacking scale — the backdrop
+   sat at z60 BELOW side pages (65/75), so a where/show sheet opened
+   from any side page let the outside tap land on the cards behind
+   it. Backdrop 900 > sideview/topbar/to-top/toast, drawer 905,
+   sheet 910; rate/avatar popups (1200/1400) stay topmost. Critical
+   rules travel in app.js so a cache mismatch can never un-cover
+   the screen behind a sheet. */
+.backdrop{position:fixed!important;inset:0!important;z-index:900!important;pointer-events:auto!important}
+.drawer{z-index:905!important}
+.where-sheet{z-index:910!important}
 .hrow,.list2{touch-action:pan-x pan-y}
 .mini,.pcard{content-visibility:visible}
 .lib-card,.watched-card{content-visibility:auto;contain-intrinsic-size:auto 540px}
@@ -761,6 +772,22 @@ dialog#detail::backdrop{background:#05040a!important}
 @media(max-width:360px){.pactions.act-count-4,.mini-actions.act-count-4,.lib-actions.act-count-4,.pactions:has(>button:nth-child(4):last-child),.mini-actions:has(>button:nth-child(4):last-child),.lib-actions:has(>button:nth-child(4):last-child){gap:3px!important}.pactions.act-count-4>.btn,.mini-actions.act-count-4>.btn,.lib-actions.act-count-4>.btn,.pactions:has(>button:nth-child(4):last-child)>.btn,.mini-actions:has(>button:nth-child(4):last-child)>.btn,.lib-actions:has(>button:nth-child(4):last-child)>.btn{height:42px!important;min-height:42px!important}.pactions.act-count-4 .card-act-lb,.mini-actions.act-count-4 .card-act-lb,.lib-actions.act-count-4 .lib-act-lb,.pactions:has(>button:nth-child(4):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(4):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(4):last-child) .card-act-lb{font-size:8.5px!important}}
 @media(max-width:340px){.pactions.act-count-4 .card-act-lb,.mini-actions.act-count-4 .card-act-lb,.lib-actions.act-count-4 .lib-act-lb,.pactions:has(>button:nth-child(4):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(4):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(4):last-child) .card-act-lb{font-size:8px!important}.pactions.act-count-4 .card-act-ic svg,.mini-actions.act-count-4 .card-act-ic svg,.lib-actions.act-count-4 .lib-act-ic svg,.pactions:has(>button:nth-child(4):last-child) .card-act-ic svg,.mini-actions:has(>button:nth-child(4):last-child) .card-act-ic svg,.lib-actions:has(>button:nth-child(4):last-child) .lib-act-ic svg{width:15px!important;height:15px!important}}
 @media(max-width:320px){.pactions.act-count-4,.mini-actions.act-count-4,.lib-actions.act-count-4,.pactions:has(>button:nth-child(4):last-child),.mini-actions:has(>button:nth-child(4):last-child),.lib-actions:has(>button:nth-child(4):last-child){gap:2px!important}.pactions.act-count-4 .card-act-lb,.mini-actions.act-count-4 .card-act-lb,.lib-actions.act-count-4 .lib-act-lb,.pactions:has(>button:nth-child(4):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(4):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(4):last-child) .lib-act-lb{font-size:7.5px!important}.pactions.act-count-4 .card-act-ic svg,.mini-actions.act-count-4 .card-act-ic svg,.lib-actions.act-count-4 .lib-act-ic svg,.pactions:has(>button:nth-child(4):last-child) .card-act-ic svg,.mini-actions:has(>button:nth-child(4):last-child) .card-act-ic svg,.lib-actions:has(>button:nth-child(4):last-child) .lib-act-ic svg{width:14px!important;height:14px!important}}
+/* v183 (Ahmad 21:40-21:42): «لأنك منحت Once Upon a Time in
+   America 9» wrapped to two lines beside «عرض الكل» and read
+   plain. The because-heading is now ONE line opposite the pill —
+   gold lead, anchor title, rating chip — in a themed gradient
+   capsule with a gold start bar. The anchor alone ellipsizes on
+   narrow screens; lead, chip and «عرض الكل» never wrap or shrink,
+   so no width can break the line. */
+.row-head:has(.because-head){flex-wrap:nowrap!important}
+.row-head .row-title:has(.because-head){flex:1 1 auto!important;min-width:0!important}
+.because-head{display:flex!important;align-items:center!important;gap:7px!important;min-width:0!important;max-width:100%!important;white-space:nowrap!important;padding:6px 10px!important;border:1px solid rgba(232,179,75,.32)!important;border-inline-start:3px solid var(--accent,#e8b34b)!important;border-radius:13px!important;background:linear-gradient(165deg,rgba(232,179,75,.15),rgba(232,179,75,.04) 60%,rgba(224,35,46,.07))!important;box-shadow:inset 0 1px 0 rgba(255,225,160,.12)}
+.because-lead{flex:0 0 auto!important;color:var(--accent,#e8b34b)!important;font-size:13px!important;font-weight:900!important}
+.because-anchor{flex:0 1 auto!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;color:#ffe9bb!important;font-size:clamp(12.5px,3.7vw,15.5px)!important;font-weight:900!important;letter-spacing:.1px}
+.because-rate{flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;gap:3px!important;padding:2px 8px!important;border-radius:999px!important;background:linear-gradient(165deg,#f5c86b,#e8b34b)!important;color:#241a05!important;font-size:12.5px!important;font-weight:900!important;line-height:1.5!important}
+.because-rate svg{width:13px!important;height:13px!important;color:#241a05!important}
+@media(max-width:360px){.because-head{gap:5px!important;padding:5px 8px!important}.because-lead{font-size:12px!important}.because-rate{padding:1px 7px!important;font-size:12px!important}}
+
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -1059,7 +1086,7 @@ try{
    «النبذة غير متاحة»). General fix: every write is quota-aware
    (prune rebuildables, retry once), caches are byte/count capped
    in memory AND storage, user data is never pruned. */
-const MMZ_REBUILDABLE=/^(posters|ratings-cache|titleInfo|releases-cache|news-cache|trending-cache|awards-cache|boxoffice-cache|onthisday-cache|tr-cache|personPages\d*|titlePeople\d*|episodes\d*|proxy-health)$/;
+const MMZ_REBUILDABLE=/^(posters|avail-cache|ratings-cache|titleInfo|releases-cache|news-cache|trending-cache|awards-cache|boxoffice-cache|onthisday-cache|tr-cache|personPages\d*|titlePeople\d*|episodes\d*|proxy-health)$/;
 /* v172 (Ahmad 19:50): «مش عايزين limit… عايزين نعيش حياتنا».
    localStorage (~5MB/origin) now holds USER data only. Every
    rebuildable cache lives in IndexedDB — quota is a large share of
@@ -1134,7 +1161,8 @@ _idbOpen().then(db=>{ if(!db) return;
         "tr-cache":typeof trCache!=="undefined"?trCache:null,
         titlePeople170:typeof peopleCache!=="undefined"?peopleCache:null,
         personPages126:typeof personCache!=="undefined"?personCache:null,
-        episodes127:typeof episodesCache!=="undefined"?episodesCache:null};
+        episodes127:typeof episodesCache!=="undefined"?episodesCache:null,
+        "avail-cache":typeof availCache!=="undefined"?availCache:null};
       const feedMap={"releases-cache":"releasesCache","news-cache":"newsCache",
         "trending-cache":"trendingCache","awards-cache":"awardsCache",
         "boxoffice-cache":"boxOfficeCache","onthisday-cache":"onThisDayCache"};
@@ -3094,7 +3122,7 @@ const showBtn=(title,year,type,dateLabel,venue)=>actBtn(`data-showtimes data-sho
 function showSheet(){
   const w=state.show; if(!w) return "";
   return `<div class="backdrop open" id="showBackdrop"></div>
-  <div class="where-sheet" role="dialog" aria-modal="true" aria-label="مواعيد العرض">
+  <div class="where-sheet show-sheet" role="dialog" aria-modal="true" aria-label="مواعيد العرض">
     <div class="drawer-head" style="position:static;padding-top:2px">
       <b>مواعيد العرض 🎟️ <span class="font-display" dir="ltr" style="font-size:20px">${esc(w.title)}</span>${w.year?` <span class="dim">(${w.year})</span>`:""}</b>
       <button type="button" class="btn drawer-close" id="showClose" aria-label="أغلق">✕</button>
@@ -3105,11 +3133,22 @@ function showSheet(){
 function openShow(title,year,type,dateLabel,venue){
   state.show={title,year:year||null,type:type||"movie",dateLabel:dateLabel||"",venue:venue||""};
   history.pushState({mmzShow:true},"");
-  render();
+  /* v183: same direct insert as openWhere — no full render, and the
+     sheet lives inside the modal detail dialog when opened from it
+     (outside it, the dialog's top layer makes it invisible/inert). */
+  document.querySelectorAll(".show-sheet,#showBackdrop").forEach(el=>el.remove());
+  const host=sheetHost();
+  if(host){ host.insertAdjacentHTML("beforeend",showSheet());
+    const sc=document.getElementById("showClose");
+    if(sc) sc.onclick=()=>closeShow(false);
+    backdropTap(document.getElementById("showBackdrop"),()=>closeShow(false));
+    bindLocPickers(host);
+  } else render();
 }
 function closeShow(fromPop){
   if(!state.show) return;
-  state.show=null; render();
+  state.show=null;
+  document.querySelectorAll(".show-sheet,#showBackdrop").forEach(el=>el.remove());
   if(!fromPop){ drawerPopping=true; history.back(); }
 }
 /* Quick shortcuts: full service names, never abbreviated (Ahmad
@@ -3209,8 +3248,13 @@ function availabilityHtml(j,title,year,type){
     const _oldTitle=!!year&&year<_nowY-2;
     const cinemaSoon=upd&&(upd[6]==="cinema")&&!_oldTitle;
     if(_oldTitle&&!cinemaSoon){
-      return `<p class="notice" role="status">لا منصة بثّ مؤكدة في ${esc(locLabel())} الآن لهذا العنوان${j?.matched?"":"، ولم نعثر عليه في بيانات التوفر هنا"}.
-        قد يكون متاحًا للاستئجار أو الشراء رقميًا، أو على أقراص، أو على منصات خارج ${esc(locLabel())} — جرّب تغيير البلد، أو ابحث بنفسك في الخدمات أسفل الصفحة.</p>`;
+      /* v183 (Ahmad 21:43, The Witch): matched in JustWatch EG with
+         ZERO offers — streaming, rent AND buy were all checked, so
+         say exactly that instead of implying rent/buy went unchecked. */
+      return `<p class="notice" role="status">${j?.matched
+        ?`لا عروض مؤكدة في ${esc(locLabel())} الآن لهذا العنوان — لا بثّ ولا استئجار ولا شراء رقمي، بحسب بيانات التوفر (JustWatch) التي وجدت العنوان نفسه بلا أي عرض هنا. قد يوجد على أقراص أو على منصات خارج ${esc(locLabel())}.`
+        :`لا منصة بثّ مؤكدة في ${esc(locLabel())} الآن لهذا العنوان، ولم نعثر عليه في بيانات التوفر هنا. قد يكون متاحًا للاستئجار أو الشراء رقميًا، أو على أقراص، أو على منصات خارج ${esc(locLabel())}.`}
+        جرّب تغيير البلد، أو ابحث بنفسك في الخدمات أسفل الصفحة.${j?.justwatchUrl?` <a target="_blank" rel="noopener noreferrer" href="${esc(safeHref(j.justwatchUrl))}">تحقق بنفسك ↗</a>`:""}</p>`;
     }
     return `<p class="notice" role="status">لا عروض مؤكدة في ${esc(locLabel())} الآن${j?.matched?"":" — ولم نعثر على العنوان في بيانات التوفر"}.
       ${cinemaSoon?"إن كان يعرض في السينما قربك فهذه أقرب السينمات ومواعيدها:":"جرّب تغيير البلد، أو ابحث بنفسك في الخدمات أسفل الصفحة."}</p>
@@ -3226,33 +3270,56 @@ function availabilityHtml(j,title,year,type){
       return `<a class="chip svc${linked?" linked":""}" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(o.url))}" aria-label="${esc(title)} على ${esc(o.provider)}">${offerIcon(o)}${linked?"✓ ":""}<bdi dir="ltr">${esc(o.provider)}</bdi>${price} ↗</a>`;}).join("")}</div>`).join("")
     +`<p class="dim" style="margin:8px 0 0;font-size:12px">متاح الآن في ${esc(locLabel())} — قد يتغير لاحقًا.${j.justwatchUrl?` <a target="_blank" rel="noopener noreferrer" href="${esc(safeHref(j.justwatchUrl))}">التفاصيل ↗</a>`:""}</p>`;
 }
-const availCache={};
+/* v183 (Ahmad 21:43 «غيبت على ما ظهرت القايمة»): availability was
+   memory-only, so every reopen/reload paid the full proxy+JustWatch
+   trip again, and nothing started until after the sheet rendered.
+   Now: persisted in IndexedDB (6h fresh, stale painted instantly
+   then refreshed), one shared in-flight promise per title, and
+   prefetch on pointerdown so the fetch runs during the tap. */
+const availCache=store.get("avail-cache",{})||{};
+const availInflight=new Map();
+const availKey=(title,year)=>normTitle(title)+"|"+(year||"")+"|"+(state.location?.country||"EG").toUpperCase();
+function fetchAvailability(title,year,type){
+  const ck=availKey(title,year);
+  if(availInflight.has(ck)) return availInflight.get(ck);
+  const country=(state.location?.country||"EG").toUpperCase();
+  const pr=(async()=>{
+    const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+    /* v159: race both hosts, one attempt, cacheable (see history). */
+    const j=await fetchProxyJson(`${base}/where?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&country=${country}`,10000,{attempts:1,race:true,cacheBust:false});
+    availCache[ck]={j,at:Date.now()};
+    capCacheObj(availCache,600); store.set("avail-cache",availCache);
+    return j;
+  })();
+  availInflight.set(ck,pr);
+  pr.catch(()=>{}).finally(()=>availInflight.delete(ck));
+  return pr;
+}
+function prefetchAvailability(title,year,type){
+  const hit=availCache[availKey(title,year)];
+  if(hit&&Date.now()-(hit.at||0)<6*3600*1000) return;
+  fetchAvailability(title,year,type).catch(()=>{});
+}
 async function loadAvailability(boxId,title,year,type){
   const box=document.getElementById(boxId); if(!box) return;
-  const country=(state.location?.country||"EG").toUpperCase();
-  const ck=normTitle(title)+"|"+(year||"")+"|"+country;
+  const ck=availKey(title,year);
   const paint=j=>{ const b=document.getElementById(boxId); if(!b) return;
     b.innerHTML=availabilityHtml(j,title,year,type); bindLocPickers(b);
-    const rb=b.querySelector("[data-avail-retry]"); if(rb) rb.onclick=()=>{ delete availCache[ck]; b.innerHTML=`<p class="dim" role="status" style="margin:8px 0 0">جارٍ التحقق من التوفر الفعلي في ${esc(locLabel())}…</p>`; loadAvailability(boxId,title,year,type); }; };
-  if(availCache[ck]){ paint(availCache[ck]); return; }
-  try{
-    const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-    /* v159 ROOT CAUSE (Severance «تعذّر», general): /where was the
-       only user-tapped read still behind the proxy 30/min limit,
-       which background ratings/poster bursts fill — and the old
-       call retried 3x on 2 hosts sequentially WITH cache-bust, so
-       every retry burned the bucket and defeated the 6h cache.
-       Race both hosts, one attempt, cacheable. Worker side: /where
-       joins the exempt cacheable reads + real client IP bucket. */
-    const j=await fetchProxyJson(`${base}/where?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&country=${country}`,15000,{attempts:1,race:true,cacheBust:false});
-    availCache[ck]=j; paint(j);
-  }catch{ paint({error:true}); }
+    const rb=b.querySelector("[data-avail-retry]"); if(rb) rb.onclick=()=>{ delete availCache[ck]; store.set("avail-cache",availCache); b.innerHTML=`<p class="dim" role="status" style="margin:8px 0 0">جارٍ التحقق من التوفر الفعلي في ${esc(locLabel())}…</p>`; loadAvailability(boxId,title,year,type); }; };
+  const hit=availCache[ck];
+  if(hit?.j){ paint(hit.j);
+    if(Date.now()-(hit.at||0)<6*3600*1000) return;
+    /* stale: already painted, refresh quietly behind it */
+    fetchAvailability(title,year,type).then(paint).catch(()=>{});
+    return; }
+  try{ paint(await fetchAvailability(title,year,type)); }
+  catch{ paint({error:true}); }
 }
 function bindLocPickers(root){
   (root||document).querySelectorAll("[data-use-location]").forEach(b=>b.onclick=useMyLocation);
   (root||document).querySelectorAll(".loc-picker").forEach(pk=>{
     const sel=pk.querySelector("[data-loc-country]"),cityIn=pk.querySelector("[data-loc-city]"),saveBtn=pk.querySelector("[data-loc-save]");
-    const apply=()=>{ Object.keys(availCache).forEach(k=>delete availCache[k]); setLocation(sel.value,cityIn.value); if(state.where) loadAvailability("whereAvail",state.where.title,state.where.year,state.where.type); };
+    const apply=()=>{ Object.keys(availCache).forEach(k=>delete availCache[k]); store.set("avail-cache",availCache); setLocation(sel.value,cityIn.value); if(state.where) loadAvailability("whereAvail",state.where.title,state.where.year,state.where.type); };
     if(sel) sel.onchange=apply; if(saveBtn) saveBtn.onclick=apply;
     if(cityIn) cityIn.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); apply(); } };
   });
@@ -3282,14 +3349,28 @@ function whereSheet(){
   </div>`;
 }
 function openWhere(title,year,type,syncId){
+  /* v183 ROOT CAUSE of the slow sheet: openWhere/closeWhere called
+     render(), rebuilding the ENTIRE home (thousands of cards) just
+     to show one small sheet — on Ahmad's phone the sheet itself
+     arrived late. Insert/remove only the sheet nodes; the page
+     behind never moves, scroll is untouched. */
   state.where={title,year:year||null,type:type||"movie",syncId:syncId||null};
   history.pushState({mmzWhere:true},"");
-  render();
+  document.querySelectorAll(".where-sheet:not(.show-sheet),#whereBackdrop").forEach(el=>el.remove());
+  /* v183: inside the modal detail dialog when opened from it —
+     outside it the dialog top layer leaves the sheet invisible. */
+  const app=sheetHost();
+  if(app){ app.insertAdjacentHTML("beforeend",whereSheet());
+    const wc=document.getElementById("whereClose");
+    if(wc) wc.onclick=()=>closeWhere(false);
+    backdropTap(document.getElementById("whereBackdrop"),()=>closeWhere(false));
+  } else render();
   loadAvailability("whereAvail",title,year,type);
 }
 function closeWhere(fromPop){
   if(!state.where) return;
-  state.where=null; render();
+  state.where=null;
+  document.querySelectorAll(".where-sheet:not(.show-sheet),#whereBackdrop").forEach(el=>el.remove());
   if(!fromPop){ drawerPopping=true; history.back(); }
 }
 
@@ -4031,7 +4112,7 @@ function render(){
   const prevDrawerNode=state.drawer?prevDrawer:null;
   const prevBackdropNode=state.drawer?$("#drawerBackdrop"):null;
   const prevSideNode=state.view?$("#sideView"):null;
-  const prevWhereNode=state.where?document.querySelector(".where-sheet"):null;
+  const prevWhereNode=state.where?document.querySelector(".where-sheet:not(.show-sheet)"):null;
   const prevShowNode=state.show?document.querySelector(".show-sheet"):null;
   const fieldSave=new Map();
   document.querySelectorAll("#app input,#app textarea,#app select").forEach(el=>{
@@ -4092,8 +4173,21 @@ function render(){
   transplant(prevDrawerNode,$("#drawer"));
   transplant(prevBackdropNode,$("#drawerBackdrop"));
   transplant(prevSideNode,$("#sideView"));
-  transplant(prevWhereNode,document.querySelector(".where-sheet"));
+  transplant(prevWhereNode,document.querySelector(".where-sheet:not(.show-sheet)"));
   transplant(prevShowNode,document.querySelector(".show-sheet"));
+  /* v183: a render while a sheet sits over the modal detail dialog
+     (e.g. location change inside the sheet) transplants it back
+     into #app, under the dialog top layer — move backdrop+sheet
+     back inside the dialog, dropping any duplicate backdrop. */
+  { const det=$("#detail");
+    if(det&&detailIsOpen(det)&&(state.where||state.show)){
+      const bdId=state.where?"#whereBackdrop":"#showBackdrop";
+      const bd=document.querySelector(bdId);
+      const sh=document.querySelector(state.where?".where-sheet:not(.show-sheet)":".show-sheet");
+      if(bd&&bd.parentElement!==det) det.appendChild(bd);
+      if(sh&&sh.parentElement!==det) det.appendChild(sh);
+      document.querySelectorAll(bdId).forEach(el=>{ if(el!==bd) el.remove(); });
+    } }
   purgeExcludedCards(); /* v150: preserved side-view node can never keep an excluded card */
   mmzGuard("wire",()=>wire());
   fieldSave.forEach((v,k)=>{ const el=document.getElementById(k)
@@ -4297,6 +4391,39 @@ function closeDrawer(fromPop){
 function backdropTap(el,fn){ if(!el) return; let downOn=false;
   el.onpointerdown=e=>{ downOn=e.target===el; };
   el.onclick=e=>{ const ok=e.detail===0||downOn; downOn=false; if(ok) fn(); }; }
+/* v183 (Ahmad 21:44): a sheet opened from the modal detail dialog
+   must live INSIDE that dialog — appended to #app it sits under the
+   dialog's top layer, invisible and inert. Everywhere else #app. */
+function sheetHost(){
+  const d=document.querySelector("#detail");
+  return (d&&detailIsOpen(d))?d:document.getElementById("app");
+}
+/* v183 (Ahmad 21:44) GENERAL CONSTANT: while a sheet/drawer is open,
+   a tap ANYWHERE outside it closes the topmost layer and is
+   swallowed — it must never press whatever sits behind (card,
+   button, toast, to-top), on any surface (home, side page, detail,
+   drawer). The z-scale above makes the backdrop the usual catcher;
+   this capture guard is the guarantee even if some element ever
+   stacks above the backdrop again. Drags (>12px) are not taps and
+   stay with the drag guard; rate/avatar popups own their wrap. */
+let _outsideDown=null;
+document.addEventListener("pointerdown",e=>{ _outsideDown={x:e.clientX,y:e.clientY}; },{capture:true,passive:true});
+document.addEventListener("click",e=>{
+  const t=e.target; if(!t||!t.closest) return;
+  if(e.detail>0&&_outsideDown&&Math.hypot(e.clientX-_outsideDown.x,e.clientY-_outsideDown.y)>12) return;
+  if(document.querySelector(".avatar-crop-wrap,.rate-pop-wrap")) return;
+  if(state.where||state.show){
+    if(t.closest(".where-sheet")) return;
+    e.preventDefault(); e.stopPropagation();
+    if(state.where) closeWhere(false); else closeShow(false);
+    return;
+  }
+  if(state.drawer){
+    if(t.closest("#drawer")) return;
+    e.preventDefault(); e.stopPropagation();
+    closeDrawer(false);
+  }
+},{capture:true});
 let overlayPointerDown=false,lastInteractAt=0,lastScrollAt=0,pendingBackgroundRender=false,pendingUpdateVersion=null;
 function modalOpen(){ return !!(window.__mmzRatePop||state.drawer||state.view||state.where||state.show
   ||detailIsOpen(document.querySelector("#detail"))); }
@@ -4383,9 +4510,10 @@ window.addEventListener("popstate",()=>{
   if(viewPopping){ viewPopping=false; return; }
   if(acctPopping){ acctPopping=false; return; }
   if(drawerPopping){ drawerPopping=false; return; }
-  const det=$("#detail"); if(detailIsOpen(det)){ detailBackInternal(); return; }
+  /* v183: sheet above detail closes first, one layer per Back. */
   if(state.show){ closeShow(true); return; }
   if(state.where){ closeWhere(true); return; }
+  const det=$("#detail"); if(detailIsOpen(det)){ detailBackInternal(); return; }
   if(state.editingAccount){ closeAcctCard(true); return; }
   if(state.view==="stats"){ closeView(true); return; } /* v107: stats list sits above settings */
   if(state.drawer){ closeDrawer(true); return; }
@@ -4407,9 +4535,9 @@ function armBackGuard(){
 }
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&window.__mmzRatePop){ e.preventDefault(); closeRatePopup(false); }
-  else if(e.key==="Escape"&&detailIsOpen($("#detail"))){ e.preventDefault(); closeDetailUser($("#detail")); }
   else if(e.key==="Escape"&&state.show) closeShow(false);
   else if(e.key==="Escape"&&state.where) closeWhere(false);
+  else if(e.key==="Escape"&&detailIsOpen($("#detail"))){ e.preventDefault(); closeDetailUser($("#detail")); }
   else if(e.key==="Escape"&&state.editingAccount) closeAcctCard(false);
   else if(e.key==="Escape"&&state.view==="stats") closeView(false);
   else if(e.key==="Escape"&&state.drawer) closeDrawer(false);
@@ -7786,7 +7914,9 @@ function openDetail(m,restoring){
   if(m.type!=="movie") wireEpisodes(d,m,ensureLib);
   d.querySelectorAll("[data-open-title]").forEach(b=>b.onclick=()=>openTitleDetail(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie"));
   d.querySelectorAll("[data-mini-add]").forEach(b=>b.onclick=()=>{ addMovie(b.dataset.miniAdd,b.dataset.miniYear?Number(b.dataset.miniYear):null,b.dataset.miniType,"want"); openDetail(m); });
-  d.querySelectorAll("[data-where]").forEach(b=>b.onclick=()=>openWhere(b.dataset.whereTitle,b.dataset.whereYear?Number(b.dataset.whereYear):null,b.dataset.whereType));
+  d.querySelectorAll("[data-where]").forEach(b=>{
+    b.onpointerdown=()=>prefetchAvailability(b.dataset.whereTitle,b.dataset.whereYear?Number(b.dataset.whereYear):null,b.dataset.whereType);
+    b.onclick=()=>openWhere(b.dataset.whereTitle,b.dataset.whereYear?Number(b.dataset.whereYear):null,b.dataset.whereType); });
   d.querySelectorAll("[data-not-for-me]").forEach(b=>b.onclick=()=>{ const t=b.dataset.notForMe.toLowerCase(); if(!state.notForMe.includes(t)) state.notForMe.push(t); commitSave(); removeTitleCardsInPlace(b.dataset.notForMe,null); openDetail(m); });
   d.querySelectorAll("[data-mark-watched]").forEach(b=>b.onclick=()=>{
     if(b.closest("[data-card-title]")) smoothCardAction(b,()=>markWatched(b.dataset.markWatched,b.dataset.watchedYear?Number(b.dataset.watchedYear):null,b.dataset.watchedType));
@@ -8058,9 +8188,45 @@ function tasteProfile(){
   tasteProfileCache={key,rated,favs,want,signal,w,typeScore,typeHigh,decades,genreLearn,catLearn};
   return tasteProfileCache;
 }
+
+/* v183 (Ahmad 21:39-21:40): yes, Andhadhun/Sholay/Lagaan/RRR are
+   global and famous — but four Indian titles front-loaded one wide
+   row while Korean/Japanese/world titles he already owns are
+   excluded, so the leftover pool skewed Indian. Proportion is now
+   a hard ordering rule, general for every national cinema
+   (Indian/Korean/Japanese/Chinese/Turkish/Arabic/Japanese anime):
+   without REAL taste evidence (catLearn>=6) a national cinema
+   holds at most ~1 in 8 places in any personalized list — first
+   at the front only if it earns it, the next after eight places,
+   excess deferred to the tail («المزيد» still reaches it), never
+   a wall. With evidence it competes freely. Explicit lanes
+   (العربية والآسيوية section/filter) opt out: the user chose it. */
+const NATIONAL_CATS=["arabic","japanese","korean","chinese","indian","turkish","anime-japanese"];
+const nationalCatOf=x=>{ const cat=x?.cat||categoryOf(x?.title||"");
+  return NATIONAL_CATS.includes(cat)?cat:null; };
+function shareEligible(x,out){
+  const cat=nationalCatOf(x); if(!cat) return true;
+  if((tasteProfile().catLearn[cat]||0)>=6) return true;
+  const have=out.filter(y=>nationalCatOf(y)===cat).length;
+  return have<Math.ceil((out.length+1)/8);
+}
+function nationalShareOrder(items){
+  const rest=[...(items||[])], out=[], counts={};
+  const learn=tasteProfile().catLearn; /* once: no per-item profile/filter scans (v180 lag lesson) */
+  const eligible=x=>{ const cat=nationalCatOf(x);
+    return !cat||(learn[cat]||0)>=6||(counts[cat]||0)<Math.ceil((out.length+1)/8); };
+  while(rest.length){
+    const i=rest.findIndex(eligible);
+    if(i<0){ out.push(...rest); break; } /* only deferred excess left: tail, in rank order */
+    const x=rest.splice(i,1)[0], cat=nationalCatOf(x);
+    if(cat) counts[cat]=(counts[cat]||0)+1;
+    out.push(x);
+  }
+  return out;
+}
 const personalizeCache=new WeakMap();
-function personalize(pool){
-  const ck=dataVersion+"|"+state.movies.length+"|"+state.watchedSet.length+"|"+(state.diary||[]).length+"|"+(state.knownTitles||[]).length+"|"+(state.watchedRegistry||[]).length+"|"+(state.unwatchedTitles||[]).length+"|"+(state.sync||[]).length+"|"+state.genrePrefs.liked.join(",")+"|"+state.genrePrefs.disliked.join(",")+"|"+state.notForMe.join(",");
+function personalize(pool,opts){
+  const ck=(opts?.proportion===false?"lane|":"") + dataVersion+"|"+state.movies.length+"|"+state.watchedSet.length+"|"+(state.diary||[]).length+"|"+(state.knownTitles||[]).length+"|"+(state.watchedRegistry||[]).length+"|"+(state.unwatchedTitles||[]).length+"|"+(state.sync||[]).length+"|"+state.genrePrefs.liked.join(",")+"|"+state.genrePrefs.disliked.join(",")+"|"+state.notForMe.join(",");
   const hit=personalizeCache.get(pool);
   if(hit&&hit.key===ck) return hit.result;
   const {signal,w,typeScore,typeHigh,decades,genreLearn,catLearn}=tasteProfile();
@@ -8087,9 +8253,17 @@ function personalize(pool){
          they are demoted hard and live in their own lane
          («تنويعة الليلة»/العربية والآسيوية), where they are labeled
          as discovery, never claimed as his taste. */
-      const national=["arabic","japanese","korean","chinese","indian","turkish"].includes(cat);
+      const national=NATIONAL_CATS.includes(cat);
       const catDelta=cat?Math.max(-5,Math.min(7,(catLearn[cat]||0)*0.9)):0;
-      const nationalPenalty=national&&(catLearn[cat]||0)<6?26:0;
+      /* v183: without evidence only the globally famous compete —
+         penalty graduated by verified rating, fame bonus on top, so
+         among Indian titles the famous/highest/closest ranks first
+         (Andhadhun 8.2/RT100 before RRR 7.8), and a merely-good
+         national title sinks below world titles of the same mood. */
+      const noEvidence=national&&(catLearn[cat]||0)<6;
+      const nationalPenalty=!noEvidence?0:(meta.imdb>=8?18:(meta.imdb>=7.8?26:34));
+      const fameBonus=!noEvidence?0:((meta.imdb?Math.max(-4,(meta.imdb-8)*6):-4)
+        +(meta.rt>=90?2:0)+(meta.lb>=3.8?1:0));
       /* exploration: small deterministic daily rotation — fresh
          faces near his taste each day, never random chaos */
       const daySeed=new Date().toISOString().slice(0,10);
@@ -8099,7 +8273,7 @@ function personalize(pool){
         +(meta.imdb?(meta.imdb-7.5)*2:0)+genreDelta+catDelta+explore;
       /* Genre taste applies immediately (onboarding picks count even
          before any rating); the rest scales with the user's data. */
-      const score=Math.max(30,Math.min(99,Math.round(base+genreDelta*(w?1:0.8)+(delta-genreDelta)*w-nationalPenalty)));
+      const score=Math.max(30,Math.min(99,Math.round(base+genreDelta*(w?1:0.8)+(delta-genreDelta)*w-nationalPenalty+fameBonus)));
       let reason=why;
       const lovedGenre=gs.map(g=>[g,genreLearn[g]||0]).sort((a,b)=>b[1]-a[1])[0];
       if(signal>=2&&cat&&catLearn[cat]>=6)
@@ -8110,11 +8284,12 @@ function personalize(pool){
         reason+=` وذوقك يؤكدها: ${typeHigh[type]} ${TYPE_AR[type]==="فيلم"?"فيلمًا":TYPE_AR[type]==="مسلسل"?"مسلسلًا":"أنمي"} قيّمته عاليًا.`;
       else if(signal>=3&&meta.imdb>=8.5)
         reason+=` وتقييمه العالي يتوافق مع متوسط تقييماتك.`;
-      return {title,year,type,score,why:reason,imdb:meta.imdb,wiki:meta.wiki};
+      return {title,year,type,score,why:reason,imdb:meta.imdb,wiki:meta.wiki,cat};
     })
     .sort((a,b)=>b.score-a.score);
-  personalizeCache.set(pool,{key:ck,result});
-  return result;
+  const ordered=opts?.proportion===false?result:nationalShareOrder(result);
+  personalizeCache.set(pool,{key:ck,result:ordered});
+  return ordered;
 }
 
 /* v83: horizontal rows are LONG and diverse (Ahmad: not 1-3 titles).
@@ -8165,7 +8340,7 @@ function fillRow(primaryTuples,limit,exclude){
   if(out.length<limit) push(personalize(REC_POOL.strong||[]).map(r=>({...r,strong:true})));
   if(out.length<limit) push(personalize(allPoolTuples()));
   const head=out.slice(0,3), rest=diverseOrder(out.slice(3),Math.max(0,limit-head.length));
-  return [...head,...rest].slice(0,limit);
+  return nationalShareOrder([...head,...rest]).slice(0,limit);
 }
 /* Taste first; when it runs dry, strong titles continue seamlessly. */
 function recommendForMood(){
@@ -8331,8 +8506,8 @@ function genreSection(){
      watched / rated / watchlisted / unreleased never shown (Ahmad
      21:16-21:22: anything watched or rated on any platform must not
      come back as a recommendation; similar titles may). */
-  const items=personalize(allPoolTuples())
-    .filter(r=>genresFor(r.title,r).some(l=>(GENRE_KEYS[l]||l)===g.key))
+  const items=nationalShareOrder(personalize(allPoolTuples())
+    .filter(r=>genresFor(r.title,r).some(l=>(GENRE_KEYS[l]||l)===g.key)))
     .slice(0,36);
   return `<section class="plain" id="genreBrowse" aria-label="عناوين ${esc(g.label)}">
     <h2>${glueEmoji(esc(g.label)+" 🎬")}</h2>
@@ -9644,6 +9819,7 @@ function discoverySection(){
         why:rel.shared.length?`${r.why} يشاركه ${rel.shared.map(g=>(GENRES.find(([k])=>k===g)||[])[1]||g).join(" و")}.`:r.why}; })
     .filter(r=>r._rel)
     .sort((a,b)=>((b._g>=2)-(a._g>=2))||(b._g*6+b.score+(b.type===topRated?.type?3:0))-(a._g*6+a.score+(a.type===topRated?.type?3:0)));
+  const becauseOrdered=nationalShareOrder(becauseRaw);
   const genreCounts={};
   state.genrePrefs.liked.forEach(g=>genreCounts[g]=(genreCounts[g]||0)+3);
   state.movies.forEach(m=>{ if(m.fav||m.rating>=8)
@@ -9663,7 +9839,7 @@ function discoverySection(){
       seen.add(k); out.push(x); }
     return out; };
   const cand={
-    because:eligible(topRated?becauseRaw.slice(0,48):[]),
+    because:eligible(topRated?becauseOrdered.slice(0,48):[]),
     genre:eligible(topGenre?diverseOrder(personalize(allPoolTuples()
       .filter(([t])=>((typeof GENRE_OF!=="undefined"&&GENRE_OF[t])||[]).includes(topGenre))),36):[]),
     freshNew:eligible(fillRow(allPoolTuples(),48,new Set())),
@@ -9694,12 +9870,18 @@ function discoverySection(){
     while(progressed){ progressed=false;
       for(const key of specs){
         if(allocated[key].length>=cap) continue;
-        const list=cand[key]; let i=cursor[key]||0;
-        while(i<list.length&&taken.has(normTitle(list[i].title))) i++;
-        cursor[key]=i;
-        if(i>=list.length) continue;
+        const list=cand[key];
+        /* v183: a home row itself keeps proportion — excess of one
+           national cinema is skipped this round (not taken, not
+           lost: it can enter after eight places, or via «عرض الكل»),
+           so other rows taking world titles can never leave this
+           row as an Indian/Korean/… wall. «تنويعة الليلة» is the
+           labelled mixed lane and keeps its own balance. */
+        const i=list.findIndex(x=>!taken.has(normTitle(x.title))
+          &&(key==="mixed"||shareEligible(x,allocated[key])));
+        if(i<0) continue;
         taken.add(normTitle(list[i].title));
-        allocated[key].push(list[i]); cursor[key]=i+1; progressed=true;
+        allocated[key].push(list[i]); progressed=true;
       } }
     /* a row left with <4 while others are healthy is dropped and
        its titles redistributed — never a 1-card «اكتشاف» again */
@@ -9729,7 +9911,7 @@ function discoverySection(){
      v163: every row carries «عرض الكل» — endless taste recs in a
      side page, back to this exact place. */
   const rowsHtml=[
-    topRated?row("because",`لأنك منحت <bdi dir="ltr">${esc(anchor)}</bdi> <span dir="ltr" style="white-space:nowrap">${anchorRating}&nbsp;⭐</span>`,`لأنك منحت ${anchor} ${anchorRating} ⭐`,because):row("strong","⭐ ترشيحات قوية","ترشيحات قوية ⭐",strongRow),
+    topRated?row("because",`<span class="because-head"><span class="because-lead">لأنك منحت</span><bdi class="because-anchor" dir="ltr" title="${esc(anchor)}">${esc(anchor)}</bdi><span class="because-rate" dir="ltr">${anchorRating}&nbsp;⭐</span></span>`,`لأنك منحت ${anchor} ${anchorRating} ⭐`,because):row("strong","⭐ ترشيحات قوية","ترشيحات قوية ⭐",strongRow),
     genreRow.length?row("genre",`من أنواعك المفضلة: ${esc(genreLabelAr||"")} ♥`,`من أنواعك المفضلة: ${genreLabelAr||""} ♥`,genreRow):"",
     row("want","من قائمة مشاهدتك 🍿","من قائمة مشاهدتك 🍿",want,"own"),
     row("fresh","صدر حديثًا 📺","صدر حديثًا 📺",fresh),
@@ -9827,7 +10009,7 @@ function vaEndless(primary,useDiscFilter,onlyFn){
     genres:x.genres||null,imdb:x.imdbRating??x.imdb??null,poster:x.poster||null,
     why:x.why||"عنوان مرتبط من أقسام الموقع الحية."}));
   vaDedupPush(out,seen,feedTitles,pass);
-  return out;
+  return nationalShareOrder(out);
 }
 function viewAllData(key){
   const rec=(items,note)=>({items,kind:"mini",context:null,endless:true,note});
@@ -9908,7 +10090,8 @@ function viewAllData(key){
             why:rel.shared.length?`${r.why} يشاركه ${rel.shared.map(g=>(GENRES.find(([k])=>k===g)||[])[1]||g).join(" و")}.`:r.why}; })
         .filter(r=>r._rel)
         .sort((a,b)=>((b._g>=2)-(a._g>=2))||(b._g*6+b.score)-(a._g*6+a.score));
-      return rec(vaEndless(primary,true,x=>relatedToAnchor(genresFor(x.title,x).map(l=>GENRE_KEYS[l]||l),anchorGenreList).ok),
+      const primaryOrdered=nationalShareOrder(primary);
+      return rec(vaEndless(primaryOrdered,true,x=>relatedToAnchor(genresFor(x.title,x).map(l=>GENRE_KEYS[l]||l),anchorGenreList).ok),
         "كلها قريبة منه في النوع والأجواء — «المزيد» يجلب عناوين جديدة مرتبطة به فقط حتى تنفد كل العناوين المرتبطة المعروفة، وما شاهدته أو قيّمته أو في قائمتك لا يظهر هنا.");
     }
     key="strong";
@@ -10165,7 +10348,7 @@ function sectionCardItems(pool,filter,mixAnime=false){
     (filter==="all"||cat===filter||kind===filter||(filter==="series"&&ty==="series")||(filter==="movie"&&ty==="movie"))
     &&!isExcludedTitle(t,y,ty)); /* v150: sections obey the same absolute gate, before personalize */
   const byTitle=new Map(entries.map(e=>[normTitle(e[0]),e]));
-  const items=personalize(entries.map(([t,y,ty,cat,why])=>[t,y,ty,86,`${CAT_AR[cat]} · ${why}`]))
+  const items=personalize(entries.map(([t,y,ty,cat,why])=>[t,y,ty,86,`${CAT_AR[cat]} · ${why}`]),{proportion:false})
     .map(r=>{ const e=byTitle.get(normTitle(r.title));
       return {...r,cat:e?.[3]||null,kind:e?.[5]||(r.type==="series"?"series":r.type==="movie"?"movie":null)}; });
   return mixAnime?mixAnimeOrder(items):items;
@@ -12054,8 +12237,9 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const r=mergeCsvTitles(state.csvPreview.list); state.csvPreview=null; render();
     notify(`دُمج الاستيراد ✓ ${r.added} جديد و${r.merged} حُدِّث دون تكرار.`); };
   const cx=$("#csvCancel"); if(cx) cx.onclick=()=>{ state.csvPreview=null; render(); };
-  root.querySelectorAll("[data-where]").forEach(b=>b.onclick=()=>
-    openWhere(b.dataset.whereTitle,b.dataset.whereYear?Number(b.dataset.whereYear):null,b.dataset.whereType));
+  root.querySelectorAll("[data-where]").forEach(b=>{
+    b.onpointerdown=()=>prefetchAvailability(b.dataset.whereTitle,b.dataset.whereYear?Number(b.dataset.whereYear):null,b.dataset.whereType);
+    b.onclick=()=>openWhere(b.dataset.whereTitle,b.dataset.whereYear?Number(b.dataset.whereYear):null,b.dataset.whereType); });
   root.querySelectorAll("[data-sync-where]").forEach(b=>b.onclick=()=>{
     const i=state.sync.find(x=>String(x.id)===b.dataset.syncWhere);
     if(i) openWhere(i.title,i.year,null,i.id);
