@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v180-2026-12-23";
+const VERSION = "v181-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -255,7 +255,7 @@ section.plain>.filters{margin-top:14px}
    never plain bars. Exact 2/3 posters keep filling edge to edge. */
 .pwrap:has(img.loaded) .pfall,.mini-poster:has(img.loaded) .mini-fall{opacity:0!important}
 .pimg,.libimg,.mini-poster .pimg{object-position:center!important}
-.poster-full-wrap{position:relative;overflow:hidden;background:#14101f
+.poster-full-wrap{position:relative;overflow:hidden;background:#14101f}
 .poster-full-wrap::before{content:"";position:absolute;inset:-12%;z-index:0;background-image:var(--poster-bg);background-size:cover;background-position:center;filter:blur(10px) brightness(.55) saturate(1.15);transform:scale(1.08)}
 img.poster-full{object-fit:contain!important;object-position:center!important;z-index:1;background:transparent!important;padding:0!important}
 .detail-hero img.pimg-detail.poster-full{background:linear-gradient(160deg,#241d33,#120e1a)!important}
@@ -652,6 +652,84 @@ dialog#detail::backdrop{background:#05040a!important}
 
 
 
+
+/* v181 (Ahmad 21:03-21:05): Avengers card sat lower than Dune and
+   «أين أشاهده؟» spilled out of its button. ROOT CAUSES, general:
+   (1) optional evidence badges were direct card children, so one
+   extra badge pushed ratings/actions down and lengthened only that
+   card; (2) action labels were nowrap+visible-overflow in a third-
+   of-a-card column. FIX everywhere: one flexible evidence/copy zone
+   absorbs optional-row differences, neighbours stretch to one row
+   height with actions on one baseline, poster frame never grows,
+   and every action label wraps INSIDE its equal button. Destination
+   badges («في أخبار اليوم»…) are real doors to that news/section. */
+.hrow,.sec-grid,.list2,.lib-grid{align-items:stretch!important}
+.hrow>li,.sec-grid>li,.list2>li,.lib-grid>li{align-self:stretch!important;min-width:0!important}
+.hrow .mini,.sec-grid .mini,.list2 .pcard,.lib-grid .lib-card{height:100%!important;min-width:0!important}
+.mini-poster,.news-img{flex:0 0 auto!important}
+.card-flex-zone,.trend-evidence,.box-evidence,.news-copy{flex:1 1 auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;width:100%!important;min-width:0!important}
+.trend-evidence{min-height:57px!important}
+.news-copy{gap:3px!important}
+.news-orig{display:block!important;min-height:16px!important;width:100%!important;text-align:center!important}
+.box-evidence .money-lines{width:100%!important}
+.mini .card-syn,.mini .mini-why,.pcard .pwhy,.award-card .award-cats{flex:1 1 auto!important}
+.mini-actions,.pactions,.lib-actions{margin-top:auto!important;min-width:0!important}
+.badge-link{font:inherit!important;cursor:pointer!important;text-decoration:none!important;min-height:26px!important;padding:3px 10px!important;line-height:1.25!important;max-width:100%!important;white-space:normal!important;text-align:center!important}
+.badge-link:focus-visible{outline:2px solid var(--accent,#e8b34b)!important;outline-offset:2px!important}
+.pactions .btn,.mini-actions .btn,.lib-actions .btn,.condensed-actions .btn,.cal-actions .btn,.detail-states .detail-state{overflow:hidden!important;min-width:0!important;max-width:100%!important}
+.card-act-lb,.lib-act-lb,.detail-states .detail-state>span:last-child{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;white-space:normal!important;overflow:hidden!important;text-overflow:clip!important;overflow-wrap:normal!important;word-break:keep-all!important;hyphens:none!important;line-height:1.08!important;text-align:center!important}
+.pactions.act-count-3 .card-act-lb,.mini-actions.act-count-3 .card-act-lb,.lib-actions.act-count-3 .lib-act-lb,.pactions:has(>button:nth-child(3):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(3):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(3):last-child) .lib-act-lb{font-size:10px!important}
+.pactions.act-count-2 .card-act-lb,.mini-actions.act-count-2 .card-act-lb,.lib-actions.act-count-2 .lib-act-lb,.pactions:has(>button:nth-child(2):last-child) .card-act-lb,.mini-actions:has(>button:nth-child(2):last-child) .card-act-lb,.lib-actions:has(>button:nth-child(2):last-child) .lib-act-lb{font-size:11.5px!important}
+.condensed-actions .btn{flex-direction:column!important;gap:1px!important;padding:3px 1px!important}
+.detail-stars{display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr))!important;gap:0!important;width:100%!important;max-width:100%!important}
+.detail-stars button{width:100%!important;min-width:0!important;height:44px!important;min-height:44px!important;padding:0!important;font-size:clamp(22px,7vw,30px)!important}
+.detail-stars .dim{grid-column:1/-1!important;margin:2px 0 0!important;text-align:center!important}
+.mini-poster:has(img.loaded) .mini-fall,.pwrap:has(img.loaded) .pfall,.lib-poster:has(img.loaded) .lib-fall{opacity:0!important;visibility:hidden!important}
+@media(max-width:360px){.pactions.act-count-3 .card-act-lb,.mini-actions.act-count-3 .card-act-lb,.lib-actions.act-count-3 .lib-act-lb{font-size:9.5px!important}.detail-states .detail-state{font-size:12.5px!important}}
+
+/* v181 (Ahmad 21:06-21:08): logo never cropped, dice a touch
+   smaller with less dead gap, search rows one clean line beside
+   the poster, lens and × pinned to OPPOSITE physical ends.
+   ROOT CAUSES: logo art touched the frame edges inside a 42px
+   button carrying a 44px wrap (corners/edges clipped); the type
+   badge was its own column starving the title column, so
+   «Avengers: / Doomsday» split over two lines with genres/sub
+   stacked under it; lens/clear used logical insets that a cache
+   mismatch could collapse onto the same end. GENERAL FIX: logo
+   art contained with breathing room in an exact-size frame;
+   every suggestion is one fixed-height row — poster | one-line
+   title over one meta line (type+genres+note) | + — all rows
+   equal; lens physically right, × physically left, always. */
+.logo-wrap{box-sizing:border-box!important;overflow:hidden!important;background:#04122e!important}
+.logo-wrap svg,.logo-wrap .logo-img{inset:3%!important;width:94%!important;height:94%!important;object-fit:contain!important}
+.top-home{width:44px!important;height:44px!important;min-height:44px!important;flex:0 0 44px!important;overflow:hidden!important;border-radius:13px!important;padding:0!important}
+.top-home .top-logo{width:44px!important;height:44px!important;flex:0 0 44px!important;border-radius:13px!important}
+@media(max-width:340px){.top-home,.top-home .top-logo{width:40px!important;height:40px!important;min-height:40px!important;flex-basis:40px!important}}
+.greeting-row{gap:10px!important;padding-top:8px!important;margin-top:2px!important}
+.random-pick{flex:0 0 56px!important;width:56px!important;height:56px!important;min-height:56px!important;border-radius:16px!important;padding:3px 2px!important;margin-top:0!important}
+.rp-dice svg{width:26px!important;height:26px!important}
+.random-pick .rp-label{font-size:10.5px!important;line-height:1.1!important}
+@media(max-width:430px){.random-pick{flex-basis:54px!important;width:54px!important;height:54px!important;min-height:54px!important}.rp-dice svg{width:25px!important;height:25px!important}}
+@media(max-width:340px){.greeting-row{gap:8px!important}.random-pick{flex-basis:50px!important;width:50px!important;height:50px!important;min-height:50px!important}.rp-dice svg{width:23px!important;height:23px!important}}
+.suggest-wrap{position:relative!important}
+.search-icon{right:18px!important;left:auto!important;inset-inline-start:auto!important;inset-inline-end:auto!important;top:50%!important;transform:translateY(-50%)!important}
+.search-clear{position:absolute!important;left:9px!important;right:auto!important;inset-inline-start:auto!important;inset-inline-end:auto!important;top:50%!important;transform:translateY(-50%)!important;width:42px!important;height:42px!important;min-height:42px!important;margin:0!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center!important;z-index:4!important}
+.search-clear[hidden]{display:none!important}
+#titleInput{padding-left:58px!important;padding-right:58px!important}
+@media(max-width:380px){.search-icon{right:15px!important}.search-clear{left:7px!important;width:40px!important;height:40px!important;min-height:40px!important}#titleInput{padding-left:54px!important;padding-right:54px!important}}
+.suggest li{display:flex!important;align-items:center!important;gap:6px!important;min-width:0!important;max-width:100%!important;height:82px!important;min-height:82px!important}
+.suggest li>button:first-child{flex:1 1 auto!important;min-width:0!important;height:82px!important;min-height:82px!important;display:grid!important;grid-template-columns:44px minmax(0,1fr)!important;align-items:center!important;gap:11px!important;padding:7px 10px!important;overflow:hidden!important;text-align:start!important}
+.suggest .sug-poster,.suggest .tile-letter{flex:0 0 44px!important;width:44px!important;height:66px!important;max-width:44px!important;max-height:66px!important;border-radius:10px!important}
+.suggest .sug-text{display:flex!important;flex-direction:column!important;justify-content:center!important;gap:6px!important;min-width:0!important;overflow:hidden!important}
+.suggest .sug-title{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:16px!important;line-height:1.3!important;font-weight:900!important;text-align:start!important;unicode-bidi:plaintext!important}
+.suggest .sug-year{color:var(--dim,#a79fb5);font-weight:600;font-size:13.5px}
+.suggest .sug-meta{display:flex!important;align-items:center!important;gap:5px!important;flex-wrap:nowrap!important;overflow:hidden!important;min-height:22px!important;min-width:0!important}
+.suggest .sug-type{flex:0 0 auto!important;white-space:nowrap!important}
+.suggest .genre-chips{display:inline-flex!important;flex-wrap:nowrap!important;gap:4px!important;overflow:hidden!important;min-height:0!important;min-width:0!important;margin:0!important}
+.suggest .genre-chip{flex:0 0 auto!important;white-space:nowrap!important;min-height:20px!important;font-size:10.5px!important;padding:0 7px!important}
+.suggest .sug-sub{flex:0 1 auto!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:11.5px!important;color:var(--dim,#a79fb5)!important}
+.suggest .sug-add{flex:0 0 42px!important;width:42px!important;height:42px!important;min-height:42px!important}
+@media(max-width:360px){.suggest .sug-title{font-size:15px!important}.suggest li>button:first-child{gap:9px!important;padding-inline:8px!important}}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -661,6 +739,7 @@ try{
  const fitPoster=img=>{
   try{
    if(!img||!img.naturalWidth||!img.naturalHeight) return;
+   img.classList.add("loaded"); /* v181: complete/cached posters never leave fallback title peeking under contained art */
    if(img.dataset.posterTitle==="Baywatch") return; /* baked bars: zoom-crop stays */
    const _src0=img.currentSrc||img.src;
    if(img.dataset.fitSrc===_src0) return; /* v180 perf: refitting every poster on every DOM mutation forced layout reads (clientWidth) mid-scroll — freeze/lag */
@@ -690,7 +769,7 @@ try{
      img.style.removeProperty("--poster-bg"); return;
    }
    img.classList.remove("poster-backdrop");
-   if(Math.abs(ratio-frame)/frame<=0.015){
+   if(Math.abs(ratio-frame)/frame<=0.003){ /* v181: even ~1% crop can cut title letters at poster edges */
      img.classList.remove("poster-full");
      img.style.removeProperty("object-fit"); img.style.removeProperty("object-position");
      img.style.removeProperty("--poster-bg");
@@ -741,7 +820,7 @@ const ICON_EXPORT=ioIcon("down"), ICON_IMPORT=ioIcon("up");
    (1) inline SVG logo painted instantly underneath, (2) PNG on top
    removes itself on error revealing the SVG, (3) SW keeps icons in a
    persistent asset cache that updates never delete + precaches 192. */
-const LOGO_SVG=`<svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#0b1e3d"/><path d="M84 428 L84 96 L150 96 L256 300 L256 392 L196 268 L196 428 Z" fill="#f5b93f"/><path d="M428 428 L428 96 L362 96 L256 300 L256 392 L316 268 L316 428 Z" fill="#e0232e"/><path d="M240 330 L282 352 L240 374 Z" fill="#ffd76a"/></svg>`;
+const LOGO_SVG=`<svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#04122e"/><path d="M84 428 L84 96 L150 96 L256 300 L256 392 L196 268 L196 428 Z" fill="#f5b93f"/><path d="M428 428 L428 96 L362 96 L256 300 L256 392 L316 268 L316 428 Z" fill="#e0232e"/><path d="M240 330 L282 352 L240 374 Z" fill="#ffd76a"/></svg>`;
 const logoHtml=(cls,size,alt)=>`<span class="logo-wrap ${cls}" style="width:${size}px;height:${size}px" role="img" aria-label="${alt||"شعار MMZ"}">${LOGO_SVG}<img class="logo-img" src="icon-192.png?v=92" alt="" width="${size}" height="${size}" decoding="async" onerror="this.remove()"></span>`;
 /* v154 (Ahmad 13:14): the four quick stats were plain numbers and
    only «قيّمتها» carried an emoji star. One drawn SVG set instead —
@@ -4247,7 +4326,17 @@ if(window.visualViewport){
     const vv=window.visualViewport;
     const kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));
     if(kb===(state.kbPad||0)) return;
+    const kbWas=state.kbPad||0;
     state.kbPad=kb;
+    /* v181: Android Back with the keyboard up only closes the
+       keyboard — no popstate reaches the page. Ahmad: Back in
+       search exits the box completely and clears the word, so a
+       keyboard-close while the search box is still focused/armed
+       is that Back: exit + clear (history layer consumed inside). */
+    if(kb===0&&kbWas>0&&window.__mmzSearchArmed&&window.__mmzExitSearch
+      &&document.activeElement&&document.activeElement.id==="titleInput"
+      &&document.activeElement.value)
+      setTimeout(()=>{ if(window.__mmzSearchArmed) window.__mmzExitSearch(false); },60);
     const d=$("#drawer");
     if(d) d.style.paddingBottom=`calc(20px + env(safe-area-inset-bottom) + ${kb}px)`;
     if(kb>0&&state.editingAccount) scrollDrawerToCard(state.editingAccount);
@@ -4256,6 +4345,7 @@ if(window.visualViewport){
   window.visualViewport.addEventListener("scroll",onVV);
 }
 window.addEventListener("popstate",()=>{
+  if(window.__mmzSearchPopping){ window.__mmzSearchPopping=false; return; }
   if(window.__mmzRatePopping){ window.__mmzRatePopping=false; return; }
   if(window.__mmzRatePop){ closeRatePopup(true); return; }
   if(detailPopping){ detailPopping=false; return; }
@@ -4268,7 +4358,10 @@ window.addEventListener("popstate",()=>{
   if(state.editingAccount){ closeAcctCard(true); return; }
   if(state.view==="stats"){ closeView(true); return; } /* v107: stats list sits above settings */
   if(state.drawer){ closeDrawer(true); return; }
-  if(state.view) closeView(true);
+  if(state.view){ closeView(true); return; }
+  /* v181 (Ahmad 21:08): Back inside search exits the box completely
+     and clears the word — search owns one history layer while armed. */
+  if(window.__mmzSearchArmed&&window.__mmzExitSearch){ window.__mmzExitSearch(true); return; }
 });
 /* v168 back-guard: if the app was restored (update reload / Android
    process kill) directly INTO a side page/drawer/detail, that layer
@@ -4290,6 +4383,7 @@ document.addEventListener("keydown",e=>{
   else if(e.key==="Escape"&&state.view==="stats") closeView(false);
   else if(e.key==="Escape"&&state.drawer) closeDrawer(false);
   else if(e.key==="Escape"&&state.view) closeView(false);
+  else if(e.key==="Escape"&&window.__mmzSearchArmed&&window.__mmzExitSearch){ e.preventDefault(); window.__mmzExitSearch(false); }
 });
 
 function addSection(){ return `
@@ -7622,6 +7716,7 @@ function openDetail(m,restoring){
     const box=$("#dTrailer",d); if(!box) return;
     if(info?.trailerId){
       box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(info.trailerId)}?autoplay=1&rel=0" title="الإعلان — ${esc(m.title)}" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>`;
+      const note=$("#dTrailerNote",d); if(note) note.textContent="يشتغل الآن داخل الصفحة — الفيديو نفسه يُبث من YouTube ولا يُخزَّن على جهازك.";
     }else{
       const note=$("#dTrailerNote",d);
       if(note) note.innerHTML=`تعذّر جلب الإعلان للتشغيل الداخلي الآن. <a href="${esc(safeHref(trailerUrl(m)))}" target="_blank" rel="noopener">ابحث عنه على YouTube ↗</a> — وقد يمنع مالك الفيديو التضمين أحيانًا.`;
@@ -8672,7 +8767,7 @@ function releaseCard(x,isNew){
     <span class="mini-meta">${TYPE_AR[x.type]||"فيلم"} · ${releaseVenue(x)==="streaming"?"📺 بثّ":"🎟️ سينما"}${x.year?` · <span dir="ltr">${x.year}</span>`:""}</span>
     ${x.originalTitle&&x.originalTitle!==x.title?`<span class="mini-meta mini-orig" dir="ltr">${esc(x.originalTitle)}</span>`:""}
     ${genreChips(x.title,x)}
-    <span class="badge match" style="align-self:flex-start">${isNew?"🆕 صدر حديثًا":releaseStatusBadge(x)}</span>
+    <button type="button" class="badge match badge-link" data-view-all="${isNew?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات">${isNew?"🆕 صدر حديثًا":releaseStatusBadge(x)}</button>
     <span class="badge date-badge">📅 ${esc(x.dateLabel||dateLabelAr(x.iso))}${isNew||!x.iso?"":" · "+countdownAr(x.iso)}</span>
     ${ratingsRow(x.title,x.imdbRating??null,x.year)}
     ${myRatingBox(x.title,x.year)}
@@ -8712,7 +8807,7 @@ function comingSoonSection(){
     ?`آخر تحديث: ${new Date(state.releasesCache.fetchedAt).toLocaleString("ar-EG-u-nu-latn",{day:"numeric",month:"long",hour:"numeric",minute:"2-digit"})}`
     :"يُحدَّث تلقائيًا عند الفتح";
   return `<section class="plain" id="coming" aria-label="صدر حديثًا وقادم قريبًا">
-    <div class="sec-head"><h2>صدر حديثًا وقادم قريبًا 🎬${due.length?` <span class="badge match">🎉 ${due.length} صدر الآن</span>`:""}</h2>${viewAllBtn("comingAll","صدر حديثًا وقادم قريبًا 🎬")}</div>
+    <div class="sec-head"><h2>صدر حديثًا وقادم قريبًا 🎬${due.length?` <button type="button" class="badge match badge-link" data-view-all="coming-released" data-view-all-title="صدر حديثًا" aria-label="افتح ما صدر حديثًا">🎉 ${due.length} صدر الآن</button>`:""}</h2>${viewAllBtn("comingAll","صدر حديثًا وقادم قريبًا 🎬")}</div>
     ${remBanner}
     <div class="filters" role="group" aria-label="فلتر الجديد والقادم" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[["all","الكل"],["cinema","سينما"],["streaming","بثّ"]].map(([k,l])=>`<button type="button" class="chip ${state.updFilter===k?"on":""}" data-upd-filter="${k}" aria-pressed="${state.updFilter===k}">${l}</button>`).join("")}</div>
     <p class="dim releases-note">يُحدَّث تلقائيًا من IMDb وAniList (${upd})، وقد تتغير التواريخ. «ذكّرني» أو «أضفه» يفعّل التذكير. 🆕 صدر · ⏳ قادم قريبًا · 🎬 ما زال في الإنتاج.</p>
@@ -8767,9 +8862,9 @@ function newsCard(x){
     <a class="news-img" href="${esc(safeHref(x.link))}" target="_blank" rel="noopener noreferrer" aria-label="${esc(headline)} — ${esc(x.source||"")}">
       ${x.image?`<img src="${esc(posterSized(x.image,500))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`:`<span class="news-fall" aria-hidden="true">${x.category==="trailer"?"▶️":"🎬"}</span>`}
     </a>
-    <span class="badge match news-badge">${cat}</span>
-    <span class="news-title" dir="auto">${esc(headline)}</span>
-    ${x.titleAr&&x.titleAr!==x.title?`<span class="news-orig" dir="ltr">${esc(x.title)}</span>`:""}
+    <a class="badge match news-badge badge-link" href="${esc(safeHref(x.link))}" target="_blank" rel="noopener noreferrer" aria-label="افتح الخبر: ${esc(headline)}">${cat} ↗</a>
+    <span class="news-copy card-flex-zone"><span class="news-title" dir="auto">${esc(headline)}</span>
+    <span class="news-orig" dir="ltr">${x.titleAr&&x.titleAr!==x.title?esc(x.title):""}</span></span>
     <span class="news-meta">${esc(x.source||"")} · ${x.stageStatus?"حالة إنتاج مؤكدة":esc(newsDateLabel(x.publishedAt))}</span>
     <span class="mini-actions"><a class="btn btn-accent" href="${esc(safeHref(x.link))}" target="_blank" rel="noopener noreferrer">${x.category==="trailer"?"شاهد التريلر":"اقرأ الخبر"}</a></span>
   </li>`;
@@ -8881,13 +8976,13 @@ function buzzVariants(x){
   }
   return [...out];
 }
+function buzzMatches(items,x){
+  const vars=buzzVariants(x); if(!vars.length) return [];
+  return items.filter(it=>vars.some(v=>it.text.includes(" "+v+" ")));
+}
 function buzzMentions(items,x){
-  const vars=buzzVariants(x); if(!vars.length) return 0;
-  const sources=new Set(); let hits=0;
-  for(const it of items){
-    if(vars.some(v=>it.text.includes(" "+v+" "))){ hits++; if(it.source) sources.add(it.source); }
-  }
-  return Math.max(hits,sources.size);
+  const hits=buzzMatches(items,x);
+  return Math.max(hits.length,new Set(hits.map(it=>it.source).filter(Boolean)).size);
 }
 let _buzzSig=null;
 function trendingBuzz(list){
@@ -8914,7 +9009,7 @@ function trendingItems(){
   const prev=c.prevRanks||{};
   const liked=new Set(state.genrePrefs?.liked||[]);
   const textOf=items=>(items||[]).filter(x=>x&&x.title)
-    .map(x=>({source:x.source||"",text:" "+titleKey(x.title+" "+(x.summary||""))+" "}));
+    .map(x=>({source:x.source||"",link:x.link||"",headline:x.titleAr||x.title||"",text:" "+titleKey(x.title+" "+(x.summary||""))+" "}));
   const newsTexts=textOf(state.newsCache?.items);
   let awardsTexts=[]; try{ awardsTexts=textOf(awardsHeadlines()); }catch{}
   let box=[]; try{ box=boxOfficeItems(); }catch{}
@@ -8927,6 +9022,7 @@ function trendingItems(){
     const before=prev[key];
     const move=before==null?null:before-x.rank;
     const isNew=before==null&&Object.keys(prev).length>0;
+    const newsHits=buzzMatches(newsTexts,x), awardHits=buzzMatches(awardsTexts,x);
     const buzzNews=buzzMentions(newsTexts,x);
     const buzzAwards=buzzMentions(awardsTexts,x);
     const boxHit=box.find(b=>sameWork(x,b));
@@ -8935,7 +9031,7 @@ function trendingItems(){
     const climb=(move!=null&&move>=5)||(isNew&&x.rank<=15);
     const buzzScore=buzzNews*3+buzzAwards*3+(boxHit?Math.max(1,11-(boxHit.rank||10)):0)
       +(buzzRelease?2:0)+(climb?2:0)+Math.max(0,11-Math.min(x.rank||99,11))*0.1;
-    return {...x,chart,move,isNew,buzzNews,buzzAwards,
+    return {...x,chart,move,isNew,buzzNews,buzzAwards,buzzNewsLink:newsHits[0]?.link||"",buzzNewsHeadline:newsHits[0]?.headline||"",buzzAwardsLink:awardHits[0]?.link||"",buzzAwardsHeadline:awardHits[0]?.headline||"",
       buzzBox:boxHit?(boxHit.rank||null):null,buzzRelease,buzzScore,
       buzz:!!(buzzNews||buzzAwards||boxHit||buzzRelease||climb),
       taste:(x.genres||[]).some(g=>liked.has(g))};
@@ -8965,12 +9061,12 @@ function trendingCard(x){
     <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
     <span class="mini-meta">${TYPE_AR[x.type]||"فيلم"}${x.year?` · <span dir="ltr">${x.year}</span>`:""} · ${x.chart==="anime"?"AniList":"IMDb"}</span>
     ${genreChips(x.title,x)}
-    ${trendMoveBadge(x)}
-    ${x.buzzNews?`<span class="badge match">💬 في أخبار اليوم${x.buzzNews>1?` (${x.buzzNews})`:""}</span>`:""}
-    ${x.buzzAwards?`<span class="badge match">🏆 في حديث الجوائز</span>`:""}
-    ${x.buzzBox?`<span class="badge match">🎟️ في شباك التذاكر${x.buzzBox?` #${x.buzzBox}`:""}</span>`:""}
-    ${x.buzzRelease?`<span class="badge match">${x.buzzRelease==="recent"?"🆕 صدر حديثًا":"📅 يصدر قريبًا"}</span>`:""}
-    ${x.taste?`<span class="badge match">⭐ من أنواعك المفضلة</span>`:""}
+    <span class="trend-evidence card-flex-zone">${trendMoveBadge(x)}
+    ${x.buzzNews?(x.buzzNewsLink?`<a class="badge match badge-link" href="${esc(safeHref(x.buzzNewsLink))}" target="_blank" rel="noopener noreferrer" aria-label="افتح الخبر عن ${esc(x.title)}${x.buzzNewsHeadline?`: ${esc(x.buzzNewsHeadline)}`:""}">💬 في أخبار اليوم${x.buzzNews>1?` (${x.buzzNews})`:""} ↗</a>`:`<button type="button" class="badge match badge-link" data-view-all="newsAll" data-view-all-title="نبض الشاشة" aria-label="افتح أخبار اليوم عن ${esc(x.title)}">💬 في أخبار اليوم${x.buzzNews>1?` (${x.buzzNews})`:""}</button>`):""}
+    ${x.buzzAwards?(x.buzzAwardsLink?`<a class="badge match badge-link" href="${esc(safeHref(x.buzzAwardsLink))}" target="_blank" rel="noopener noreferrer" aria-label="افتح خبر الجوائز عن ${esc(x.title)}">🏆 في حديث الجوائز ↗</a>`:`<button type="button" class="badge match badge-link" data-view-all="awards-headlines" data-view-all-title="حديث الجوائز" aria-label="افتح حديث الجوائز">🏆 في حديث الجوائز</button>`):""}
+    ${x.buzzBox?`<button type="button" class="badge match badge-link" data-view-all="boxoffice-race" data-view-all-title="سباق نهاية الأسبوع" aria-label="افتح شباك التذاكر — ${esc(x.title)} في المركز ${x.buzzBox}">🎟️ في شباك التذاكر #${x.buzzBox}</button>`:""}
+    ${x.buzzRelease?`<button type="button" class="badge match badge-link" data-view-all="${x.buzzRelease==="recent"?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">${x.buzzRelease==="recent"?"🆕 صدر حديثًا":"📅 يصدر قريبًا"}</button>`:""}
+    ${x.taste?`<span class="badge match">⭐ من أنواعك المفضلة</span>`:""}</span>
     ${ratingsRow(x.title,x.imdbRating??null,x.year)}
     ${myRatingBox(x.title,x.year)}
     <span class="mini-actions">
@@ -9141,7 +9237,7 @@ function awardCard(x){
     </button>
     <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
     <span class="mini-meta">${TYPE_AR[x.type]||"فيلم"}${x.year?` · <span dir="ltr">${x.year}</span>`:""}</span>
-    <span class="badge match award-badge">${anyWin?`🏆 فاز${lines.length>1?` بـ${lines.length} جوائز`:""}`:`🎟️ مرشح${lines.length>1?` في ${lines.length} فئات`:""}`}</span>
+    <button type="button" class="badge match award-badge badge-link" data-view-all="${x.row?`awards-${x.row}`:"awardsAll"}" data-view-all-title="موسم الجوائز" aria-label="افتح موسم الجوائز">${anyWin?`🏆 فاز${lines.length>1?` بـ${lines.length} جوائز`:""}`:`🎟️ مرشح${lines.length>1?` في ${lines.length} فئات`:""}`}</button>
     <span class="award-cats">${lines.map(a=>`<span class="award-cat-line">${a.person?`<span class="award-person" dir="ltr">${esc(a.person)}</span>`:""}<b>${a.status==="winner"?"🏆 فاز بـ":"🎟️ مرشح لـ"}${esc(a.cat)}</b><span>الجائزة: ${esc(a.ceremony)}</span></span>`).join("")}</span>
     ${genreChips(x.title,x)}
     ${ratingsRow(x.title,null,x.year)}
@@ -9276,7 +9372,7 @@ function boxOfficeCard(x){
     <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="movie" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
     <span class="mini-meta">فيلم${x.year?` · <span dir="ltr">${x.year}</span>`:""} · شباك التذاكر</span>
     ${genreChips(x.title,x)}
-    ${x.milestone?`<span class="badge match">🏆 تجاوز ${x.milestone>=1000?(x.milestone/1000)+" مليار":x.milestone+" مليون"} دولار عالميًا</span>`:""}
+    <span class="box-evidence card-flex-zone">${x.milestone?`<button type="button" class="badge match badge-link" data-view-all="boxoffice-miles" data-view-all-title="إنجازات الشباك" aria-label="افتح إنجازات شباك التذاكر">🏆 تجاوز ${x.milestone>=1000?(x.milestone/1000)+" مليار":x.milestone+" مليون"} دولار عالميًا</button>`:""}
     <span class="money-lines">
       <span class="money-line"><span>نهاية الأسبوع (أمريكا وكندا)</span><b>${moneyAr(x.weekendGross)}</b></span>
       ${pct?`<span class="race-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>`:""}
@@ -9285,7 +9381,7 @@ function boxOfficeCard(x){
       ${x.internationalGross!=null?`<span class="money-line"><span>بقية العالم</span><b>${moneyAr(x.internationalGross)}</b></span>`:""}
       ${x.budget?`<span class="money-line"><span>الميزانية المعلنة</span><b>${moneyAr(x.budget)}</b></span>`:""}
       ${mult&&mult>=1?`<span class="money-line"><span>العالمي مقابل الميزانية</span><b dir="ltr">×${mult.toFixed(1)}</b></span>`:""}
-    </span>
+    </span></span>
     ${ratingsRow(x.title,x.imdbRating??null,x.year)}
     ${myRatingBox(x.title,x.year)}
     <span class="mini-actions">
@@ -9360,7 +9456,7 @@ function onThisDayCard(x){
     </button>
     <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
     <span class="mini-meta">${TYPE_AR[x.type]||"فيلم"} · <span dir="ltr">${x.year}</span></span>
-    <span class="badge match onday-badge">${x.milestone?`🎂 ${x.milestone} عامًا اليوم`:`📅 منذ ${x.yearsAgo} ${x.yearsAgo===1?"عام":x.yearsAgo===2?"عامين":x.yearsAgo<=10?"أعوام":"عامًا"}`}</span>
+    <button type="button" class="badge match onday-badge badge-link" data-view-all="${x.milestone?"onday-miles":"ondayAll"}" data-view-all-title="في مثل هذا اليوم" aria-label="افتح في مثل هذا اليوم">${x.milestone?`🎂 ${x.milestone} عامًا اليوم`:`📅 منذ ${x.yearsAgo} ${x.yearsAgo===1?"عام":x.yearsAgo===2?"عامين":x.yearsAgo<=10?"أعوام":"عامًا"}`}</button>
     <span class="mini-meta">صدر في مثل هذا اليوم: ${dateLabelAr(x.releaseDate)}</span>
     ${genreChips(x.title,x)}
     ${ratingsRow(x.title,x.imdbRating??null,x.year)}
@@ -12104,9 +12200,8 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     list.innerHTML=items.map((s,i)=>{const pu=posterAllowed(s.title,s.poster,s)?s.poster:posterFor(s.title,{...(libByTitle(s.title,s.year)||{}),year:s.year,type:s.type});
       return `<li role="option" aria-selected="false"><button type="button" data-sug="${i}">
       ${pu?`<img class="sug-poster" src="${esc(posterSized(pu,185))}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" data-sug-poster="${esc(s.title)}" data-sug-year="${s.year||""}" data-sug-type="${esc(s.type||"movie")}" onerror="window.__mmzSugPosterRetry&&window.__mmzSugPosterRetry(this)">`:`<span class="tile-letter" dir="ltr" data-sug-letter="${esc(s.title)}" style="background:linear-gradient(160deg,${hue(s.title)},#120e1a 140%)">${esc(s.title[0]||"?")}</span>`}
-      <span class="sug-text"><b dir="ltr" style="display:block;text-align:left;white-space:normal;overflow-wrap:anywhere">${esc(s.title)}${s.year?` <span style="color:var(--dim);font-weight:400">(${s.year})</span>`:""}</b>
-      ${genreChips(s.title,s,true)}<span class="dim" style="font-size:12px">${esc(s.sub||"")}</span></span>
-      <span class="badge">${TYPE_AR[s.type]||"فيلم"}</span></button><button type="button" class="sug-add" data-sug-add="${i}" aria-label="أضف ${esc(s.title)} إلى قائمتي">+</button></li>`;}).join("");
+      <span class="sug-text"><b class="sug-title" dir="auto" title="${esc(s.title)}">${esc(s.title)}${s.year?` <span class="sug-year">(${s.year})</span>`:""}</b>
+      <span class="sug-meta"><span class="badge sug-type">${TYPE_AR[s.type]||"فيلم"}</span>${genreChips(s.title,s,true)}${s.sub?`<span class="sug-sub">${esc(s.sub)}</span>`:""}</span></span></button><button type="button" class="sug-add" data-sug-add="${i}" aria-label="أضف ${esc(s.title)} إلى قائمتي">+</button></li>`;}).join("");
     /* Poster thumb for every suggestion: fetch missing art and swap
        the letter tile for the real poster as soon as it arrives. */
     items.forEach(sg=>{ if(!(posterAllowed(sg.title,sg.poster,sg)||posterFor(sg.title,{year:sg.year,type:sg.type}))) fetchPoster(sg.title,sg.year,sg.type).then(u=>{
@@ -12124,10 +12219,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
            back, «Glad» was still sitting in the bar with its ×.
            Entering a title exits search cleanly — return stands
            before an empty bar. */
-        titleInput.value=""; picked=null; suggestions=[];
-        list.hidden=true; titleInput.setAttribute("aria-expanded","false");
-        const sc=document.getElementById("searchClear"); if(sc) sc.hidden=true;
-        titleInput.blur();
+        clearSearchForDetail();
         openTitleDetail(sg.title,sg.year||null,sg.type||"movie",sg); });
     });
     list.querySelectorAll("[data-sug-add]").forEach(b=>{
@@ -12159,14 +12251,30 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
      prefix-filtered instantly while the fresh fetch runs. */
   if(!window.__mmzSearchCache) window.__mmzSearchCache=new Map();
   const searchClear=$("#searchClear");
-  const exitSearch=()=>{ titleInput.value=""; picked=null; suggestions=[];
+  /* v181: search owns ONE history layer while focused/typing, so
+     Android Back exits the box completely and clears the word
+     instead of leaving the app / leaving «Aven» sitting there. */
+  const armSearchBack=()=>{ if(window.__mmzSearchArmed) return;
+    try{ history.pushState({mmzSearch:true},""); window.__mmzSearchArmed=true; }catch{} };
+  const exitSearch=(fromBack)=>{ titleInput.value=""; picked=null; suggestions=[]; active=-1;
     list.hidden=true; titleInput.setAttribute("aria-expanded","false");
     if(searchClear) searchClear.hidden=true;
     titleInput.blur(); /* keyboard closes, stand before the search bar */
-    document.getElementById("add")?.scrollIntoView({behavior:"smooth",block:"start"}); };
+    if(window.__mmzSearchArmed){ window.__mmzSearchArmed=false;
+      if(!fromBack){ window.__mmzSearchPopping=true; try{ history.back(); }catch{ window.__mmzSearchPopping=false; } } }
+    if(!fromBack) document.getElementById("add")?.scrollIntoView({behavior:"smooth",block:"start"}); };
+  const clearSearchForDetail=()=>{ titleInput.value=""; picked=null; suggestions=[]; active=-1;
+    list.hidden=true; titleInput.setAttribute("aria-expanded","false");
+    if(searchClear) searchClear.hidden=true;
+    titleInput.blur();
+    if(window.__mmzSearchArmed){ window.__mmzSearchArmed=false;
+      try{ history.replaceState({},""); }catch{} } };
+  window.__mmzExitSearch=exitSearch;
+  window.__mmzArmSearchBack=armSearchBack;
   if(searchClear){ wireOnce(searchClear,"mousedown",e=>{e.preventDefault();exitSearch();});
     wireOnce(searchClear,"click",e=>{e.preventDefault();exitSearch();}); }
   wireOnce(titleInput,"input",()=>{
+    armSearchBack();
     if(searchClear) searchClear.hidden=!titleInput.value;
     picked=null;
     const q=titleInput.value.trim();
@@ -12278,16 +12386,16 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     },120);
   });
   wireOnce(titleInput,"keydown",e=>{
+    if(e.key==="Escape"){ e.preventDefault(); exitSearch(false); return; }
     if(list.hidden||!suggestions.length) return;
     if(e.key==="ArrowDown"||e.key==="ArrowUp"){
       e.preventDefault();
       active=e.key==="ArrowDown"?(active+1)%suggestions.length:(active-1+suggestions.length)%suggestions.length;
       list.querySelectorAll("[data-sug]").forEach((b,i)=>b.classList.toggle("active",i===active));
     }else if(e.key==="Enter"&&active>=0){ e.preventDefault(); choose(suggestions[active]); }
-    else if(e.key==="Escape"){ exitSearch(); }
   });
   wireOnce(titleInput,"blur",()=>setTimeout(()=>list.hidden=true,120));
-  wireOnce(titleInput,"focus",()=>{ if(titleInput.value.trim().length>=2) titleInput.dispatchEvent(new Event("input",{bubbles:true})); }); /* v151 restored query reopens suggestions */
+  wireOnce(titleInput,"focus",()=>{ armSearchBack(); if(titleInput.value.trim().length>=2) titleInput.dispatchEvent(new Event("input",{bubbles:true})); }); /* v151 restored query reopens suggestions */
   titleInput.addEventListener("focus",()=>{ /* v155: warm the proxy while he types */
     try{ const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
       fetchProxyJson(base+"/health",3000,{attempts:1,race:true,cacheBust:false}).catch(()=>{}); }catch{} },{passive:true});
@@ -12301,10 +12409,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const sg=(picked&&picked.title.toLowerCase()===title.toLowerCase())?picked:suggestions[0];
     if(!sg){ err.hidden=false; err.textContent="اختر عنوانًا من الاقتراحات، أو تحقق من الاسم."; return; }
     err.hidden=true;
-    titleInput.value=""; picked=null; suggestions=[];
-    list.hidden=true; titleInput.setAttribute("aria-expanded","false");
-    if(searchClear) searchClear.hidden=true;
-    titleInput.blur();
+    clearSearchForDetail();
     openTitleDetail(sg.title,sg.year||null,sg.type||"movie",sg);
   });
   /* Sync — v70: manual apply from the drawer only. */
