@@ -1,4 +1,4 @@
-// MMZ service worker v135 (Ahmad 11:52 stuck splash: takeover must never strand the shell). v133 (Ahmad 11:42: no random stop ever).
+// MMZ service worker v137 (Ahmad 11:57: fast smooth open, beauty unchanged). v136 (Ahmad 11:52 stuck splash: takeover must never strand the shell). v133 (Ahmad 11:42: no random stop ever).
 // Rules that keep boot alive in every state:
 // - install/activate NEVER fail because one asset/cache failed.
 // - navigation: network-first (2.5s), only a real OK HTML response
@@ -8,16 +8,23 @@
 //   stale-while-revalidate keeps it fresh, version check reloads.
 // - posters: cache-first, capped so they cannot eat the quota.
 // - version.json / non-GET / range / other cross-origin: untouched.
-const CACHE = "mmz-v135-2026-12-23";
+const CACHE = "mmz-v137-2026-12-23";
 const POSTER_CACHE = "mmz-posters-v2";
-const ASSETS = ["./", "index.html", "app.js?v=135", "icon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
+/* v137: precache the SHELL ONLY. icon-192+512 = 198KB used to
+   compete with index+app on Ahmad's weak 4G during every update
+   install, delaying takeover (stuck splash). Icons are runtime
+   stale-while-revalidate below + fetched by Chrome for install. */
+const ASSETS = ["./", "index.html", "app.js?v=137", "icon.svg", "manifest.webmanifest"];
 const POSTER_HOSTS = ["upload.wikimedia.org","thumb.wikimedia.org","media.themoviedb.org","image.tmdb.org","is1-ssl.mzstatic.com","is2-ssl.mzstatic.com","is3-ssl.mzstatic.com","is4-ssl.mzstatic.com","is5-ssl.mzstatic.com","static.tvmaze.com","s4.anilist.co","m.media-amazon.com","images-na.ssl-images-amazon.com","ia.media-imdb.com"];
 const settled = p => Promise.resolve(p).catch(() => null);
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
     const c = await settled(caches.open(CACHE));
     if (c) for (let round = 0; round < 3; round++) {
-      const rs = await Promise.allSettled(ASSETS.map(a => c.add(a)));
+      const missing = [];
+      for (const a of ASSETS) if (!(await settled(c.match(a, { ignoreSearch: true })))) missing.push(a);
+      if (!missing.length) break;
+      const rs = await Promise.allSettled(missing.map(a => c.add(a)));
       if (rs.every(r => r.status === "fulfilled")) break;
       await new Promise(r => setTimeout(r, 800 * (round + 1)));
     }
@@ -87,9 +94,20 @@ self.addEventListener("fetch", e => {
     // shell fetched behind it; version check reloads if newer.
     e.respondWith((async () => {
       const hit = await settled(caches.match("index.html", { ignoreSearch: true }));
+      /* v137: revalidating the 185KB shell on EVERY open competed
+         with posters/ratings on weak networks. At most once/10min;
+         the in-app version.json check still finds updates at once
+         and applyPendingUpdate waits for the new worker to activate
+         before reloading, so no update is ever missed or looped. */
+      let fresh = false;
+      try { const ts = await settled(caches.match("__mmz_nav_ts"));
+        if (ts) fresh = Date.now() - (+(await ts.text()) || 0) < 600000; } catch {}
+      if (hit && fresh) return hit;
       const net = (async () => {
         try { const res = await network();
-          if (res.ok && isHtml(res)) { await putCache("index.html", res.clone()); return res; }
+          if (res.ok && isHtml(res)) { await putCache("index.html", res.clone());
+            await putCache("__mmz_nav_ts", new Response(String(Date.now())));
+            return res; }
         } catch {}
         return null;
       })();
@@ -104,6 +122,13 @@ self.addEventListener("fetch", e => {
   if (isApp) {
     e.respondWith((async () => {
       const hit = await settled(caches.match(e.request, { ignoreSearch: true }));
+      /* v137: app.js?v=NNN is versioned/immutable — when the cached
+         copy IS the requested version, serve it with NO network at
+         all. Revalidating downloaded 641KB (205KB gzip) behind
+         every open, starving posters on weak 4G = freezing feel. */
+      if (hit && isJs(hit)) {
+        try { if (new URL(hit.url).search === url.search) return hit; } catch {}
+      }
       const revalidate = network().then(res => {
         if (res.ok && isJs(res)) return putCache(e.request, res).then(() => res);
         return res;

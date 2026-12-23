@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v135-2026-12-23";
+const VERSION = "v137-2026-12-23";
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -374,9 +374,21 @@ let lastBackupAt=0, saveWarnAt=0;
    with equal counts) can never serve a stale exclusion index and
    resurrect a watched title in recommendations. */
 let dataVersion=0;
+/* v136 (Ahmad 11:54): cache clearing/repair/update must NEVER delete
+   user data or customizations. Two disjoint key families:
+   USER keys (library, diary, ratings, lists, profile, prefs, sync,
+   accounts, backup snapshot…) are never pruned; CACHE keys below are
+   rebuildable fetched data only. The old prune list wrongly included
+   "backup" — the user's own snapshot — now removed. Repair in
+   index.html touches only Cache Storage + SW registration, a
+   different storage area from localStorage user data. */
+const MMZ_CACHE_KEYS=["posters","titleInfo","ratings-cache","releases-cache","tr-cache","personPages126","titlePeople125","episodes127","poster-v94","platform-refresh-at-v98","proxy-health"];
+const MMZ_USER_KEYS=["movies","diary","sync","custom-lists","accounts","not-for-me","top4","reminders","following","profile-name","profile-avatar","genre-prefs","watched-set","removed-titles","known-titles","backup","recs","sync-targets","location","share-public","share-list","onboarded","proxy-url"];
 function pruneCachesForQuota(){
-  for(const k of ["backup","posters","titleInfo","ratings-cache"])
+  for(const k of MMZ_CACHE_KEYS){
+    if(MMZ_USER_KEYS.includes(k)) continue; /* hard guard, belt+braces */
     try{ localStorage.removeItem("mmz-"+k); }catch{}
+  }
 }
 function saveNow(){
   mergeStoredBeforeSave();
@@ -428,13 +440,31 @@ function commitSave(){ if(saveTimer){clearTimeout(saveTimer);saveTimer=null;} re
    controls update in place / refresh one section, never #app;
    (3) indexes no longer rescan the library per card. */
 const lastRawCache=new Map();
-function scheduleBackup(){
-  if(Date.now()-lastBackupAt<=5*60000) return;
-  clearTimeout(backupTimer);
-  const writeBackup=()=>{ lastBackupAt=Date.now();
-    if(!store.set("backup",{at:new Date().toISOString(),data:backupData(true)})) lastBackupAt=0; };
-  backupTimer=setTimeout(()=>{ if(window.requestIdleCallback) requestIdleCallback(writeBackup,{timeout:4000}); else writeBackup(); },3000);
+/* v137 (Ahmad 11:57): data protection is MANDATORY and AUTOMATIC —
+   no option to tap, ever. Every save schedules a verified snapshot
+   (idle, coalesced to at most once/60s so it never janks), quota
+   failure prunes rebuildable caches and retries, read-back proves
+   the snapshot really landed, and pagehide/hidden flushes it. */
+let backupDirty=false;
+function writeBackupNow(){
+  if(!backupDirty) return true;
+  const snap={at:new Date().toISOString(),data:backupData(true)};
+  let ok=store.set("backup",snap);
+  if(!ok){ pruneCachesForQuota(); ok=store.set("backup",snap); }
+  if(ok){ const back=store.get("backup",null);
+    ok=!!(back&&back.at===snap.at&&Array.isArray(back.data?.movies)
+      &&back.data.movies.length===state.movies.length); }
+  if(ok){ backupDirty=false; lastBackupAt=Date.now(); }
+  return ok;
 }
+function scheduleBackup(){
+  backupDirty=true;
+  if(Date.now()-lastBackupAt<=60000) return;
+  clearTimeout(backupTimer);
+  backupTimer=setTimeout(()=>{ if(window.requestIdleCallback) requestIdleCallback(()=>writeBackupNow(),{timeout:4000}); else writeBackupNow(); },3000);
+}
+window.addEventListener("pagehide",()=>{ try{writeBackupNow();}catch{} });
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) try{writeBackupNow();}catch{} });
 function saveKeys(obj){
   let ok=true, pruned=false;
   for(const [k,v] of Object.entries(obj)){
@@ -2457,7 +2487,7 @@ function backupRisk(){
   // Non-nagging: warn only on real risk — lots of data, never exported.
   const exported=store.get("last-export",null);
   if(state.movies.length>=10&&!exported)
-    return `<p class="notice" role="status">لديك ${state.movies.length} عنوانًا محفوظًا على هذا الجهاز فقط. صدّر نسخة احتياطية مرة واحدة لكي تتمكن من استرجاع كل شيء إذا غيّرت الجهاز أو حذف المتصفح البيانات.</p>`;
+    return `<p class="notice" role="status">حماية بياناتك تلقائية وإجبارية على هذا الجهاز (${state.movies.length} عنوانًا) — لا تحتاج الضغط على أي خيار. التصدير أدناه نسخة إضافية اختيارية فقط، تفيدك عند تغيير الجهاز نفسه.</p>`;
   return "";
 }
 function offlineSection(){
@@ -2484,7 +2514,7 @@ function offlineSection(){
     </div>
     <div class="sync-row" style="margin-top:12px">
       <b>النسخة الاحتياطية</b>
-      <p class="dim" style="margin:4px 0">نسخة تلقائية من كل بياناتك (المكتبة، التقييمات، قائمة المشاهدة، الملاحظات، الحسابات المرتبطة، طابور المزامنة) تُحفظ على الجهاز مع كل تغيير، ولا يحذف التحديث بياناتك أبدًا.
+      <p class="dim" style="margin:4px 0">نسخة تلقائية من كل بياناتك (المكتبة، التقييمات، قائمة المشاهدة، الملاحظات، الحسابات المرتبطة، طابور المزامنة) تُحفظ على الجهاز تلقائيًا وإجباريًا مع كل تغيير دون أي خيار تضغطه، ومسح ذاكرة التطبيق أو التحديث لا يمسّ بياناتك أو تخصيصاتك أبدًا، ولو تضررت البيانات استُعيدت منها تلقائيًا.
       ${backupInfo()}</p>
       <div class="row">
         <button class="btn btn-accent io-btn" id="exportBtn">${ICON_EXPORT}<span>صدّر نسخة احتياطية</span></button>
@@ -2658,6 +2688,37 @@ const TITLE_META={
  "Grave of the Fireflies":{rt:100,lb:4.5,imdb:8.5,wiki:"Grave of the Fireflies"},
  "Akira":{rt:88,lb:4.3,imdb:8.0,wiki:"Akira (1988 film)"},
  "Perfect Blue":{rt:88,lb:4.4,imdb:8.0,wiki:"Perfect Blue"},
+ "Klaus":{rt:95,lb:4.2,imdb:8.2,wiki:"Klaus"},
+ "Song of the Sea":{rt:99,lb:4.3,imdb:8.0,wiki:"Song of the Sea"},
+ "Coraline":{rt:91,lb:4.1,imdb:7.8,wiki:"Coraline"},
+ "Spider-Man: Across the Spider-Verse":{rt:95,lb:4.4,imdb:8.5,wiki:"Spider-Man: Across the Spider-Verse"},
+ "Avatar: The Last Airbender":{rt:100,imdb:9.3,wiki:"Avatar: The Last Airbender"},
+ "Arcane":{rt:100,imdb:9.0,wiki:"Arcane"},
+ "BoJack Horseman":{rt:93,imdb:8.8,wiki:"BoJack Horseman"},
+ "Gravity Falls":{rt:100,imdb:8.9,wiki:"Gravity Falls"},
+ "Batman: The Animated Series":{rt:100,imdb:9.0,wiki:"Batman: The Animated Series"},
+ "Bluey":{imdb:9.2,wiki:"Bluey"},
+ "Adventure Time":{imdb:8.7,wiki:"Adventure Time"},
+ "Over the Garden Wall":{rt:94,imdb:8.7,wiki:"Over the Garden Wall"},
+ "Howl's Moving Castle":{rt:87,lb:4.4,imdb:8.2,wiki:"Howl's Moving Castle"},
+ "My Neighbor Totoro":{rt:94,lb:4.2,imdb:8.1,wiki:"My Neighbor Totoro"},
+ "A Silent Voice":{rt:95,lb:4.2,imdb:8.2,wiki:"A Silent Voice"},
+ "Weathering with You":{rt:92,lb:3.7,imdb:7.5,wiki:"Weathering with You"},
+ "Suzume":{rt:96,lb:3.8,imdb:7.6,wiki:"Suzume"},
+ "Ghost in the Shell":{rt:97,lb:4.1,imdb:7.9,wiki:"Ghost in the Shell"},
+ "Paprika":{rt:88,lb:4.1,imdb:7.7,wiki:"Paprika"},
+ "Millennium Actress":{rt:93,lb:4.2,imdb:7.8,wiki:"Millennium Actress"},
+ "Tokyo Godfathers":{rt:92,lb:4.3,imdb:7.8,wiki:"Tokyo Godfathers"},
+ "The Tale of the Princess Kaguya":{rt:100,lb:4.3,imdb:8.0,wiki:"The Tale of the Princess Kaguya"},
+ "The Boy and the Heron":{rt:96,lb:3.9,imdb:7.3,wiki:"The Boy and the Heron"},
+ "Look Back":{rt:100,lb:4.3,imdb:7.8,wiki:"Look Back"},
+ "Neon Genesis Evangelion":{rt:100,imdb:8.5,wiki:"Neon Genesis Evangelion"},
+ "Berserk":{imdb:8.8,wiki:"Berserk"},
+ "Legend of the Galactic Heroes":{imdb:9.0,wiki:"Legend of the Galactic Heroes"},
+ "Demon Slayer: Kimetsu no Yaiba":{rt:100,imdb:8.5,wiki:"Demon Slayer: Kimetsu no Yaiba"},
+ "Jujutsu Kaisen":{rt:87,imdb:8.5,wiki:"Jujutsu Kaisen"},
+ "Chainsaw Man":{rt:97,imdb:8.3,wiki:"Chainsaw Man"},
+ "The Apothecary Diaries":{imdb:8.6,wiki:"The Apothecary Diaries"},
 };
 const POSTERS={
  "Panic Carefully": "https://m.media-amazon.com/images/M/MV5BYTMzNmZiYmMtZTY4Zi00NjFiLWJkYzEtODZjY2Q2NGVlZTkxXkEyXkFqcGc@._V1_.jpg",
@@ -2868,9 +2929,66 @@ const POSTERS={
  "My Neighbor Totoro": "https://m.media-amazon.com/images/M/MV5BYWM3MDE3YjEtMzIzZC00ODE5LTgxNTItNmUyMTBkM2M2NmNiXkEyXkFqcGc@._V1_.jpg",
  "Audition": "https://m.media-amazon.com/images/M/MV5BNmRiZjI3ZTctNjZiNC00ZWFhLTkwMTItZGZjYTJlZTBkMjZjXkEyXkFqcGc@._V1_.jpg",
  "Ghost in the Shell": "https://upload.wikimedia.org/wikipedia/en/c/ca/Ghostintheshellposter.jpg",
+ "Klaus": "https://image.tmdb.org/t/p/w500/q125RHUDgR4gjwh1QkfYuJLYkL.jpg",
+ "Song of the Sea": "https://image.tmdb.org/t/p/w500/16LQC6zpqB0l74mVWb93a2oMFnX.jpg",
+ "Coraline": "https://image.tmdb.org/t/p/w500/4jeFXQYytChdZYE9JYO7Un87IlW.jpg",
+ "Spider-Man: Across the Spider-Verse": "https://image.tmdb.org/t/p/w500/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg",
+ "Avatar: The Last Airbender": "https://image.tmdb.org/t/p/w500/yaGt4GIutpbXHsv48tWceWg6s56.jpg",
+ "Arcane": "https://image.tmdb.org/t/p/w500/87C0wecB8bHb1PsrKBI4kJiEkgV.jpg",
+ "BoJack Horseman": "https://image.tmdb.org/t/p/w500/6JFWzlChcGgLiIUo2COgNlWGFKy.jpg",
+ "Gravity Falls": "https://image.tmdb.org/t/p/w500/qwi3p6PzKfQZ4YXBzv3CP5pO2dE.jpg",
+ "Batman: The Animated Series": "https://image.tmdb.org/t/p/w500/lBomQFW1vlm1yUYMNSbFZ45R4Ox.jpg",
+ "Bluey": "https://image.tmdb.org/t/p/w500/9p4pNoGcuyCfHcGWKNrTopqMWtq.jpg",
+ "Adventure Time": "https://image.tmdb.org/t/p/w500/qk3eQ8jW4opJ48gFWYUXWaMT4l.jpg",
+ "Over the Garden Wall": "https://image.tmdb.org/t/p/w500/m3lU8n7WxzMecxKZcqhq5y5ESy.jpg",
+ "Howl's Moving Castle": "https://image.tmdb.org/t/p/w500/13kOl2v0nD2OLbVSHnHk8GUFEhO.jpg",
+ "A Silent Voice": "https://image.tmdb.org/t/p/w500/tuFaWiqX0TXoWu7DGNcmX3UW7sT.jpg",
+ "Weathering with You": "https://image.tmdb.org/t/p/w500/qgrk7r1fV4IjuoeiGS5HOhXNdLJ.jpg",
+ "Suzume": "https://image.tmdb.org/t/p/w500/yStW1TXF5s7Tbtu9KjIZEaWl6HL.jpg",
+ "Millennium Actress": "https://image.tmdb.org/t/p/w500/p44UXOFBCY5xbpCKEsWpi4filCD.jpg",
+ "Tokyo Godfathers": "https://image.tmdb.org/t/p/w500/sPC66btzQlzuRdPKiSDYZ5Hvxgc.jpg",
+ "The Tale of the Princess Kaguya": "https://image.tmdb.org/t/p/w500/cQidJuA546OSSXKWXoiCeINDxuj.jpg",
+ "The Boy and the Heron": "https://image.tmdb.org/t/p/w500/f4oZTcfGrVTXKTWg157AwikXqmP.jpg",
+ "Neon Genesis Evangelion": "https://static.tvmaze.com/uploads/images/original_untouched/11/27792.jpg",
+ "Berserk": "https://static.tvmaze.com/uploads/images/original_untouched/396/991619.jpg",
+ "Legend of the Galactic Heroes": "https://static.tvmaze.com/uploads/images/original_untouched/181/452706.jpg",
+ "Demon Slayer: Kimetsu no Yaiba": "https://image.tmdb.org/t/p/w500/xUfRZu2mi8jH6SzQEJGP6tjBuYj.jpg",
+ "Jujutsu Kaisen": "https://image.tmdb.org/t/p/w500/6qQzMJG27XOJsyAEEIisoJB45j2.jpg",
+ "Chainsaw Man": "https://image.tmdb.org/t/p/w500/npdB6eFzizki0WaZ1OvKcJrWe97.jpg",
+ "The Apothecary Diaries": "https://static.tvmaze.com/uploads/images/original_untouched/557/1394574.jpg",
 };
 /* v37 instant Arabic synopses: professional Arabic, embedded for every pool title. */
 const SYNOPSIS_AR={
+ "Howl's Moving Castle": "تتحول صانعة قبعات شابة إلى عجوز بلعنة ساحرة، فتلجأ إلى قلعة متحركة يسكنها ساحر غامض، وتكتشف معه معنى الشجاعة والحب وسط حرب مدمرة.",
+ "My Neighbor Totoro": "تنتقل أختان إلى بيت ريفي قرب مستشفى أمهما المريضة، فتكتشفان أرواح غابة لطيفة يقودها توتورو العملاق، وتمنحهما الطبيعة عزاءً ودهشة.",
+ "A Silent Voice": "بعد سنوات من تنمره على زميلة صماء في طفولته، يبحث شاب مثقل بالذنب عنها ليطلب الصفح، في رحلة مؤلمة نحو الغفران وقبول الذات.",
+ "Weathering with You": "يهرب مراهق إلى طوكيو الغارقة في مطر لا ينقطع، فيلتقي فتاة تستطيع إيقاف المطر بدعائها، لكن قدرتها تحمل ثمنًا قاسيًا.",
+ "Suzume": "تفتح طالبة بابًا غامضًا يطلق كوارث على اليابان، فتجوب البلاد مع شاب تحول إلى كرسي لإغلاق الأبواب ومواجهة ماضيها المؤلم.",
+ "Ghost in the Shell": "تطارد ضابطة ذات جسد آلي بالكامل مخترقًا غامضًا يتلاعب بعقول البشر، فتتساءل عن حدود هويتها وروحها في عالم تذوب فيه الحدود بين الإنسان والآلة.",
+ "Paprika": "يسرق مجهول جهازًا يتيح دخول أحلام الآخرين، فتغوص معالجة نفسية بشخصيتها الحالمة بابريكا في أحلام متداخلة تهدد بابتلاع الواقع.",
+ "Millennium Actress": "تروي نجمة سينمائية معتزلة حياتها لصحفي معجب بها، فتمتزج ذكرياتها بأدوارها عبر عصور اليابان في مطاردة عمرها كله خلف رجل غامض.",
+ "Tokyo Godfathers": "يجد ثلاثة مشردين رضيعة مهجورة ليلة عيد الميلاد في طوكيو، فينطلقون للبحث عن أهلها وهم يواجهون ماضيهم ومصادفات لا تنتهي.",
+ "The Tale of the Princess Kaguya": "يجد قاطع خيزران طفلة صغيرة داخل ساق خيزران متوهجة، فتكبر بسرعة لتصبح أميرة يتنافس عليها النبلاء، بينما تتوق هي لحياة بسيطة حرة.",
+ "The Boy and the Heron": "بعد وفاة أمه في الحرب، ينتقل فتى إلى الريف فيقوده مالك حزين ناطق إلى عالم غريب موازٍ، حيث يواجه حزنه ويتعلم كيف يعيش.",
+ "Neon Genesis Evangelion": "يُستدعى مراهق مضطرب لقيادة روبوت عملاق ضد كائنات غامضة تهدد البشرية، بينما تنهار نفسيات الطيارين ومن حولهم تدريجيًا.",
+ "Berserk": "ينضم سيّاف مرتزق وحيد إلى فرقة صقور طموحة يقودها قائد كاريزمي، فتتحول صداقتهما وطموحهما إلى مأساة دموية في عالم قاسٍ.",
+ "Legend of the Galactic Heroes": "يتصارع عبقريان عسكريان على طرفي حرب مجرّية طويلة بين إمبراطورية وتحالف ديمقراطي، في ملحمة سياسية عن السلطة والتاريخ والطموح.",
+ "Demon Slayer: Kimetsu no Yaiba": "بعد قتل الشياطين عائلته وتحويل أخته إلى شيطانة، ينضم فتى طيب القلب إلى فيلق قاتلي الشياطين بحثًا عن علاج لها وانتقامًا لأسرته.",
+ "Jujutsu Kaisen": "يبتلع طالب إصبعًا ملعونًا لإنقاذ أصدقائه فيسكنه أقوى لعنة في العالم، فيلتحق بمدرسة للسحرة ويُحكم عليه بالإعدام المؤجل.",
+ "Chainsaw Man": "يندمج صياد شياطين فقير مع شيطانه الأليف ذي المنشار ليصبح هجينًا لا يموت، ويعمل لدى منظمة حكومية مقابل حياة عادية يحلم بها.",
+ "The Apothecary Diaries": "تُختطف صيدلانية شابة مولعة بالسموم وتُباع خادمة في قصر إمبراطوري، فتلفت الأنظار بحلها ألغازًا طبية وجرائم غامضة داخل البلاط.",
+ "Klaus": "ساعي بريد أناني يُنفى إلى بلدة قطبية منقسمة، فيتعاون مع صانع ألعاب منعزل لتوصيل الهدايا للأطفال، فيذوب العداء تدريجيًا وتولد أسطورة بابا نويل.",
+ "Song of the Sea": "يكتشف بن أن أخته الصامتة ساويرس من السيلكي، مخلوقات البحر الأسطورية، فيرحلان معًا لإنقاذ عالم الجنيات المتحجّر ومداواة حزن عائلتهما.",
+ "Coraline": "تنتقل كورالاين إلى بيت جديد فتجد بابًا إلى عالم موازٍ يبدو مثاليًا، لكن «الأم الأخرى» ذات العينين الزرّيتين تخفي نية مرعبة لاحتجازها فيه.",
+ "Spider-Man: Across the Spider-Verse": "ينضم مايلز موراليس إلى جمعية أبطال العنكبوت عبر الأكوان المتوازية، ويصطدم بقائدها حول إنقاذ والده مقابل سلامة الأكوان كلها.",
+ "Avatar: The Last Airbender": "يستيقظ آنغ، الأفاتار الصغير، بعد مئة عام ليقود كاتارا وسوكا في رحلة إتقان العناصر الأربعة وإنهاء حرب أمة النار.",
+ "Arcane": "أختان من مدينة سفلية فقيرة تفرّقهما التكنولوجيا والسحر والصراع الطبقي بين بيلتوفر وزاون، فيتحول الحب الأخوي إلى مواجهة مدمّرة.",
+ "BoJack Horseman": "نجم مسلسل كوميدي سابق على هيئة حصان يحاول استعادة شهرته في هوليوود، بينما يغرق في الإدمان والاكتئاب وتدمير علاقاته بمن حوله.",
+ "Gravity Falls": "يقضي التوأمان ديبر ومايبل الصيف عند عمهما ستان في بلدة غرافيتي فولز، فيكتشفان مذكرات غامضة ووحوشًا وأسرارًا خارقة للطبيعة.",
+ "Batman: The Animated Series": "يحمي باتمان مدينة غوثام من مجرمين كالجوكر وذو الوجهين، في قصص نوار ناضجة عن الجريمة والعدالة والظلام النفسي.",
+ "Bluey": "تحوّل الجروة بلووي مع أختها بينغو ووالديهما مواقف الحياة اليومية في أستراليا إلى ألعاب خيالية مليئة بالدفء والدروس العائلية.",
+ "Adventure Time": "يجوب فين وصديقه جايك، الكلب السحري، أرض أوو ما بعد الكارثة في مغامرات عبثية مرحة تخفي قصص نضج وحزن عميقة.",
+ "Over the Garden Wall": "يضيع الأخوان ويرت وغريغ في غابة المجهول الخريفية، ويرافقهما طائر يتكلم بحثًا عن طريق العودة إلى البيت وسط مخلوقات غريبة وخطر الوحش.",
  "The Fifth Element": "في القرن الثالث والعشرين، يجد سائق الأجرة السابق كوربن دالاس نفسه مكلفًا بحماية ليلو، المرأة الغامضة التي تحمل مفتاح إنقاذ الأرض من شر كوني يقترب، فيطاردها عبر الكواكب جيش من المرتزقة.",
  "Fifth Element": "في القرن الثالث والعشرين، يجد سائق الأجرة السابق كوربن دالاس نفسه مكلفًا بحماية ليلو، المرأة الغامضة التي تحمل مفتاح إنقاذ الأرض من شر كوني يقترب، فيطاردها عبر الكواكب جيش من المرتزقة.",
  "The Agency": "يُستدعى العميل السري «مارشن» من حياته المتخفية ليعود إلى محطة وكالة الاستخبارات المركزية في لندن، فتعود حبيبته السابقة إلى حياته وتتشابك مهمته مع ماضيه وصراعات القوى داخل الوكالة.",
@@ -4676,12 +4794,23 @@ function isReleasedTitle(title,year,src){
   const today=new Date().toISOString().slice(0,10);
   const iso=(typeof RELEASE_ISO!=="undefined"&&RELEASE_ISO[canonTitle(title)])||src?.releaseDate
     ||(typeof releaseIsoFor==="function"?releaseIsoFor(title):null)||null;
-  if(iso&&iso>today) return false;
+  /* v136: same-name older release (Look Back anime 2024 vs upcoming
+     2026 film) is released — future iso only gates its own year */
+  if(iso&&iso>today&&!(year&&Number(year)<Number(iso.slice(0,4))-1)) return false;
   if(year&&Number(year)>new Date().getFullYear()) return false;
   const upd=UPDATES.find(u=>normTitle(u[0])===normTitle(title));
-  if(upd&&upd[2]==="upcoming"&&!(iso&&iso<=today)) return false;
+  if(upd&&upd[2]==="upcoming"&&!(iso&&iso<=today)&&!(year&&upd[4]&&Number(year)<upd[4]-1)) return false;
   return true;
 }
+let _catMap=null;
+function categoryOf(title){
+  if(!_catMap){ _catMap=new Map();
+    try{ (typeof ARAB_ASIAN_POOL!=="undefined"?ARAB_ASIAN_POOL:[]).forEach(([t,y,ty,cat])=>_catMap.set(normTitle(t),cat));
+         (typeof ANIMATION_POOL!=="undefined"?ANIMATION_POOL:[]).forEach(([t,y,ty,cat])=>_catMap.set(normTitle(t),cat==="japanese"?"anime-japanese":"animation-world")); }catch{}
+  }
+  return _catMap.get(normTitle(title))||null;
+}
+const CAT_TASTE_AR={"anime-japanese":"الأنمي الياباني","animation-world":"الأنيميشن العالمي",arabic:"السينما العربية",japanese:"السينما اليابانية",korean:"السينما الكورية",chinese:"السينما الصينية",indian:"السينما الهندية",turkish:"السينما التركية"};
 let tasteProfileCache=null;
 function tasteProfile(){
   const key=dataVersion+"|"+state.movies.length+"|"+state.genrePrefs.liked.join(",")+"|"+state.genrePrefs.disliked.join(",");
@@ -4706,13 +4835,28 @@ function tasteProfile(){
      8+ or favourited pull recommendations up; rated 5 or below push
      them down. Manual genre prefs count from the very first visit,
      even with an empty library. */
-  const genreLearn={};
+  /* v136 taste algorithm (Ahmad 11:53-11:54): EVERY signal shapes
+     every section — favourite, high/low rating, watchlist add,
+     watched, «ليس لي» — across genre, type AND section category
+     (Japanese anime, Korean, Arabic, world animation…). The more
+     he loves a direction, the more near it he is offered, with a
+     daily exploration rotation so rows always feel fresh. */
+  const genreLearn={}, catLearn={};
+  const sigW=m=>m.fav?3:(m.rating>=9?3:(m.rating>=8?2:(m.rating>=7?0.5:(m.rating&&m.rating<=5?-2:(m.status==="want"?1:(m.status==="watched"?0.4:0))))));
   state.movies.forEach(m=>{
-    const gs=m.genres||GENRE_OF[m.title]||[];
-    const wgt=m.fav?1.5:(m.rating>=8?1.5:(m.rating&&m.rating<=5?-1.5:0));
+    const gs=(m.genres&&m.genres.length?m.genres:GENRE_OF[m.title])||[];
+    const wgt=sigW(m);
     if(wgt) gs.forEach(g=>genreLearn[g]=(genreLearn[g]||0)+wgt);
+    const cat=categoryOf(m.title);
+    if(cat&&wgt) catLearn[cat]=(catLearn[cat]||0)+wgt;
   });
-  tasteProfileCache={key,rated,favs,want,signal,w,typeScore,typeHigh,decades,genreLearn};
+  (state.notForMe||[]).forEach(t=>{
+    const hit=Object.keys(GENRE_OF).find(k=>k.toLowerCase()===t);
+    if(hit) GENRE_OF[hit].forEach(g=>genreLearn[g]=(genreLearn[g]||0)-0.7);
+    const cat=hit?categoryOf(hit):null;
+    if(cat) catLearn[cat]=(catLearn[cat]||0)-0.7;
+  });
+  tasteProfileCache={key,rated,favs,want,signal,w,typeScore,typeHigh,decades,genreLearn,catLearn};
   return tasteProfileCache;
 }
 const personalizeCache=new WeakMap();
@@ -4720,7 +4864,7 @@ function personalize(pool){
   const ck=dataVersion+"|"+state.movies.length+"|"+state.genrePrefs.liked.join(",")+"|"+state.genrePrefs.disliked.join(",")+"|"+state.notForMe.length;
   const hit=personalizeCache.get(pool);
   if(hit&&hit.key===ck) return hit.result;
-  const {signal,w,typeScore,typeHigh,decades,genreLearn}=tasteProfile();
+  const {signal,w,typeScore,typeHigh,decades,genreLearn,catLearn}=tasteProfile();
   const result=pool
     .filter(([t])=>!state.notForMe.includes(t.toLowerCase()))
     .filter(([t,y])=>!isExcludedTitle(t,y))
@@ -4731,13 +4875,25 @@ function personalize(pool){
       const genreDelta=gs.filter(g=>state.genrePrefs.liked.includes(g)).length*4
         -gs.filter(g=>state.genrePrefs.disliked.includes(g)).length*6
         +Math.max(-6,Math.min(8,gs.reduce((a,g)=>a+(genreLearn[g]||0),0)));
+      const cat=categoryOf(title);
+      const catDelta=cat?Math.max(-5,Math.min(7,(catLearn[cat]||0)*0.9)):0;
+      /* exploration: small deterministic daily rotation — fresh
+         faces near his taste each day, never random chaos */
+      const daySeed=new Date().toISOString().slice(0,10);
+      let h=0; const hs=title+"|"+daySeed; for(let i=0;i<hs.length;i++) h=(h*31+hs.charCodeAt(i))>>>0;
+      const explore=(h%100)/100*2.2;
       let delta=(typeScore[type]||0)+Math.min(4,(decades[Math.floor((year||0)/10)*10]||0)*1.5)
-        +(meta.imdb?(meta.imdb-7.5)*2:0)+genreDelta;
+        +(meta.imdb?(meta.imdb-7.5)*2:0)+genreDelta+catDelta+explore;
       /* Genre taste applies immediately (onboarding picks count even
          before any rating); the rest scales with the user's data. */
       const score=Math.max(55,Math.min(99,Math.round(base+genreDelta*(w?1:0.8)+(delta-genreDelta)*w)));
       let reason=why;
-      if(signal>=3&&typeHigh[type]>=2)
+      const lovedGenre=gs.map(g=>[g,genreLearn[g]||0]).sort((a,b)=>b[1]-a[1])[0];
+      if(signal>=2&&cat&&catLearn[cat]>=3)
+        reason+=` لأن ذوقك يميل إلى ${CAT_TASTE_AR[cat]||cat}، فزدنا لك منه.`;
+      else if(signal>=2&&lovedGenre&&lovedGenre[1]>=3)
+        reason+=` قريب من ${(GENRES.find(([k])=>k===lovedGenre[0])||[])[1]||""} الذي تحبه.`;
+      else if(signal>=3&&typeHigh[type]>=2)
         reason+=` وذوقك يؤكدها: ${typeHigh[type]} ${TYPE_AR[type]==="فيلم"?"فيلمًا":TYPE_AR[type]==="مسلسل"?"مسلسلًا":"أنمي"} قيّمته عاليًا.`;
       else if(signal>=3&&meta.imdb>=8.5)
         reason+=` وتقييمه العالي يتوافق مع متوسط تقييماتك.`;
@@ -4770,12 +4926,17 @@ function allPoolTuples(){
 function diverseOrder(items,limit){
   const buckets={movie:[],series:[],anime:[]};
   items.forEach(x=>(buckets[x.type]||buckets.movie).push(x));
-  const out=[]; let guard=0;
-  while(out.length<limit&&guard++<500){
+  const out=[]; let guard=0, lastGenre=null;
+  while(out.length<limit&&guard++<900){
     let progressed=false;
     for(const t of ["movie","series","anime"]){
-      const next=buckets[t].shift();
-      if(next){ out.push(next); progressed=true; if(out.length>=limit) break; }
+      const b=buckets[t]; if(!b.length) continue;
+      /* diversity: prefer a different primary genre than previous */
+      let idx=b.findIndex(x=>((GENRE_OF[x.title]||[])[0]||null)!==lastGenre);
+      if(idx<0) idx=0;
+      const next=b.splice(idx,1)[0];
+      lastGenre=(GENRE_OF[next.title]||[])[0]||lastGenre;
+      out.push(next); progressed=true; if(out.length>=limit) break;
     }
     if(!progressed) break;
   }
@@ -4827,6 +4988,33 @@ const GENRES=[["drama","دراما"],["thriller","إثارة"],["comedy","كوم
    on every card/search/detail; new titles get genres fetched +
    translated + cached (genreLabel below). */
 const GENRE_OF={
+ "Howl's Moving Castle":["animation", "fantasy", "romance"],
+ "A Silent Voice":["animation", "drama", "romance"],
+ "Weathering with You":["animation", "romance", "fantasy"],
+ "Suzume":["animation", "adventure", "fantasy"],
+ "Millennium Actress":["animation", "drama", "romance"],
+ "Tokyo Godfathers":["animation", "comedy", "drama"],
+ "The Tale of the Princess Kaguya":["animation", "fantasy", "drama"],
+ "The Boy and the Heron":["animation", "fantasy", "adventure"],
+ "Neon Genesis Evangelion":["animation", "scifi", "drama"],
+ "Berserk":["animation", "action", "fantasy"],
+ "Legend of the Galactic Heroes":["animation", "scifi", "war"],
+ "Demon Slayer: Kimetsu no Yaiba":["animation", "action", "adventure"],
+ "Jujutsu Kaisen":["animation", "action", "horror"],
+ "Chainsaw Man":["animation", "action", "horror"],
+ "The Apothecary Diaries":["animation", "mystery", "drama"],
+ "Klaus":["animation", "comedy", "adventure"],
+ "Song of the Sea":["animation", "fantasy", "adventure"],
+ "Coraline":["animation", "fantasy", "horror"],
+ "Spider-Man: Across the Spider-Verse":["animation", "action", "adventure"],
+ "Avatar: The Last Airbender":["animation", "action", "adventure"],
+ "Arcane":["animation", "action", "drama"],
+ "BoJack Horseman":["animation", "comedy", "drama"],
+ "Gravity Falls":["animation", "adventure", "comedy"],
+ "Batman: The Animated Series":["animation", "action", "crime"],
+ "Bluey":["animation", "comedy", "family"],
+ "Adventure Time":["animation", "adventure", "comedy"],
+ "Over the Garden Wall":["animation", "adventure", "fantasy"],
  "12 Angry Men":["drama","mystery","crime"],"3 Idiots":["comedy","drama"],"Akira":["animation","scifi","action"],
  "Alien":["horror","scifi","thriller"],"Amadeus":["drama","biography","history"],"Amélie":["romance","comedy"],
  "Andhadhun":["thriller","crime","mystery"],"Arrival":["scifi","drama","mystery"],"Artificial":["drama","comedy","biography"],
@@ -5262,6 +5450,7 @@ function discoverySection(){
     ${genreRow.length>=4?row(`من أنواعك المفضلة: ${esc(genreLabelAr||"")} ♥`,genreRow):""}
     ${row("من قائمة مشاهدتك 🍿",want,"own")}
     ${row("صدر حديثًا 📺",fresh)}
+    ${row("اكتشاف جديد لك 🧭",take(fillRow(allPoolTuples(),36,used),18))}
     ${row("مزاج الليلة 🌙",moodRow)}
     ${row("تنويعة الليلة 🌍 — عربي وآسيوي وأنيميشن",mixed)}
     ${topRated?row("⭐ ترشيحات قوية",strongRow):""}
@@ -5334,37 +5523,80 @@ const ARAB_ASIAN_POOL=[
  ["Resurrection Ertugrul",2014,"series","turkish","ملحمة قيامة الدولة العثمانية"],
 ];
 const ANIMATION_POOL=[
- ["Coco",2017,"movie","world","رسوم دافئة عن العائلة والذاكرة"],
- ["Soul",2020,"movie","world","بيكسار ومعنى الشغف والحياة"],
- ["Toy Story",1995,"movie","world","بداية بيكسار الخالدة"],
- ["Up",2009,"movie","world","بالونات تحمل بيتًا وحلمًا"],
- ["Spider-Man: Into the Spider-Verse",2018,"movie","world","ثورة بصرية في أفلام الأبطال"],
- ["Inside Out",2015,"movie","world","مشاعر طفلة تقود الحكاية"],
- ["WALL-E",2008,"movie","world","روبوت وحيد ينقذ الأرض"],
- ["Ratatouille",2007,"movie","world","فأر يطبخ في باريس"],
- ["Finding Nemo",2003,"movie","world","رحلة أب عبر المحيط"],
- ["Shrek",2001,"movie","world","غول يقلب الحكايات الخرافية"],
- ["The Lion King",1994,"movie","world","ديزني وملك الأسود الخالد"],
- ["How to Train Your Dragon",2010,"movie","world","فتى فايكنج وتنين صديق"],
- ["Spirited Away",2001,"anime","japanese","ميازاكي وسحر لا يتكرر"],
- ["Your Name",2016,"anime","japanese","رومانسية زمن ومذنب"],
- ["Fullmetal Alchemist: Brotherhood",2009,"anime","japanese","أنمي شبه كامل"],
- ["Attack on Titan",2013,"anime","japanese","ملحمة عمالقة قاتمة"],
- ["Death Note",2006,"anime","japanese","معركة عقول بين عبقريين"],
- ["Cowboy Bebop",1998,"anime","japanese","جاز وفضاء وحنين خالد"],
- ["Princess Mononoke",1997,"anime","japanese","ميازاكي والطبيعة ضد الصناعة"],
- ["Grave of the Fireflies",1988,"anime","japanese","أبكى أفلام الأنمي على الإطلاق"],
- ["Akira",1988,"anime","japanese","سايبربانك غيّر الأنمي عالميًا"],
- ["Perfect Blue",1997,"anime","japanese","إثارة نفسية ملهمة لهوليوود"],
- ["Frieren: Beyond Journey's End",2023,"anime","japanese","دراما زمن وفقد هادئة"],
- ["Vinland Saga",2019,"anime","japanese","ملحمة فايكنج عن العنف والسلام"],
+ ["Coco",2017,"movie","world","رسوم دافئة عن العائلة والذاكرة","movie"],
+ ["Soul",2020,"movie","world","بيكسار ومعنى الشغف والحياة","movie"],
+ ["Toy Story",1995,"movie","world","بداية بيكسار الخالدة","movie"],
+ ["Up",2009,"movie","world","بالونات تحمل بيتًا وحلمًا","movie"],
+ ["Spider-Man: Into the Spider-Verse",2018,"movie","world","ثورة بصرية في أفلام الأبطال","movie"],
+ ["Inside Out",2015,"movie","world","مشاعر طفلة تقود الحكاية","movie"],
+ ["WALL-E",2008,"movie","world","روبوت وحيد ينقذ الأرض","movie"],
+ ["Ratatouille",2007,"movie","world","فأر يطبخ في باريس","movie"],
+ ["Finding Nemo",2003,"movie","world","رحلة أب عبر المحيط","movie"],
+ ["Shrek",2001,"movie","world","غول يقلب الحكايات الخرافية","movie"],
+ ["The Lion King",1994,"movie","world","ديزني وملك الأسود الخالد","movie"],
+ ["How to Train Your Dragon",2010,"movie","world","فتى فايكنج وتنين صديق","movie"],
+ ["Spirited Away",2001,"anime","japanese","ميازاكي وسحر لا يتكرر","movie"],
+ ["Your Name",2016,"anime","japanese","رومانسية زمن ومذنب","movie"],
+ ["Fullmetal Alchemist: Brotherhood",2009,"anime","japanese","أنمي شبه كامل","series"],
+ ["Attack on Titan",2013,"anime","japanese","ملحمة عمالقة قاتمة","series"],
+ ["Death Note",2006,"anime","japanese","معركة عقول بين عبقريين","series"],
+ ["Cowboy Bebop",1998,"anime","japanese","جاز وفضاء وحنين خالد","series"],
+ ["Princess Mononoke",1997,"anime","japanese","ميازاكي والطبيعة ضد الصناعة","movie"],
+ ["Grave of the Fireflies",1988,"anime","japanese","أبكى أفلام الأنمي على الإطلاق","movie"],
+ ["Akira",1988,"anime","japanese","سايبربانك غيّر الأنمي عالميًا","movie"],
+ ["Perfect Blue",1997,"anime","japanese","إثارة نفسية ملهمة لهوليوود","movie"],
+ ["Frieren: Beyond Journey's End",2023,"anime","japanese","دراما زمن وفقد هادئة","series"],
+ ["Vinland Saga",2019,"anime","japanese","ملحمة فايكنج عن العنف والسلام","series"],
+ ["Klaus",2019,"movie","world","كلاوس وبداية أسطورة بابا نويل","movie"],
+ ["Song of the Sea",2014,"movie","world","أسطورة أيرلندية مرسومة كلوحة","movie"],
+ ["Coraline",2009,"movie","world","رعب دمى يليق بالكبار","movie"],
+ ["Spider-Man: Across the Spider-Verse",2023,"movie","world","أكوان عنكبوتية بلا حدود بصرية","movie"],
+ ["Avatar: The Last Airbender",2005,"series","world","ملحمة عناصر شبه كاملة","series"],
+ ["Arcane",2021,"series","world","أختان بين مدينتين وطبقتين","series"],
+ ["BoJack Horseman",2014,"series","world","كوميديا سوداء عن الشهرة والاكتئاب","series"],
+ ["Gravity Falls",2012,"series","world","غموض صيفي ذكي للعائلة","series"],
+ ["Batman: The Animated Series",1992,"series","world","نوار غوثام في أبهى صوره","series"],
+ ["Bluey",2018,"series","world","دفء عائلي أسترالي خالص","series"],
+ ["Adventure Time",2010,"series","world","عبث مرح يخفي نضجًا عميقًا","series"],
+ ["Over the Garden Wall",2014,"series","world","حكاية خريفية قصيرة آسرة","series"],
+ ["Howl's Moving Castle",2004,"anime","japanese","ميازاكي وقلعة تمشي على قدمين","movie"],
+ ["My Neighbor Totoro",1988,"anime","japanese","توتورو وروح الغابة الطيبة","movie"],
+ ["A Silent Voice",2016,"anime","japanese","غفران بعد تنمر الطفولة","movie"],
+ ["Weathering with You",2019,"anime","japanese","فتاة توقف مطر طوكيو","movie"],
+ ["Suzume",2022,"anime","japanese","أبواب الكوارث عبر اليابان","movie"],
+ ["Ghost in the Shell",1995,"anime","japanese","سايبربانك فلسفي خالد","movie"],
+ ["Paprika",2006,"anime","japanese","أحلام متداخلة تبتلع الواقع","movie"],
+ ["Millennium Actress",2001,"anime","japanese","حياة نجمة عبر عصور اليابان","movie"],
+ ["Tokyo Godfathers",2003,"anime","japanese","ثلاثة مشردين ورضيعة ليلة الميلاد","movie"],
+ ["The Tale of the Princess Kaguya",2013,"anime","japanese","أميرة الخيزران مرسومة بالحبر","movie"],
+ ["The Boy and the Heron",2023,"anime","japanese","ميازاكي ووداعه الأخير","movie"],
+ ["Look Back",2024,"anime","japanese","صداقة ومانجا في ساعة مؤثرة","movie"],
+ ["Monster",2004,"anime","japanese","قاتل متسلسل صنعه إنقاذه","series"],
+ ["Steins;Gate",2011,"anime","japanese","رسائل إلى الماضي وثمنها","series"],
+ ["Hunter x Hunter",2011,"anime","japanese","امتحان صيادين يظلم تدريجيًا","series"],
+ ["Code Geass",2006,"anime","japanese","ثورة مقنعة بقوة الطاعة","series"],
+ ["Neon Genesis Evangelion",1995,"anime","japanese","ميكا وانهيار نفسي خالد","series"],
+ ["Berserk",1997,"anime","japanese","فرقة الصقور والمأساة الدموية","series"],
+ ["Legend of the Galactic Heroes",1988,"anime","japanese","ملحمة سياسة وحرب مجرية","series"],
+ ["Mob Psycho 100",2016,"anime","japanese","قوى نفسية ونضج هادئ","series"],
+ ["Demon Slayer: Kimetsu no Yaiba",2019,"anime","japanese","أخت شيطانة وقلب لا ينكسر","series"],
+ ["Jujutsu Kaisen",2020,"anime","japanese","لعنة تسكن بطلها","series"],
+ ["Chainsaw Man",2022,"anime","japanese","صياد شياطين يحلم بحياة عادية","series"],
+ ["The Apothecary Diaries",2023,"anime","japanese","صيدلانية تحل ألغاز القصر","series"],
 ];
 const ARAB_ASIAN_FILTERS=[["all","الكل"],["arabic","عربي"],["japanese","ياباني"],["korean","كوري"],["chinese","صيني"],["indian","هندي"],["turkish","تركي"]];
-const ANIMATION_FILTERS=[["all","الكل"],["world","عالمي"],["japanese","ياباني"]];
+const ANIMATION_FILTERS=[["all","الكل"],["japanese","ياباني"],["world","عالمي"],["movie","أفلام"],["series","مسلسلات"]];
 const CAT_AR={arabic:"عربي",japanese:"ياباني",korean:"كوري",chinese:"صيني",indian:"هندي",turkish:"تركي",world:"عالمي"};
 function sectionCards(pool,filter){
-  return pool.filter(([t,y,ty,cat])=>(filter==="all"||cat===filter)&&!state.notForMe.includes(t.toLowerCase())&&!isExcludedTitle(t,y))
-    .map(([title,year,type,cat,why])=>miniCard({title,year,type,imdb:metaFor(title).imdb,why:`${CAT_AR[cat]} · ${why}`,trailer:true}));
+  /* v136: sections are taste-ordered too — what he loves in this
+     section rises first; watched/watchlist/unreleased excluded by
+     personalize's single gate. filter: category or film/series. */
+  const entries=pool.filter(([t,y,ty,cat,why,kind])=>
+    filter==="all"||cat===filter||kind===filter||(filter==="series"&&ty==="series")||(filter==="movie"&&ty==="movie"));
+  const byTitle=new Map(entries.map(e=>[normTitle(e[0]),e]));
+  return personalize(entries.map(([t,y,ty,cat,why])=>[t,y,ty,86,`${CAT_AR[cat]} · ${why}`]))
+    .map(r=>{ const e=byTitle.get(normTitle(r.title));
+      return miniCard({title:r.title,year:r.year,type:r.type,imdb:r.imdb,why:r.why,trailer:true}); });
 }
 function arabAsianSection(){
   const f=state.arabAsianFilter||"all";
@@ -5383,7 +5615,7 @@ function animationSection(){
   const cards=sectionCards(ANIMATION_POOL,f);
   return `<section class="plain" id="animation" aria-label="الأنيميشن العالمي والياباني">
     <h2>الأنيميشن 🎨</h2>
-    <p class="dim">أقوى أفلام ومسلسلات الأنيميشن العالمية والأنمي الياباني — ملصق وتقييمات موثقة ونبذة عربية وإعلان داخل صفحة كل عنوان.</p>
+    <p class="dim">60 عنوانًا: 36 أنمي يابانيًا و24 أنيميشن عالميًا، أفلامًا ومسلسلات، مرتبة وفق ذوقك — ملصق وتقييمات موثقة ونبذة عربية وإعلان داخل صفحة كل عنوان.</p>
     <div class="filters sec-filters" role="group" aria-label="فلاتر الأنيميشن">
       ${ANIMATION_FILTERS.map(([k,l])=>`<button class="chip${f===k?" on":""}" data-animation-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}
     </div>
@@ -7263,7 +7495,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       save(); render();
       offerUndo("استرجعت النسخة الاحتياطية. ليست هذه التي تقصدها؟",()=>{
         state.movies=before.movies; state.sync=before.sync; state.accounts=before.accounts; state.recs=before.recs; state.syncTargets=before.syncTargets??null; state.autoApply=false;
-        state.diary=before.diary||[]; state.top4=before.top4||[]; state.notForMe=before.notForMe||[]; state.genrePrefs=before.genrePrefs||{liked:[],disliked:[]}; state.location=before.location||{country:"EG",city:"",label:"مصر"}; state.profileName=before.profileName||""; state.profileAvatar=validAvatar(before.profileAvatar)?before.profileAvatar:null; state.namePromptDismissed=!!before.namePromptDismissed; state.watchedSet=before.watchedSet||[]; state.libraryMigrationV21=before.libraryMigrationV21??true; state.watchlistImports=before.watchlistImports||{};
+        state.diary=before.diary||[]; state.top4=before.top4||[]; state.notForMe=before.notForMe||[]; state.genrePrefs=before.genrePrefs||{liked:[],disliked:[]}; state.location=before.location||{country:"EG",city:"",label:"مصر"}; state.profileName=before.profileName||""; state.profileAvatar=validAvatar(before.profileAvatar)?before.profileAvatar:null; state.namePromptDismissed=!!before.namePromptDismissed; state.watchedSet=before.watchedSet||[]; state.removedTitles=before.removedTitles||[]; state.knownTitles=before.knownTitles||[]; state.customLists=before.customLists||[]; state.reminders=before.reminders||[]; state.following=before.following||[]; state.sharePublic=before.sharePublic??true; state.shareList=before.shareList||"watchlist"; state.openedSync=before.openedSync||null; state.installBannerDismissed=!!before.installBannerDismissed; state.onboarded=before.onboarded??true; state.proxyUrl=normalizeProxyUrl(before.proxyUrl)||state.proxyUrl; state.pendingLink=before.pendingLink||null; state.libraryMigrationV21=before.libraryMigrationV21??true; state.watchlistImports=before.watchlistImports||{};
         save(); render(); notify("عادت بياناتك التي قبل الاسترجاع ✓");
       });
       notify(`استُرجعت بياناتك: ${state.movies.length} عنوان ✓`);
@@ -7454,9 +7686,19 @@ async function applyPendingUpdate(){
     sessionStorage.setItem("mmz-updated-to",v); }catch{}
   notify("توجد نسخة أحدث ⚡ يحدّث الآن وبياناتك كما هي…");
   try{ const reg=await navigator.serviceWorker?.getRegistration();
-    if(reg) await reg.update(); }catch{}
+    if(reg){ await reg.update();
+      /* v137: reload only AFTER the new worker activates (its shell
+         precache is light now) — reloading at 600ms on weak 4G
+         landed back on the old shell and fed the update loop. */
+      const w=reg.installing||reg.waiting;
+      if(w){ if(reg.waiting) reg.waiting.postMessage("SKIP_WAITING");
+        await Promise.race([
+          new Promise(res=>{ const chk=()=>{ if(w.state==="activated"||w.state==="redundant") res(); };
+            w.addEventListener("statechange",chk); chk(); }),
+          new Promise(res=>setTimeout(res,10000))]); }
+    } }catch{}
   saveOverlayForReload();
-  setTimeout(()=>location.reload(),600);
+  setTimeout(()=>location.reload(),300);
 }
 async function checkUpdate(manual){
   if(updateChecking) return;
@@ -7592,6 +7834,40 @@ mmzGuard("dedupe-boot",()=>{ if(Array.isArray(state.movies)&&state.movies.length
 /* v132 (Ahmad 11:38 black screen): boot must NEVER die black.
    Migrations/render guarded; on crash retry once with recs cleared
    (rebuildable), else let index watchdog show repair overlay. */
+/* v137 mandatory self-restore: if the library is empty/missing or
+   was quarantined as corrupt, but the automatic snapshot holds the
+   user's titles, restore them WITHOUT asking — protection is not
+   an option the user must tap. A deliberately emptied library is
+   respected: its snapshot is empty too (backup follows every save),
+   and profile/prefs keys still exist, so this never resurrects. */
+mmzGuard("auto-restore",()=>{
+  if(state.movies.length) return;
+  const snap=store.get("backup",null);
+  const saved=snap?.data?.movies;
+  if(!Array.isArray(saved)||!saved.length) return;
+  let quarantined=false, moviesKey=true;
+  try{ quarantined=!!localStorage.getItem("mmz-quarantine-movies");
+    moviesKey=localStorage.getItem("mmz-movies")!==null; }catch{}
+  const otherUserData=!!(state.profileName||state.onboarded
+    ||Object.keys(state.accounts||{}).length||state.diary.length);
+  if(!quarantined&&moviesKey&&otherUserData) return; /* deliberate empty */
+  const d=snap.data;
+  state.movies=saved; state.diary=d.diary||state.diary;
+  state.sync=d.sync||state.sync; state.accounts=d.accounts||state.accounts;
+  state.customLists=d.customLists||state.customLists;
+  state.reminders=d.reminders||state.reminders;
+  state.following=d.following||state.following;
+  state.top4=d.top4||state.top4; state.notForMe=d.notForMe||state.notForMe;
+  state.genrePrefs=d.genrePrefs||state.genrePrefs;
+  state.profileName=d.profileName||state.profileName;
+  state.profileAvatar=d.profileAvatar||state.profileAvatar;
+  state.watchedSet=d.watchedSet||state.watchedSet;
+  state.removedTitles=d.removedTitles||state.removedTitles;
+  state.knownTitles=d.knownTitles||state.knownTitles;
+  state.recs=d.recs||state.recs; state.onboarded=true;
+  mmzDiag("auto-restore","restored "+saved.length+" titles from snapshot");
+  setTimeout(()=>{ try{commitSave(); notify("استُعيدت بياناتك تلقائيًا من النسخة المحفوظة على جهازك ✓ ("+saved.length+" عنوانًا)");}catch{} },800);
+});
 try{ harvestKnown(); }catch(e){ console.error(e); }
 try{ state.recs=(state.recs||[]).filter(r=>r&&isExcludedTitle&&!isExcludedTitle(r.title,r.year,r.type,r)); }catch(e){ state.recs=[]; }
 try{ render(); }
@@ -7628,7 +7904,7 @@ setTimeout(resumePendingLink,500);
 /* v94: he marks watched on IMDb, MMZ must notice by itself —
    refresh ratings from the linked IMDb account on open, at most
    every 6 hours, silently; render once only if something changed. */
-setTimeout(async()=>{ try{
+idleLater(async()=>{ try{
   if(!navigator.onLine) return;
   const last=+store.get("platform-refresh-at-v98",0)||0;
   if(Date.now()-last<6*3600*1000) return;
@@ -7645,13 +7921,13 @@ setTimeout(async()=>{ try{
   if(lb){ try{ const w=await fetchPlatformWatched("letterboxd",lb);
     if(w?.length){ const r=mergeImportedWatched(w,"Letterboxd"); if(r.added) changed=true; } }catch{} }
   if(changed) backgroundRender();
-}catch{} },2500);
+}catch{} },9000); /* v137: platform refresh in idle, never vs first paint */
 if(sessionStorage.getItem("mmz-updated-to")===VERSION){
   sessionStorage.removeItem("mmz-updated-to");
   sessionStorage.removeItem("mmz-update-at");
   setTimeout(()=>notify("حُدِّث إلى "+VERSION+" وبياناتك كما هي ✓"),300);
 }
-if(!store.get("backup",null)) save(); // first automatic snapshot on this device
+if(!store.get("backup",null)){ backupDirty=true; idleLater(()=>writeBackupNow(),4000); } // v137 first mandatory snapshot, idle
 idleLater(()=>checkUpdate(false),2500); /* v134: update check never competes with first paint */
 idleLater(()=>lookupEnglishTitles(),6000);
 if(navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
@@ -7663,12 +7939,12 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
     .then(reg=>{ try{ reg.update(); }catch{} }).catch(e=>mmzDiag("sw-register",e));
 }
 mmzGuard("processSync-open",()=>processSync("open"));
-mmzGuard("cal-notice",()=>{ if(!sessionStorage.getItem("mmz-cal-notice")){
+idleLater(()=>mmzGuard("cal-notice",()=>{ if(!sessionStorage.getItem("mmz-cal-notice")){
   sessionStorage.setItem("mmz-cal-notice","1");
   const soon=calendarItems().filter(x=>{
     const days=(new Date(x.iso)-new Date())/86400000; return days>=-1&&days<=14; });
   if(soon.length) setTimeout(()=>notify(`📅 قريبًا في تقويمك: ${soon.slice(0,3).map(x=>x.title+" ("+dateLabelAr(x.iso)+")").join(" · ")}`),900);
-} });
+} }),6000);
 
 /* v37 prefetch detail info when a card is hovered/focused/touched */
 const _prefetchInfo=e=>{const b=e.target.closest?.("[data-open-title]");if(b)fetchTitleInfo({title:b.dataset.openTitle,year:b.dataset.openYear?Number(b.dataset.openYear):null,type:b.dataset.openType||"movie"}).catch(()=>{});};
