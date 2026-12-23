@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v191-2026-12-23";
+const VERSION = "v192-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -956,6 +956,29 @@ h3 .count-badge{margin-inline-start:5px!important;vertical-align:1px!important}
 .top-rated-score .stat-ic svg{width:15px!important;height:15px!important}
 @media(max-width:380px){.profile-type-chips .chip{gap:4px!important;padding-inline:4px!important;font-size:12.5px!important}.profile-type-chips .count-badge{min-width:30px!important;padding-inline:5px!important;font-size:11.5px!important}.top-rated-chip{grid-template-columns:62px minmax(0,1fr)!important;gap:8px!important;padding:9px!important}.top-rated-poster{width:62px!important}.top-rated-title{font-size:13px!important}}
 @media(max-width:340px){.genre-prefs .chip{font-size:13px!important}.top-rated-chip{grid-template-columns:72px minmax(0,1fr)!important}.top-rated-poster{width:72px!important}}
+
+/* v192 (Ahmad 23:01 heading/calendar + 22:54 loading): ROOT CAUSES —
+   (1) «عرض الكل» carried margin-bottom:4px and its own height beside
+   the because badge, so the two pills sat on different lines;
+   (2) the calendar toast listed three titles with parenthesised
+   dates in RTL, ballooning into a tall bidi-tangled block over the
+   cards. FIX, general: every row head centres its title and
+   «عرض الكل» on one line; the because badge and its «عرض الكل»
+   share one exact height and one baseline; every toast is compact
+   (two lines max, smaller type/padding) and the calendar notice
+   names only the nearest title + date + count of the rest. */
+.row-head,.sec-head{align-items:center!important}
+.row-head .view-all-btn,.sec-head .view-all-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:38px!important;min-height:38px!important;padding-block:0!important;line-height:1!important}
+.row-head:has(.because-head){align-items:flex-end!important}
+.row-head:has(.because-head) .because-head{height:42px!important;min-height:42px!important;box-sizing:border-box!important}
+.row-head:has(.because-head) .view-all-btn{align-self:flex-end!important;height:42px!important;min-height:42px!important;margin:0!important}
+.notice-stack{inset-inline:12px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;gap:6px!important;max-width:520px!important}
+.notice-stack .toast{padding:10px 12px!important;border-radius:16px!important;font-size:13px!important;line-height:1.45!important;background:linear-gradient(160deg,rgba(232,179,75,.12),rgba(11,30,61,.55))!important;backdrop-filter:blur(10px)!important}
+button.toast{gap:8px!important}
+.toast-msg{display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important;line-height:1.45!important}
+.toast-open{font-size:12.5px!important}
+.notice-stack .undo-bar{padding:9px 12px!important;border-radius:16px!important;font-size:13px!important}
+@media(max-width:360px){.row-head:has(.because-head) .because-head,.row-head:has(.because-head) .view-all-btn{height:40px!important;min-height:40px!important}.notice-stack .toast{font-size:12.5px!important;padding:9px 11px!important}}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -13691,8 +13714,9 @@ idleLater(()=>mmzGuard("cal-notice",()=>{ if(!sessionStorage.getItem("mmz-cal-no
   sessionStorage.setItem("mmz-cal-notice","1");
   const soon=calendarItems().filter(x=>{
     const days=(new Date(x.iso)-new Date())/86400000; return days>=-1&&days<=14; });
-  if(soon.length) setTimeout(()=>notify(`📅 قريبًا في تقويمك: ${soon.slice(0,3).map(x=>x.title+" ("+dateLabelAr(x.iso)+")").join(" · ")}`,
-    {label:"افتح تقويمك",run:()=>openView("calendar","calendar")}),900);
+  if(soon.length){ const nx=soon[0];
+    setTimeout(()=>notify(`📅 قريبًا في تقويمك: ${nx.title} · ${dateLabelAr(nx.iso)}${soon.length>1?` · و${soon.length-1} أخرى`:""}`,
+    {label:"افتح تقويمك",run:()=>openView("calendar","calendar")}),900); }
 } }),6000);
 
 /* v37 prefetch detail info when a card is hovered/focused/touched */

@@ -65,7 +65,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=191" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=192" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3506,6 +3506,29 @@ h3 .count-badge{margin-inline-start:5px!important;vertical-align:1px!important}
 .top-rated-score .stat-ic svg{width:15px!important;height:15px!important}
 @media(max-width:380px){.profile-type-chips .chip{gap:4px!important;padding-inline:4px!important;font-size:12.5px!important}.profile-type-chips .count-badge{min-width:30px!important;padding-inline:5px!important;font-size:11.5px!important}.top-rated-chip{grid-template-columns:62px minmax(0,1fr)!important;gap:8px!important;padding:9px!important}.top-rated-poster{width:62px!important}.top-rated-title{font-size:13px!important}}
 @media(max-width:340px){.genre-prefs .chip{font-size:13px!important}.top-rated-chip{grid-template-columns:72px minmax(0,1fr)!important}.top-rated-poster{width:72px!important}}
+
+/* v192 (Ahmad 23:01 heading/calendar + 22:54 loading): ROOT CAUSES —
+   (1) «عرض الكل» carried margin-bottom:4px and its own height beside
+   the because badge, so the two pills sat on different lines;
+   (2) the calendar toast listed three titles with parenthesised
+   dates in RTL, ballooning into a tall bidi-tangled block over the
+   cards. FIX, general: every row head centres its title and
+   «عرض الكل» on one line; the because badge and its «عرض الكل»
+   share one exact height and one baseline; every toast is compact
+   (two lines max, smaller type/padding) and the calendar notice
+   names only the nearest title + date + count of the rest. */
+.row-head,.sec-head{align-items:center!important}
+.row-head .view-all-btn,.sec-head .view-all-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:38px!important;min-height:38px!important;padding-block:0!important;line-height:1!important}
+.row-head:has(.because-head){align-items:flex-end!important}
+.row-head:has(.because-head) .because-head{height:42px!important;min-height:42px!important;box-sizing:border-box!important}
+.row-head:has(.because-head) .view-all-btn{align-self:flex-end!important;height:42px!important;min-height:42px!important;margin:0!important}
+.notice-stack{inset-inline:12px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;gap:6px!important;max-width:520px!important}
+.notice-stack .toast{padding:10px 12px!important;border-radius:16px!important;font-size:13px!important;line-height:1.45!important;background:linear-gradient(160deg,rgba(232,179,75,.12),rgba(11,30,61,.55))!important;backdrop-filter:blur(10px)!important}
+button.toast{gap:8px!important}
+.toast-msg{display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important;line-height:1.45!important}
+.toast-open{font-size:12.5px!important}
+.notice-stack .undo-bar{padding:9px 12px!important;border-radius:16px!important;font-size:13px!important}
+@media(max-width:360px){.row-head:has(.because-head) .because-head,.row-head:has(.because-head) .view-all-btn{height:40px!important;min-height:40px!important}.notice-stack .toast{font-size:12.5px!important;padding:9px 11px!important}}
 </style>
 
 
@@ -3513,14 +3536,18 @@ h3 .count-badge{margin-inline-start:5px!important;vertical-align:1px!important}
 <body>
 <div id="mmzPtr" role="status" aria-live="polite"><span class="ptr-spin" aria-hidden="true"><span class="mmz-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20.5 3.5v4h-4"/></svg></span></span><span id="mmzPtrText">اسحب للتحديث</span></div>
 <main id="app"><!-- v101 instant shell: visible before app.js downloads/parses, replaced by the first render. Never a blank page. -->
-<div id="mmzShell" style="padding:28px 4px;text-align:center" role="status" aria-label="جارٍ تحميل MMZ">
-<div dir="ltr" style="font-family:Georgia,serif;font-size:44px;font-weight:900;letter-spacing:.06em;color:#e8b34b">MMZ</div>
-<div id="mmzShellMsg" style="color:#a79fb5;font-size:14px;margin-top:6px">جارٍ التحميل… <span class="mmz-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5h17V19a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 19Z"/><path d="m4 4.5 16-1.2.4 4.2-16 1.2Z"/><path d="m8 4.2 2.6 3.9M13 3.8l2.6 3.9M18 3.4l2.4 3.6"/></svg></span></div>
-<div style="max-width:420px;margin:26px auto 0;display:grid;gap:10px" aria-hidden="true">
-<div style="height:44px;border-radius:999px;background:#211b2e;animation:mmzShellPulse 1.2s ease-in-out infinite"></div>
-<div style="height:64px;border-radius:16px;background:#17141f;animation:mmzShellPulse 1.2s .15s ease-in-out infinite"></div>
-<div style="height:64px;border-radius:16px;background:#17141f;animation:mmzShellPulse 1.2s .3s ease-in-out infinite"></div>
-</div></div></main>
+<div id="mmzShell" style="max-width:420px;margin:0 auto;padding:34px 6px 20px;text-align:center" role="status" aria-label="جارٍ تحميل MMZ">
+<img src="icon-192.png?v=92" alt="" width="74" height="74" style="width:74px;height:74px;border-radius:19px;border:1px solid rgba(232,179,75,.45);box-shadow:0 14px 34px rgba(0,0,0,.42),0 0 0 4px rgba(232,179,75,.06);object-fit:cover">
+<div dir="ltr" style="margin-top:13px;font-family:Georgia,serif;font-size:34px;font-weight:900;letter-spacing:.08em;line-height:1;color:#e8b34b">MMZ</div>
+<div dir="ltr" style="margin-top:6px;padding-left:.34em;font-size:10.5px;font-weight:800;letter-spacing:.34em;color:#93aacd">MY MOVIE ZONE</div>
+<div aria-hidden="true" style="margin:14px auto 0;width:118px;height:3px;border-radius:999px;background:linear-gradient(90deg,transparent,#e8b34b 38%,#c81e2b 72%,transparent)"></div>
+<div id="mmzShellMsg" style="color:#c7d7ef;font-size:13.5px;font-weight:700;margin-top:13px">جارٍ التحميل…</div>
+<div aria-hidden="true" style="margin-top:24px;display:grid;gap:11px">
+<div style="height:46px;border-radius:999px;border:1px solid rgba(232,179,75,.16);background:linear-gradient(160deg,#241c35,#14101f);animation:mmzShellPulse 1.2s ease-in-out infinite"></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
+<div style="height:168px;border-radius:18px;border:1px solid rgba(232,179,75,.14);background:linear-gradient(165deg,#211a30,#120e1c);animation:mmzShellPulse 1.2s .15s ease-in-out infinite"></div>
+<div style="height:168px;border-radius:18px;border:1px solid rgba(232,179,75,.14);background:linear-gradient(165deg,#211a30,#120e1c);animation:mmzShellPulse 1.2s .3s ease-in-out infinite"></div>
+</div></div></div></main>
 <dialog id="detail"></dialog>
 <script>
 /* v102 watchdog + v133 exhaustive self-heal (Ahmad 11:42: no random
@@ -3593,7 +3620,7 @@ h3 .count-badge{margin-inline-start:5px!important;vertical-align:1px!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=191&retry="+Date.now();
+      s.src="app.js?v=192&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3601,6 +3628,6 @@ h3 .count-badge{margin-inline-start:5px!important;vertical-align:1px!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=191" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=192" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
