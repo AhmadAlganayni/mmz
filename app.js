@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v145-2026-12-23";
+const VERSION = "v146-2026-12-23";
 /* v133 (Ahmad 11:42 «مش عايز توقف عشوائي إطلاقًا — دور على أي سبب
    ممكن وحله جذريًا»): exhaustive boot-failure hardening. Stage
    markers feed the index.html watchdog diagnostics; every boot
@@ -4679,12 +4679,29 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
   }
   const bioAr=data.bio?await translateAr(data.bio.split(/\n\n/)[0].slice(0,800)).catch(()=>null):null;
   if(!detailIsOpen(d)||currentFrame?.kind!=="person"||currentFrame.id!==id) return;
+  /* v146 (Ahmad 12:38, Rajkumar Hirani): verified live IMDb
+     nm0386246 really lists Untitled/no-year director credits
+     (tt42341640, tt28290264, tt34442515, tt32728302,
+     tt37443904) — they are unreleased projects, not famous
+     released works. Move every untitled / no-year / future
+     credit out of «أشهر الأعمال» into its own labelled section
+     so nothing pretends to be a released titled film. */
+  const isUntitledWork=t=>/^untitled\b/i.test(String(t.title||"").trim());
+  const isUpcomingWork=t=>isUntitledWork(t)||!t.year||Number(t.year)>new Date().getFullYear();
   const filmCard=t=>`<button type="button" class="film-card" data-film-title="${esc(t.title)}" data-film-year="${t.year||""}" data-film-type="${t.type||"movie"}" aria-label="صفحة ${esc(t.title)}">
     ${t.poster?`<img src="${esc(posterSized(t.poster,342))}" alt="ملصق ${esc(t.title)}" loading="lazy" decoding="async">`:`<span class="film-fall">🎬</span>`}
     <span class="film-title" dir="ltr">${esc(t.title)}</span>
-    <span class="film-meta">${TYPE_AR[t.type]||""}${t.year?` · <span dir="ltr">${t.year}</span>`:""}${t.imdbRating?`</span><span class="film-rate" dir="ltr" title="تقييم IMDb" aria-label="تقييم IMDb ${Number(t.imdbRating).toFixed(1)} من 10">${brandIcon("imdb")}<b>★ ${Number(t.imdbRating).toFixed(1)}/10</b>`:""}</span></button>`;
-  const knownIds=new Set((data.knownFor||[]).map(t=>t.imdbId));
-  const rest=(data.filmography||[]).filter(t=>!knownIds.has(t.imdbId));
+    <span class="film-meta">${TYPE_AR[t.type]||""}${t.year?` · <span dir="ltr">${t.year}</span>`:""}</span>
+    ${t.imdbRating?`<span class="film-rate" dir="ltr" title="تقييم IMDb" aria-label="تقييم IMDb ${Number(t.imdbRating).toFixed(1)} من 10">${brandIcon("imdb")}<b>★ ${Number(t.imdbRating).toFixed(1)}/10</b></span>`
+      :isUpcomingWork(t)?`<span class="film-upcoming">${isUntitledWork(t)?"لم يصدر بعد · بلا عنوان رسمي بعد":"لم تُعلن سنة إصداره بعد"}</span>`
+      :`<span class="film-rate film-rate-empty" aria-hidden="true"></span>`}</button>`;
+  const knownReleased=(data.knownFor||[]).filter(t=>!isUpcomingWork(t));
+  const knownIds=new Set(knownReleased.map(t=>t.imdbId));
+  const rest=(data.filmography||[]).filter(t=>!knownIds.has(t.imdbId)&&!isUpcomingWork(t));
+  const upcomingById=new Map();
+  [...(data.knownFor||[]),...(data.filmography||[])].filter(isUpcomingWork)
+    .forEach(t=>{ if(!upcomingById.has(t.imdbId||t.title)) upcomingById.set(t.imdbId||t.title,t); });
+  const upcoming=[...upcomingById.values()];
   d.innerHTML=`<button class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
     <div class="person-hero">${data.photo?`<img src="${esc(posterSized(data.photo,300))}" alt="صورة ${esc(data.name)}" decoding="async" style="border-radius:50%;object-fit:cover;object-position:top">`:`<span class="person-fall">🎭</span>`}
     <h2 dir="ltr">${esc(data.name)}</h2>
@@ -4693,8 +4710,9 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
     ${data.birthLocation?`<p class="dim person-fact">مكان الميلاد: <bdi dir="ltr">${esc(data.birthLocation)}</bdi></p>`:""}
     ${data.deathDate?`<p class="dim person-fact">${personGender(data)==="f"?"توفيت":personGender(data)==="m"?"توفي":"تاريخ الوفاة:"} ${esc(personDateAr(data.deathDate))}</p>`:""}</div>
     ${bioAr?`<h3>${personGender(data)==="f"?"نبذة عنها":personGender(data)==="m"?"نبذة عنه":"نبذة"}</h3><p style="margin-top:6px">${esc(bioAr)}</p>`:""}
-    ${data.knownFor?.length?`<h3>${personGender(data)==="f"?"أشهر أعمالها":personGender(data)==="m"?"أشهر أعماله":"أشهر الأعمال"} ⭐</h3><div class="filmography">${data.knownFor.map(filmCard).join("")}</div>`:""}
+    ${knownReleased.length?`<h3>${personGender(data)==="f"?"أشهر أعمالها":personGender(data)==="m"?"أشهر أعماله":"أشهر الأعمال"} ⭐</h3><div class="filmography">${knownReleased.map(filmCard).join("")}</div>`:""}
     ${rest.length?`<h3>${personGender(data)==="f"?"أعمالها":personGender(data)==="m"?"أعماله":"الأعمال"} 🎬</h3><div class="filmography">${rest.map(filmCard).join("")}</div>`:""}
+    ${upcoming.length?`<h3>قادم ولم يصدر بعد ⏳</h3><p class="dim" style="margin:2px 0 0">مشروعات مسجّلة في IMDb بلا عنوان رسمي أو بلا سنة إصدار معلنة بعد.</p><div class="filmography">${upcoming.map(filmCard).join("")}</div>`:""}
     <div class="detail-bottom-pad" aria-hidden="true"></div>`;
   d.scrollTop=restoreScroll||0;
   $("#pClose",d).onclick=()=>closeDetailUser(d);
