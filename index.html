@@ -28,7 +28,7 @@ window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=nu
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
-<link rel="preload" as="script" href="app.js?v=125">
+<link rel="preload" as="script" href="app.js?v=127">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2236,6 +2236,28 @@ body:has(dialog#detail[open]) .to-top{display:none!important}
 dialog#detail[open]{margin-top:max(8px,env(safe-area-inset-top))!important}
 body:has(dialog#detail[open]) .topbar{visibility:hidden}
 @media(max-width:380px){.sev-row{grid-template-columns:minmax(0,1fr) 72px 56px!important;font-size:12.5px!important}.scoregrid .svc-badge{font-size:9px!important}}
+
+/* v127 person full cover + episodes + compact synopsis (Ahmad 02:42) */
+dialog#detail.person-mode{width:100vw!important;max-width:100vw!important;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;margin:0!important;border-radius:0;padding-top:calc(16px + env(safe-area-inset-top))!important}
+dialog#detail.person-mode.dialog-fallback{width:100vw!important;height:100dvh;max-height:100dvh}
+.progress-badge{font-size:13px;padding:8px 12px;white-space:nowrap;flex:0 0 auto}
+.ep-summary{margin:4px 0 10px}
+.season-box{background:var(--surface2);border:1px solid var(--border);border-radius:14px;margin-top:8px;overflow:hidden}
+.season-box summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;cursor:pointer;font-weight:800;min-height:48px;list-style:none}
+.season-box summary::-webkit-details-marker{display:none}
+.season-box summary::after{content:"▾";color:var(--dim);flex:0 0 auto}
+.season-box[open] summary::after{content:"▴"}
+.ep-list{list-style:none;margin:0;padding:0 10px 10px;display:grid;gap:6px}
+.ep-row{display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:12px;padding:9px 10px}
+.ep-row.on{border-color:rgba(232,179,75,.55)}
+.ep-check{flex:0 0 40px;width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--dim);font-size:18px;font-weight:900;cursor:pointer}
+.ep-row.on .ep-check{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.ep-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ep-title{font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.ep-meta{font-size:12px;color:var(--dim);line-height:1.5}
+.ep-syn-btn{align-self:flex-start;background:none;border:0;color:#ffd76a;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;padding:4px 0;min-height:32px}
+.ep-syn{font-size:13px;line-height:1.7;color:var(--dim)}
+.card-syn[data-syn-pending]{display:grid!important;place-items:center;text-align:center}
 </style>
 
 </head>
@@ -2278,6 +2300,6 @@ body:has(dialog#detail[open]) .topbar{visibility:hidden}
   window.addEventListener("error",function(){ if(!window.__mmzBooted) setTimeout(fail,1500); });
 })();
 </script>
-<script src="app.js?v=125" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=127" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

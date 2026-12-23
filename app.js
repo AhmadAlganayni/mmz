@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v126-2026-12-23";
+const VERSION = "v127-2026-12-23";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const whyHtml=t=>esc(t||"").replace(/IMDb\s+([0-9]+(?:\.[0-9]+)?)/g,'<bdi dir="ltr">IMDb $1</bdi>');
@@ -887,7 +887,7 @@ function collapseSyncQueue(){
   if(changed){ state.sync=out; save(); }
   return changed;
 }
-function queueSync(movie, action, rating=null, onlyTarget=null){
+function queueSync(movie, action, rating=null, onlyTarget=null, extra=null){
   const personFix=PERSON_TITLE_REPAIRS[normTitle(movie.title)];
   if(personFix){ movie.title=personFix.title; movie.year=personFix.year;
     movie.type=personFix.type; movie.releaseDate=personFix.releaseDate;
@@ -897,7 +897,7 @@ function queueSync(movie, action, rating=null, onlyTarget=null){
   const groupId=Date.now()+Math.random();
   const created=[];
   for(const target of targets){
-    const entry={id:Date.now()+Math.random(),groupId,movieId:movie.id,action,title:movie.title,year:movie.year,type:movie.type||null,ext:movie.ext||null,rating,status:"pending",phase:isOnline()?"ready":"waiting-net",at:new Date().toISOString(),target:target||null,serviceKey:target||null};
+    const entry={id:Date.now()+Math.random(),groupId,movieId:movie.id,action,title:movie.title,year:movie.year,type:movie.type||null,ext:movie.ext||null,rating,status:"pending",phase:isOnline()?"ready":"waiting-net",at:new Date().toISOString(),target:target||null,serviceKey:target||null,...(extra||{})};
     /* supersede every older pending entry for this title+target */
     state.sync=state.sync.filter(x=>!(x.status==="pending"&&syncKeyOf(x)===syncKeyOf(entry)));
     created.push(entry);
@@ -934,7 +934,7 @@ function expandPlaceholders(){
   if(changed){ state.sync=out; save(); }
 }
 migrateSync(); collapseSyncQueue();
-const syncLabel=i=>i.action==="rate"?`تقييمك <span dir="ltr">${i.rating}/10</span>`:i.action==="rating_remove"?"إزالة تقييمك":i.action==="watchlist_add"?"إضافته إلى قائمة المشاهدة":i.action==="watchlist_remove"?"إزالته من قائمة المشاهدة":i.action==="library_remove"?"إزالته من قائمتك":i.action==="watched"?"تعليمه بأنني شاهدته":i.action==="account_link"?"ربط حساب":"فكّ ربط حساب";
+const syncLabel=i=>i.action==="rate"?`تقييمك <span dir="ltr">${i.rating}/10</span>`:i.action==="rating_remove"?"إزالة تقييمك":i.action==="watchlist_add"?"إضافته إلى قائمة المشاهدة":i.action==="watchlist_remove"?"إزالته من قائمة المشاهدة":i.action==="library_remove"?"إزالته من قائمتك":i.action==="watched"?"تعليمه بأنني شاهدته":i.action==="episode_watched"?`تعليم الحلقة ${i.episode||""} من الموسم ${i.season||""} بأنني شاهدتها`:i.action==="account_link"?"ربط حساب":"فكّ ربط حساب";
 const isLinked=s=>!!state.accounts[s.key];
 /* v42: the REAL brand icon/logo of every site (its own favicon via
    Google's favicon service, sz=64; all 24 domains verified 200 on
@@ -2144,7 +2144,7 @@ function syncSection(pending){
   const linked=linkedRating(), targets=syncTargetKeys();
   const actionGroup=i=>i.action.startsWith("account")?"حسابات"
     :i.action==="rate"||i.action==="rating_remove"?"تقييمات"
-    :i.action==="watched"?"شاهدته"
+    :i.action==="watched"||i.action==="episode_watched"?"شاهدته"
     :"قائمة المشاهدة";
   const row=i=>{
     const svc=i.target?svcByKey(i.target):null;
@@ -2660,6 +2660,9 @@ const POSTERS={
 };
 /* v37 instant Arabic synopses: professional Arabic, embedded for every pool title. */
 const SYNOPSIS_AR={
+ "The Fifth Element": "في القرن الثالث والعشرين، يجد سائق الأجرة السابق كوربن دالاس نفسه مكلفًا بحماية ليلو، المرأة الغامضة التي تحمل مفتاح إنقاذ الأرض من شر كوني يقترب، فيطاردها عبر الكواكب جيش من المرتزقة.",
+ "Fifth Element": "في القرن الثالث والعشرين، يجد سائق الأجرة السابق كوربن دالاس نفسه مكلفًا بحماية ليلو، المرأة الغامضة التي تحمل مفتاح إنقاذ الأرض من شر كوني يقترب، فيطاردها عبر الكواكب جيش من المرتزقة.",
+ "The Agency": "يُستدعى العميل السري «مارشن» من حياته المتخفية ليعود إلى محطة وكالة الاستخبارات المركزية في لندن، فتعود حبيبته السابقة إلى حياته وتتشابك مهمته مع ماضيه وصراعات القوى داخل الوكالة.",
  "Panic Carefully": "تطارد محققة تعمل مع مكتب التحقيقات الفيدرالي إرهابيًا سيبرانيًا مقنّعًا شنّ سلسلة هجمات قاتلة على مسؤولي وول ستريت وقادة الاقتصاد العالمي.",
  "The Grand Budapest Hotel": "يدير غوستاف، البواب الأسطوري لفندق فاخر بين الحربين، علاقته بالنزيلات الثريات ويرث لوحة ثمينة، فيتورط في صراع على الميراث وجريمة قتل، ويخوض مغامرة هروبية مع صبي الردهة زيرو.",
  "Coco": "يسافر الفتى ميغيل، العاشق للموسيقى رغم حظر عائلته، إلى أرض الموتى في يوم الموتى المكسيكي ليكتشف سر جده الموسيقي ويعيد وصل عائلته بذكرياتها.",
@@ -2934,7 +2937,7 @@ function loadCardSynopses(){
         .catch(()=>cardSynopsisText(title,year,type));
       const syn=await Promise.race([job,new Promise(r=>setTimeout(()=>r(null),7000))]);
       if(syn!==null){ paint(title,year,syn||"النبذة غير متاحة بعد لهذا العنوان.",false); }
-      else { paint(title,year,"النبذة غير متاحة بعد لهذا العنوان.",true);
+      else { paint(title,year,"جارٍ جلب النبذة…",true);
         job.then(late=>{ if(late) paint(title,year,late,false); }); }
     } };
     await Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]);
@@ -3766,9 +3769,9 @@ async function fetchTitleInfoInner(m,opts){
   m={...m,title:canonTitle(m.title)};
   const key=infoKey(m);
   const cached=titleInfoCache[key];
-  if(cached&&(SYNOPSIS_AR[m.title]||(cached.synopsis&&plotOnly(cached.synopsis)===cached.synopsis)||(!cached.synopsis&&Date.now()-(cached.synTriedAt||0)<6*3600*1000))) return cached;
+  if(cached&&(SYNOPSIS_AR[m.title]||(cached.synopsis&&plotOnly(cached.synopsis)===cached.synopsis)||(!cached.synopsis&&!cached.synopsisEn&&Date.now()-(cached.synTriedAt||0)<6*3600*1000))) return cached;
   const info=cached?{...cached}:{trailer:trailerUrl(m),poster:posterFor(m.title,m)};
-  delete info.synopsis; delete info.synopsisLang; // v89: purge cached production synopsis, refetch story
+  delete info.synopsis; delete info.synopsisLang; // v89: purge cached production synopsis, refetch story (synopsisEn kept for v127 translation retry)
   if(SYNOPSIS_AR[m.title]){info.synopsis=SYNOPSIS_AR[m.title];info.synopsisLang="ar";}
   const wiki=metaFor(m.title).wiki;
   const wikiSummary=async(lang,page)=>{
@@ -3846,9 +3849,21 @@ async function fetchTitleInfoInner(m,opts){
     if(cand){ info.synopsis=cand; info.synopsisLang="ar"; } }
   if(!info.synopsis&&!info.synopsisEn){ const cand=await enPlotP;
     if(cand) info.synopsisEn=cand; }
+  /* v127 (Ahmad 02:42 Fifth Element/The Agency «غير متاحة»): iTunes
+     has no Fifth Element and a failed translation used to delete the
+     English plot, leaving well-known titles unavailable. IMDb plot
+     via the proxy (exact title/year/type match) is the last source,
+     and the English text is KEPT so translation retries next open
+     instead of caching an empty result for 6 hours. */
+  if(!info.synopsis&&!info.synopsisEn){ try{
+      const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+      const alt=m.originalTitle&&m.originalTitle!==m.title?m.originalTitle:"";
+      const j=await fetchProxyJson(`${base}/title-info?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(m.ext?.imdb||"")}&alt=${enc(alt)}`,12000);
+      if(j?.found&&j.plot) info.synopsisEn=plotOnly(j.plot)||j.plot.slice(0,700);
+      if(j?.imdbId&&!info.imdbId) info.imdbId=j.imdbId;
+    }catch{} }
   if(!info.trailerId&&!opts?.noTrailer) fetchTrailerId(m,info,key); // v90: background, never blocks synopsis; v121 card synopses skip it
-  if(!info.synopsis&&info.synopsisEn){ try{ const tr=await translateAr(info.synopsisEn); if(tr){info.synopsis=tr;info.synopsisLang="ar";} }catch{} }
-  delete info.synopsisEn;
+  if(!info.synopsis&&info.synopsisEn){ try{ const tr=await translateAr(info.synopsisEn); if(tr){info.synopsis=tr;info.synopsisLang="ar"; delete info.synopsisEn;} }catch{} }
   if(info.genres?.length){ const lib=state.movies.find(x=>canonTitle(x.title)===m.title&&(!m.year||!x.year||x.year===m.year));
     if(lib&&!(lib.genres&&lib.genres.length)){ lib.genres=[...new Set(info.genres.map(g=>GENRE_KEYS[genreLabel(g)]||g))]; save(); } }
   info.synTriedAt=Date.now();
@@ -3942,7 +3957,7 @@ async function fetchTitlePeople(m){
   if(j?.ok){ peopleCache[key]={at:Date.now(),data:j}; store.set("titlePeople125",peopleCache); }
   return j;
 }
-function personBtn(p,cls,inner){ return `<button type="button" class="${cls}" data-person-id="${esc(p.id)}" data-person-name="${esc(p.name)}" aria-label="صفحة ${esc(p.name)}">${inner}</button>`; }
+function personBtn(p,cls,inner){ return `<button type="button" class="${cls}" data-person-id="${esc(p.id)}" data-person-name="${esc(p.name)}" data-person-photo="${esc(p.photo||"")}" aria-label="صفحة ${esc(p.name)}">${inner}</button>`; }
 function peopleHtml(info){
   if(!info?.found) return "";
   const verdict=familyVerdict(info);
@@ -3960,7 +3975,7 @@ function peopleHtml(info){
   return family+dirs+cast;
 }
 function wirePersonButtons(root,fromMovie){
-  root.querySelectorAll("[data-person-id]").forEach(b=>b.onclick=()=>openPerson(b.dataset.personId,b.dataset.personName,fromMovie));
+  root.querySelectorAll("[data-person-id]").forEach(b=>b.onclick=()=>openPerson(b.dataset.personId,b.dataset.personName,fromMovie,0,false,b.dataset.personPhoto));
 }
 const PROF_AR={Director:"مخرج",Actor:"ممثل",Actress:"ممثلة",Writer:"كاتب",Producer:"منتج",Composer:"ملحن",Cinematographer:"مدير تصوير",Editor:"مونتير","Voice Actor":"مؤدي صوتي",Creator:"صانع العمل",Mangaka:"مؤلف مانغا","Original Creator":"المؤلف الأصلي"};
 const MONTHS_PERSON_AR=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
@@ -3969,27 +3984,41 @@ function personDateAr(v){ const m=String(v||"").match(/^(\d{4})(?:-(\d{1,2}))?(?
 function personGender(data){ const p=(data.professions||[]).join(" ");
   if(data.gender==="female"||/\bActress\b/i.test(p)) return "f";
   if(data.gender==="male"||/\bActor\b/i.test(p)) return "m"; return ""; }
-async function openPerson(id,name,fromMovie,restoreScroll,restoring){
+async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
   const d=$("#detail"); stopTrailer();
   if(!restoring&&detailIsOpen(d)&&currentFrame) detailStack.push({...currentFrame,scroll:d.scrollTop});
-  currentFrame={kind:"person",id,name};
-  d.innerHTML=`<button class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
-    <div class="person-hero"><span class="person-fall">🎭</span><h2 dir="ltr">${esc(name||"")}</h2><p class="dim" role="status">جارٍ جلب الصفحة…</p></div>`;
+  currentFrame={kind:"person",id,name,photo:photoHint||null};
+  d.classList.add("person-mode");
+  const cached=personCache[id]?.data?.ok?personCache[id].data:null;
+  const hero=(stateHtml)=>`<button class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
+    <div class="person-hero">${photoHint?`<img src="${esc(posterSized(photoHint,300))}" alt="صورة ${esc(name||"")}" decoding="async" style="border-radius:50%;object-fit:cover;object-position:top">`:`<span class="person-fall">🎭</span>`}
+    <h2 dir="ltr">${esc(name||"")}</h2>${stateHtml}</div>`;
+  /* v127: ONE state at a time — loading OR error+retry, never both
+     (Ozu showed «جارٍ الجلب» above the error, empty and floating).
+     Cached page paints instantly; stale cache refreshes behind it. */
+  d.innerHTML=hero(cached?"":`<p class="dim" role="status">جارٍ جلب الصفحة…</p>`);
   if(!detailIsOpen(d)){ openDetailDialog(d); detailStack=[]; }
-  if(!restoring){ history.pushState({mmzPerson:id},""); detailPushed=true; }
+  if(!restoring){ history.pushState({mmzPerson:id}, ""); detailPushed=true; }
   d.scrollTop=restoreScroll||0;
-  $("#pClose",d).onclick=()=>closeDetailUser(d);
-  let data=personCache[id]?.data;
+  const closeBtn=$("#pClose",d); if(closeBtn) closeBtn.onclick=()=>closeDetailUser(d);
+  let data=cached;
   if(!data||Date.now()-(personCache[id]?.at||0)>7*864e5){
     try{ const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-      data=await fetchProxyJson(`${base}/person?id=${enc(id)}`,15000);
-      if(data?.ok){ personCache[id]={at:Date.now(),data}; store.set("personPages126",personCache); }
-    }catch{ data=data||null; }
+      const fresh=await fetchProxyJson(`${base}/person?id=${enc(id)}&name=${enc(name||"")}`,20000);
+      if(fresh?.ok){ data=fresh; personCache[id]={at:Date.now(),data}; store.set("personPages126",personCache); }
+    }catch{ /* keep cached data if any; error state below only if none */ }
   }
-  if(!detailIsOpen(d)||!d.querySelector(".person-hero")) return;
-  if(!data?.ok){ d.querySelector(".person-hero").insertAdjacentHTML("beforeend",`<p class="dim">تعذّر جلب صفحة هذا الشخص الآن — أعد المحاولة بعد قليل.</p>`); return; }
+  if(!detailIsOpen(d)||currentFrame?.kind!=="person"||currentFrame.id!==id) return;
+  if(!data?.ok){
+    d.innerHTML=hero(`<p class="dim" role="alert">تعذّر جلب صفحة هذا الشخص الآن.</p>
+      <button type="button" class="btn btn-accent" id="pRetry" style="margin-top:8px">أعد المحاولة</button>`);
+    d.scrollTop=0;
+    $("#pClose",d).onclick=()=>closeDetailUser(d);
+    $("#pRetry",d).onclick=()=>openPerson(id,name,fromMovie,0,true,photoHint);
+    return;
+  }
   const bioAr=data.bio?await translateAr(data.bio.split(/\n\n/)[0].slice(0,800)).catch(()=>null):null;
-  if(!detailIsOpen(d)||!d.querySelector(".person-hero")) return;
+  if(!detailIsOpen(d)||currentFrame?.kind!=="person"||currentFrame.id!==id) return;
   const filmCard=t=>`<button type="button" class="film-card" data-film-title="${esc(t.title)}" data-film-year="${t.year||""}" data-film-type="${t.type||"movie"}" aria-label="صفحة ${esc(t.title)}">
     ${t.poster?`<img src="${esc(posterSized(t.poster,342))}" alt="ملصق ${esc(t.title)}" loading="lazy" decoding="async">`:`<span class="film-fall">🎬</span>`}
     <span class="film-title" dir="ltr">${esc(t.title)}</span>
@@ -4014,9 +4043,116 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring){
 }
 /* v125: backFromPerson replaced by detailBackInternal stack. */
 
+
+/* v127: seasons/episodes in series+anime detail. Collapsible seasons,
+   episode number/title/air date/runtime/verified IMDb rating (honest
+   «—»), watched toggle per episode -> progress + diary + sync queue,
+   status consistency, optional short synopsis translated on demand
+   (no spoilers beyond the official plot line), device cache instant. */
+const episodesCache=store.get("episodes127",{});
+const epKey=(season,episode)=>season+"-"+episode;
+function watchedEpSet(m,data){
+  const set=new Set(m.watchedEpisodes||[]);
+  if(!set.size&&m.progress?.episode&&data?.seasons){
+    for(const sn of data.seasons) for(const e of sn.episodes)
+      if(sn.season<m.progress.season||(sn.season===m.progress.season&&e.episode<=m.progress.episode))
+        set.add(epKey(sn.season,e.episode));
+  }
+  return set;
+}
+function episodesHtml(m,data){
+  if(!data?.found||!data.seasons?.length)
+    return `<p class="dim">بيانات المواسم والحلقات غير متاحة بعد لهذا العنوان.</p>`;
+  const set=watchedEpSet(m,data);
+  const total=data.totalEpisodes||data.seasons.reduce((a,x)=>a+x.episodes.length,0);
+  const openSeason=m.progress?.season||data.seasons[0].season;
+  return `<p class="dim ep-summary">شاهدت <b dir="ltr">${set.size}/${total}</b> حلقة · التقييمات من IMDb لكل حلقة.</p>`
+   +data.seasons.map(sn=>{
+    const done=sn.episodes.filter(e=>set.has(epKey(sn.season,e.episode))).length;
+    return `<details class="season-box" data-season="${sn.season}"${sn.season===openSeason?" open":""}>
+    <summary><span>الموسم ${sn.season}</span><span class="dim">${sn.episodes.length} حلقة · شاهدت ${done}</span></summary>
+    <ul class="ep-list">${sn.episodes.map(e=>{
+      const on=set.has(epKey(sn.season,e.episode));
+      return `<li class="ep-row${on?" on":""}">
+      <button type="button" class="ep-check" data-ep-toggle="${sn.season}-${e.episode}" aria-pressed="${on}" aria-label="${on?"ألغِ مشاهدة":"علّم بأنني شاهدت"} الحلقة ${e.episode} من الموسم ${sn.season}">${on?"✓":"○"}</button>
+      <span class="ep-main"><span class="ep-title"><b dir="ltr">${e.episode}.</b> <bdi dir="ltr">${esc(e.title)}</bdi></span>
+      <span class="ep-meta">${e.airDate?dateLabelAr(e.airDate):"موعد غير معلن"}${e.runtimeMin?` · ${e.runtimeMin} دقيقة`:""} · <span dir="ltr">★ ${e.imdbRating!=null?Number(e.imdbRating).toFixed(1)+"/10":"—"}</span></span>
+      ${e.synopsis?`<button type="button" class="ep-syn-btn" data-ep-syn="${sn.season}-${e.episode}" aria-expanded="false">نبذة قصيرة</button><span class="ep-syn" hidden></span>`:""}
+      </span></li>`; }).join("")}</ul></details>`; }).join("");
+}
+async function fetchEpisodes(m){
+  const key=infoKey({...m,title:canonTitle(m.title)});
+  const hit=episodesCache[key];
+  if(hit&&Date.now()-(hit.at||0)<864e5) return hit.data;
+  const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+  const id=m.ext?.imdb||peopleCache[key]?.data?.imdbId||"";
+  const alt=m.originalTitle&&m.originalTitle!==m.title?m.originalTitle:"";
+  const j=await fetchProxyJson(`${base}/episodes?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"series"}&id=${enc(id)}&alt=${enc(alt)}`,25000);
+  if(j?.ok){ episodesCache[key]={at:Date.now(),data:j}; store.set("episodes127",episodesCache);
+    if(j.imdbId&&!m._temp&&m.ext?.imdb!==j.imdbId){ m.ext={...(m.ext||{}),imdb:j.imdbId}; save(); } }
+  return j;
+}
+function wireEpisodes(d,m,ensureLib){
+  const box=$("#dEpisodes",d); if(!box) return;
+  const key=infoKey({...m,title:canonTitle(m.title)});
+  const paint=data=>{
+    const open=new Set([...box.querySelectorAll("details.season-box[open]")].map(x=>x.dataset.season));
+    box.innerHTML=episodesHtml(m,data);
+    if(open.size) box.querySelectorAll("details.season-box").forEach(x=>{ x.open=open.has(x.dataset.season); });
+    box.querySelectorAll("[data-ep-toggle]").forEach(b=>b.onclick=()=>{
+      const [season,episode]=b.dataset.epToggle.split("-").map(Number);
+      const target=ensureLib("want"); if(!target) return;
+      const set=watchedEpSet(target,data), k=epKey(season,episode), turningOn=!set.has(k);
+      if(turningOn) set.add(k); else set.delete(k);
+      target.watchedEpisodes=[...set];
+      const ordered=data.seasons.flatMap(sn=>sn.episodes.map(e=>[sn.season,e.episode]));
+      const watchedOrdered=ordered.filter(([sn,ep])=>set.has(epKey(sn,ep)));
+      const last=watchedOrdered[watchedOrdered.length-1];
+      target.progress=last?{season:last[0],episode:last[1]}:{season:1,episode:0};
+      target.seasons=data.seasons.length; target.episodes=data.totalEpisodes||ordered.length;
+      const all=ordered.length>0&&set.size>=ordered.length;
+      if(all){ target.aniStatus="completed"; target.status="watched"; target.watchedAt=new Date().toISOString(); rememberWatched(target.title,target.year,target.type); }
+      else if(set.size){ if(target.aniStatus!=="rewatching") target.aniStatus="watching";
+        if(target.status==="watched"){ target.status="want"; delete target.watchedAt; forgetWatched(target.title,target.year); } }
+      else { target.aniStatus="planning"; if(target.status==="watched"){ target.status="want"; delete target.watchedAt; forgetWatched(target.title,target.year); } }
+      if(turningOn) logDiary(target,target.rating);
+      const queued=all?queueSync(target,"watched")
+        :turningOn?queueSync(target,"episode_watched",null,null,{season,episode}):null;
+      const ok=commitSave();
+      Object.assign(m,target); delete m._temp; paint(data);
+      const prog=$("#dProgressBadge",d);
+      if(prog) prog.textContent=`موسم ${target.progress.season} · حلقة ${target.progress.episode}`;
+      refreshHomesInPlace(null); updateStatsInPlace();
+      notify(ok?(turningOn?`✓ شاهدت الحلقة ${episode} من الموسم ${season} — حُفظ تقدّمك${queued?" وينتظر في المزامنة":""}.`
+        :`أُلغيت مشاهدة الحلقة ${episode} من الموسم ${season} وحُفظ ✓`)
+        :"⚠ لم يُحفظ التقدّم على الجهاز — مساحة التخزين ممتلئة على الأرجح.");
+    });
+    box.querySelectorAll("[data-ep-syn]").forEach(b=>b.onclick=async()=>{
+      const [season,episode]=b.dataset.epSyn.split("-").map(Number);
+      const ep=data.seasons.find(x=>x.season===season)?.episodes.find(x=>x.episode===episode);
+      const span=b.parentElement.querySelector(".ep-syn"); if(!ep||!span) return;
+      if(!span.hidden){ span.hidden=true; b.setAttribute("aria-expanded","false"); return; }
+      span.hidden=false; b.setAttribute("aria-expanded","true");
+      if(span.textContent) return;
+      span.textContent="جارٍ جلب النبذة…";
+      const ar=ep.synopsisAr||await translateAr(ep.synopsis.slice(0,500)).catch(()=>null);
+      if(ar){ ep.synopsisAr=ar; episodesCache[key]={at:Date.now(),data}; store.set("episodes127",episodesCache); }
+      span.textContent=ar||"النبذة غير متاحة بالعربية بعد لهذه الحلقة.";
+    });
+  };
+  const cached=episodesCache[key]?.data;
+  if(cached) paint(cached);
+  fetchEpisodes(m).then(data=>{
+    if(!detailIsOpen(d)||d.dataset.detailTitle!==m.title) return;
+    paint(data);
+  }).catch(()=>{ if(!cached&&detailIsOpen(d))
+    box.innerHTML=`<p class="dim">تعذّر جلب الحلقات الآن. <button type="button" class="btn" id="dEpRetry">أعد المحاولة</button></p>`;
+    const r=$("#dEpRetry",d); if(r) r.onclick=()=>wireEpisodes(d,m,ensureLib); });
+}
+
 /* Detail dialog */
 function openDetail(m,restoring){
-  const d=$("#detail");
+  const d=$("#detail"); d.classList.remove("person-mode");
   stopTrailer(); // v99: never carry a playing trailer into a new/refresh view
   const prevDetailScroll=(detailIsOpen(d)&&d.dataset.detailTitle===m.title)?d.scrollTop:0;
   const watchedMark=m._temp?isWatchedTitle(m.title,m.year):m.status==="watched"; /* v100: rated/diary history must not trap the toggle after unmark */
@@ -4057,6 +4193,7 @@ function openDetail(m,restoring){
   </div>
   <div id="dInfo">${SYNOPSIS_AR[m.title]?`<h3>النبذة</h3><p>${esc(SYNOPSIS_AR[m.title])}</p>`:`<p class="dim">جارٍ جلب النبذة والتفاصيل…</p>`}</div>
   <div id="dPeople"><p class="dim" role="status">جارٍ جلب الطاقم والتصنيف العمري…</p></div>
+  ${m.type!=="movie"?`<h3>المواسم والحلقات 📺</h3><div id="dEpisodes"><p class="dim" role="status">جارٍ جلب المواسم والحلقات…</p></div>`:""}
   <h3>الإعلان 🎬</h3>
   <div id="dTrailer" style="position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000">
     <button type="button" id="dTrailerPlay" aria-label="تشغيل الإعلان داخل الصفحة" style="position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;cursor:pointer;background:linear-gradient(160deg,${hue(m.title)},#000 140%)">
@@ -4069,10 +4206,10 @@ function openDetail(m,restoring){
   ${(m.anilist||m.mal)?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
     ${m.anilist?`<span class="badge" style="font-size:13px;padding:8px 12px">AniList <span dir="ltr">${m.anilist}%</span></span>`:""}
     ${m.mal?`<span class="badge" style="font-size:13px;padding:8px 12px">MyAnimeList <span dir="ltr">${m.mal}/10</span></span>`:""}</div>`:""}
-  <h3>النوع</h3>
+  ${["movie","series","anime"].includes(m.type)?"":`<h3>النوع</h3>
   <div class="row type-edit" role="group" aria-label="عدّل النوع">
     ${[["movie","🎬 فيلم"],["series","📺 مسلسل"],["anime","🌸 أنمي"]].map(([v,l])=>`<button type="button" class="btn${m.type===v?" btn-accent":""}" data-edit-type="${v}" aria-pressed="${m.type===v}">${l}</button>`).join("")}
-  </div>
+  </div>`}
   <h3>أين أشاهده؟ 🎬</h3>
   <div id="detailAvail"><p class="dim" role="status" style="margin:0">جارٍ التحقق من التوفر الفعلي في ${esc(locLabel())}…</p></div>
   ${showtimesEligible(m.title,m.year,m.type,m)?`<h3>مواعيد العرض 🎟️</h3>${showtimesBody(m.title,m.year,m.type,"","")}`:""}
@@ -4091,7 +4228,7 @@ function openDetail(m,restoring){
   </div>
   ${m.type!=="movie"?`<h3>تقدّمي 📺</h3>
   <div class="row" style="align-items:center">
-    <span class="badge" style="font-size:13px;padding:8px 12px">موسم ${m.progress?.season||1} · حلقة ${m.progress?.episode||0}</span>
+    <span class="badge progress-badge" id="dProgressBadge">موسم ${m.progress?.season||1} · حلقة ${m.progress?.episode||0}</span>
     <button class="btn btn-accent" id="dNextEp">+ حلقة ✓</button>
     <button class="btn" id="dNextSeason">موسم جديد</button>
   </div>
@@ -4165,6 +4302,7 @@ function openDetail(m,restoring){
     wirePersonButtons(box,m);
     if(info?.imdbId&&!m._temp&&m.ext?.imdb!==info.imdbId){ m.ext={...(m.ext||{}),imdb:info.imdbId}; save(); }
   }).catch(()=>{ const box=$("#dPeople",d); if(box) box.innerHTML=`<p class="dim">تعذّر جلب الطاقم والتصنيف العمري الآن.</p>`; });
+  if(m.type!=="movie") wireEpisodes(d,m,ensureLib);
   d.querySelectorAll("[data-open-title]").forEach(b=>b.onclick=()=>openTitleDetail(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie"));
   d.querySelectorAll("[data-mini-add]").forEach(b=>b.onclick=()=>{ addMovie(b.dataset.miniAdd,b.dataset.miniYear?Number(b.dataset.miniYear):null,b.dataset.miniType,"want"); openDetail(m); });
   d.querySelectorAll("[data-where]").forEach(b=>b.onclick=()=>openWhere(b.dataset.whereTitle,b.dataset.whereYear?Number(b.dataset.whereYear):null,b.dataset.whereType));
@@ -5481,7 +5619,7 @@ function proxyImportUrl(key,account){
    (workers.dev did; Vercel may too). Try hosts in order and name the
    failing host in the error so diagnosis is never guesswork. */
 const PROXY_HOSTS=[DEFAULT_PROXY_URL,LEGACY_PROXY_URL];
-const PROXY_ENDPOINTS=new Set(["/health","/resolve","/watchlist","/ratings","/list","/letterboxd","/rottentomatoes","/tmdb","/trakt","/anilist","/mal","/ratings-lookup","/resolve-user","/where","/poster","/trailer","/watched","/search","/releases","/title-info","/person"]);
+const PROXY_ENDPOINTS=new Set(["/health","/resolve","/watchlist","/ratings","/list","/letterboxd","/rottentomatoes","/tmdb","/trakt","/anilist","/mal","/ratings-lookup","/resolve-user","/where","/poster","/trailer","/watched","/search","/releases","/title-info","/person","/episodes"]);
 function proxyHostChain(url){
   let origin=""; try{origin=normalizeProxyUrl(new URL(url).origin)}catch{}
   const hosts=[origin,...PROXY_HOSTS].filter(Boolean);
