@@ -66,7 +66,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=188" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=189" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3441,27 +3441,28 @@ dialog#detail::backdrop{background:#05040a!important}
 
 .mini .genre-chips{flex-wrap:wrap!important;height:auto!important;overflow:visible!important}.mini .genre-chip{font-size:11px!important;padding:2px 8px!important}
 
-/* v188 designer signature: a drawn cinema-marquee plaque, not plain
-   text — MMZ navy/gold/red identity, film perforations, marquee bulbs,
-   twin spotlights and the real supplied logo at its centre. The same
-   rules travel in app.js critical CSS and index.html. */
-.drawer section.card.designer-credit{position:relative!important;isolation:isolate!important;overflow:hidden!important;padding:0!important;min-height:274px!important;direction:ltr!important;text-align:center!important;border:1px solid rgba(232,179,75,.48)!important;background:radial-gradient(circle at 50% -18%,rgba(245,201,107,.30),transparent 42%),radial-gradient(circle at 8% 110%,rgba(224,35,46,.20),transparent 38%),radial-gradient(circle at 94% 108%,rgba(47,91,171,.28),transparent 40%),linear-gradient(155deg,#13294f 0%,#07162f 48%,#120d24 100%)!important;box-shadow:inset 0 0 0 1px rgba(255,233,187,.08),inset 0 1px 0 rgba(255,255,255,.10),0 14px 34px rgba(0,0,0,.34)!important}
-.designer-credit-art{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:0!important;pointer-events:none!important}
-.designer-credit-inner{position:relative!important;z-index:1!important;display:flex!important;flex-direction:column!important;align-items:center!important;padding:26px 28px 17px!important}
-.designer-credit-zone{color:#f5d98b!important;font-size:10px!important;font-weight:800!important;line-height:1!important;letter-spacing:.34em!important;text-indent:.34em!important;text-shadow:0 0 14px rgba(245,201,107,.45)!important}
-.designer-credit-logo{margin-top:11px!important;padding:5px!important;border-radius:23px!important;background:linear-gradient(145deg,rgba(255,226,154,.95),rgba(232,179,75,.72) 42%,rgba(224,35,46,.78))!important;box-shadow:0 12px 28px rgba(0,0,0,.42),0 0 24px rgba(245,185,63,.24),inset 0 1px 0 rgba(255,255,255,.55)!important;line-height:0!important}
-.designer-credit-logo .logo-wrap{border-radius:18px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)!important}
-.designer-credit-by{margin-top:13px!important;color:#a9c0df!important;font-size:10.5px!important;font-weight:800!important;line-height:1!important;letter-spacing:.30em!important;text-indent:.30em!important;text-transform:uppercase!important;text-shadow:0 1px 8px rgba(0,0,0,.55)!important}
-.designer-credit-name{margin-top:5px!important;font-family:system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif!important;font-size:clamp(28px,8vw,32px)!important;font-weight:800!important;line-height:1!important;letter-spacing:.04em!important;text-indent:.04em!important;white-space:nowrap!important;background:linear-gradient(180deg,#fff0bd 0%,#f5c86b 42%,#e8a83e 72%,#b97a1d 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;filter:drop-shadow(0 2px 0 rgba(126,18,29,.62)) drop-shadow(0 5px 12px rgba(0,0,0,.42))!important}
-.designer-credit-rule{position:relative!important;width:142px!important;height:3px!important;margin-top:10px!important;border-radius:999px!important;background:linear-gradient(90deg,transparent,#f5c86b 34%,#e0232e 66%,transparent)!important;box-shadow:0 0 12px rgba(232,179,75,.35)!important}
-.designer-credit-rule::after{content:""!important;position:absolute!important;left:50%!important;top:50%!important;width:0!important;height:0!important;transform:translate(-38%,-50%)!important;border-top:5px solid transparent!important;border-bottom:5px solid transparent!important;border-left:8px solid #ffd76a!important;filter:drop-shadow(0 0 5px rgba(255,215,106,.75))!important}
-.designer-credit-email{margin-top:12px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:40px!important;padding:0 15px!important;border:1px solid rgba(245,201,107,.55)!important;border-radius:999px!important;background:linear-gradient(180deg,rgba(245,201,107,.16),rgba(7,22,47,.72))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 8px 20px rgba(0,0,0,.28),0 0 16px rgba(245,185,63,.10)!important;color:#ffe29a!important;font-size:13.5px!important;font-weight:750!important;line-height:1!important;letter-spacing:.01em!important;text-decoration:none!important;white-space:nowrap!important;transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease!important;-webkit-tap-highlight-color:transparent!important}
-.designer-credit-email svg{flex:0 0 auto!important;color:#f5c86b!important;filter:drop-shadow(0 0 5px rgba(245,201,107,.45))!important}
-.designer-credit-email:hover,.designer-credit-email:focus-visible{border-color:rgba(255,226,154,.92)!important;background:linear-gradient(180deg,rgba(245,201,107,.24),rgba(19,41,79,.82))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 24px rgba(0,0,0,.32),0 0 22px rgba(245,185,63,.20)!important;outline:none!important}
-.designer-credit-email:active{transform:scale(.98)!important}
-@media(max-width:340px){.designer-credit-email{font-size:12.5px!important;padding-inline:12px!important}}
-@media(max-width:380px){.drawer section.card.designer-credit{min-height:270px!important}.designer-credit-inner{padding-inline:26px!important}.designer-credit-name{font-size:clamp(27px,7.8vw,30px)!important}}
-@media(max-width:340px){.designer-credit-inner{padding-inline:22px!important}.designer-credit-name{font-size:25.5px!important}.designer-credit-zone{letter-spacing:.26em!important;text-indent:.26em!important}}
+/* v189 designer signature (Ahmad 22:32-22:40: quiet, simple, unique;
+   back to the previous compact strip size, centred): real logo beside
+   MY MOVIE ZONE / DESIGNED BY / Ahmad Al-Ganayni in MMZ gold, small
+   drawn play mark (triangle first, then gold line), clickable Gmail.
+   Same rules in app.js critical CSS and index.html. */
+.drawer section.card.designer-credit{position:relative!important;overflow:hidden!important;padding:0!important;direction:ltr!important;text-align:center!important;border:1px solid rgba(232,179,75,.28)!important;background:linear-gradient(135deg,#0a1c3a 0%,#04122e 62%,#07162f 100%)!important;box-shadow:0 8px 24px rgba(0,0,0,.22)!important}
+.drawer section.card.designer-credit::before{content:""!important;position:absolute!important;top:0!important;left:50%!important;transform:translateX(-50%)!important;width:46px!important;height:2px!important;border-radius:0 0 999px 999px!important;background:linear-gradient(90deg,#e8b34b,#e0232e)!important}
+.designer-credit-inner{padding:12px 16px 8px!important}
+.designer-credit-main{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:13px!important;text-align:center!important}
+.designer-credit-logo{flex:0 0 auto!important;line-height:0!important}
+.designer-credit-logo .logo-wrap{border-radius:11px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)!important}
+.designer-credit-text{display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important}
+.designer-credit-zone{padding-left:.2em!important;color:#eef3ff!important;font-size:11px!important;font-weight:800!important;line-height:1!important;letter-spacing:.2em!important;text-transform:uppercase!important;white-space:nowrap!important}
+.designer-credit-by{margin-top:5px!important;padding-left:.28em!important;color:#93aacd!important;font-size:9px!important;font-weight:750!important;line-height:1!important;letter-spacing:.28em!important;text-transform:uppercase!important;white-space:nowrap!important}
+.designer-credit-name{margin-top:4px!important;color:#f2c66d!important;font-family:system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif!important;font-size:17px!important;font-weight:760!important;line-height:1.1!important;letter-spacing:.015em!important;text-align:center!important;white-space:nowrap!important}
+.designer-credit-mark{margin-top:6px!important;line-height:0!important;opacity:.92!important}
+.designer-credit-email{margin-top:9px!important;padding-top:8px!important;border-top:1px solid rgba(169,192,223,.16)!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-height:34px!important;color:#c7d7ef!important;font-size:12.5px!important;font-weight:650!important;line-height:1!important;letter-spacing:.01em!important;text-decoration:none!important;white-space:nowrap!important;transition:color .16s ease!important;-webkit-tap-highlight-color:transparent!important}
+.designer-credit-email svg{flex:0 0 auto!important;color:#e8b34b!important}
+.designer-credit-email:hover,.designer-credit-email:focus-visible{color:#ffe29a!important;outline:none!important}
+.designer-credit-email:focus-visible{box-shadow:0 -1px 0 rgba(232,179,75,.65)!important}
+.designer-credit-email:active{opacity:.78!important}
+@media(max-width:340px){.designer-credit-inner{padding-inline:12px!important}.designer-credit-main{gap:10px!important}.designer-credit-logo .logo-wrap{width:38px!important;height:38px!important}.designer-credit-zone{font-size:10px!important}.designer-credit-name{font-size:15.5px!important}.designer-credit-email{font-size:11.5px!important}}
 </style>
 
 
@@ -3549,7 +3550,7 @@ dialog#detail::backdrop{background:#05040a!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=188&retry="+Date.now();
+      s.src="app.js?v=189&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3557,6 +3558,6 @@ dialog#detail::backdrop{background:#05040a!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=188" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=189" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

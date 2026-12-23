@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v188-2026-12-23";
+const VERSION = "v189-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -890,27 +890,28 @@ dialog#detail::backdrop{background:#05040a!important}
 
 
 
-/* v188 designer signature: a drawn cinema-marquee plaque, not plain
-   text — MMZ navy/gold/red identity, film perforations, marquee bulbs,
-   twin spotlights and the real supplied logo at its centre. The same
-   rules travel in app.js critical CSS and index.html. */
-.drawer section.card.designer-credit{position:relative!important;isolation:isolate!important;overflow:hidden!important;padding:0!important;min-height:274px!important;direction:ltr!important;text-align:center!important;border:1px solid rgba(232,179,75,.48)!important;background:radial-gradient(circle at 50% -18%,rgba(245,201,107,.30),transparent 42%),radial-gradient(circle at 8% 110%,rgba(224,35,46,.20),transparent 38%),radial-gradient(circle at 94% 108%,rgba(47,91,171,.28),transparent 40%),linear-gradient(155deg,#13294f 0%,#07162f 48%,#120d24 100%)!important;box-shadow:inset 0 0 0 1px rgba(255,233,187,.08),inset 0 1px 0 rgba(255,255,255,.10),0 14px 34px rgba(0,0,0,.34)!important}
-.designer-credit-art{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:0!important;pointer-events:none!important}
-.designer-credit-inner{position:relative!important;z-index:1!important;display:flex!important;flex-direction:column!important;align-items:center!important;padding:26px 28px 17px!important}
-.designer-credit-zone{color:#f5d98b!important;font-size:10px!important;font-weight:800!important;line-height:1!important;letter-spacing:.34em!important;text-indent:.34em!important;text-shadow:0 0 14px rgba(245,201,107,.45)!important}
-.designer-credit-logo{margin-top:11px!important;padding:5px!important;border-radius:23px!important;background:linear-gradient(145deg,rgba(255,226,154,.95),rgba(232,179,75,.72) 42%,rgba(224,35,46,.78))!important;box-shadow:0 12px 28px rgba(0,0,0,.42),0 0 24px rgba(245,185,63,.24),inset 0 1px 0 rgba(255,255,255,.55)!important;line-height:0!important}
-.designer-credit-logo .logo-wrap{border-radius:18px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)!important}
-.designer-credit-by{margin-top:13px!important;color:#a9c0df!important;font-size:10.5px!important;font-weight:800!important;line-height:1!important;letter-spacing:.30em!important;text-indent:.30em!important;text-transform:uppercase!important;text-shadow:0 1px 8px rgba(0,0,0,.55)!important}
-.designer-credit-name{margin-top:5px!important;font-family:system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif!important;font-size:clamp(28px,8vw,32px)!important;font-weight:800!important;line-height:1!important;letter-spacing:.04em!important;text-indent:.04em!important;white-space:nowrap!important;background:linear-gradient(180deg,#fff0bd 0%,#f5c86b 42%,#e8a83e 72%,#b97a1d 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;filter:drop-shadow(0 2px 0 rgba(126,18,29,.62)) drop-shadow(0 5px 12px rgba(0,0,0,.42))!important}
-.designer-credit-rule{position:relative!important;width:142px!important;height:3px!important;margin-top:10px!important;border-radius:999px!important;background:linear-gradient(90deg,transparent,#f5c86b 34%,#e0232e 66%,transparent)!important;box-shadow:0 0 12px rgba(232,179,75,.35)!important}
-.designer-credit-rule::after{content:""!important;position:absolute!important;left:50%!important;top:50%!important;width:0!important;height:0!important;transform:translate(-38%,-50%)!important;border-top:5px solid transparent!important;border-bottom:5px solid transparent!important;border-left:8px solid #ffd76a!important;filter:drop-shadow(0 0 5px rgba(255,215,106,.75))!important}
-.designer-credit-email{margin-top:12px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:40px!important;padding:0 15px!important;border:1px solid rgba(245,201,107,.55)!important;border-radius:999px!important;background:linear-gradient(180deg,rgba(245,201,107,.16),rgba(7,22,47,.72))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 8px 20px rgba(0,0,0,.28),0 0 16px rgba(245,185,63,.10)!important;color:#ffe29a!important;font-size:13.5px!important;font-weight:750!important;line-height:1!important;letter-spacing:.01em!important;text-decoration:none!important;white-space:nowrap!important;transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease!important;-webkit-tap-highlight-color:transparent!important}
-.designer-credit-email svg{flex:0 0 auto!important;color:#f5c86b!important;filter:drop-shadow(0 0 5px rgba(245,201,107,.45))!important}
-.designer-credit-email:hover,.designer-credit-email:focus-visible{border-color:rgba(255,226,154,.92)!important;background:linear-gradient(180deg,rgba(245,201,107,.24),rgba(19,41,79,.82))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 24px rgba(0,0,0,.32),0 0 22px rgba(245,185,63,.20)!important;outline:none!important}
-.designer-credit-email:active{transform:scale(.98)!important}
-@media(max-width:340px){.designer-credit-email{font-size:12.5px!important;padding-inline:12px!important}}
-@media(max-width:380px){.drawer section.card.designer-credit{min-height:270px!important}.designer-credit-inner{padding-inline:26px!important}.designer-credit-name{font-size:clamp(27px,7.8vw,30px)!important}}
-@media(max-width:340px){.designer-credit-inner{padding-inline:22px!important}.designer-credit-name{font-size:25.5px!important}.designer-credit-zone{letter-spacing:.26em!important;text-indent:.26em!important}}
+/* v189 designer signature (Ahmad 22:32-22:40: quiet, simple, unique;
+   back to the previous compact strip size, centred): real logo beside
+   MY MOVIE ZONE / DESIGNED BY / Ahmad Al-Ganayni in MMZ gold, small
+   drawn play mark (triangle first, then gold line), clickable Gmail.
+   Same rules in app.js critical CSS and index.html. */
+.drawer section.card.designer-credit{position:relative!important;overflow:hidden!important;padding:0!important;direction:ltr!important;text-align:center!important;border:1px solid rgba(232,179,75,.28)!important;background:linear-gradient(135deg,#0a1c3a 0%,#04122e 62%,#07162f 100%)!important;box-shadow:0 8px 24px rgba(0,0,0,.22)!important}
+.drawer section.card.designer-credit::before{content:""!important;position:absolute!important;top:0!important;left:50%!important;transform:translateX(-50%)!important;width:46px!important;height:2px!important;border-radius:0 0 999px 999px!important;background:linear-gradient(90deg,#e8b34b,#e0232e)!important}
+.designer-credit-inner{padding:12px 16px 8px!important}
+.designer-credit-main{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:13px!important;text-align:center!important}
+.designer-credit-logo{flex:0 0 auto!important;line-height:0!important}
+.designer-credit-logo .logo-wrap{border-radius:11px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)!important}
+.designer-credit-text{display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important}
+.designer-credit-zone{padding-left:.2em!important;color:#eef3ff!important;font-size:11px!important;font-weight:800!important;line-height:1!important;letter-spacing:.2em!important;text-transform:uppercase!important;white-space:nowrap!important}
+.designer-credit-by{margin-top:5px!important;padding-left:.28em!important;color:#93aacd!important;font-size:9px!important;font-weight:750!important;line-height:1!important;letter-spacing:.28em!important;text-transform:uppercase!important;white-space:nowrap!important}
+.designer-credit-name{margin-top:4px!important;color:#f2c66d!important;font-family:system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif!important;font-size:17px!important;font-weight:760!important;line-height:1.1!important;letter-spacing:.015em!important;text-align:center!important;white-space:nowrap!important}
+.designer-credit-mark{margin-top:6px!important;line-height:0!important;opacity:.92!important}
+.designer-credit-email{margin-top:9px!important;padding-top:8px!important;border-top:1px solid rgba(169,192,223,.16)!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-height:34px!important;color:#c7d7ef!important;font-size:12.5px!important;font-weight:650!important;line-height:1!important;letter-spacing:.01em!important;text-decoration:none!important;white-space:nowrap!important;transition:color .16s ease!important;-webkit-tap-highlight-color:transparent!important}
+.designer-credit-email svg{flex:0 0 auto!important;color:#e8b34b!important}
+.designer-credit-email:hover,.designer-credit-email:focus-visible{color:#ffe29a!important;outline:none!important}
+.designer-credit-email:focus-visible{box-shadow:0 -1px 0 rgba(232,179,75,.65)!important}
+.designer-credit-email:active{opacity:.78!important}
+@media(max-width:340px){.designer-credit-inner{padding-inline:12px!important}.designer-credit-main{gap:10px!important}.designer-credit-logo .logo-wrap{width:38px!important;height:38px!important}.designer-credit-zone{font-size:10px!important}.designer-credit-name{font-size:15.5px!important}.designer-credit-email{font-size:11.5px!important}}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -1003,34 +1004,24 @@ const ICON_EXPORT=ioIcon("down"), ICON_IMPORT=ioIcon("up");
    persistent asset cache that updates never delete + precaches 192. */
 const LOGO_SVG=`<svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#04122e"/><path d="M84 428 L84 96 L150 96 L256 300 L256 392 L196 268 L196 428 Z" fill="#f5b93f"/><path d="M428 428 L428 96 L362 96 L256 300 L256 392 L316 268 L316 428 Z" fill="#e0232e"/><path d="M240 330 L282 352 L240 374 Z" fill="#ffd76a"/></svg>`;
 const logoHtml=(cls,size,alt)=>`<span class="logo-wrap ${cls}" style="width:${size}px;height:${size}px" role="img" aria-label="${alt||"شعار MMZ"}">${LOGO_SVG}<img class="logo-img" src="icon-192.png?v=92" alt="" width="${size}" height="${size}" decoding="async" onerror="this.remove()"></span>`;
-/* v188: Ahmad asked users to know MMZ is his design, in English and
-   in the site's own visual identity — a creative drawn SVG cinema
-   marquee around the real logo, never a plain white credit line. */
+/* v189: Ahmad asked users to know MMZ is his design, in English and
+   in the site's own visual identity — simple, unique, quiet and
+   centred: the real logo, MY MOVIE ZONE above DESIGNED BY, his name
+   Ahmad Al-Ganayni in MMZ gold, one small drawn play mark and a
+   centred clickable Gmail row. No loud marquee plaque. */
 function designerCreditHtml(){
-  return `<section class="card designer-credit" aria-label="Designed by Ahmad Alganayni — contact ahmadalganayni@gmail.com">
-    <svg class="designer-credit-art" viewBox="0 0 360 274" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <defs>
-        <radialGradient id="mmzCreditGlow" cx="50%" cy="34%" r="58%"><stop offset="0%" stop-color="#f5c86b" stop-opacity=".34"/><stop offset="48%" stop-color="#2f5bab" stop-opacity=".16"/><stop offset="100%" stop-color="#04122e" stop-opacity="0"/></radialGradient>
-        <linearGradient id="mmzCreditGold" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#e0232e"/><stop offset="50%" stop-color="#f5c86b"/><stop offset="100%" stop-color="#e0232e"/></linearGradient>
-      </defs>
-      <rect width="360" height="274" fill="url(#mmzCreditGlow)"/>
-      <polygon points="42,14 154,116 96,116" fill="#f5c86b" opacity=".10"/>
-      <polygon points="318,14 264,116 206,116" fill="#e0232e" opacity=".11"/>
-      <path d="M25 254 V52 Q25 17 60 17 H300 Q335 17 335 52 V254" fill="none" stroke="url(#mmzCreditGold)" stroke-width="2" opacity=".72"/>
-      <path d="M25 254 V52 Q25 17 60 17 H300 Q335 17 335 52 V254" fill="none" stroke="#ffe29a" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 19" opacity=".92"/>
-      <path d="M12 34 V240 M348 34 V240" stroke="#dbe7ff" stroke-width="7" stroke-dasharray="8 11" opacity=".20"/>
-      <path d="M12 34 V240 M348 34 V240" stroke="#07162f" stroke-width="2" stroke-dasharray="8 11" opacity=".55"/>
-      <g fill="#ffe29a"><path d="M58 58 l2.5 6.5 L67 67 l-6.5 2.5 L58 76 l-2.5-6.5 L49 67 l6.5-2.5Z"/><path d="M304 54 l2 5.2 5.2 2-5.2 2-2 5.2-2-5.2-5.2-2 5.2-2Z"/><circle cx="83" cy="42" r="2"/><circle cx="278" cy="42" r="2"/><circle cx="45" cy="118" r="2.2"/><circle cx="316" cy="122" r="2.2"/></g>
-      <path d="M38 257 Q180 234 322 257" fill="none" stroke="#f5c86b" stroke-width="2" opacity=".48"/>
-      <path d="M58 263 Q180 246 302 263" fill="none" stroke="#e0232e" stroke-width="2" opacity=".42"/>
-    </svg>
+  return `<section class="card designer-credit" aria-label="My Movie Zone — Designed by Ahmad Al-Ganayni — contact ahmadalganayni@gmail.com">
     <div class="designer-credit-inner">
-      <div class="designer-credit-zone">MY MOVIE ZONE</div>
-      <div class="designer-credit-logo">${logoHtml("designer-credit-logo-img",72,"MMZ logo")}</div>
-      <div class="designer-credit-by">Designed by</div>
-      <div class="designer-credit-name">Ahmad Alganayni</div>
-      <div class="designer-credit-rule" aria-hidden="true"></div>
-      <a class="designer-credit-email" href="mailto:ahmadalganayni@gmail.com?subject=MMZ%20%E2%80%94%20My%20Movie%20Zone" aria-label="Email Ahmad Alganayni at ahmadalganayni@gmail.com" title="Email Ahmad Alganayni"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg><span>ahmadalganayni@gmail.com</span></a>
+      <div class="designer-credit-main">
+        <div class="designer-credit-logo">${logoHtml("designer-credit-logo-img",42,"MMZ logo")}</div>
+        <div class="designer-credit-text">
+          <div class="designer-credit-zone">My Movie Zone</div>
+          <div class="designer-credit-by">Designed by</div>
+          <div class="designer-credit-name">Ahmad Al-Ganayni</div>
+          <svg class="designer-credit-mark" viewBox="0 0 54 14" width="44" height="11" aria-hidden="true" focusable="false"><path d="M2 2.5 11 7l-9 4.5Z" fill="#e0232e"/><path d="M16 7h36" stroke="#e8b34b" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+      <a class="designer-credit-email" href="mailto:ahmadalganayni@gmail.com?subject=MMZ%20%E2%80%94%20My%20Movie%20Zone" aria-label="Email Ahmad Al-Ganayni at ahmadalganayni@gmail.com" title="Email Ahmad Al-Ganayni"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg><span>ahmadalganayni@gmail.com</span></a>
     </div>
   </section>`;
 }
