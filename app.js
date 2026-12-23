@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v198-2026-12-24";
+const VERSION = "v199-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1070,6 +1070,14 @@ button.toast{gap:8px!important}
 .sec-head h2,.row-head .row-title:not(:has(.because-head)),section.plain>h2,section.card>h2{display:flex!important;align-items:center!important;gap:9px!important;color:#ffd76a!important;text-shadow:0 0 12px rgba(232,179,75,.18)!important}
 .sec-head h2::before,.row-head .row-title:not(:has(.because-head))::before,section.plain>h2::before,section.card>h2::before{content:""!important;flex:0 0 16px!important;width:16px!important;height:2px!important;border-radius:999px!important;background:linear-gradient(90deg,#f5c86b,var(--accent,#e8b34b))!important;box-shadow:0 0 8px rgba(232,179,75,.35)!important}
 .sec-head h2::after,.row-head .row-title:not(:has(.because-head))::after,section.plain>h2::after,section.card>h2::after{content:""!important;flex:1 1 auto!important;min-width:12px!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(232,179,75,.45))!important}
+/* v199: where-to-watch offers — one full-width row each, provider
+   at the start, price at the end, always one line. */
+.svc-offers{grid-template-columns:minmax(0,1fr)!important}
+.svc-offers .chip{width:100%!important;height:52px!important;min-height:52px!important;justify-content:space-between!important;gap:10px!important;padding:0 14px!important;white-space:nowrap!important;font-size:14px!important}
+.svc-offers .svc-main{display:inline-flex!important;align-items:center!important;gap:8px!important;min-width:0!important}
+.svc-offers .svc-main bdi{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.svc-offers .offer-price{flex:0 0 auto!important;font-weight:900!important;color:#ffd76a!important;white-space:nowrap!important}
+.svc-offers .chip.linked .offer-price{color:#241a05!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -3609,6 +3617,18 @@ const offerIcon=o=>{const k=PROVIDER_KEY[String(o.provider||"").toLowerCase()];
   if(o.icon) return `<span class="brand-ic brand-img" aria-hidden="true"><i>${esc((o.provider||"?")[0])}</i><img src="${esc(o.icon)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
   return `<span class="brand-ic ic-gen" dir="ltr" aria-hidden="true">${esc((o.provider||"?")[0])}</span>`;};
 const OFFER_AR={CINEMA:"🎟️ في السينما الآن",FLATRATE:"📺 بثّ باشتراك",FREE:"🆓 بثّ مجاني",ADS:"📺 بثّ بإعلانات",RENT:"🎬 استئجار",BUY:"🛒 شراء"};
+/* v199 (Ahmad 00:38): price arrived as "EGP 29.99" AND currency
+   "EGP" was appended again, in a half-width chip that broke name
+   and price over 3 lines. Generally: strip the duplicated code,
+   name the currency in Arabic, one full-width row per offer. */
+const CURRENCY_AR={EGP:"جنيه",SAR:"ريال",AED:"درهم",KWD:"دينار كويتي",QAR:"ريال قطري",BHD:"دينار بحريني",OMR:"ريال عماني",JOD:"دينار أردني",LBP:"ليرة",MAD:"درهم مغربي",TND:"دينار تونسي",DZD:"دينار جزائري",USD:"دولار",EUR:"يورو",GBP:"جنيه إسترليني"};
+function offerPriceHtml(o){
+  if(!o?.price) return "";
+  const cur=String(o.currency||"").toUpperCase();
+  let num=String(o.price).replace(new RegExp("\\b"+(cur||"[A-Z]{3}")+"\\b","gi"),"").trim();
+  const name=CURRENCY_AR[cur]||cur;
+  return `<bdi dir="ltr">${esc(num)}</bdi>${name?" "+esc(name):""}`;
+}
 function availabilityHtml(j,title,year,type){
   const offers=(j?.offers||[]).slice().sort((a,b)=>{
     const ka=PROVIDER_KEY[String(a.provider||"").toLowerCase()],kb=PROVIDER_KEY[String(b.provider||"").toLowerCase()];
@@ -3649,11 +3669,11 @@ function availabilityHtml(j,title,year,type){
   }
   const groups={}; offers.forEach(o=>{(groups[o.type]=groups[o.type]||[]).push(o);});
   return Object.keys(OFFER_AR).filter(k=>groups[k]?.length).map(k=>
-    `<h3>${k==="CINEMA"&&year&&year<new Date().getFullYear()-2?"🎟️ عرض سينمائي خاص":OFFER_AR[k]} — في ${esc(locLabel())}</h3><div class="svc-grid">${groups[k].map(o=>{
+    `<h3>${k==="CINEMA"&&year&&year<new Date().getFullYear()-2?"🎟️ عرض سينمائي خاص":OFFER_AR[k]} — في ${esc(locLabel())}</h3><div class="svc-grid svc-offers">${groups[k].map(o=>{
       const key=PROVIDER_KEY[String(o.provider||"").toLowerCase()];
       const linked=key&&state.accounts[key];
-      const price=o.price?` · <bdi dir="ltr">${esc(o.price)}${o.currency?" "+esc(o.currency):""}</bdi>`:"";
-      return `<a class="chip svc${linked?" linked":""}" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(o.url))}" aria-label="${esc(title)} على ${esc(o.provider)}">${offerIcon(o)}${linked?"✓ ":""}<bdi dir="ltr">${esc(o.provider)}</bdi>${price} ↗</a>`;}).join("")}</div>`).join("")
+      const price=offerPriceHtml(o);
+      return `<a class="chip svc${linked?" linked":""}" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(o.url))}" aria-label="${esc(title)} على ${esc(o.provider)}"><span class="svc-main">${offerIcon(o)}${linked?"✓ ":""}<bdi dir="ltr">${esc(o.provider)}</bdi></span><span class="offer-price">${price} ↗</span></a>`;}).join("")}</div>`).join("")
     +`<p class="dim" style="margin:8px 0 0;font-size:12px">متاح الآن في ${esc(locLabel())} — قد يتغير لاحقًا.${j.justwatchUrl?` <a target="_blank" rel="noopener noreferrer" href="${esc(safeHref(j.justwatchUrl))}">التفاصيل ↗</a>`:""}</p>`;
 }
 /* v183 (Ahmad 21:43 «غيبت على ما ظهرت القايمة»): availability was

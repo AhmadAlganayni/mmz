@@ -65,7 +65,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=198" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=199" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3614,6 +3614,14 @@ button.toast{gap:8px!important}
 .sec-head h2,.row-head .row-title:not(:has(.because-head)),section.plain>h2,section.card>h2{display:flex!important;align-items:center!important;gap:9px!important;color:#ffd76a!important;text-shadow:0 0 12px rgba(232,179,75,.18)!important}
 .sec-head h2::before,.row-head .row-title:not(:has(.because-head))::before,section.plain>h2::before,section.card>h2::before{content:""!important;flex:0 0 16px!important;width:16px!important;height:2px!important;border-radius:999px!important;background:linear-gradient(90deg,#f5c86b,var(--accent,#e8b34b))!important;box-shadow:0 0 8px rgba(232,179,75,.35)!important}
 .sec-head h2::after,.row-head .row-title:not(:has(.because-head))::after,section.plain>h2::after,section.card>h2::after{content:""!important;flex:1 1 auto!important;min-width:12px!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(232,179,75,.45))!important}
+/* v199: where-to-watch offers — one full-width row each, provider
+   at the start, price at the end, always one line. */
+.svc-offers{grid-template-columns:minmax(0,1fr)!important}
+.svc-offers .chip{width:100%!important;height:52px!important;min-height:52px!important;justify-content:space-between!important;gap:10px!important;padding:0 14px!important;white-space:nowrap!important;font-size:14px!important}
+.svc-offers .svc-main{display:inline-flex!important;align-items:center!important;gap:8px!important;min-width:0!important}
+.svc-offers .svc-main bdi{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.svc-offers .offer-price{flex:0 0 auto!important;font-weight:900!important;color:#ffd76a!important;white-space:nowrap!important}
+.svc-offers .chip.linked .offer-price{color:#241a05!important}
 
 </style>
 
@@ -3706,7 +3714,7 @@ button.toast{gap:8px!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=198&retry="+Date.now();
+      s.src="app.js?v=199&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3714,6 +3722,6 @@ button.toast{gap:8px!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=198" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=199" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
