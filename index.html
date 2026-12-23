@@ -47,7 +47,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=173" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=174" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3017,6 +3017,93 @@ h2 .set-ic svg,h3 .set-ic svg,.drawer-head .set-ic svg{width:19px;height:19px}
 .mini .card-syn,.mini .mini-why{flex:1 1 auto}
 .sec-grid .mini-actions,.hrow .mini-actions{margin-top:auto!important;padding-top:10px!important}
 .award-card .award-cats{flex:0 0 auto}
+
+/* v174 (Ahmad 19:55-19:56): decades must be distinguished, genre
+   hearts are DRAWN GOLD — filled when liked, outline when neutral
+   (never a black heart on a gold slab) — and no surface stays plain:
+   one MMZ theme layer (deep navy/purple, gold, crimson accent from
+   the logo) over drawer cards, stats, chips, notices, rows, forms,
+   empty states and the 9+ cards. Critical CSS in app.js, mirrored
+   in index.html so a cache mismatch cannot bring plain back. */
+body{background-image:radial-gradient(720px 420px at 88% -80px,rgba(232,179,75,.13),transparent 62%),radial-gradient(640px 460px at -12% 34%,rgba(11,30,61,.55),transparent 65%),radial-gradient(520px 380px at 108% 78%,rgba(200,30,43,.07),transparent 62%)}
+section.card,.drawer section.card,.signin-card,.onb-card,.where-sheet,.rate-panel,.lib-empty{background-image:linear-gradient(160deg,rgba(232,179,75,.07),rgba(11,30,61,.20) 46%,rgba(255,255,255,.015));border:1px solid rgba(232,179,75,.20);box-shadow:0 14px 34px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.05)}
+section.card>h2,section.plain>h2{color:#fff7e0;text-shadow:0 1px 14px rgba(232,179,75,.16)}
+section.card>h2 .set-ic,section.plain>h2 .set-ic,section.card>h2 .mmz-ic,section.plain>h2 .mmz-ic,.drawer section.card h3 .set-ic{color:var(--accent,#e8b34b)}
+section.card h3:not(.row-title),.drawer section.card h3{border-inline-start:3px solid var(--accent,#e8b34b);padding-inline-start:9px;color:#ffe1a0}
+.notice,.lib-empty,.sug-empty{background-image:linear-gradient(150deg,rgba(232,179,75,.10),rgba(11,30,61,.28));border:1px solid rgba(232,179,75,.26);border-inline-start:3px solid var(--accent,#e8b34b);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.stat,.taste-chips .chip,.profile-type-chips .chip{background-image:linear-gradient(160deg,rgba(232,179,75,.10),rgba(11,30,61,.30));border:1px solid rgba(232,179,75,.26);box-shadow:inset 0 2px 0 rgba(232,179,75,.55),0 8px 20px rgba(0,0,0,.20)}
+.stat b,.taste-chips .chip b{color:var(--accent,#e8b34b)}
+.taste-chips .chip .set-ic,.profile-type-chips .chip .set-ic{color:var(--accent,#e8b34b)}
+.stat-bar-row{background-image:linear-gradient(150deg,rgba(255,255,255,.035),rgba(11,30,61,.22));border:1px solid rgba(232,179,75,.14)}
+.follow-row,.diary-row,.cal-row,.sync-row,.sync-entry,.acct,.acct-tile,.person-card,.ep-row,.condensed-row,.season-box,.how-sync,.proxy-box{background-image:linear-gradient(155deg,rgba(232,179,75,.055),rgba(11,30,61,.24));border:1px solid rgba(232,179,75,.18)}
+.mini,.lib-card,.watched-card,.pcard,.news-card,.award-card,.trend-card,.box-card,.onday-card{border:1px solid rgba(232,179,75,.20);box-shadow:0 12px 28px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.045)}
+input,select,textarea{background-image:linear-gradient(160deg,rgba(255,255,255,.035),rgba(11,30,61,.25));border:1px solid rgba(232,179,75,.28)}
+input:focus,select:focus,textarea:focus{border-color:var(--accent,#e8b34b);outline:2px solid rgba(232,179,75,.35);outline-offset:1px}
+.badge{border:1px solid rgba(232,179,75,.30)}
+details.how-sync,details.season-box,details.proxy-box{border-radius:14px;padding:10px 12px}
+details>summary{color:#ffe1a0}
+/* genre hearts: gold drawn heart, filled=liked, outline=neutral */
+.genre-prefs .chip,.onb-genres .chip{background-image:linear-gradient(160deg,rgba(255,255,255,.04),rgba(11,30,61,.34));border:1px solid rgba(232,179,75,.30);color:var(--text,#f3efe6);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.genre-prefs .chip .set-ic,.onb-genres .chip .set-ic{color:var(--accent,#e8b34b);opacity:1}
+.genre-prefs .chip.on,.onb-genres .chip.on{background-image:linear-gradient(160deg,rgba(232,179,75,.30),rgba(146,96,20,.34));border-color:var(--accent,#e8b34b);color:#ffe9b8;box-shadow:0 6px 18px rgba(232,179,75,.18),inset 0 1px 0 rgba(255,255,255,.14)}
+.genre-prefs .chip.on .set-ic,.onb-genres .chip.on .set-ic{color:#ffd76a;filter:drop-shadow(0 1px 4px rgba(232,179,75,.65))}
+.genre-prefs .chip.disliked{background-image:linear-gradient(160deg,rgba(200,30,43,.42),rgba(90,10,24,.55));border-color:rgba(229,72,77,.65);color:#ffe3e3}
+.genre-prefs .chip.disliked .set-ic{color:#ff9a9e}
+#settings .dim .set-ic{color:var(--accent,#e8b34b);vertical-align:-3px}
+.onb-fav .mmz-ic,.condensed-meta .mmz-ic,.lib-fav{color:var(--accent,#e8b34b)}
+.lib-fav{background:rgba(11,30,61,.72);border:1px solid rgba(232,179,75,.45);border-radius:999px;padding:2px 7px}
+#dFav .set-ic{color:var(--accent,#e8b34b)}
+#dFav.fav-on{background-image:linear-gradient(160deg,rgba(232,179,75,.30),rgba(146,96,20,.34));border:1px solid var(--accent,#e8b34b);color:#ffe9b8}
+#dFav.fav-on .set-ic{color:#ffd76a;filter:drop-shadow(0 1px 4px rgba(232,179,75,.65))}
+/* decades: distinguished tiles — gold decade, presence meter,
+   the strongest decade crowned in full gold; equal boxes always */
+.decade-chips .chip{height:86px;min-height:86px;border-radius:18px;padding:7px 5px;gap:2px;position:relative;overflow:hidden;background-image:radial-gradient(120px 70px at 50% -18px,rgba(232,179,75,.20),transparent 70%),linear-gradient(165deg,rgba(33,27,46,.96),rgba(11,30,61,.72));border:1px solid rgba(232,179,75,.38);box-shadow:inset 0 2px 0 rgba(232,179,75,.65),0 9px 22px rgba(0,0,0,.26);color:var(--text,#f3efe6)}
+.decade-chips .chip b{color:#ffd76a;font-size:16.5px;letter-spacing:.02em;text-shadow:0 1px 10px rgba(232,179,75,.35)}
+.decade-chips .chip small{color:#d8cfb8}
+.decade-crown{min-height:15px;display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:900;color:#241a05;line-height:1}
+.decade-crown .stat-ic svg{width:12px;height:12px}
+.decade-meter{display:block;width:80%;height:5px;margin-top:4px;border-radius:999px;background:rgba(255,255,255,.13);overflow:hidden}
+.decade-meter i{display:block;height:100%;width:var(--decade-share,20%);border-radius:999px;background:linear-gradient(90deg,#b97f22,#ffd76a)}
+.decade-chips .chip.is-top{background-image:linear-gradient(165deg,#f5c86b,#e8b34b 58%,#c98f2b);border-color:#ffe1a0;color:#241a05;box-shadow:0 10px 26px rgba(232,179,75,.30),inset 0 1px 0 rgba(255,255,255,.55)}
+.decade-chips .chip.is-top b{color:#241a05;text-shadow:none}
+.decade-chips .chip.is-top small{color:#4a3508}
+.decade-chips .chip.is-top .decade-meter{background:rgba(36,26,5,.22)}
+.decade-chips .chip.is-top .decade-meter i{background:linear-gradient(90deg,#8e2434,#c81e2b)}
+/* 9+ cards: poster + meta, never plain text slabs */
+.top-rated-chip{display:grid!important;grid-template-columns:54px minmax(0,1fr);align-items:stretch;gap:10px;padding:9px;text-align:start;border-radius:18px;background-image:radial-gradient(180px 110px at 92% -30px,rgba(232,179,75,.16),transparent 70%),linear-gradient(160deg,rgba(33,27,46,.97),rgba(11,30,61,.66));border:1px solid rgba(232,179,75,.34);box-shadow:inset 0 2px 0 rgba(232,179,75,.55),0 10px 24px rgba(0,0,0,.26);color:var(--text,#f3efe6)}
+.top-rated-poster{position:relative;display:block;width:54px;aspect-ratio:2/3;align-self:center;border-radius:11px;overflow:hidden;border:1px solid rgba(232,179,75,.35)}
+.top-rated-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.top-rated-fall{position:absolute;inset:0;display:grid;place-items:center;color:#ffd76a;font-size:21px;font-weight:900}
+.top-rated-main{min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px}
+.top-rated-title{width:auto;text-align:start;font-size:15px;font-weight:900;color:#fff7e0}
+.top-rated-meta{font-size:11.5px;font-weight:700;color:#cfc4a8;line-height:1.45}
+.top-rated-score{color:#ffd76a;background:rgba(232,179,75,.14)}
+.top-rated-score .stat-ic{color:#ffd76a}
+.btn:not(.btn-accent):not(.btn-watched-on),.chip:not(.on):not(.disliked){background-image:linear-gradient(160deg,rgba(255,255,255,.04),rgba(11,30,61,.30));border:1px solid rgba(232,179,75,.24)}
+.loc-picker{display:grid;gap:8px}
+@media(max-width:360px){.decade-chips .chip{height:82px;min-height:82px}.top-rated-chip{grid-template-columns:46px minmax(0,1fr);gap:8px;padding:8px}.top-rated-poster{width:46px}.top-rated-title{font-size:13.5px}}
+/* v174 awards symmetry (Ahmad 19:58, Possible Love/Odyssey +
+   Rocky/Debut length comparison): CAUSE — card totals were equal
+   but internal rows were not: variable award-category lines
+   (1 vs 2), an empty genre row display:none vs 22px of chips,
+   and an optional my-rating row shrinking the synopsis, so
+   ratings/synopsis/buttons sat at different heights and the
+   shorter card showed a dead void above its buttons. GENERAL
+   FIX for every awards card: the award-categories area is the
+   ONE flexible zone — it stretches/shrinks so every fixed row
+   below it (genres 22, ratings, synopsis 54, actions) shares
+   the same baseline across neighbours; a single category panel
+   stretches with centred text instead of leaving a void; the
+   genre slot is reserved even when empty; synopsis height no
+   longer changes when my-rating appears (the flexible zone
+   absorbs that row too). */
+.award-card .award-badge{flex:0 0 26px;height:26px;min-height:26px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.award-card .award-cats{flex:1 1 auto;display:flex;flex-direction:column;gap:5px}
+.award-card .award-cat-line{flex:1 1 0;justify-content:center}
+.award-card .genre-chips.genre-empty{display:flex!important;flex:0 0 22px!important;height:22px!important;min-height:22px!important}
+.award-card .card-syn,.award-card:has(>.my-rating-box)>.card-syn{flex:0 0 54px!important;height:54px!important;min-height:54px!important;max-height:54px!important;-webkit-line-clamp:3!important;line-clamp:3!important}
+.award-card .mini-actions,.sec-grid .award-card .mini-actions,.hrow .award-card .mini-actions{margin-top:0!important}
+
 </style>
 
 
@@ -3104,7 +3191,7 @@ h2 .set-ic svg,h3 .set-ic svg,.drawer-head .set-ic svg{width:19px;height:19px}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=173&retry="+Date.now();
+      s.src="app.js?v=174&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3112,6 +3199,6 @@ h2 .set-ic svg,h3 .set-ic svg,.drawer-head .set-ic svg{width:19px;height:19px}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=173" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=174" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

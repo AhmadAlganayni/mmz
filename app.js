@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v173-2026-12-23";
+const VERSION = "v174-2026-12-23";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -479,12 +479,99 @@ button.toast:focus-visible{outline:2px solid var(--accent,#e8b34b);outline-offse
 .notice-action{width:100%;font:inherit;color:inherit;cursor:pointer;text-align:center}
 .notice-action:active{transform:scale(.99)}
 .notice-action:focus-visible{outline:2px solid var(--accent,#e8b34b);outline-offset:2px}
+
+/* v174 (Ahmad 19:55-19:56): decades must be distinguished, genre
+   hearts are DRAWN GOLD — filled when liked, outline when neutral
+   (never a black heart on a gold slab) — and no surface stays plain:
+   one MMZ theme layer (deep navy/purple, gold, crimson accent from
+   the logo) over drawer cards, stats, chips, notices, rows, forms,
+   empty states and the 9+ cards. Critical CSS in app.js, mirrored
+   in index.html so a cache mismatch cannot bring plain back. */
+body{background-image:radial-gradient(720px 420px at 88% -80px,rgba(232,179,75,.13),transparent 62%),radial-gradient(640px 460px at -12% 34%,rgba(11,30,61,.55),transparent 65%),radial-gradient(520px 380px at 108% 78%,rgba(200,30,43,.07),transparent 62%)}
+section.card,.drawer section.card,.signin-card,.onb-card,.where-sheet,.rate-panel,.lib-empty{background-image:linear-gradient(160deg,rgba(232,179,75,.07),rgba(11,30,61,.20) 46%,rgba(255,255,255,.015));border:1px solid rgba(232,179,75,.20);box-shadow:0 14px 34px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.05)}
+section.card>h2,section.plain>h2{color:#fff7e0;text-shadow:0 1px 14px rgba(232,179,75,.16)}
+section.card>h2 .set-ic,section.plain>h2 .set-ic,section.card>h2 .mmz-ic,section.plain>h2 .mmz-ic,.drawer section.card h3 .set-ic{color:var(--accent,#e8b34b)}
+section.card h3:not(.row-title),.drawer section.card h3{border-inline-start:3px solid var(--accent,#e8b34b);padding-inline-start:9px;color:#ffe1a0}
+.notice,.lib-empty,.sug-empty{background-image:linear-gradient(150deg,rgba(232,179,75,.10),rgba(11,30,61,.28));border:1px solid rgba(232,179,75,.26);border-inline-start:3px solid var(--accent,#e8b34b);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.stat,.taste-chips .chip,.profile-type-chips .chip{background-image:linear-gradient(160deg,rgba(232,179,75,.10),rgba(11,30,61,.30));border:1px solid rgba(232,179,75,.26);box-shadow:inset 0 2px 0 rgba(232,179,75,.55),0 8px 20px rgba(0,0,0,.20)}
+.stat b,.taste-chips .chip b{color:var(--accent,#e8b34b)}
+.taste-chips .chip .set-ic,.profile-type-chips .chip .set-ic{color:var(--accent,#e8b34b)}
+.stat-bar-row{background-image:linear-gradient(150deg,rgba(255,255,255,.035),rgba(11,30,61,.22));border:1px solid rgba(232,179,75,.14)}
+.follow-row,.diary-row,.cal-row,.sync-row,.sync-entry,.acct,.acct-tile,.person-card,.ep-row,.condensed-row,.season-box,.how-sync,.proxy-box{background-image:linear-gradient(155deg,rgba(232,179,75,.055),rgba(11,30,61,.24));border:1px solid rgba(232,179,75,.18)}
+.mini,.lib-card,.watched-card,.pcard,.news-card,.award-card,.trend-card,.box-card,.onday-card{border:1px solid rgba(232,179,75,.20);box-shadow:0 12px 28px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.045)}
+input,select,textarea{background-image:linear-gradient(160deg,rgba(255,255,255,.035),rgba(11,30,61,.25));border:1px solid rgba(232,179,75,.28)}
+input:focus,select:focus,textarea:focus{border-color:var(--accent,#e8b34b);outline:2px solid rgba(232,179,75,.35);outline-offset:1px}
+.badge{border:1px solid rgba(232,179,75,.30)}
+details.how-sync,details.season-box,details.proxy-box{border-radius:14px;padding:10px 12px}
+details>summary{color:#ffe1a0}
+/* genre hearts: gold drawn heart, filled=liked, outline=neutral */
+.genre-prefs .chip,.onb-genres .chip{background-image:linear-gradient(160deg,rgba(255,255,255,.04),rgba(11,30,61,.34));border:1px solid rgba(232,179,75,.30);color:var(--text,#f3efe6);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.genre-prefs .chip .set-ic,.onb-genres .chip .set-ic{color:var(--accent,#e8b34b);opacity:1}
+.genre-prefs .chip.on,.onb-genres .chip.on{background-image:linear-gradient(160deg,rgba(232,179,75,.30),rgba(146,96,20,.34));border-color:var(--accent,#e8b34b);color:#ffe9b8;box-shadow:0 6px 18px rgba(232,179,75,.18),inset 0 1px 0 rgba(255,255,255,.14)}
+.genre-prefs .chip.on .set-ic,.onb-genres .chip.on .set-ic{color:#ffd76a;filter:drop-shadow(0 1px 4px rgba(232,179,75,.65))}
+.genre-prefs .chip.disliked{background-image:linear-gradient(160deg,rgba(200,30,43,.42),rgba(90,10,24,.55));border-color:rgba(229,72,77,.65);color:#ffe3e3}
+.genre-prefs .chip.disliked .set-ic{color:#ff9a9e}
+#settings .dim .set-ic{color:var(--accent,#e8b34b);vertical-align:-3px}
+.onb-fav .mmz-ic,.condensed-meta .mmz-ic,.lib-fav{color:var(--accent,#e8b34b)}
+.lib-fav{background:rgba(11,30,61,.72);border:1px solid rgba(232,179,75,.45);border-radius:999px;padding:2px 7px}
+#dFav .set-ic{color:var(--accent,#e8b34b)}
+#dFav.fav-on{background-image:linear-gradient(160deg,rgba(232,179,75,.30),rgba(146,96,20,.34));border:1px solid var(--accent,#e8b34b);color:#ffe9b8}
+#dFav.fav-on .set-ic{color:#ffd76a;filter:drop-shadow(0 1px 4px rgba(232,179,75,.65))}
+/* decades: distinguished tiles — gold decade, presence meter,
+   the strongest decade crowned in full gold; equal boxes always */
+.decade-chips .chip{height:86px;min-height:86px;border-radius:18px;padding:7px 5px;gap:2px;position:relative;overflow:hidden;background-image:radial-gradient(120px 70px at 50% -18px,rgba(232,179,75,.20),transparent 70%),linear-gradient(165deg,rgba(33,27,46,.96),rgba(11,30,61,.72));border:1px solid rgba(232,179,75,.38);box-shadow:inset 0 2px 0 rgba(232,179,75,.65),0 9px 22px rgba(0,0,0,.26);color:var(--text,#f3efe6)}
+.decade-chips .chip b{color:#ffd76a;font-size:16.5px;letter-spacing:.02em;text-shadow:0 1px 10px rgba(232,179,75,.35)}
+.decade-chips .chip small{color:#d8cfb8}
+.decade-crown{min-height:15px;display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:900;color:#241a05;line-height:1}
+.decade-crown .stat-ic svg{width:12px;height:12px}
+.decade-meter{display:block;width:80%;height:5px;margin-top:4px;border-radius:999px;background:rgba(255,255,255,.13);overflow:hidden}
+.decade-meter i{display:block;height:100%;width:var(--decade-share,20%);border-radius:999px;background:linear-gradient(90deg,#b97f22,#ffd76a)}
+.decade-chips .chip.is-top{background-image:linear-gradient(165deg,#f5c86b,#e8b34b 58%,#c98f2b);border-color:#ffe1a0;color:#241a05;box-shadow:0 10px 26px rgba(232,179,75,.30),inset 0 1px 0 rgba(255,255,255,.55)}
+.decade-chips .chip.is-top b{color:#241a05;text-shadow:none}
+.decade-chips .chip.is-top small{color:#4a3508}
+.decade-chips .chip.is-top .decade-meter{background:rgba(36,26,5,.22)}
+.decade-chips .chip.is-top .decade-meter i{background:linear-gradient(90deg,#8e2434,#c81e2b)}
+/* 9+ cards: poster + meta, never plain text slabs */
+.top-rated-chip{display:grid!important;grid-template-columns:54px minmax(0,1fr);align-items:stretch;gap:10px;padding:9px;text-align:start;border-radius:18px;background-image:radial-gradient(180px 110px at 92% -30px,rgba(232,179,75,.16),transparent 70%),linear-gradient(160deg,rgba(33,27,46,.97),rgba(11,30,61,.66));border:1px solid rgba(232,179,75,.34);box-shadow:inset 0 2px 0 rgba(232,179,75,.55),0 10px 24px rgba(0,0,0,.26);color:var(--text,#f3efe6)}
+.top-rated-poster{position:relative;display:block;width:54px;aspect-ratio:2/3;align-self:center;border-radius:11px;overflow:hidden;border:1px solid rgba(232,179,75,.35)}
+.top-rated-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.top-rated-fall{position:absolute;inset:0;display:grid;place-items:center;color:#ffd76a;font-size:21px;font-weight:900}
+.top-rated-main{min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px}
+.top-rated-title{width:auto;text-align:start;font-size:15px;font-weight:900;color:#fff7e0}
+.top-rated-meta{font-size:11.5px;font-weight:700;color:#cfc4a8;line-height:1.45}
+.top-rated-score{color:#ffd76a;background:rgba(232,179,75,.14)}
+.top-rated-score .stat-ic{color:#ffd76a}
+.btn:not(.btn-accent):not(.btn-watched-on),.chip:not(.on):not(.disliked){background-image:linear-gradient(160deg,rgba(255,255,255,.04),rgba(11,30,61,.30));border:1px solid rgba(232,179,75,.24)}
+.loc-picker{display:grid;gap:8px}
+@media(max-width:360px){.decade-chips .chip{height:82px;min-height:82px}.top-rated-chip{grid-template-columns:46px minmax(0,1fr);gap:8px;padding:8px}.top-rated-poster{width:46px}.top-rated-title{font-size:13.5px}}
+/* v174 awards symmetry (Ahmad 19:58, Possible Love/Odyssey +
+   Rocky/Debut length comparison): CAUSE — card totals were equal
+   but internal rows were not: variable award-category lines
+   (1 vs 2), an empty genre row display:none vs 22px of chips,
+   and an optional my-rating row shrinking the synopsis, so
+   ratings/synopsis/buttons sat at different heights and the
+   shorter card showed a dead void above its buttons. GENERAL
+   FIX for every awards card: the award-categories area is the
+   ONE flexible zone — it stretches/shrinks so every fixed row
+   below it (genres 22, ratings, synopsis 54, actions) shares
+   the same baseline across neighbours; a single category panel
+   stretches with centred text instead of leaving a void; the
+   genre slot is reserved even when empty; synopsis height no
+   longer changes when my-rating appears (the flexible zone
+   absorbs that row too). */
+.award-card .award-badge{flex:0 0 26px;height:26px;min-height:26px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.award-card .award-cats{flex:1 1 auto;display:flex;flex-direction:column;gap:5px}
+.award-card .award-cat-line{flex:1 1 0;justify-content:center}
+.award-card .genre-chips.genre-empty{display:flex!important;flex:0 0 22px!important;height:22px!important;min-height:22px!important}
+.award-card .card-syn,.award-card:has(>.my-rating-box)>.card-syn{flex:0 0 54px!important;height:54px!important;min-height:54px!important;max-height:54px!important;-webkit-line-clamp:3!important;line-clamp:3!important}
+.award-card .mini-actions,.sec-grid .award-card .mini-actions,.hrow .award-card .mini-actions{margin-top:0!important}
+
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
    image as it loads; non-frame-ratio art gets poster-full. */
 try{
- const POSTER_SEL="img.pimg,img.libimg,.mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.film-card img,img.pimg-detail,.diary-poster img,.follow-poster img";
+ const POSTER_SEL="img.pimg,img.libimg,.mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.film-card img,img.pimg-detail,.diary-poster img,.follow-poster img,img.top-rated-img";
  const fitPoster=img=>{
   try{
    if(!img||!img.naturalWidth||!img.naturalHeight) return;
@@ -3252,7 +3339,7 @@ function onboardingHtml(){
     ${nav()}`;
   else if(step===2) body=`<h2>ما الأنواع التي تحبها؟&nbsp;♥</h2>
     <p class="dim">اختر ما يعجبك، وستتشكل ترشيحاتك عليه من أول ليلة. يمكنك تغييره لاحقًا من الإعدادات.</p>
-    <div class="filters onb-genres">${GENRES.map(([k,l])=>`<button type="button" class="chip${state.genrePrefs.liked.includes(k)?" on":""}" data-onb-genre="${k}" aria-pressed="${state.genrePrefs.liked.includes(k)}">${state.genrePrefs.liked.includes(k)?setIcon("heartFill"):""}${l}</button>`).join("")}</div>
+    <div class="filters onb-genres">${GENRES.map(([k,l])=>`<button type="button" class="chip${state.genrePrefs.liked.includes(k)?" on":""}" data-onb-genre="${k}" aria-pressed="${state.genrePrefs.liked.includes(k)}">${setIcon(state.genrePrefs.liked.includes(k)?"heartFill":"heart")}${l}</button>`).join("")}</div>
     ${nav()}`;
   else if(step===3) body=`<h2>اختر عناوين تحبها&nbsp;⭐</h2>
     <p class="dim">اضغط ما شاهدته وأحببته؛ ستدخل مفضلتك (دون تقييم مخترع منا) وتُبنى الترشيحات على ذوقك، ولن تُرشَّح لك مجددًا.</p>
@@ -5461,6 +5548,7 @@ function paintPoster(title,url){
     if(/pwrap/.test(btn.className)) addImg(btn,"pimg");
     else if(/mini-poster/.test(btn.className)) addImg(btn,"pimg");
     else if(/follow-poster/.test(btn.className)) addImg(btn,"follow-img");
+    else if(/top-rated-chip/.test(btn.className)) addImg(btn.querySelector(".top-rated-poster"),"top-rated-img");
   });
   /* library cards open by id, not title — paint via the card */
   document.querySelectorAll("[data-card-title]").forEach(card=>{
@@ -5556,7 +5644,7 @@ async function loadPosters(){
      sorted by distance from the viewport — not DOM order. */
   const vh=window.innerHeight||800;
   const onScreen=[...document.querySelectorAll("[data-open-title]")]
-    .filter(b=>!b.querySelector("img")&&/pwrap|mini-poster|follow-poster/.test(b.className))
+    .filter(b=>!b.querySelector("img")&&/pwrap|mini-poster|follow-poster|top-rated-chip/.test(b.className))
     .map(b=>({b,top:b.getBoundingClientRect().top}))
     .sort((a,b2)=>Math.abs(a.top-vh/2)-Math.abs(b2.top-vh/2));
   const domMissing=new Set();
@@ -5982,7 +6070,7 @@ function statsListSection(){
       <h2>${esc(sl.title)}</h2><b style="color:var(--accent)">${all.length} عنوان</b></div>
     <p class="dim">من مكتبتك أنت — اضغط أي عنوان لصفحته.</p>
     ${listControlsHtml("stats",sl.kind==="watched"?"تاريخ المشاهدة":"تاريخ الإضافة")}
-    ${all.length>PAGE_SIZE||q?`<div class="row" style="margin:10px 0"><input id="statsSearch" aria-label="ابحث في هذه القائمة" placeholder="ابحث باسم العنوان…" value="${esc(sl.query||"")}" style="background:var(--surface)"></div>`:""}
+    ${all.length>PAGE_SIZE||q?`<div class="row" style="margin:10px 0"><input id="statsSearch" aria-label="ابحث في هذه القائمة" placeholder="ابحث باسم العنوان…" value="${esc(sl.query||"")}"></div>`:""}
     ${list.length?`<ul class="${listIsRows()?"condensed-list lib-grid":"grid lib-grid"}">${shown.map(m=>listIsRows()?condensedRow(m,"library"):libraryCard(m)).join("")}</ul>${loadMoreHtml("stats",shown.length,list.length)}`
     :`<p class="notice">${q?"لا يوجد عنوان مطابق لبحثك في هذه القائمة.":"لا توجد عناوين هنا بعد — أضف وقيّم عناوين وستظهر هنا."}</p>`}
   </section>`;
@@ -6015,7 +6103,7 @@ function librarySection(){
     <div class="sec-head"><h2>مكتبتي</h2><span class="sec-head-side"><span class="dim">${Math.min(state.pageLimits.library,list.length)} من ${list.length} عنوان</span>${viewAllBtn("libraryAll","مكتبتي")}</span></div>
     ${filterRows.map((row,i)=>`<div class="filters lib-filters" style="display:grid;grid-template-columns:repeat(${row.length},minmax(0,1fr));gap:8px;margin-top:${i?8:12}px">${row.map(([k,l])=>`<button type="button" class="chip ${state.filter===k?"on":""}" data-filter="${k}" aria-pressed="${state.filter===k}" style="width:100%;min-width:0;height:44px;min-height:44px;padding:0 2px;font-size:12.5px;white-space:nowrap">${l}</button>`).join("")}</div>`).join("")}
     <div class="row" style="margin-top:12px">
-      <input id="libSearch" aria-label="ابحث في مكتبتك" placeholder="ابحث باسم العنوان…" value="${esc(state.search)}" style="background:var(--surface)">
+      <input id="libSearch" aria-label="ابحث في مكتبتك" placeholder="ابحث باسم العنوان…" value="${esc(state.search)}">
     </div>
     ${listControlsHtml("library","تاريخ الإضافة")}
     ${list.length?`<ul class="${listIsRows()?"condensed-list lib-grid":"grid lib-grid"}">${list.slice(0,state.pageLimits.library).map(m=>listIsRows()?condensedRow(m,"library"):card(m)).join("")}</ul>${loadMoreHtml("library",Math.min(state.pageLimits.library,list.length),list.length)}`
@@ -6052,7 +6140,7 @@ function tasteSection(){
     <h3>توزيع تقييماتك</h3>
     ${Object.entries(dist).sort((a,b)=>b[0]-a[0]).map(([score,count])=>`<button type="button" class="stat-bar-row stat-bar-btn" data-stats-list="rating" data-stats-key="${score}" aria-label="افتح العناوين التي قيّمتها ${score} من 10: ${count} عنوانًا"><span class="stat-bar-label" dir="ltr"><b>${score} / 10</b></span><span class="bar bar-rate"><i style="width:${Math.max(2,count/maxDist*100)}%"></i></span><span class="stat-bar-count"><b>${count}</b> <small>عنوان</small></span></button>`).join("")}
     <h3>${top.length?`عناوينك ذات التسع درجات فأكثر (${top.length})`:"أعلى عناوينك تقييمًا"}</h3>
-    <div class="top-rated-grid">${shownTop.map(m=>`<button type="button" class="top-rated-chip" data-open-title="${esc(m.title)}" data-open-year="${m.year||""}" data-open-type="${m.type||"movie"}" aria-label="صفحة ${esc(m.title)} — تقييمك ${m.rating} من 10"><span class="top-rated-title" dir="ltr"><bdi>${titleHtml(m.title)}</bdi></span><span class="top-rated-score" dir="ltr">${statIcon("starFill")}${m.rating}/10</span></button>`).join("")}</div>
+    <div class="top-rated-grid">${shownTop.map(m=>`<button type="button" class="top-rated-chip" data-card-title="${esc(m.title)}" data-card-year="${m.year||""}" data-card-type="${m.type||"movie"}" data-open-title="${esc(m.title)}" data-open-year="${m.year||""}" data-open-type="${m.type||"movie"}" aria-label="صفحة ${esc(m.title)} — تقييمك ${m.rating} من 10"><span class="top-rated-poster" style="background:linear-gradient(165deg,${hue(m.title)},#120e1a 135%)"><span class="top-rated-fall" dir="ltr">${esc((m.title||"?")[0])}</span>${posterImg(m.title,"top-rated-img",m)}</span><span class="top-rated-main"><span class="top-rated-title" dir="ltr"><bdi>${titleHtml(m.title)}</bdi></span><span class="top-rated-meta">${TYPE_AR[m.type]||"فيلم"}${m.year?` · <span dir="ltr">${m.year}</span>`:""}${genresFor(m.title,m).length?` · ${esc(genresFor(m.title,m).join(" · "))}`:""}</span><span class="top-rated-score" dir="ltr">${statIcon("starFill")}${m.rating}/10</span></span></button>`).join("")}</div>
     ${genres.length?`<h3>أنواعك الأكثر حضورًا في مكتبتك</h3>
     ${genres.map(([g,c])=>`<button type="button" class="stat-bar-row stat-bar-btn" data-stats-list="genre" data-stats-key="${esc(g)}" data-stats-label="${esc(g)}" aria-label="افتح عناوينك في ${esc(g)}: ${c} عنوانًا"><span class="stat-bar-label">${esc(g)}</span><span class="bar"><i style="width:${Math.max(4,c/maxGenre*100)}%"></i></span><span class="stat-bar-count"><b>${c}</b> <small>عنوان</small></span></button>`).join("")}`:""}
     <p class="dim" style="margin-top:16px;font-size:12px">كل الأرقام هنا من مكتبتك وتقييماتك في MMZ فقط، وتتحدث كلما أضفت أو قيّمت.</p>
@@ -6891,7 +6979,7 @@ function openDetail(m,restoring){
   </div>
   <p class="dim detail-rate-note">يُحفظ تقييمك هنا فورًا.</p>`}
   <div class="row" style="margin-top:12px">
-    <button type="button" class="btn" id="dFav" aria-pressed="${m.fav}" ${m.fav?'style="background:var(--crimson);color:#fff"':""}>♥ مفضل</button>
+    <button type="button" class="btn${m.fav?" fav-on":""}" id="dFav" aria-pressed="${m.fav}">${setIcon(m.fav?"heartFill":"heart")}مفضل</button>
     ${m._temp?"":`<button type="button" class="btn" id="dRemoveList" style="color:var(--crimson)">🗑 إزالة من قائمتي</button>`}
   </div>
   ${m.type!=="movie"?`<h3>تقدّمي 📺</h3>
@@ -9420,7 +9508,7 @@ function profileSection(){
     <button type="button" class="chip" data-stats-list="type" data-stats-key="series" aria-label="افتح مسلسلاتي: ${st.byType.series||0}">${setIcon("tv")}مسلسلات (${st.byType.series||0})</button>
     <button type="button" class="chip" data-stats-list="type" data-stats-key="anime" aria-label="افتح الأنمي في مكتبتي: ${st.byType.anime||0}">${setIcon("flower")}أنمي (${st.byType.anime||0})</button>
   </div>
-  ${Object.keys(st.decades).length?`<h3>عقودي المفضلة</h3><div class="decade-chips">${Object.entries(st.decades).sort((a,b)=>b[1]-a[1]||b[0]-a[0]).map(([d,c])=>`<button type="button" class="chip" data-stats-list="decade" data-stats-key="${d}" aria-label="افتح عناوينك من عقد ${d} إلى ${Number(d)+9}: ${c} عنوانًا"><b dir="ltr">${d}s</b><small>${c} عنوان</small></button>`).join("")}</div>`:""}
+  ${Object.keys(st.decades).length?`<h3>عقودي المفضلة</h3><div class="decade-chips">${(()=>{const ds=Object.entries(st.decades).sort((a,b)=>b[1]-a[1]||b[0]-a[0]);const mx=ds[0][1];return ds.map(([d,c],i)=>`<button type="button" class="chip${i===0?" is-top":""}" style="--decade-share:${Math.max(8,Math.round(c/mx*100))}%" data-stats-list="decade" data-stats-key="${d}" aria-label="افتح عناوينك من عقد ${d} إلى ${Number(d)+9}: ${c} عنوانًا${i===0?" — عقدك الأقوى":""}"><span class="decade-crown">${i===0?statIcon("starFill")+"الأقوى":""}</span><b dir="ltr">${d}s</b><small>${c} عنوان</small><span class="decade-meter" aria-hidden="true"><i></i></span></button>`).join("");})()}</div>`:""}
   </section>`;
 }
 
