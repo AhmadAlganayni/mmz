@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v245-2026-12-24";
+const VERSION = "v246-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1231,6 +1231,8 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 #detail .scoregrid>div{display:flex!important;flex-direction:column!important;align-items:center!important;height:auto!important;min-height:0!important}
 .cast-card img,.person-card img{object-fit:cover!important}
 img[alt^="صورة"]{font-size:0!important;color:transparent!important}
+/* v246 (Ahmad 09:57): toast stable, no jump. */
+.toast,.undo-bar{animation:none!important;transform:none!important;transition:opacity .2s!important}
 .hrow>.award-card{padding-bottom:12px!important}
 /* v224 (Ahmad 01:45): rating tiles sized to content. */
 .scoregrid{align-items:start!important}
