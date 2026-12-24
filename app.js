@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v239-2026-12-24";
+const VERSION = "v240-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -11394,7 +11394,12 @@ function viewAllSection(){
     <p class="disc-active" aria-live="polite">${esc(catNote)}</p>
     <p class="dim">${esc(data.note)}</p>
     ${personal?listControlsHtml("viewAll",data.kind==="watched"?"تاريخ المشاهدة":"تاريخ الإضافة"):""}
-    ${items.length?`<ul class="${ulClass}" id="viewAllGrid">${shown.map(x=>viewAllCard(x,data)).join("")}</ul>${viewAllMoreHtml(shown.length,items.length,data.endless)}`
+    ${items.length?(data.kind==="trending"&&category==="all"&&!String(va.key||"").includes("buzz")
+      ?[["movie","أفلام الرواج"],["series","مسلسلات الرواج"],["anime","أنمي الرواج"]].map(([ch,label])=>{
+          const group=items.filter(x=>x.chart===ch);
+          return group.length?`<div class="row-head"><h3 class="row-title">${label} (${group.length})</h3></div><ul class="hrow box-hrow">${group.map(x=>viewAllCard(x,data)).join("")}</ul>`:"";
+        }).join("")
+      :`<ul class="${ulClass}" id="viewAllGrid">${shown.map(x=>viewAllCard(x,data)).join("")}</ul>${viewAllMoreHtml(shown.length,items.length,data.endless)}`)
     :`<p class="notice">${esc(emptyText)}</p>`}
   </section>`;
 }
