@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v224-2026-12-24";
+const VERSION = "v225-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1176,6 +1176,12 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 .scoregrid{align-items:start!important}
 .scoregrid>div{padding:8px 4px!important;gap:2px!important}
 .scoregrid>div>span:not(.rate-line):not(.rate-votes){font-size:11px!important;white-space:nowrap!important;line-height:1.2!important}
+/* v225 (Ahmad 07:24): equal cards, buttons pinned bottom. */
+.hrow .mini .mini-actions,.sec-grid .mini .mini-actions,.hrow .award-card .mini-actions{margin-top:auto!important}
+.award-card .my-rating-box{flex:0 0 34px!important;min-height:34px!important}
+.award-card:not(:has(>.my-rating-box))>.card-syn{margin-top:38px!important}
+.award-card .mini-actions:has(>button:only-child){grid-template-columns:1fr 1fr!important}
+.award-card .mini-actions>button:only-child{grid-column:1!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
