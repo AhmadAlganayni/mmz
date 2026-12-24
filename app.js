@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v251-2026-12-24";
+const VERSION = "v252-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1847,7 +1847,7 @@ let backupTimer=null;
    Existing users (Ahmad) have stored movies, never hit that call,
    and saw a working app. Declared here, before any boot save(). */
 let saveTimer=null;
-const DEFAULT_PROXY_URL="https://mmz-proxy.vercel.app";
+const DEFAULT_PROXY_URL="https://mmz-proxy.midoooooboss.workers.dev";
 /* v55: the old workers.dev host returned HTTP 202 challenge bodies to
    Ahmad's phone, so the import proxy moved to Vercel. Any stored copy
    of that exact old default (localStorage or an imported backup) is
