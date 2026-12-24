@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v230-2026-12-24";
+const VERSION = "v231-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1174,6 +1174,12 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 /* v229 (Ahmad 08:46): card never taller than screen. */
 .hrow>.mini{max-height:calc(100dvh - 150px)!important}
 .award-card .award-cat-line{padding:6px 8px!important}
+/* v231 (Ahmad 09:03): award box compact, buttons visible. */
+.award-card .award-cats{gap:4px!important}
+.award-card .award-cat-line{padding:5px 7px!important;font-size:12px!important;line-height:1.35!important}
+.award-card .award-cat-line b{font-size:12.5px!important}
+.award-card .card-syn{flex:0 0 36px!important;height:36px!important;min-height:36px!important;max-height:36px!important;-webkit-line-clamp:2!important;line-clamp:2!important}
+.hrow>.mini{max-height:calc(100dvh - 170px)!important}
 .hrow>.award-card{padding-bottom:12px!important}
 /* v224 (Ahmad 01:45): rating tiles sized to content. */
 .scoregrid{align-items:start!important}
