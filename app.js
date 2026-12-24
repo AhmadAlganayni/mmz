@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v227-2026-12-24";
+const VERSION = "v228-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -10342,6 +10342,8 @@ function trendingCard(x){
     <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
     <span class="mini-meta">${TYPE_AR[x.type]||"فيلم"}${x.year?` · <span dir="ltr">${x.year}</span>`:""} · ${x.chart==="anime"?"AniList":"IMDb"}</span>
     ${genreChips(x.title,x)}
+    ${ratingsRow(x.title,x.imdbRating??null,x.year)}
+    ${myRatingBox(x.title,x.year)}
     <span class="trend-evidence card-flex-zone">${trendMoveBadge(x)}
     ${x.buzzNews?(x.buzzNewsLink?`<a class="badge match badge-link" href="${esc(safeHref(x.buzzNewsLink))}" target="_blank" rel="noopener noreferrer" aria-label="افتح الخبر عن ${esc(x.title)}${x.buzzNewsHeadline?`: ${esc(x.buzzNewsHeadline)}`:""}">💬 في الأخبار${x.buzzNews>1?` (${x.buzzNews})`:""} ↗</a>`:`<button type="button" class="badge match badge-link" data-view-all="newsAll" data-view-all-title="نبض الشاشة" aria-label="افتح أخبار اليوم عن ${esc(x.title)}">💬 في الأخبار${x.buzzNews>1?` (${x.buzzNews})`:""}</button>`):""}
     ${x.buzzAwards?(x.buzzAwardsLink?`<a class="badge match badge-link" href="${esc(safeHref(x.buzzAwardsLink))}" target="_blank" rel="noopener noreferrer" aria-label="افتح خبر الجوائز عن ${esc(x.title)}">🏆 في حديث الجوائز ↗</a>`:`<button type="button" class="badge match badge-link" data-view-all="awards-headlines" data-view-all-title="حديث الجوائز" aria-label="افتح حديث الجوائز">🏆 في حديث الجوائز</button>`):""}
@@ -10349,8 +10351,7 @@ function trendingCard(x){
     ${x.relStatus?`<button type="button" class="badge match badge-link" data-view-all="${x.relStatus==="recent"?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">${x.relStatus==="recent"?`🆕 صدر حديثًا · ${dateLabelAr(x.relIso)}`:x.relStatus==="soon"?`📅 يصدر قريبًا · ${dateLabelAr(x.relIso)}`:x.relStatus==="future"?`📅 يصدر ${dateLabelAr(x.relIso)}`:"📅 لم يصدر بعد — موعده غير معلن"}</button>`:""}
     ${x.taste?`<span class="badge match">⭐ من أنواعك المفضلة</span>`:""}
     ${!x.buzzNews&&!x.buzzAwards&&!x.buzzBox&&!x.relStatus&&!x.taste&&x.move==null&&!x.isNew?`<span class="badge match">${x.chart==="anime"?"🎌 من متصدّري الأنمي الآن":"🔥 من الأكثر رواجًا الآن"}</span>`:""}</span>
-    ${ratingsRow(x.title,x.imdbRating??null,x.year)}
-    ${myRatingBox(x.title,x.year)}
+
     <span class="mini-actions">
       ${inLib?actBtn("disabled","✓","في قائمتك"):actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${released?watchedBtn(x.title,x.year,x.type||"movie",x):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
@@ -10519,11 +10520,11 @@ function awardCard(x){
     </button>
     <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
     <span class="mini-meta">${TYPE_AR[x.type]||"فيلم"}${x.year?` · <span dir="ltr">${x.year}</span>`:""}</span>
-    <button type="button" class="badge match award-badge badge-link" data-view-all="${x.row?`awards-${x.row}`:"awardsAll"}" data-view-all-title="موسم الجوائز" aria-label="افتح موسم الجوائز">${anyWin?`🏆 فاز${lines.length>1?` بـ${lines.length} جوائز`:""}`:`🎟️ مرشح${lines.length>1?` في ${lines.length} فئات`:""}`}</button>
-    <span class="award-cats">${lines.map(a=>`<span class="award-cat-line">${a.person?`<span class="award-person" dir="ltr">${esc(a.person)}</span>`:""}<b>${a.status==="winner"?"🏆 فاز بـ":"🎟️ مرشح لـ"}${esc(a.cat)}</b><span>الجائزة: ${esc(a.ceremony)}</span></span>`).join("")}</span>
     ${genreChips(x.title,x)}
     ${ratingsRow(x.title,null,x.year)}
     ${myRatingBox(x.title,x.year)}
+    <button type="button" class="badge match award-badge badge-link" data-view-all="${x.row?`awards-${x.row}`:"awardsAll"}" data-view-all-title="موسم الجوائز" aria-label="افتح موسم الجوائز">${anyWin?`🏆 فاز${lines.length>1?` بـ${lines.length} جوائز`:""}`:`🎟️ مرشح${lines.length>1?` في ${lines.length} فئات`:""}`}</button>
+    <span class="award-cats">${lines.map(a=>`<span class="award-cat-line">${a.person?`<span class="award-person" dir="ltr">${esc(a.person)}</span>`:""}<b>${a.status==="winner"?"🏆 فاز بـ":"🎟️ مرشح لـ"}${esc(a.cat)}</b><span>الجائزة: ${esc(a.ceremony)}</span></span>`).join("")}</span>
     ${cardSynopsisHtml(x.title,x.year,x.type||"movie")}
     <span class="mini-actions">
       ${inLib&&!watched?actBtn("disabled","✓","في قائمتك"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
@@ -10654,6 +10655,8 @@ function boxOfficeCard(x){
     <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="movie" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
     <span class="mini-meta">فيلم${x.year?` · <span dir="ltr">${x.year}</span>`:""} · شباك التذاكر</span>
     ${genreChips(x.title,x)}
+    ${ratingsRow(x.title,x.imdbRating??null,x.year)}
+    ${myRatingBox(x.title,x.year)}
     <span class="box-evidence card-flex-zone">${x.milestone?`<button type="button" class="badge match badge-link" data-view-all="boxoffice-miles" data-view-all-title="إنجازات الشباك" aria-label="افتح إنجازات شباك التذاكر">🏆 تجاوز ${x.milestone>=1000?(x.milestone/1000)+" مليار":x.milestone+" مليون"} دولار عالميًا</button>`:""}
     <span class="money-lines">
       <span class="money-line"><span>نهاية الأسبوع</span><b>${moneyAr(x.weekendGross)}</b></span>
@@ -10662,8 +10665,7 @@ function boxOfficeCard(x){
       ${x.budget?`<span class="money-line"><span>الميزانية</span><b>${moneyAr(x.budget)}</b></span>`:""}
       ${mult&&mult>=1?`<span class="money-line"><span>مقابل الميزانية</span><b dir="ltr">×${mult.toFixed(1)}</b></span>`:""}
     </span></span>
-    ${ratingsRow(x.title,x.imdbRating??null,x.year)}
-    ${myRatingBox(x.title,x.year)}
+
     <span class="mini-actions">
       ${inLib&&!watched?actBtn("disabled","✓","في قائمتك"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="movie"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${watchedBtn(x.title,x.year,"movie",x)}
@@ -10735,11 +10737,11 @@ function onThisDayCard(x){
     </button>
     <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
     <span class="mini-meta">${TYPE_AR[x.type]||"فيلم"} · <span dir="ltr">${x.year}</span></span>
-    <button type="button" class="badge match onday-badge badge-link" data-view-all="${x.milestone?"onday-miles":"ondayAll"}" data-view-all-title="في مثل هذا اليوم" aria-label="افتح في مثل هذا اليوم">${x.milestone?`🎂 ${x.milestone} عامًا اليوم`:`📅 منذ ${x.yearsAgo} ${x.yearsAgo===1?"عام":x.yearsAgo===2?"عامين":x.yearsAgo<=10?"أعوام":"عامًا"}`}</button>
-    <span class="mini-meta">صدر: ${dateLabelAr(x.releaseDate)}</span>
     ${genreChips(x.title,x)}
     ${ratingsRow(x.title,x.imdbRating??null,x.year)}
     ${myRatingBox(x.title,x.year)}
+    <button type="button" class="badge match onday-badge badge-link" data-view-all="${x.milestone?"onday-miles":"ondayAll"}" data-view-all-title="في مثل هذا اليوم" aria-label="افتح في مثل هذا اليوم">${x.milestone?`🎂 ${x.milestone} عامًا اليوم`:`📅 منذ ${x.yearsAgo} ${x.yearsAgo===1?"عام":x.yearsAgo===2?"عامين":x.yearsAgo<=10?"أعوام":"عامًا"}`}</button>
+    <span class="mini-meta">صدر: ${dateLabelAr(x.releaseDate)}</span>
     ${cardSynopsisHtml(x.title,x.year,x.type||"movie")}
     <span class="mini-actions">
       ${inLib&&!watched?actBtn("disabled","✓","في قائمتك"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
