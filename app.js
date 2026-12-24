@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v252-2026-12-24";
+const VERSION = "v253-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1257,6 +1257,11 @@ main,#app,body{padding-bottom:12px!important}
 #detail .scoregrid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;align-items:start!important}
 #detail .scoregrid>div{height:88px!important;max-height:88px!important;overflow:hidden!important}
 #detail .scoregrid .rate-line{font-size:13px!important}
+/* v253: centered compact tiles, news contain, no dead bottom. */
+#detail .scoregrid>div{height:80px!important;max-height:80px!important;text-align:center!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important}
+#detail .scoregrid .rate-line{font-size:12px!important;justify-content:center!important}
+.news-card img,.news img{object-fit:contain!important;background:#0a1230!important}
+main,#app,body{padding-bottom:8px!important}
 img{decoding:async}
 .hrow>.award-card{padding-bottom:12px!important}
 /* v224 (Ahmad 01:45): rating tiles sized to content. */
