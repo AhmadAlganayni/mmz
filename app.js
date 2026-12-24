@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v249-2026-12-24";
+const VERSION = "v250-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1248,6 +1248,11 @@ img[alt^="صورة"]{font-size:0!important;color:transparent!important}
 /* v249: no dead page bottom. */
 main,#app,body{padding-bottom:12px!important}
 .sec-grid,.hrow{margin-bottom:0!important;padding-bottom:0!important}
+/* v250: rating tiles compact, no lag. */
+.mini{content-visibility:visible!important}
+#detail .scoregrid>div{height:auto!important;min-height:0!important;max-height:96px!important;overflow:visible!important;padding:8px 4px!important}
+#detail .scoregrid .rate-line{font-size:15px!important;white-space:nowrap!important}
+.my-rate{padding:5px 10px!important;font-size:13px!important}
 img{decoding:async}
 .hrow>.award-card{padding-bottom:12px!important}
 /* v224 (Ahmad 01:45): rating tiles sized to content. */
