@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v241-2026-12-24";
+const VERSION = "v242-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1213,6 +1213,10 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 .scoregrid .rate-line{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;max-width:100%!important;overflow:visible!important}
 .scoregrid .rate-line b{font-size:13px!important;white-space:nowrap!important}
 .ratings-row,.mini-ratings{flex-wrap:wrap!important}
+/* v242 (Ahmad 09:44): rating tiles compact, content-sized. */
+.scoregrid{align-items:start!important}
+.scoregrid>div{height:auto!important;min-height:0!important;padding:9px 4px!important;gap:2px!important}
+.scoregrid .rate-votes{min-height:0!important}
 .hrow>.award-card{padding-bottom:12px!important}
 /* v224 (Ahmad 01:45): rating tiles sized to content. */
 .scoregrid{align-items:start!important}
@@ -10450,7 +10454,8 @@ async function refreshTrending(manual){
       .forEach(x=>{ if(x.poster&&posterAllowed(x.title,x.poster,x)&&!posterCache[x.title]) posterCache[x.title]=x.poster; });
     schedulePosterCacheSave();
     const ae=document.activeElement;
-    if(!state.drawer&&!state.view&&!detailIsOpen(document.querySelector("#detail"))
+    if(state.view==="viewAll"&&String(state.viewAll?.key||"").startsWith("trending")) openView("viewAll","viewAll");
+    else if(!state.drawer&&!state.view&&!detailIsOpen(document.querySelector("#detail"))
        &&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))
       refreshSectionById("trending",trendingSection);
     
@@ -11397,7 +11402,7 @@ function viewAllSection(){
     ${items.length?(data.kind==="trending"&&category==="all"&&!String(va.key||"").includes("buzz")
       ?[["buzz","الكل يتحدث عنه"],["movie","أفلام الرواج"],["series","مسلسلات الرواج"],["anime","أنمي الرواج"]].map(([ch,label])=>{
           const group=ch==="buzz"?trendingBuzz(items):items.filter(x=>x.chart===ch);
-          return group.length?`<div class="row-head"><h3 class="row-title">${label} (${group.length})</h3></div><ul class="hrow box-hrow">${group.map(x=>viewAllCard(x,data)).join("")}</ul>`:"";
+          return group.length?`<div class="row-head"><h3 class="row-title">${label} (${group.length})</h3>${viewAllBtn("trending-"+ch,label)}</div><ul class="hrow box-hrow">${group.map(x=>viewAllCard(x,data)).join("")}</ul>`:"";
         }).join("")
       :`<ul class="${ulClass}" id="viewAllGrid">${shown.map(x=>viewAllCard(x,data)).join("")}</ul>${viewAllMoreHtml(shown.length,items.length,data.endless)}`)
     :`<p class="notice">${esc(emptyText)}</p>`}
@@ -14373,7 +14378,7 @@ idleLater(()=>mmzGuard("cache-caps",()=>{
   trimInMemoryCaches(false);
   enforceStorageBudget();
 }),3000);
-try{ if(restoreNav()){ sessionStorage.removeItem("mmz-restore-overlay"); armBackGuard(); }
+try{ armBackGuard(); if(restoreNav()){ sessionStorage.removeItem("mmz-restore-overlay"); armBackGuard(); }
 else { const ro=JSON.parse(sessionStorage.getItem("mmz-restore-overlay")||"null");
   sessionStorage.removeItem("mmz-restore-overlay");
   if(ro&&ro.drawer){ state.drawer=true; state.drawerTab=ro.tab||"settings";
