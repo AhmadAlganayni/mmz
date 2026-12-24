@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v257-2026-12-24";
+const VERSION = "v258-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1283,6 +1283,15 @@ main>*:last-child,#app>*:last-child{margin-bottom:0!important;padding-bottom:0!i
 .news-card .mini-actions{margin-top:auto!important}
 img{decoding:async}
 .hrow>.award-card{padding-bottom:12px!important}
+/* 2026-12-24 person works: poster NEVER cropped (contain in the fixed
+   2/3 frame, whole logo/landscape art visible), cards equal per row:
+   fixed poster/title/meta/rate rows, title clamped to 3 lines. */
+.filmography{grid-auto-rows:1fr!important;align-items:stretch!important}
+.film-card{display:flex!important;flex-direction:column!important;height:100%!important;min-width:0!important}
+.film-card img,.film-card .film-fall{width:100%!important;aspect-ratio:2/3!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#241d33,#120e1a)!important;border-radius:9px;flex:0 0 auto!important}
+.film-card .film-title{height:48px!important;min-height:48px!important;max-height:48px!important;flex:0 0 48px!important;line-height:16px!important;overflow:hidden!important;display:-webkit-box!important;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;align-content:center}
+.film-card .film-meta{height:18px!important;min-height:18px!important;flex:0 0 18px!important}
+.film-card .film-rate,.film-card .film-upcoming{height:22px!important;min-height:22px!important;flex:0 0 22px!important;margin-top:auto!important}
 /* v224 (Ahmad 01:45): rating tiles sized to content. */
 .scoregrid{align-items:start!important}
 .scoregrid>div{padding:8px 4px!important;gap:2px!important}
@@ -6529,7 +6538,7 @@ const brokenPosterUrls=new Set();
    Canon unwraps the proxy URL and collapses AniList sizes, so a
    broken variant condemns the source, not one size string. */
 let anilistCdnBroken=false;
-const posterCanon=u=>{ let v=String(u||"");
+const posterCanon=u=>{ let v=String(u||"").replace(/[?&]mmzv=\d+$/,""); /* display cache-bust is not identity */
   try{ const m=v.match(/\/poster-img\?u=([^&]+)/); if(m) v=decodeURIComponent(m[1]); }catch{}
   return v.replace(/@\._V1_[^/]*\.jpg$/,"@._V1_.jpg")
     .replace(/\/t\/p\/(w\d+|original)\//,"/t/p/original/")
@@ -6804,7 +6813,15 @@ const titleAliases=t=>[...new Set([canonTitle(t),...(LOOKUP_ALIASES[canonTitle(t
    (185/342/500/780), AniList extraLarge, TVMaze original, iTunes
    stored 1200, Wikipedia thumb 780. Speed kept via srcset: the
    browser picks by DPR, lazy/eager budgets unchanged. */
-const posterSized=(u,w)=>{ if(!u) return u;
+/* 2026-12-24 poster blur/slow root fix: the SW poster cache is
+   cache-first by exact URL, so a small/blurry variant cached by an
+   older build was served forever. Every displayed poster URL now
+   carries a cache version; bumping it forces one fresh fetch of the
+   right-sized file, then cache-first speed resumes. Stored/canonical
+   URLs stay clean (posterCanon strips the bust). */
+const POSTER_CACHE_BUST="mmzv=2";
+const bustPoster=u=>!u||/^data:/.test(u)||u.includes("mmzv=")?u:u+(u.includes("?")?"&":"?")+POSTER_CACHE_BUST;
+const posterSizedRaw=(u,w)=>{ if(!u) return u;
   if(/image\.tmdb\.org|media\.themoviedb\.org/.test(u)){ const tw=w<=185?185:w<=342?342:w<=500?500:780;
     return u.replace(/\/t\/p\/(w\d+|original)\//,`/t/p/w${tw}/`); }
   if(u.includes("m.media-amazon.com")) return u.replace(/@\._V1_.*\.jpg$/,`@._V1_QL90_UX${w}_.jpg`);
@@ -6817,9 +6834,10 @@ const posterSized=(u,w)=>{ if(!u) return u;
   /* v103: Wikimedia originals are already small; a synthesized thumb
      wider than the original returns 400 (LOTR). Use the original. */
   return u; };
+const posterSized=(u,w)=>bustPoster(posterSizedRaw(u,w));
 const posterSrcset=u=>{
   if(!/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.com/.test(u||"")) return "";
-  return ` srcset="${esc(posterSized(u,342))} 342w, ${esc(posterSized(u,500))} 500w, ${esc(posterSized(u,780))} 780w" sizes="(max-width:640px) 46vw, 180px"`; /* 2026-12-24: 780w candidate so DPR~3 cards (~170 CSS px = ~510 device px, detail-adjacent rows larger) never upscale a 500px file into blur; browser still picks by DPR */
+  return ` srcset="${esc(posterSized(u,342))} 342w, ${esc(posterSized(u,500))} 500w" sizes="(max-width:640px) 46vw, 180px"`; /* cards are ~170 CSS px: 500w covers DPR~3 (~510 device px) with no visible upscale; the old 780w candidate only made every card download slower on weak 4G */
 };
 const posterCors=u=>/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.com|upload\.wikimedia\.org|thumb\.wikimedia\.org/.test(u||"")?' crossorigin="anonymous"':"";
 let posterEagerBudget=4;
@@ -7035,7 +7053,7 @@ window.__mmzPosterRetry=async img=>{
   if(img.dataset.retried){ img.remove(); posterAttempted.set(title,Date.now()-45000); setTimeout(loadPosters,300); return; }
   img.dataset.retried="1";
   const u=await fetchPoster(title,m?.year||Number(img.dataset.posterYear)||null,m?.type||img.dataset.posterType||null,{bypass:[...brokenPosterUrls]});
-  if(u&&img.isConnected){ img.classList.remove("loaded"); img.src=img.classList.contains("pimg-detail")?posterSized(u,1000):posterSized(u,342); }
+  if(u&&img.isConnected){ img.classList.remove("loaded"); img.src=img.classList.contains("pimg-detail")?posterSized(u,1000):posterSized(u,500); }
   else { img.remove(); posterAttempted.set(title,Date.now()-45000); setTimeout(loadPosters,300); }
   if(u){ paintPoster(title,u,m?.year||Number(img.dataset.posterYear)||null,m?.type||img.dataset.posterType||null); if(m){ m.poster=u; save(); } }
 };
@@ -7073,7 +7091,10 @@ function paintPoster(title,url,year,type){
   const addImg=(box,cls)=>{
     if(!box||box.querySelector("img")) return;
     const img=document.createElement("img");
-    img.className=cls; img.alt="ملصق "+title; img.loading="lazy"; img.decoding="async";
+    img.className=cls; img.alt="ملصق "+title; img.decoding="async";
+    try{ const r=box.getBoundingClientRect();
+      if(r.bottom>0&&r.top<(window.innerHeight||800)+200){ img.loading="eager"; img.fetchPriority="high"; }
+      else img.loading="lazy"; }catch{ img.loading="lazy"; }
     img.referrerPolicy="no-referrer"; img.dataset.posterTitle=title;
     img.dataset.posterYear=year||""; img.dataset.posterType=type||"";
     img.onload=()=>img.classList.add("loaded");
@@ -7098,16 +7119,16 @@ function paintPoster(title,url,year,type){
     if(!slot&&!d.querySelector("img.pimg-detail")){
       const hero=d.querySelector(".detail-hero"); const titleEl=d.querySelector(".detail-title");
       if(hero){ const img=document.createElement("img");
-        img.className="pimg-detail"; img.alt="ملصق "+title; img.decoding="async";
+        img.className="pimg-detail"; img.alt="ملصق "+title; img.loading="eager"; try{img.fetchPriority="high";}catch{} img.decoding="async";
         img.dataset.posterTitle=title; img.onload=()=>img.classList.add("loaded");
         img.onerror=()=>window.__mmzPosterRetry&&window.__mmzPosterRetry(img);
-        img.src=posterSized(url,500); hero.insertBefore(img,titleEl||null); }
+        img.src=posterSized(url,1000); hero.insertBefore(img,titleEl||null); }
     }
     if(slot){ const img=document.createElement("img");
-      img.className="pimg-detail"; img.alt="ملصق "+title; img.decoding="async";
+      img.className="pimg-detail"; img.alt="ملصق "+title; img.loading="eager"; try{img.fetchPriority="high";}catch{} img.decoding="async";
       img.dataset.posterTitle=title; img.onload=()=>img.classList.add("loaded");
       img.onerror=()=>window.__mmzPosterRetry&&window.__mmzPosterRetry(img);
-      img.src=posterSized(url,500); slot.replaceWith(img); }
+      img.src=posterSized(url,1000); slot.replaceWith(img); }
   }
 }
 async function enrichPoster(m){
@@ -7171,7 +7192,30 @@ function ensureGenres(){
     }).catch(()=>{}).finally(()=>_genreInflight.delete(k));
   });
 }
+/* Visible posters first: lazy loading must never delay what Ahmad
+   is looking at. Promote on-screen poster imgs to eager/high and
+   preload the first few unloaded ones (same busted URL the img will
+   use, so the browser/SW dedupe to one fetch). */
+function preloadVisiblePosters(){
+  try{
+    const vh=window.innerHeight||800;
+    window.__mmzPreloaded=window.__mmzPreloaded||new Set();
+    let n=0;
+    document.querySelectorAll("img[data-poster-title]").forEach(img=>{
+      if(img.classList.contains("loaded")||img.complete&&img.naturalWidth) return;
+      const r=img.getBoundingClientRect();
+      if(r.bottom<0||r.top>vh+200||r.right<0||r.left>(window.innerWidth||400)) return;
+      img.loading="eager"; try{ img.fetchPriority="high"; }catch{}
+      const href=img.currentSrc||img.src;
+      if(href&&n<6&&!window.__mmzPreloaded.has(href)){ window.__mmzPreloaded.add(href); n++;
+        const l=document.createElement("link"); l.rel="preload"; l.as="image"; l.href=href;
+        if(img.crossOrigin) l.crossOrigin=img.crossOrigin;
+        document.head.appendChild(l); }
+    });
+  }catch{}
+}
 async function loadPosters(){
+  preloadVisiblePosters();
   try{ loadCardSynopses(); }catch{}
   try{ ensureGenres(); }catch{} /* v188: not gated behind the poster queue */
   /* v139 visible-first retry: a card WITH an <img> that never
@@ -8304,6 +8348,23 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
      released works. Move every untitled / no-year / future
      credit out of «أشهر الأعمال» into its own labelled section
      so nothing pretends to be a released titled film. */
+  /* 2026-12-24 (Ahmad screenshot): person works listed channels/news/
+     talk programmes (Biennale Channel, CHV Noticias, Días de cine,
+     National Theatre Live) as «مسلسل». Root: IMDb types them tvSeries,
+     so type alone cannot separate them — genre (News/Talk-Show/
+     Reality-TV/Game-Show), a Self/Guest/Host character in a series,
+     and channel/news/stage-live titles mark non-works. Filtered here
+     at render so cached person pages heal without a proxy publish,
+     and in the worker so fresh data is clean at the source. */
+  const isRealPersonWork=t=>{
+    if(!t||!String(t.title||"").trim()) return false;
+    const genres=(t.genres||[]).map(g=>String(g).toLowerCase());
+    if(genres.some(g=>["news","talk-show","reality-tv","game-show"].includes(g))) return false;
+    const title=String(t.title).trim();
+    if(/\b(?:theatre|theater) live\b/i.test(title)) return false;
+    if(t.type!=="movie"&&/\b(?:channel|noticias|news|talk show)\b/i.test(title)) return false;
+    if(t.type==="series"&&/^(?:self|himself|herself|themselves|guest|host|presenter|interviewee)\b/i.test(String(t.character||"").trim())) return false;
+    return true; };
   const isUntitledWork=t=>/^untitled\b/i.test(String(t.title||"").trim());
   const isUpcomingWork=t=>isUntitledWork(t)||!releaseState(t.title,t.year,t).released;
   const filmCard=t=>`<button type="button" class="film-card" data-film-title="${esc(t.title)}" data-film-year="${t.year||""}" data-film-type="${t.type||"movie"}" data-film-release="${t.releaseDate||""}" data-film-stage="${t.stage||""}" data-film-imdb="${t.imdbId||""}" aria-label="صفحة ${esc(t.title)}">
@@ -8313,11 +8374,11 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
     ${t.imdbRating?`<span class="film-rate" dir="ltr" title="تقييم IMDb" aria-label="تقييم IMDb ${Number(t.imdbRating).toFixed(1)} من 10">${brandIcon("imdb")}<b>★ ${Number(t.imdbRating).toFixed(1)}/10</b></span>`
       :isUpcomingWork(t)?`<span class="film-upcoming">${isUntitledWork(t)?"لم يصدر بعد · بلا عنوان رسمي بعد":"لم تُعلن سنة إصداره بعد"}</span>`
       :`<span class="film-rate film-rate-empty" aria-hidden="true"></span>`}</button>`;
-  const knownReleased=(data.knownFor||[]).filter(t=>!isUpcomingWork(t));
+  const knownReleased=(data.knownFor||[]).filter(t=>isRealPersonWork(t)&&!isUpcomingWork(t));
   const knownIds=new Set(knownReleased.map(t=>t.imdbId));
-  const rest=(data.filmography||[]).filter(t=>!knownIds.has(t.imdbId)&&!isUpcomingWork(t));
+  const rest=(data.filmography||[]).filter(t=>isRealPersonWork(t)&&!knownIds.has(t.imdbId)&&!isUpcomingWork(t));
   const upcomingById=new Map();
-  [...(data.knownFor||[]),...(data.filmography||[])].filter(isUpcomingWork)
+  [...(data.knownFor||[]),...(data.filmography||[])].filter(t=>isRealPersonWork(t)&&isUpcomingWork(t))
     .forEach(t=>{ if(!upcomingById.has(t.imdbId||t.title)) upcomingById.set(t.imdbId||t.title,t); });
   const upcoming=[...upcomingById.values()];
   d.innerHTML=`<button type="button" class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
@@ -8654,7 +8715,7 @@ function openDetail(m,restoring){
   d.innerHTML=`
   <div class="hero detail-hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
     <button type="button" class="btn detail-close" id="dClose" aria-label="أغلق التفاصيل">×</button>
-    ${posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),1000))}" decoding="async" fetchpriority="high" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" data-poster-year="${m.year||""}" data-poster-type="${m.type||""}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:`<span class="pimg-detail detail-noposter" role="img" aria-label="جارٍ جلب ملصق ${esc(m.title)}"><span aria-hidden="true">🎬</span><small>جارٍ جلب الملصق…</small></span>`}
+    ${posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),1000))}" loading="eager" decoding="async" fetchpriority="high" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" data-poster-year="${m.year||""}" data-poster-type="${m.type||""}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:`<span class="pimg-detail detail-noposter" role="img" aria-label="جارٍ جلب ملصق ${esc(m.title)}"><span aria-hidden="true">🎬</span><small>جارٍ جلب الملصق…</small></span>`}
     <span class="font-display detail-title" dir="${displayDir(m.title)}">${titleHtml(displayTitle(m.title))}</span>
     ${displayTitle(m.title)!==m.title?`<span class="detail-orig" dir="ltr">${esc(m.title)}</span>`:m.originalTitle&&m.originalTitle!==m.title?`<span class="detail-orig" dir="ltr">${esc(m.originalTitle)}</span>`:""}
     ${genreChips(m.title,m)}
@@ -8750,9 +8811,9 @@ function openDetail(m,restoring){
       if(h&&detailIsOpen(d)&&d.dataset.detailTitle===m.title) h.textContent="لا ملصق رسمي متاح بعد"; return; }
     if(!detailIsOpen(d)||d.dataset.detailTitle!==m.title) return;
     const hero=d.querySelector(".detail-hero .detail-noposter");
-    if(hero) hero.outerHTML=`<img src="${esc(posterSized(u,780))}" decoding="async" fetchpriority="high" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}">`;
+    if(hero) hero.outerHTML=`<img src="${esc(posterSized(u,1000))}" loading="eager" decoding="async" fetchpriority="high" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}">`;
     const pb=$("#dTrailerPlay",d);
-    if(pb&&!pb.querySelector("img")) pb.insertAdjacentHTML("afterbegin",`<img src="${esc(posterSized(u,780))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:.55">`);
+    if(pb&&!pb.querySelector("img")) pb.insertAdjacentHTML("afterbegin",`<img src="${esc(posterSized(u,500))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:.55">`);
   }).catch(()=>{ const h=d.querySelector(".detail-hero .detail-noposter small"); if(h) h.textContent="لا ملصق رسمي متاح بعد"; }); }
   { const _info0=titleInfoCache[infoKey(m)]||{};
     if(!_info0.trailerThumb) fetchTrailerId(m,_info0,infoKey(m)).then(id=>{
