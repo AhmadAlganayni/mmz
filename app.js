@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v229-2026-12-24";
+const VERSION = "v230-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -8550,6 +8550,7 @@ function openDetail(m,restoring){
     <div data-rate-service="letterboxd"><span class="rate-line">${brandIcon("letterboxd")}<b dir="ltr" data-rate-value>${_mr.lb!=null?"★ "+Number(_mr.lb).toFixed(1)+"/5":_unreleased?"غير مقيّم بعد":"—"}</b></span><span>Letterboxd</span>${_mr.lbVotes?`<span class="rate-votes">${votesAr(_mr.lbVotes)} مقيّم</span>`:""}</div>
     <div><b dir="ltr">${m.rating?m.rating+"/10":_unreleased?"غير مقيّم بعد":"—"}</b><span>تقييمي</span></div>
   </div>
+  ${detailAwardsHtml(m)}
   <div id="dInfo">${cardSynopsisText(m.title,m.year,m.type)?`<h3>النبذة</h3><p>${bidiHtml(cardSynopsisText(m.title,m.year,m.type))}</p>`:`<p class="dim">جارٍ جلب النبذة والتفاصيل…</p>`}</div>
   <div id="dPeople"><p class="dim" role="status">جارٍ جلب الطاقم والتصنيف العمري…</p></div>
   ${m.type!=="movie"?`<h3 class="ep-head">المواسم والحلقات 📺<span class="ep-season-count" id="dSeasonCount" hidden></span></h3><div id="dEpisodes"><p class="dim" role="status">جارٍ جلب المواسم والحلقات…</p></div>`:""}
@@ -10506,6 +10507,11 @@ function mergeAwardTitles(list){
     else map.set(k,{...x,awards:[line]});
   }
   return [...map.values()];
+}
+function detailAwardsHtml(m){
+  const lines=(typeof AWARDS_RECORD!=="undefined"?AWARDS_RECORD:[]).filter(x=>normTitle(x.title)===normTitle(m.title)&&(!x.year||!m.year||Math.abs(x.year-m.year)<=1));
+  if(!lines.length) return "";
+  return `<h3>الجوائز والترشيحات 🏆</h3><span class="award-cats">${lines.map(a=>`<span class="award-cat-line">${a.person?`<span class="award-person" dir="ltr">${esc(a.person)}</span>`:""}<b>${a.status==="winner"?"🏆 فاز بـ":"🎟️ مرشح لـ"}${esc(a.cat)}</b><span>الجائزة: ${esc(a.ceremony)}</span></span>`).join("")}</span>`;
 }
 function awardCard(x){
   const inLib=inLibraryTitle(x.title,x,x.year);
