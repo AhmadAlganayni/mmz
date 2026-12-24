@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v236-2026-12-24";
+const VERSION = "v237-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1197,6 +1197,16 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 .scoregrid .rate-line svg,.scoregrid .rate-line img{width:16px!important;height:16px!important}
 .scoregrid>div>span:not(.rate-line):not(.rate-votes){white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.25!important}
 .scoregrid .rate-votes{min-height:16px!important}
+/* v237 (Ahmad 09:21): settings audit batch. */
+.follow-privacy input[type="checkbox"]{appearance:none!important;-webkit-appearance:none!important;width:52px!important;height:30px!important;flex:0 0 52px!important;border-radius:999px!important;border:1px solid rgba(232,179,75,.5)!important;background:#1a2438!important;position:relative!important;cursor:pointer!important;margin:0!important}
+.follow-privacy input[type="checkbox"]::after{content:""!important;position:absolute!important;top:3px!important;inset-inline-start:3px!important;width:22px!important;height:22px!important;border-radius:50%!important;background:#8b93a7!important;transition:transform .2s,background .2s!important}
+.follow-privacy input[type="checkbox"]:checked{background:rgba(232,179,75,.25)!important}
+.follow-privacy input[type="checkbox"]:checked::after{transform:translateX(-22px)!important;background:#ffd76a!important}
+.profile-type-chips .chip{height:auto!important;min-height:64px!important;padding:10px 7px!important;flex-direction:column!important;gap:3px!important}
+.stat small,.stat span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+.top-rated-poster{aspect-ratio:2/3!important}
+.top-rated-main{padding:10px 8px 12px!important;gap:6px!important;justify-content:flex-start!important}
+.top-rated-score{margin-top:2px!important}
 .hrow>.award-card{padding-bottom:12px!important}
 /* v224 (Ahmad 01:45): rating tiles sized to content. */
 .scoregrid{align-items:start!important}
@@ -11733,7 +11743,7 @@ function settingsSection(){
   <h3>شارة المزامنة</h3>
   <label class="follow-privacy"><input type="checkbox" id="syncBadgeToggle" ${state.showSyncBadge?"checked":""}>
   <span>إظهار الرقم الأحمر بعدد المزامنات المعلّقة فوق زر الإعدادات</span></label>
-  <p class="dim" style="margin:6px 0 0">إخفاؤه لا يوقف المزامنة ولا يمسّ الطابور — العدد يبقى ظاهرًا داخل تبويب «المزامنة» نفسه.</p>
+  <p class="dim" style="margin:6px 0 0">إخفاء الرقم لا يوقف المزامنة، ويبقى العدد داخل تبويب المزامنة.</p>
   <h3>${setIcon("pin")}موقعي للسينمات</h3>
   ${locationPicker()}
   </section>`+tasteSection()+designerCreditHtml();
