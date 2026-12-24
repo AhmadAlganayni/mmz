@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v233-2026-12-24";
+const VERSION = "v234-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -10535,7 +10535,10 @@ function awardCard(x){
   const released=rs.released;
   const rem=reminderFor(x.title,rs.year||x.year);
   const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${rs.year||x.year||""}" data-rel-type="${x.type||"movie"}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(dateLabelAr(rs.iso)):"موعد غير معلن بعد"}"`;
-  const lines=(x.awards&&x.awards.length?x.awards:[{person:x.person||null,cat:x.cat,ceremony:x.ceremony,status:x.status}]);
+  const lines=[...(x.awards&&x.awards.length?x.awards:[{person:x.person||null,cat:x.cat,ceremony:x.ceremony,status:x.status}])].sort((a,b)=>{
+    const rank=v=>(v.status==="winner"?0:100)+(/أفضل فيلم|أفضل مسلسل/.test(v.cat||"")?0:/مخرج/.test(v.cat||"")?1:/ممثل|ممثلة|تمثيل/.test(v.cat||"")?2:3);
+    return rank(a)-rank(b);
+  });
   const anyWin=lines.some(a=>a.status==="winner");
   return `<li class="mini award-card" data-rec-context="awards" data-card-title="${esc(x.title)}" data-card-year="${x.year||""}" data-card-type="${x.type||"movie"}">
     <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" aria-label="صفحة ${esc(x.title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
@@ -10548,7 +10551,7 @@ function awardCard(x){
     ${ratingsRow(x.title,null,x.year)}
     ${myRatingBox(x.title,x.year)}
     <button type="button" class="badge match award-badge badge-link" data-view-all="${x.row?`awards-${x.row}`:"awardsAll"}" data-view-all-title="موسم الجوائز" aria-label="افتح موسم الجوائز">${anyWin?`🏆 فاز${lines.length>1?` بـ${lines.length} جوائز`:""}`:`🎟️ مرشح${lines.length>1?` في ${lines.length} فئات`:""}`}</button>
-    <span class="award-cats">${lines.slice(0,2).map(a=>`<span class="award-cat-line">${a.person?`<span class="award-person" dir="ltr">${esc(a.person)}</span>`:""}<b>${a.status==="winner"?"🏆 فاز بـ":"🎟️ مرشح لـ"}${esc(a.cat)}</b><span>الجائزة: ${esc(a.ceremony)}</span></span>`).join("")}${lines.length>2?`<span class="award-cat-line"><b>+${lines.length-2} ترشيحات أخرى</b></span>`:""}</span>
+    <span class="award-cats">${lines.slice(0,1).map(a=>`<span class="award-cat-line">${a.person?`<span class="award-person" dir="ltr">${esc(a.person)}</span>`:""}<b>${a.status==="winner"?"🏆 فاز بـ":"🎟️ مرشح لـ"}${esc(a.cat)}</b><span>الجائزة: ${esc(a.ceremony)}</span></span>`).join("")}${lines.length>1?`<span class="award-cat-line"><b>+${lines.length-1} ترشيحات أخرى — التفاصيل داخل الصفحة</b></span>`:""}</span>
     ${cardSynopsisHtml(x.title,x.year,x.type||"movie")}
     <span class="mini-actions">
       ${inLib&&!watched?actBtn("disabled","✓","في قائمتك"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
