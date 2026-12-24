@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v258-2026-12-24";
+const VERSION = "v259-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1299,6 +1299,22 @@ img{decoding:async}
 /* v225 (Ahmad 07:24): equal cards, buttons pinned bottom. */
 .hrow .mini .mini-actions,.sec-grid .mini .mini-actions,.hrow .award-card .mini-actions{margin-top:auto!important}
 .award-card .my-rating-box{flex:0 0 34px!important;min-height:34px!important}
+
+/* 2026-12-24 rating tiles REBUILT (Ahmad: big/plain/unequal, clipped):
+   one identical 3-row structure in all four tiles (logo+value / name /
+   rater count, placeholder row when a count is missing), compact equal
+   centred elegant. This block is LAST and wins over every older layer. */
+#detail .scoregrid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;align-items:stretch!important;margin-top:12px!important}
+#detail .scoregrid>div{display:grid!important;grid-template-rows:20px 14px 13px!important;align-items:center!important;justify-items:center!important;align-content:center!important;gap:2px!important;height:70px!important;min-height:70px!important;max-height:70px!important;padding:7px 2px 6px!important;min-width:0!important;overflow:hidden!important;text-align:center!important;background:linear-gradient(165deg,#1c2650,#0c1430)!important;border:1px solid rgba(245,197,66,.38)!important;border-radius:14px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 4px 14px rgba(0,0,0,.35)!important;box-sizing:border-box!important}
+#detail .scoregrid .rate-line{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:3px!important;height:20px!important;max-width:100%!important;overflow:hidden!important;direction:ltr!important;white-space:nowrap!important}
+#detail .scoregrid .rate-line .brand-ic{margin:0!important;flex:0 0 auto!important;display:inline-flex!important;align-items:center!important}
+#detail .scoregrid .rate-line svg,#detail .scoregrid .rate-line img{height:14px!important;width:auto!important;max-width:28px!important;flex:0 0 auto!important}
+#detail .scoregrid .rate-star-ic{color:#f5c542!important;font-size:13px!important;line-height:1!important;flex:0 0 auto!important}
+#detail .scoregrid .rate-line b{font-size:12px!important;font-weight:800!important;line-height:20px!important;white-space:nowrap!important;font-variant-numeric:tabular-nums!important;color:#fff!important}
+#detail .scoregrid .rate-name{display:block!important;height:14px!important;line-height:14px!important;font-size:clamp(8px,2.4vw,9.5px)!important;font-weight:700!important;color:#c7d2ea!important;white-space:nowrap!important;max-width:100%!important;overflow:hidden!important;text-align:center!important}
+#detail .scoregrid .rate-votes{display:block!important;height:13px!important;min-height:13px!important;line-height:13px!important;margin:0!important;font-size:9px!important;color:#93a3c4!important;white-space:nowrap!important;max-width:100%!important;overflow:hidden!important;text-align:center!important}
+#detail .scoregrid>div.rate-mine{border-color:rgba(245,197,66,.65)!important;background:linear-gradient(165deg,#2a2340,#141126)!important}
+#detail .scoregrid>div.rate-mine .rate-line b{color:#ffd76a!important}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -6474,7 +6490,9 @@ function paintRatings(title,year){
       const shown=cell.dataset.rateService==="rottentomatoes"?val:"★ "+val.replace(/^★/,"");
       if(b&&b.dataset.shown!==shown&&val!=="—"){ b.dataset.shown=shown; b.textContent=shown; }
       const votes=r[cell.dataset.rateService==="imdb"?"imdbVotes":cell.dataset.rateService==="rottentomatoes"?"rtVotes":"lbVotes"];
-      if(votes&&!cell.querySelector(".rate-votes")){ const sp=document.createElement("span"); sp.className="rate-votes"; sp.textContent=votesAr(votes)+" مقيّم"; cell.appendChild(sp); }
+      if(votes){ let sp=cell.querySelector(".rate-votes");
+        if(!sp){ sp=document.createElement("span"); sp.className="rate-votes"; cell.appendChild(sp); }
+        const vt=votesAr(votes)+" مقيّم"; if(sp.textContent!==vt) sp.textContent=vt; }
     });
   });
 }
@@ -6600,6 +6618,16 @@ const posterIdentityKey=(title,year,type)=>normTitle(canonTitle(title))+"|"+(yea
 const posterVerified=new Set(store.get("poster-verified-v179",[])||[]);
 const markPosterVerified=(title,year,type)=>{ posterVerified.add(posterIdentityKey(title,year,type));
   try{ store.set("poster-verified-v179",[...posterVerified].slice(-4000)); }catch{} };
+/* 2026-12-24 Fjord root: a poster verified ONCE was trusted forever,
+   so an old localized variant (Romanian premiere art, blurry) stayed
+   even after IMDb's primaryImage became the sharp NEON poster.
+   Variant epoch: non-embedded art is re-proven ONCE per epoch through
+   the guarded chain (IMDb primary first for global titles) and swapped
+   in place; embedded famous art is exempt (never swapped). Bump the
+   epoch key whenever poster-variant policy changes. */
+const posterVariantChecked=new Set(store.get("poster-variant-v259",[])||[]);
+const markPosterVariantChecked=(title,year,type)=>{ posterVariantChecked.add(posterIdentityKey(title,year,type));
+  try{ store.set("poster-variant-v259",[...posterVariantChecked].slice(-4000)); }catch{} };
 const animePosterTrusted=u=>!!u&&!posterPrintCover(u)
   &&(/s4\.anilist\.co/i.test(u)||animePosterVerified.has(posterCanon(u)));
 /* v178 (Ahmad 20:23): «English poster» means the TITLE IS WRITTEN
@@ -6819,12 +6847,21 @@ const titleAliases=t=>[...new Set([canonTitle(t),...(LOOKUP_ALIASES[canonTitle(t
    carries a cache version; bumping it forces one fresh fetch of the
    right-sized file, then cache-first speed resumes. Stored/canonical
    URLs stay clean (posterCanon strips the bust). */
-const POSTER_CACHE_BUST="mmzv=2";
+const POSTER_CACHE_BUST="mmzv=3";
 const bustPoster=u=>!u||/^data:/.test(u)||u.includes("mmzv=")?u:u+(u.includes("?")?"&":"?")+POSTER_CACHE_BUST;
 const posterSizedRaw=(u,w)=>{ if(!u) return u;
   if(/image\.tmdb\.org|media\.themoviedb\.org/.test(u)){ const tw=w<=185?185:w<=342?342:w<=500?500:780;
     return u.replace(/\/t\/p\/(w\d+|original)\//,`/t/p/w${tw}/`); }
-  if(u.includes("m.media-amazon.com")) return u.replace(/@\._V1_.*\.jpg$/,`@._V1_QL90_UX${w}_.jpg`);
+  if(/m\.media-amazon\.com|images-na\.ssl-images-amazon\.com|ia\.media-imdb\.com/.test(u)){
+    /* strip ALL size/crop/quality limits (UX182_CR0,0,182,268_AL etc.)
+       and re-ask at exactly the display width, QL90 — a leftover crop
+       or small UX was served blurry in the detail frame (Fjord). */
+    const clean=u.split("?")[0];
+    if(/@\._V1_[^/]*\.(?:jpg|jpeg|png)$/i.test(clean))
+      return clean.replace(/@\._V1_[^/]*\.(?:jpg|jpeg|png)$/i,`@._V1_QL90_UX${w}_.jpg`);
+    if(/\/MV5[^/]*\.(?:jpg|jpeg|png)$/i.test(clean))
+      return clean.replace(/\.(?:jpg|jpeg|png)$/i,`@._V1_QL90_UX${w}_.jpg`);
+    return u; }
   if(/mzstatic\.com/.test(u)) return u.replace(/\/\d+x\d+bb\.(jpg|png)/,`/${w}x${Math.round(w*1.5)}bb.$1`);
   if(/s4\.anilist\.co/.test(u)){ const sized=u.replace(/\/cover\/(?:extraLarge|large|medium)\//,w<=185?"/cover/medium/":"/cover/extraLarge/");
     /* v195: direct AniList CDN hotlinks 403 — serve via proxy */
@@ -6835,6 +6872,10 @@ const posterSizedRaw=(u,w)=>{ if(!u) return u;
      wider than the original returns 400 (LOTR). Use the original. */
   return u; };
 const posterSized=(u,w)=>bustPoster(posterSizedRaw(u,w));
+const posterDetailSrcset=u=>{
+  if(!/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.com|images-na\.ssl-images-amazon\.com|ia\.media-imdb\.com/.test(u||"")) return "";
+  return ` srcset="${esc(posterSized(u,500))} 500w, ${esc(posterSized(u,780))} 780w, ${esc(posterSized(u,1000))} 1000w" sizes="(max-width:640px) 92vw, 420px"`;
+};
 const posterSrcset=u=>{
   if(!/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.com/.test(u||"")) return "";
   return ` srcset="${esc(posterSized(u,342))} 342w, ${esc(posterSized(u,500))} 500w" sizes="(max-width:640px) 46vw, 180px"`; /* cards are ~170 CSS px: 500w covers DPR~3 (~510 device px) with no visible upscale; the old 780w candidate only made every card download slower on weak 4G */
@@ -7015,6 +7056,7 @@ async function fetchPoster(title,year,type,opts={}){
         &&!(anilistCdnBroken&&/s4\.anilist\.co/i.test(u))
         &&!bypass.has(posterCanon(u))&&!brokenPosterUrls.has(posterCanon(u))){
       if(anim) markAnimePosterVerified(u);
+      markPosterVariantChecked(title,year,type);
       /* verified art lives under the full work identity only */
       posterCache[posterIdentityKey(title,year,type)]=u; schedulePosterCacheSave();
       markPosterVerified(title,year,type);
@@ -7134,8 +7176,10 @@ function paintPoster(title,url,year,type){
 async function enrichPoster(m){
   if(!m) return;
   /* v179: library art is provisional until identity-verified */
-  if(m.poster&&posterAllowed(m.title,m.poster,m)
-    &&posterVerified.has(posterIdentityKey(m.title,m.year,m.type))) return;
+  const _vk=posterIdentityKey(m.title,m.year,m.type);
+  const _embedded=m.poster&&POSTERS[m.title]&&posterCanon(m.poster)===posterCanon(POSTERS[m.title]);
+  if(m.poster&&posterAllowed(m.title,m.poster,m)&&posterVerified.has(_vk)
+    &&(_embedded||posterVariantChecked.has(_vk))) return;
   const u=await fetchPoster(m.title,m.year,m.type,{verify:!!m.poster});
   if(u&&posterCanon(u)!==posterCanon(m.poster)){ m.poster=u; save(); paintPoster(m.title,u,m.year,m.type); }
 }
@@ -7317,13 +7361,16 @@ async function loadPosters(){
     document.querySelectorAll("img[data-poster-title]").forEach(img=>{ const t=img.dataset.posterTitle;
       const y=Number(img.dataset.posterYear)||null,ty=img.dataset.posterType||"movie";
       const k=posterIdentityKey(t,y,ty);
-      if(!t||seen.has(k)||posterVerified.has(k)) return; seen.add(k);
+      if(!t||seen.has(k)) return; seen.add(k);
+      if(posterVerified.has(k)&&posterVariantChecked.has(k)) return;
       const r=img.getBoundingClientRect(); if(r.bottom<0||r.top>vh+200) return;
       const before=posterFor(t,{year:y,type:ty});
       const embedded=POSTERS[t]&&before&&posterCanon(before)===posterCanon(POSTERS[t]);
       const landscape=img.naturalWidth&&img.naturalHeight&&img.naturalWidth/img.naturalHeight>1.05
         &&!img.classList.contains("pimg-detail");
+      if(posterVerified.has(k)&&embedded){ markPosterVariantChecked(t,y,ty); return; }
       const suspect=ty==="anime"||wantsEnglishPoster(t,ty)||!embedded||landscape
+        ||!posterVariantChecked.has(k)
         ||posterWikiUnproven(before)||posterPrintCover(before)
         ||/:/.test(t)||canonTitle(t).length<=9;
       if(!suspect){ markPosterVerified(t,y,ty); return; }
@@ -8715,7 +8762,7 @@ function openDetail(m,restoring){
   d.innerHTML=`
   <div class="hero detail-hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
     <button type="button" class="btn detail-close" id="dClose" aria-label="أغلق التفاصيل">×</button>
-    ${posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),1000))}" loading="eager" decoding="async" fetchpriority="high" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" data-poster-year="${m.year||""}" data-poster-type="${m.type||""}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:`<span class="pimg-detail detail-noposter" role="img" aria-label="جارٍ جلب ملصق ${esc(m.title)}"><span aria-hidden="true">🎬</span><small>جارٍ جلب الملصق…</small></span>`}
+    ${posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),1000))}"${posterDetailSrcset(posterFor(m.title,m))} loading="eager" decoding="async" fetchpriority="high" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" data-poster-year="${m.year||""}" data-poster-type="${m.type||""}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:`<span class="pimg-detail detail-noposter" role="img" aria-label="جارٍ جلب ملصق ${esc(m.title)}"><span aria-hidden="true">🎬</span><small>جارٍ جلب الملصق…</small></span>`}
     <span class="font-display detail-title" dir="${displayDir(m.title)}">${titleHtml(displayTitle(m.title))}</span>
     ${displayTitle(m.title)!==m.title?`<span class="detail-orig" dir="ltr">${esc(m.title)}</span>`:m.originalTitle&&m.originalTitle!==m.title?`<span class="detail-orig" dir="ltr">${esc(m.originalTitle)}</span>`:""}
     ${genreChips(m.title,m)}
@@ -8736,10 +8783,10 @@ function openDetail(m,restoring){
     <button type="button" class="btn detail-state" id="dWhere" aria-label="أين أشاهده؟ ${esc(m.title)}"><span class="card-act-ic" aria-hidden="true">${actIcon("tv")}</span><span>أين أشاهده؟</span></button>
   </div>
   <div class="scoregrid" data-detail-ratings-title="${esc(normTitle(canonTitle(m.title)))}" data-detail-ratings-year="${m.year||""}">
-    <div data-rate-service="imdb"><span class="rate-line">${brandIcon("imdb")}<b dir="ltr" data-rate-value>${_mr.imdb?"★ "+Number(_mr.imdb).toFixed(1)+"/10":_unreleased?"غير مقيّم بعد":"—"}</b></span><span>IMDb</span>${_mr.imdbVotes?`<span class="rate-votes">${votesAr(_mr.imdbVotes)} مقيّم</span>`:""}</div>
-    <div data-rate-service="rottentomatoes"><span class="rate-line">${brandIcon("rottentomatoes")}<b dir="ltr" data-rate-value>${_mr.rt!=null?_mr.rt+"%":_unreleased?"غير مقيّم بعد":"—"}</b></span><span>Rotten Tomatoes</span>${_mr.rtVotes?`<span class="rate-votes">${votesAr(_mr.rtVotes)} مقيّم</span>`:""}</div>
-    <div data-rate-service="letterboxd"><span class="rate-line">${brandIcon("letterboxd")}<b dir="ltr" data-rate-value>${_mr.lb!=null?"★ "+Number(_mr.lb).toFixed(1)+"/5":_unreleased?"غير مقيّم بعد":"—"}</b></span><span>Letterboxd</span>${_mr.lbVotes?`<span class="rate-votes">${votesAr(_mr.lbVotes)} مقيّم</span>`:""}</div>
-    <div><b dir="ltr">${m.rating?"★ "+m.rating+"/10":_unreleased?"غير مقيّم بعد":"—"}</b><span>تقييمي</span></div>
+    <div data-rate-service="imdb"><span class="rate-line">${brandIcon("imdb")}<b dir="ltr" data-rate-value>${_mr.imdb?"★ "+Number(_mr.imdb).toFixed(1)+"/10":_unreleased?"غير مقيّم بعد":"—"}</b></span><span class="rate-name" dir="ltr">IMDb</span><span class="rate-votes">${_mr.imdbVotes?votesAr(_mr.imdbVotes)+" مقيّم":"&nbsp;"}</span></div>
+    <div data-rate-service="rottentomatoes"><span class="rate-line">${brandIcon("rottentomatoes")}<b dir="ltr" data-rate-value>${_mr.rt!=null?_mr.rt+"%":_unreleased?"غير مقيّم بعد":"—"}</b></span><span class="rate-name" dir="ltr">Rotten Tomatoes</span><span class="rate-votes">${_mr.rtVotes?votesAr(_mr.rtVotes)+" مقيّم":"&nbsp;"}</span></div>
+    <div data-rate-service="letterboxd"><span class="rate-line">${brandIcon("letterboxd")}<b dir="ltr" data-rate-value>${_mr.lb!=null?"★ "+Number(_mr.lb).toFixed(1)+"/5":_unreleased?"غير مقيّم بعد":"—"}</b></span><span class="rate-name" dir="ltr">Letterboxd</span><span class="rate-votes">${_mr.lbVotes?votesAr(_mr.lbVotes)+" مقيّم":"&nbsp;"}</span></div>
+    <div class="rate-mine"><span class="rate-line"><span class="rate-star-ic" aria-hidden="true">★</span><b dir="ltr">${m.rating?m.rating+"/10":_unreleased?"غير مقيّم بعد":"—"}</b></span><span class="rate-name">تقييمي</span><span class="rate-votes">&nbsp;</span></div>
   </div>
   ${detailAwardsHtml(m)}
   <div id="dInfo">${cardSynopsisText(m.title,m.year,m.type)?`<h3>النبذة</h3><p>${bidiHtml(cardSynopsisText(m.title,m.year,m.type))}</p>`:`<p class="dim">جارٍ جلب النبذة والتفاصيل…</p>`}</div>
@@ -8797,8 +8844,11 @@ function openDetail(m,restoring){
   /* v153: a title opened from search may not be in the background
      ratings universe at all — fetch its ratings NOW and paint in
      place (Insomniacs After School sat at all «—»). */
-  if(!_unreleased&&(_mr.imdb==null||_mr.rt==null||_mr.lb==null))
-    fetchRatingsFor(m.title,m.year,m.type).catch(()=>{});
+  if(!_unreleased&&(_mr.imdb==null||_mr.rt==null||_mr.lb==null
+    ||_mr.imdbVotes==null||_mr.rtVotes==null||_mr.lbVotes==null)){
+    const _rc=ratingsCache[ratingsKey(m.title,m.year)];
+    if(!_rc?.checked||Date.now()-_rc.checked>30*60e3)
+      fetchRatingsFor(m.title,m.year,m.type).catch(()=>{}); }
   /* v138: detail poster/trailer thumb paint when they land, not
      only if cached at open (Jeungin showed an empty box + bare
      gradient trailer). */
@@ -10313,6 +10363,9 @@ function newsItems(){
     .slice(0,18)
     .map(x=>({title:x.title,titleAr:`«${x.title}» ${x.stage==="post"?"في ما بعد الإنتاج الآن":"جارٍ تصويره الآن"}`,
       year:x.year||null,type:x.type||"movie",format:x.format||null,genres:x.genres||null,
+      originalTitle:x.originalTitle||null,iso:x.iso||null,dateLabel:x.dateLabel||null,
+      venue:x.venue||null,plot:x.plot||null,why:x.why||null,imdbId:x.imdbId||null,
+      imdbRating:x.imdbRating??null,votes:x.votes??null,anticipation:x.anticipation??null,
       link:x.imdbId?`https://www.imdb.com/title/${x.imdbId}/`:`https://www.imdb.com/find/?q=${enc(x.title)}`,
       source:"IMDb",category:x.stage,publishedAt:null,stageStatus:true,
       summary:releaseWhy(x),image:x.poster||posterFor(x.title)}));
@@ -10324,30 +10377,160 @@ function newsItems(){
   return out;
 }
 window.__mmzNewsByKey=window.__mmzNewsByKey||{};
+/* 2026-12-24 (Ahmad screenshots: «هو المفروض ان الخبر من جواه يبقى
+   فاضي كده»): the detail was poster + title + ONE generated line
+   («أكشن وجريمة — في ما بعد الإنتاج الآن.») over a dead half-screen.
+   Root: stage items dropped plot/date/venue/id before display, RSS
+   carried only a 240-char stub, and the overlay rendered nothing
+   else. Now the article itself lives inside MMZ: full translated
+   body (publisher feed body for RSS; an honest composed report for
+   an IMDb stage status — what the stage means, release date/venue,
+   genres), the work's story, and a related-title card that opens
+   its MMZ page. Unknown fields stay hidden; nothing is invented. */
+async function translateArLong(text){
+  const t=String(text||"").replace(/\s+/g," ").trim().slice(0,3600); if(!t) return null;
+  if(/[\u0600-\u06FF]/.test(t.slice(0,200))) return t;
+  const chunks=[]; let cur="";
+  for(const sent of t.split(/(?<=[.!؟])\s+/)){
+    if((cur+" "+sent).trim().length>850&&cur){ chunks.push(cur.trim()); cur=sent; }
+    else cur=(cur+" "+sent).trim();
+    while(cur.length>850){ chunks.push(cur.slice(0,850)); cur=cur.slice(850); }
+  }
+  if(cur.trim()) chunks.push(cur.trim());
+  const parts=[];
+  for(const c of chunks){ const tr=await translateAr(c).catch(()=>null);
+    if(!tr) return parts.length?parts.join(" "):null; parts.push(tr); }
+  return parts.join(" ").trim()||null;
+}
+const newsParas=text=>{
+  const sents=String(text||"").replace(/\s+/g," ").trim().split(/(?<=[.!؟])\s+/).filter(Boolean);
+  const out=[]; for(let i=0;i<sents.length;i+=3) out.push(sents.slice(i,i+3).join(" "));
+  return out.map(p=>`<p dir="auto" style="line-height:1.95;font-size:17px;margin:0 0 14px">${esc(p)}</p>`).join("");
+};
+function newsRelatedTitle(x){
+  if(x.stageStatus) return {title:x.title,year:x.year,type:x.type||"movie",genres:x.genres,
+    poster:x.image,imdbId:x.imdbId,iso:x.iso,stage:x.category,venue:x.venue,plot:x.plot};
+  const hay=" "+normTitle([x.title,x.summary,x.body].filter(Boolean).join(" "))+" ";
+  const pool=new Map();
+  const add=(t,y,ty,extra)=>{ if(!t) return; const k=normTitle(t);
+    if(k.length<6||pool.has(k)) return; pool.set(k,{title:t,year:y||null,type:ty||"movie",...(extra||{})}); };
+  try{ releasesItems().forEach(r=>add(r.title,r.year,r.type,
+    {genres:r.genres,poster:r.poster,imdbId:r.imdbId,iso:r.iso,stage:r.stage,venue:r.venue,plot:r.plot})); }catch{}
+  (state.movies||[]).forEach(m=>add(m.title,m.year,m.type,{genres:m.genres,poster:m.poster}));
+  let best=null;
+  for(const [k,v] of pool){ if(!hay.includes(" "+k+" ")) continue;
+    if(!best||k.length>normTitle(best.title).length) best=v; }
+  return best;
+}
+function newsStageBody(x){
+  const gs=genresFor(x.title,x);
+  const typeAr=displayTypeAr(x.title,x.type,x)||"فيلم";
+  const paras=[];
+  paras.push(x.category==="post"
+    ?`يؤكد IMDb أن «${x.title}» في مرحلة ما بعد الإنتاج الآن؛ أي أن التصوير الأساسي انتهى، والعمل يمرّ بمراحل المونتاج والمؤثرات البصرية وتصميم الصوت والموسيقى حتى يصبح جاهزًا للعرض.`
+    :`يؤكد IMDb أن «${x.title}» جارٍ تصويره الآن؛ أي أن التصوير الأساسي للعمل قائم حاليًا، ولم يدخل بعد مراحل المونتاج والمؤثرات والصوت التي تسبق العرض.`);
+  if(x.iso) paras.push(`موعد الإصدار المعلن: ${x.dateLabel||dateLabelAr(x.iso)} (${countdownAr(x.iso)})${x.venue==="streaming"?"، ويصل عبر البثّ":x.venue==="cinema"?"، ويُعرض في السينما":""}. وقد تتغير المواعيد قبل الإصدار.`);
+  else paras.push(`لم يُعلن موعد إصدار نهائي بعد${x.year?`، والعمل مدرج لسنة ${x.year}`:""}؛ وسيظهر الموعد هنا فور تأكيده من المصدر.`);
+  if(gs.length||x.year) paras.push(`العمل ${typeAr}${gs.length?` من نوع ${gs.join(" و")}`:""}${x.year?`، وسنة إنتاجه ${x.year}`:""}.`);
+  if(x.why&&x.why!==x.summary) paras.push(x.why);
+  return paras;
+}
 function openNewsDetail(x){
   let ov=document.querySelector("#newsDetail");
   if(!ov){ ov=document.createElement("div"); ov.id="newsDetail";
     ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true");
-    ov.style.cssText="position:fixed;inset:0;z-index:120;overflow:auto;background:var(--bg,#0b1026);padding:18px 16px 32px";
+    ov.style.cssText="position:fixed;inset:0;z-index:120;overflow:auto;background:var(--bg,#0b1026);padding:18px 16px calc(24px + env(safe-area-inset-bottom))";
     document.body.appendChild(ov); }
+  const token=String(Date.now())+"|"+normTitle(x.title); ov.dataset.newsToken=token;
+  const alive=()=>!ov.hidden&&ov.dataset.newsToken===token;
   const headline=x.titleAr||x.title;
-  ov.innerHTML=`<button type="button" class="btn" data-news-close aria-label="رجوع">رجوع</button>
-    ${x.image?`<img src="${esc(posterSized(x.image,780))}" alt="" style="width:100%;max-height:46vh;object-fit:contain;border-radius:16px;margin:14px 0" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
-    <h2 dir="auto" style="line-height:1.5">${esc(headline)}</h2>
-    ${x.titleAr&&x.titleAr!==x.title?`<p class="dim" dir="ltr">${esc(x.title)}</p>`:""}
-    <p class="dim">${esc(x.source||"")} · ${x.stageStatus?"حالة إنتاج مؤكدة من IMDb":esc(newsDateLabel(x.publishedAt))}</p>
-    <p data-news-summary dir="auto" style="line-height:1.9;font-size:17px">${esc(x.summaryAr||x.summary||"جارٍ تجهيز ملخص الخبر بالعربية…")}</p>
-    <p><a class="btn" href="${esc(safeHref(x.link))}" target="_blank" rel="noopener noreferrer">المصدر الأصلي ↗</a></p>`;
+  const rel=newsRelatedTitle(x);
+  const cat=x._headline?"🏆 حديث الجوائز":(NEWS_CAT[x.category]||NEWS_CAT.news);
+  const facts=[];
+  if(x.source) facts.push(["المصدر",x.source]);
+  facts.push(x.stageStatus?["الحالة","حالة إنتاج مؤكدة من IMDb"]:["النشر",newsDateLabel(x.publishedAt)]);
+  if(x.stageStatus) facts.push(["المرحلة",x.category==="post"?"ما بعد الإنتاج":"التصوير"]);
+  if(x.iso) facts.push(["موعد الإصدار",`${x.dateLabel||dateLabelAr(x.iso)} · ${countdownAr(x.iso)}`]);
+  if(x.venue) facts.push(["مكان العرض",x.venue==="streaming"?"بثّ":"سينما"]);
+  const relGenres=rel?genresFor(rel.title,rel):[];
+  if(relGenres.length) facts.push(["الأنواع",relGenres.join(" · ")]);
+  if(rel?.year) facts.push(["السنة",String(rel.year)]);
+  const bodyHtml=x.stageStatus
+    ?newsStageBody(x).map(p=>`<p dir="rtl" style="line-height:1.95;font-size:17px;margin:0 0 14px">${esc(p)}</p>`).join("")
+    :(x.bodyAr?newsParas(x.bodyAr)
+      :x.summaryAr?newsParas(x.summaryAr)
+      :`<p class="dim" data-news-wait style="line-height:1.9;font-size:16px">جارٍ ترجمة الخبر كاملًا إلى العربية…</p>`);
+  ov.innerHTML=`<div style="max-width:720px;margin-inline:auto">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+      <button type="button" class="btn" data-news-close aria-label="رجوع">رجوع</button>
+      <span class="badge match">${cat}</span></div>
+    ${x.image?`<img src="${esc(posterSized(x.image,780))}" alt="" style="display:block;width:100%;max-height:42vh;object-fit:contain;border-radius:16px;margin:14px auto 4px" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
+    <h2 dir="auto" style="line-height:1.5;margin:12px 0 6px">${esc(headline)}</h2>
+    ${x.titleAr&&x.titleAr!==x.title?`<p class="dim" dir="ltr" style="margin:0 0 8px">${esc(x.title)}</p>`:""}
+    <p class="dim" style="margin:0 0 16px">${esc(x.source||"")} · ${x.stageStatus?"حالة إنتاج مؤكدة من IMDb":esc(newsDateLabel(x.publishedAt))}</p>
+    <div data-news-body>${bodyHtml}</div>
+    <div data-news-story></div>
+    ${rel?`<section aria-label="العمل المرتبط بالخبر" style="border:1px solid var(--line,#ffffff22);border-radius:16px;padding:14px;margin:18px 0">
+      <h3 style="margin:0 0 10px">العمل المرتبط بالخبر</h3>
+      <div style="display:flex;gap:12px;align-items:center">
+        ${rel.poster?`<img src="${esc(posterSized(rel.poster,342))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" style="width:64px;height:96px;object-fit:cover;border-radius:10px;flex:0 0 auto">`:""}
+        <div style="min-width:0">
+          <div dir="ltr" style="font-weight:700;text-align:right">${esc(rel.title)}</div>
+          <div class="dim">${esc(displayTypeAr(rel.title,rel.type,rel)||"")}${rel.year?` · ${rel.year}`:""}${relGenres.length?` · ${esc(relGenres.join(" · "))}`:""}</div>
+          <div class="dim" data-news-rel-meta></div>
+        </div></div>
+      <button type="button" class="btn btn-accent" data-news-work style="margin-top:12px;width:100%">افتح صفحة العمل</button>
+    </section>`:""}
+    <dl style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 18px">
+      ${facts.filter(([,v])=>v).map(([k,v])=>`<div style="border:1px solid var(--line,#ffffff22);border-radius:12px;padding:10px 12px"><dt class="dim" style="font-size:13px">${esc(k)}</dt><dd style="margin:4px 0 0;font-weight:600">${esc(v)}</dd></div>`).join("")}
+    </dl>
+    <p style="margin:0"><a class="btn" href="${esc(safeHref(x.link))}" target="_blank" rel="noopener noreferrer">المصدر الأصلي ↗</a></p>
+  </div>`;
   ov.hidden=false; ov.scrollTop=0;
   try{ history.pushState({mmzNews:true},""); }catch{}
   ov.querySelector("[data-news-close]").onclick=()=>{ ov.hidden=true;
     window.__mmzNewsPopping=true; try{history.back();}catch{ window.__mmzNewsPopping=false; } };
-  if(!x.summaryAr&&x.summary&&typeof translateAr==="function")
-    translateAr(x.summary).then(tr=>{ if(tr){ x.summaryAr=tr;
-      const el=ov.querySelector("[data-news-summary]"); if(el&&!ov.hidden) el.textContent=tr; } }).catch(()=>{});
+  const workBtn=ov.querySelector("[data-news-work]");
+  if(workBtn&&rel) workBtn.onclick=()=>openTitleDetail(rel.title,rel.year,rel.type,
+    {imdbId:rel.imdbId,poster:rel.poster,genres:rel.genres,iso:rel.iso,stage:rel.stage});
+  /* full translated article body for publisher news */
+  if(!x.stageStatus&&!x.bodyAr&&(x.body||x.summary)&&typeof translateAr==="function"){
+    translateArLong(x.body||x.summary).then(tr=>{
+      if(!alive()) return;
+      const box=ov.querySelector("[data-news-body]"); if(!box) return;
+      if(tr){ x.bodyAr=tr; box.innerHTML=newsParas(tr);
+        if(state.newsCache?.items?.includes(x)) store.set("news-cache",state.newsCache); }
+      else box.innerHTML=`<p class="dim">تعذّرت الترجمة الآن — النص الأصلي من المصدر:</p>
+        <div dir="ltr" style="text-align:left">${newsParas(x.body||x.summary)}</div>`;
+    }).catch(()=>{});
+  }
   if(!x.titleAr&&typeof translateAr==="function")
     translateAr(x.title).then(tr=>{ if(tr&&tr!==x.title){ x.titleAr=tr;
-      const h=ov.querySelector("h2"); if(h&&!ov.hidden) h.textContent=tr; } }).catch(()=>{});
+      const h=ov.querySelector("h2"); if(h&&alive()) h.textContent=tr; } }).catch(()=>{});
+  /* the work's story + credits, painted in place when they land */
+  if(rel){
+    const paintStory=async info=>{
+      if(!alive()) return;
+      let syn=cleanSynopsis(cardSynopsisText(rel.title,rel.year,rel.type))
+        ||cleanSynopsis(info?.synopsis&&info.synopsisLang!=="en"?info.synopsis:"");
+      if(!syn&&(info?.synopsisEn||rel.plot))
+        syn=cleanSynopsis(await translateArLong(info?.synopsisEn||rel.plot).catch(()=>null)||"");
+      if(!alive()) return;
+      const box=ov.querySelector("[data-news-story]");
+      if(box&&syn) box.innerHTML=`<h3 style="margin:18px 0 8px">قصة العمل</h3>${newsParas(syn)}`;
+      const meta=ov.querySelector("[data-news-rel-meta]");
+      if(meta){ const bits=[];
+        if(info?.director) bits.push(`إخراج: ${info.director}`);
+        if(info?.cast?.length) bits.push(`بطولة: ${info.cast.slice(0,4).join("، ")}`);
+        if(info?.runtimeMin) bits.push(`المدة: ${info.runtimeMin} دقيقة`);
+        if(bits.length) meta.textContent=bits.join(" · "); }
+    };
+    paintStory(null);
+    if(typeof fetchTitleInfo==="function")
+      fetchTitleInfo({title:rel.title,year:rel.year,type:rel.type,genres:rel.genres,
+        originalTitle:x.originalTitle||null,ext:rel.imdbId?{imdb:rel.imdbId}:null})
+        .then(info=>paintStory(info)).catch(()=>{});
+  }
 }
 if(!window.__mmzNewsWire){ window.__mmzNewsWire=true;
   document.addEventListener("click",e=>{
@@ -10400,8 +10583,9 @@ async function refreshNews(manual){
     const j=await fetchProxyJson(base+"/news"+(manual?"?refresh=1":""),15000,
       {attempts:1,race:true,cacheBust:manual?undefined:false});
     if(!j?.ok||!Array.isArray(j.items)) throw new Error("empty");
-    const oldAr={}; (cache?.items||[]).forEach(x=>{ if(x.titleAr) oldAr[x.link]=x.titleAr; });
-    j.items.forEach(x=>{ if(oldAr[x.link]) x.titleAr=oldAr[x.link]; });
+    const oldAr={}; (cache?.items||[]).forEach(x=>{ if(x.titleAr||x.bodyAr||x.summaryAr) oldAr[x.link]=x; });
+    j.items.forEach(x=>{ const o=oldAr[x.link]; if(o){ if(o.titleAr) x.titleAr=o.titleAr;
+      if(o.summaryAr) x.summaryAr=o.summaryAr; if(o.bodyAr) x.bodyAr=o.bodyAr; } });
     state.newsCache={fetchedAt:Date.now(),updatedAt:j.updatedAt||new Date().toISOString(),items:j.items};
     store.set("news-cache",state.newsCache);
     repaintNewsSurfaces(); repaintTrendingBuzz();
@@ -12463,9 +12647,13 @@ async function fillRtLb(){
  const now=Date.now();
  const need=x=>{
    const r=mergedRatings(x.title,x.year);
-   if(r.imdb!=null&&r.rt!=null&&r.lb!=null){
+   if(r.imdb!=null&&r.rt!=null&&r.lb!=null
+     &&r.imdbVotes!=null&&r.rtVotes!=null&&r.lbVotes!=null){
      const c=ratingsCache[ratingsKey(x.title,x.year)];
      return !c||!c.checked||now-c.checked>30*864e5; }
+   /* score present, rater count missing (RT count was null from the
+      old proxy): fall through to the missing-data retry cadence
+      instead of locking the tile count-less for 30 days. */
    const c=ratingsCache[ratingsKey(x.title,x.year)];
    const lib=libByTitle(x.title,x.year);
    const checked=Math.max(c?.checked||0,(lib?.rtLbV>=222&&lib?.rtLbChecked)||0);
