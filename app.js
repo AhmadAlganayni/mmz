@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v247-2026-12-24";
+const VERSION = "v248-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -351,7 +351,7 @@ img.poster-full{object-fit:contain!important;object-position:center!important;z-
 .sec-grid,.hrow{align-items:stretch!important}
 .sec-grid{grid-auto-rows:auto!important}
 .sec-grid>li,.hrow>li{align-self:stretch!important;min-width:0}
-.sec-grid .mini,.hrow .mini{height:100%!important}
+.sec-grid .mini,.hrow .mini{height:auto!important}
 .mini{display:flex;flex-direction:column}
 .mini-poster,.news-img{flex:1 1 auto!important;min-height:0}
 .mini-title,.mini-meta,.mini-why,.news-title,.news-orig,.news-meta,.award-person,.award-cat-line{text-align:center}
@@ -490,7 +490,7 @@ h2 .set-ic svg,h3 .set-ic svg,.drawer-head .set-ic svg{width:19px;height:19px}
 .btn-watched-on,.lib-act.btn-watched-on,.detail-state.on{background:linear-gradient(165deg,#f5c86b,#e8b34b)!important;color:#241a05!important;border-color:transparent!important}
 .btn-watched-on .card-act-ic,.btn-watched-on .lib-act-ic{color:#241a05}
 .sec-grid>li,.hrow>li{align-self:stretch!important}
-.sec-grid .mini,.hrow .mini{height:100%!important}
+.sec-grid .mini,.hrow .mini{height:auto!important}
 .mini-poster{flex:0 0 auto!important;aspect-ratio:2/3!important;width:100%}
 .news-img{flex:0 0 auto!important}
 .mini .card-syn,.mini .mini-why{flex:1 1 auto}
@@ -615,7 +615,7 @@ details>summary{color:#ffe1a0}
 dialog#detail[open],dialog#detail.dialog-fallback{width:min(100vw,560px)!important;max-width:100vw!important;height:100vh!important;height:100dvh!important;max-height:100vh!important;max-height:100dvh!important;margin:0 auto!important;border-radius:0!important;background:var(--surface,#17141f)!important;padding-top:calc(12px + env(safe-area-inset-top))!important;padding-bottom:calc(28px + env(safe-area-inset-bottom))!important}
 dialog#detail::backdrop{background:#05040a!important}
 #detail .scoregrid{position:relative;z-index:1}
-#detail .scoregrid>div{grid-template-rows:22px minmax(46px,auto)!important;min-height:82px!important}
+#detail .scoregrid>div{}
 #detail .scoregrid .svc-badge{grid-template-rows:18px minmax(26px,auto)!important;height:auto!important;min-height:46px!important}
 
 /* v177 (Ahmad 20:07-20:09): avatar adjust/crop editor; landscape
@@ -684,7 +684,7 @@ dialog#detail::backdrop{background:#05040a!important}
    badges («في الأخبار»…) are real doors to that news/section. */
 .hrow,.sec-grid,.list2,.lib-grid{align-items:stretch!important}
 .hrow>li,.sec-grid>li,.list2>li,.lib-grid>li{align-self:stretch!important;min-width:0!important}
-.hrow .mini,.sec-grid .mini,.list2 .pcard,.lib-grid .lib-card{height:100%!important;min-width:0!important}
+.hrow .mini,.sec-grid .mini,.list2 .pcard,.lib-grid .lib-card{height:auto!important;min-width:0!important}
 .mini-poster,.news-img{flex:0 0 auto!important}
 .card-flex-zone,.trend-evidence,.box-evidence,.news-copy{flex:1 1 auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;width:100%!important;min-width:0!important}
 .trend-evidence{min-height:57px!important}
@@ -1191,8 +1191,8 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 .mini-poster,.lib-poster,.cal-poster,.film-card .pwrap,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster{border:1px solid rgba(232,179,75,.35)!important}
 /* v236 (Ahmad 09:19): poster natural size, tiles equal/full. */
 .detail-hero img.pimg-detail{aspect-ratio:auto!important;height:auto!important;max-height:72dvh!important;object-fit:contain!important;width:min(100%,420px)!important}
-.scoregrid{align-items:stretch!important}
-.scoregrid>div{min-width:0!important;height:100%!important}
+.scoregrid{align-items:start!important}
+.scoregrid>div{min-width:0!important;height:auto!important}
 .scoregrid .rate-line b{font-size:12px!important}
 .scoregrid .rate-line svg,.scoregrid .rate-line img{width:16px!important;height:16px!important}
 .scoregrid>div>span:not(.rate-line):not(.rate-votes){white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.25!important}
@@ -8620,7 +8620,7 @@ function openDetail(m,restoring){
     <div data-rate-service="imdb"><span class="rate-line">${brandIcon("imdb")}<b dir="ltr" data-rate-value>${_mr.imdb?"★ "+Number(_mr.imdb).toFixed(1)+"/10":_unreleased?"غير مقيّم بعد":"—"}</b></span><span>IMDb</span>${_mr.imdbVotes?`<span class="rate-votes">${votesAr(_mr.imdbVotes)} مقيّم</span>`:""}</div>
     <div data-rate-service="rottentomatoes"><span class="rate-line">${brandIcon("rottentomatoes")}<b dir="ltr" data-rate-value>${_mr.rt!=null?_mr.rt+"%":_unreleased?"غير مقيّم بعد":"—"}</b></span><span>Rotten Tomatoes</span>${_mr.rtVotes?`<span class="rate-votes">${votesAr(_mr.rtVotes)} مقيّم</span>`:""}</div>
     <div data-rate-service="letterboxd"><span class="rate-line">${brandIcon("letterboxd")}<b dir="ltr" data-rate-value>${_mr.lb!=null?"★ "+Number(_mr.lb).toFixed(1)+"/5":_unreleased?"غير مقيّم بعد":"—"}</b></span><span>Letterboxd</span>${_mr.lbVotes?`<span class="rate-votes">${votesAr(_mr.lbVotes)} مقيّم</span>`:""}</div>
-    <div><b dir="ltr">${m.rating?m.rating+"/10":_unreleased?"غير مقيّم بعد":"—"}</b><span>تقييمي</span></div>
+    <div><b dir="ltr">${m.rating?"★ "+m.rating+"/10":_unreleased?"غير مقيّم بعد":"—"}</b><span>تقييمي</span></div>
   </div>
   ${detailAwardsHtml(m)}
   <div id="dInfo">${cardSynopsisText(m.title,m.year,m.type)?`<h3>النبذة</h3><p>${bidiHtml(cardSynopsisText(m.title,m.year,m.type))}</p>`:`<p class="dim">جارٍ جلب النبذة والتفاصيل…</p>`}</div>
