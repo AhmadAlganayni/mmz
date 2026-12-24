@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v232-2026-12-24";
+const VERSION = "v233-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1186,6 +1186,9 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 .scoregrid .rate-line b{font-size:13px!important}
 .scoregrid .rate-line svg,.scoregrid .rate-line img{width:18px!important;height:18px!important;flex:0 0 auto!important}
 .scoregrid>div>span:not(.rate-line):not(.rate-votes){font-size:10px!important}
+/* v233 (Ahmad 09:11): equal poster borders everywhere. */
+.detail-hero img.pimg-detail{aspect-ratio:2/3!important;object-fit:contain!important;border:1px solid rgba(232,179,75,.45)!important;border-radius:16px!important}
+.mini-poster,.lib-poster,.cal-poster,.film-card .pwrap,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster{border:1px solid rgba(232,179,75,.35)!important}
 .hrow>.award-card{padding-bottom:12px!important}
 /* v224 (Ahmad 01:45): rating tiles sized to content. */
 .scoregrid{align-items:start!important}
