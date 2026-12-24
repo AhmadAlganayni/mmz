@@ -65,7 +65,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=259" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=260" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3365,6 +3365,7 @@ dialog#detail::backdrop{background:#05040a!important}
    are slim one-glance rows, heatmap cells a touch smaller. */
 .ep-head{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important}
 .ep-season-count{display:inline-flex!important;align-items:center!important;padding:2px 10px!important;border-radius:999px!important;background:linear-gradient(165deg,rgba(232,179,75,.22),rgba(232,179,75,.08))!important;border:1px solid rgba(232,179,75,.4)!important;color:#ffe9bb!important;font-size:12px!important;font-weight:900!important}
+.director-chip-txt{display:inline-flex!important;flex-direction:column!important;align-items:flex-start!important;line-height:1.15!important}.director-chip-txt small{color:var(--dim,#a79fb5)!important;font-size:10.5px!important;font-weight:700!important}
 .season-chips{display:flex!important;gap:6px!important;flex-wrap:wrap!important;margin:8px 0 2px!important}
 .season-chip{display:inline-flex!important;align-items:center!important;gap:5px!important;min-height:34px!important;padding:4px 12px!important;border-radius:999px!important;border:1px solid rgba(232,179,75,.35)!important;background:rgba(232,179,75,.07)!important;color:#f3efe6!important;font:inherit!important;font-size:13px!important;font-weight:800!important;cursor:pointer!important}
 .season-chip small{color:var(--dim,#a79fb5)!important;font-size:11px!important;font-weight:700!important}
@@ -3859,6 +3860,99 @@ img{decoding:async}
 #detail .scoregrid .rate-votes{display:block!important;height:13px!important;min-height:13px!important;line-height:13px!important;margin:0!important;font-size:9px!important;color:#93a3c4!important;white-space:nowrap!important;max-width:100%!important;overflow:hidden!important;text-align:center!important}
 #detail .scoregrid>div.rate-mine{border-color:rgba(245,197,66,.65)!important;background:linear-gradient(165deg,#2a2340,#141126)!important}
 #detail .scoregrid>div.rate-mine .rate-line b{color:#ffd76a!important}
+/* ===== 2026-12-25 ROOT REBUILD (Ahmad: tiles clipped 7.4/10, star
+   misaligned, unequal/wasted text; «تقييمي» rectangle big/plain;
+   dead black below cards). Root causes, fixed generally:
+   (1) detail tile put wide logo + star glyph + value in ONE row
+       inside a quarter-width tile (~86px content in ~73px box,
+       overflow:hidden) — mathematically clipped. Rebuilt as four
+       identical rows: logo / star+value / name / rater count.
+       Star is a drawn SVG in a fixed flex slot, never a text glyph
+       (baseline drift). No row can exceed the tile at 320px+.
+   (2) «تقييمي» was width:100% x 32-34px plain rectangle. Now a slim
+       centred strip (max 156px, 27px) with drawn star, same in
+       every card type; rate-panel identical size.
+   (3) dead black below cards: sections carried content-visibility
+       with a 600px intrinsic placeholder (black gap while scrolling)
+       and card rows aligned flex-start so shorter cards ended above
+       the row bottom. Sections render fully; rows stretch, cards
+       equal per row, actions pinned to the shared baseline, page
+       bottom = last card + 8px + safe area only. ===== */
+#detail .scoregrid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;align-items:stretch!important;margin-top:12px!important}
+#detail .scoregrid>div{display:grid!important;grid-template-rows:15px 19px 12px 12px!important;align-items:center!important;justify-items:center!important;align-content:center!important;gap:1px!important;height:72px!important;min-height:72px!important;max-height:72px!important;padding:5px 2px!important;min-width:0!important;overflow:hidden!important;text-align:center!important;background:linear-gradient(165deg,#1c2650,#0c1430)!important;border:1px solid rgba(245,197,66,.38)!important;border-radius:14px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 4px 14px rgba(0,0,0,.35)!important;box-sizing:border-box!important}
+#detail .scoregrid .rate-logo{display:flex!important;align-items:center!important;justify-content:center!important;height:15px!important;max-width:100%!important}
+#detail .scoregrid .rate-logo .brand-ic{margin:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+#detail .scoregrid .rate-logo svg{height:15px!important;width:auto!important;max-width:30px!important;display:block!important}
+#detail .scoregrid .rate-line{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:3px!important;height:19px!important;max-width:100%!important;overflow:visible!important;direction:ltr!important;white-space:nowrap!important}
+#detail .scoregrid .rate-star-ic{color:#f5c542!important;flex:0 0 12px!important;width:12px!important;height:12px!important;display:inline-flex!important;align-items:center!important}
+#detail .scoregrid .rate-star-ic svg{width:12px!important;height:12px!important;display:block!important}
+#detail .scoregrid .rate-star-big{flex-basis:15px!important;width:15px!important;height:15px!important}
+#detail .scoregrid .rate-star-big svg{width:15px!important;height:15px!important}
+#detail .scoregrid .rate-line b{font-size:clamp(11px,3.2vw,13px)!important;font-weight:800!important;line-height:19px!important;white-space:nowrap!important;font-variant-numeric:tabular-nums!important;letter-spacing:-.02em!important;color:#fff!important}
+#detail .scoregrid .rate-name{display:block!important;height:12px!important;line-height:12px!important;font-size:clamp(7.5px,2.3vw,9px)!important;font-weight:700!important;letter-spacing:-.03em!important;color:#c7d2ea!important;white-space:nowrap!important;max-width:100%!important;overflow:hidden!important;text-align:center!important}
+#detail .scoregrid .rate-votes{display:block!important;height:12px!important;min-height:12px!important;line-height:12px!important;margin:0!important;font-size:clamp(7.5px,2.4vw,9px)!important;color:#93a3c4!important;white-space:nowrap!important;max-width:100%!important;overflow:hidden!important;text-align:center!important}
+#detail .scoregrid>div.rate-mine{border-color:rgba(245,197,66,.65)!important;background:linear-gradient(165deg,#2a2340,#141126)!important}
+#detail .scoregrid>div.rate-mine .rate-line b{color:#ffd76a!important}
+/* card rating pills: equal thirds, logo in a fixed slot, value fits
+   at 320px (logo 14 + gap 2 + value ~29 = 45 < pill ~46) */
+.ratings-row{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;width:100%!important;align-items:stretch!important}
+.rate-cell{display:flex!important;align-items:center!important;justify-content:center!important;gap:2px!important;height:28px!important;min-height:28px!important;padding:2px 1px!important;min-width:0!important;overflow:hidden!important;font-size:clamp(8.5px,2.45vw,10.5px)!important;line-height:1!important;letter-spacing:-.02em!important;font-variant-numeric:tabular-nums!important;white-space:nowrap!important}
+.rate-cell b{flex:0 0 auto!important;white-space:nowrap!important;line-height:1!important}
+.rate-cell .brand-logo{width:clamp(14px,4.4vw,18px)!important;flex:0 0 auto!important;display:inline-flex!important;align-items:center!important}
+.rate-cell .brand-logo svg{width:100%!important;height:auto!important;display:block!important}
+.rate-cell .brand-logo.brand-rottentomatoes{width:clamp(11px,3.4vw,14px)!important}
+/* «تقييمي» slim centred strip, identical everywhere */
+.my-rating-box{display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;width:min(100%,156px)!important;max-width:156px!important;height:27px!important;min-height:27px!important;max-height:27px!important;flex:0 0 27px!important;margin:4px auto 0!important;padding:2px 10px!important;align-self:center!important;box-sizing:border-box!important;border:1px solid rgba(232,179,75,.55)!important;border-radius:999px!important;background:linear-gradient(165deg,rgba(232,179,75,.20),rgba(232,179,75,.07))!important;color:#ffd76a!important;font-size:11.5px!important;font-weight:800!important;line-height:1!important;white-space:nowrap!important;text-align:center!important}
+.my-rating-box b{font-size:12.5px!important;font-variant-numeric:tabular-nums!important;line-height:1!important}
+.my-rate-star{flex:0 0 12px!important;width:12px!important;height:12px!important;display:inline-flex!important;align-items:center!important;color:#f5c542!important}
+.my-rate-star svg{width:12px!important;height:12px!important;display:block!important}
+button.my-rating-box.rate-panel{cursor:pointer!important;font:inherit!important;font-size:11.5px!important;font-weight:800!important;color:#ffd76a!important}
+.rate-panel-stars{font-size:11px!important;letter-spacing:1px!important;line-height:1!important}
+.lib-ratings>.my-rating-box{margin-top:2px!important}
+.award-card .my-rating-box{flex:0 0 27px!important;min-height:27px!important;height:27px!important}
+/* dead space below cards: no placeholder sections, rows stretch */
+section.plain,section.card{content-visibility:visible!important;contain-intrinsic-size:none!important}
+.hrow,.sec-grid{align-items:stretch!important}
+.hrow>li,.sec-grid>li{align-self:stretch!important;height:auto!important}
+.hrow>.mini,.sec-grid>.mini,.hrow>.award-card{align-self:stretch!important;height:auto!important}
+.mini .card-syn,.mini .mini-why,.award-card .award-cats{flex:1 1 auto!important}
+.hrow{padding-bottom:4px!important;margin-bottom:0!important}
+.sec-grid{margin-bottom:0!important;padding-bottom:0!important}
+main,#app{padding-bottom:calc(8px + env(safe-area-inset-bottom))!important}
+main>*:last-child,#app>*:last-child{margin-bottom:0!important}
+.sideview-body{padding-bottom:calc(10px + env(safe-area-inset-bottom))!important}
+@media(max-width:340px){.rate-cell{font-size:8px!important;gap:1px!important}.rate-cell .brand-logo{width:12px!important}.rate-cell .brand-logo.brand-rottentomatoes{width:10px!important}}
+/* ===== calendar cards rebuilt + paint perf (Ahmad 2026-12-25) =====
+   Roots: cal-date was fixed-height nowrap+overflow:hidden, so its
+   flex spans SHRANK below their nowrap text and overflowed OVER
+   each other (date/countdown/venue merged, chip clipped); the
+   poster was stretched to row height (aspect auto) so cover
+   cropped it / contain letterboxed it; the reminder label was
+   longer than half the row. Now: date wraps as whole isolated
+   segments, poster frame is exact 2/3 centred, buttons stack
+   icon over a short label. Paint: sticky/badge backdrop blur and
+   per-poster blur(10px) repainted every scroll frame; shimmer
+   animated forever on every fallback. All removed generally. */
+.cal-row{align-items:center!important;gap:10px!important;padding:10px!important}
+.cal-poster{flex:0 0 88px!important;width:88px!important;height:auto!important;min-height:0!important;aspect-ratio:2/3!important;align-self:center!important}
+.cal-poster:has(img.loaded) .mini-fall{opacity:0!important;visibility:hidden!important}
+.cal-main{gap:5px!important;min-width:0!important}
+.cal-title{flex:0 0 auto!important;height:auto!important;min-height:22px!important;max-height:none!important}
+.cal-main .genre-chips{display:flex!important;flex-wrap:wrap!important;gap:4px!important;min-height:22px;align-items:center}
+.cal-date{display:flex!important;flex-wrap:wrap!important;flex:0 0 auto!important;height:auto!important;min-height:24px;overflow:visible!important;gap:3px 7px!important;align-items:center;font-size:12.5px!important;line-height:1.35}
+.cal-date>span{flex:0 0 auto!important;white-space:nowrap}
+.cal-venue{padding:2px 8px!important;font-size:11.5px!important;line-height:1.35}
+.cal-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-top:auto!important}
+.cal-actions .btn{flex-direction:column!important;gap:2px!important;padding:5px 4px!important;font-size:13px!important;white-space:normal!important;overflow:visible!important;min-width:0!important}
+.cal-actions .btn .card-act-lb{width:auto!important;font-size:12.5px!important;white-space:nowrap!important}
+@media(max-width:380px){.cal-poster{flex-basis:76px!important;width:76px!important}.cal-title{font-size:15px!important}.cal-actions .btn .card-act-lb{font-size:12px!important}}
+@media(max-width:340px){.cal-poster{flex-basis:68px!important;width:68px!important}.cal-date{font-size:12px!important}.cal-actions .btn .card-act-lb{font-size:11.5px!important}}
+.topbar,.sideview-head{background:var(--bg,#0d0b12)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.watched-badge,.prate,.lib-poster-badges .badge{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.poster-full-wrap::before{filter:none!important;background-image:linear-gradient(rgba(10,8,20,.55),rgba(10,8,20,.55)),var(--poster-bg)!important}
+.pfall,.mini-fall{animation:none!important}
+
+
 </style>
 
 
@@ -3952,7 +4046,7 @@ img{decoding:async}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=259&retry="+Date.now();
+      s.src="app.js?v=260&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3960,6 +4054,6 @@ img{decoding:async}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=259" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=260" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
