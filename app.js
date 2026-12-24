@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v244-2026-12-24";
+const VERSION = "v245-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1227,6 +1227,10 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 .my-rating,.my-rating-box{padding:5px 10px!important;min-height:0!important;font-size:13px!important}
 .award-box{padding:8px 10px!important}
 .mini .synopsis,.award-card .synopsis{display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
+/* v245 (Ahmad 09:55): detail general audit. */
+#detail .scoregrid>div{display:flex!important;flex-direction:column!important;align-items:center!important;height:auto!important;min-height:0!important}
+.cast-card img,.person-card img{object-fit:cover!important}
+img[alt^="صورة"]{font-size:0!important;color:transparent!important}
 .hrow>.award-card{padding-bottom:12px!important}
 /* v224 (Ahmad 01:45): rating tiles sized to content. */
 .scoregrid{align-items:start!important}
@@ -8192,7 +8196,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
   d.classList.add("person-mode");
   const cached=personCache[id]?.data?.ok?personCache[id].data:null;
   const hero=(stateHtml)=>`<button type="button" class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
-    <div class="person-hero">${photoHint?`<img src="${esc(posterSized(photoHint,300))}" alt="صورة ${esc(name||"")}" decoding="async" style="border-radius:50%;object-fit:cover;object-position:top">`:`<span class="person-fall">🎭</span>`}
+    <div class="person-hero">${photoHint?`<img src="${esc(posterSized(photoHint,300))}" alt="" onerror="this.remove()" decoding="async" style="border-radius:50%;object-fit:cover;object-position:top">`:`<span class="person-fall">🎭</span>`}
     <h2 dir="ltr">${esc(name||"")}</h2>${stateHtml}</div>`;
   /* v127: ONE state at a time — loading OR error+retry, never both
      (Ozu showed «جارٍ الجلب» above the error, empty and floating).
@@ -8244,7 +8248,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
     .forEach(t=>{ if(!upcomingById.has(t.imdbId||t.title)) upcomingById.set(t.imdbId||t.title,t); });
   const upcoming=[...upcomingById.values()];
   d.innerHTML=`<button type="button" class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
-    <div class="person-hero">${data.photo?`<img src="${esc(posterSized(data.photo,300))}" alt="صورة ${esc(data.name)}" decoding="async" style="border-radius:50%;object-fit:cover;object-position:top">`:`<span class="person-fall">🎭</span>`}
+    <div class="person-hero">${data.photo?`<img src="${esc(posterSized(data.photo,300))}" alt="" onerror="this.remove()" decoding="async" style="border-radius:50%;object-fit:cover;object-position:top">`:`<span class="person-fall">🎭</span>`}
     <h2 dir="ltr">${esc(data.name)}</h2>
     <p class="dim" style="margin:0">${(data.professions||[]).map(p=>PROF_AR[p]||p).join(" · ")}</p>
     ${data.birthDate?`<p class="dim person-fact">${personGender(data)==="f"?"وُلدت":personGender(data)==="m"?"وُلد":"تاريخ الميلاد:"} ${esc(personDateAr(data.birthDate))}</p>`:""}
@@ -8606,7 +8610,7 @@ function openDetail(m,restoring){
   ${detailAwardsHtml(m)}
   <div id="dInfo">${cardSynopsisText(m.title,m.year,m.type)?`<h3>النبذة</h3><p>${bidiHtml(cardSynopsisText(m.title,m.year,m.type))}</p>`:`<p class="dim">جارٍ جلب النبذة والتفاصيل…</p>`}</div>
   <div id="dPeople"><p class="dim" role="status">جارٍ جلب الطاقم والتصنيف العمري…</p></div>
-  ${m.type!=="movie"?`<h3 class="ep-head">المواسم والحلقات 📺<span class="ep-season-count" id="dSeasonCount" hidden></span></h3><div id="dEpisodes"><p class="dim" role="status">جارٍ جلب المواسم والحلقات…</p></div>`:""}
+  ${m.type==="series"?`<h3 class="ep-head">المواسم والحلقات 📺<span class="ep-season-count" id="dSeasonCount" hidden></span></h3><div id="dEpisodes"><p class="dim" role="status">جارٍ جلب المواسم والحلقات…</p></div>`:""}
   <h3>الإعلان 🎬</h3>
   <div id="dTrailer" style="position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000">
     <button type="button" id="dTrailerPlay" aria-label="تشغيل الإعلان داخل الصفحة" style="position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;cursor:pointer;background:linear-gradient(160deg,${hue(m.title)},#000 140%)">
