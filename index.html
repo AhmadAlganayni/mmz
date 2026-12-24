@@ -65,7 +65,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=231" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=232" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3724,6 +3724,12 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 .award-card .award-cat-line b{font-size:12.5px!important}
 .award-card .card-syn{flex:0 0 36px!important;height:36px!important;min-height:36px!important;max-height:36px!important;-webkit-line-clamp:2!important;line-clamp:2!important}
 .hrow>.mini{max-height:calc(100dvh - 170px)!important}
+/* v232 (Ahmad 09:07): no duplicated poster strips; tiles fit. */
+.detail-hero img.pimg-detail.poster-full{background-image:none!important;background:linear-gradient(160deg,#241d33,#120e1a)!important}
+.scoregrid .rate-line{gap:4px!important}
+.scoregrid .rate-line b{font-size:13px!important}
+.scoregrid .rate-line svg,.scoregrid .rate-line img{width:18px!important;height:18px!important;flex:0 0 auto!important}
+.scoregrid>div>span:not(.rate-line):not(.rate-votes){font-size:10px!important}
 .hrow>.award-card{padding-bottom:12px!important}
 /* v224 (Ahmad 01:45): rating tiles sized to content. */
 .scoregrid{align-items:start!important}
@@ -3824,7 +3830,7 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=231&retry="+Date.now();
+      s.src="app.js?v=232&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3832,6 +3838,6 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=231" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=232" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
