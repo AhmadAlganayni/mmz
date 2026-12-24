@@ -65,7 +65,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=260" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=261" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3902,14 +3902,14 @@ img{decoding:async}
 .rate-cell .brand-logo svg{width:100%!important;height:auto!important;display:block!important}
 .rate-cell .brand-logo.brand-rottentomatoes{width:clamp(11px,3.4vw,14px)!important}
 /* «تقييمي» slim centred strip, identical everywhere */
-.my-rating-box{display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;width:min(100%,156px)!important;max-width:156px!important;height:27px!important;min-height:27px!important;max-height:27px!important;flex:0 0 27px!important;margin:4px auto 0!important;padding:2px 10px!important;align-self:center!important;box-sizing:border-box!important;border:1px solid rgba(232,179,75,.55)!important;border-radius:999px!important;background:linear-gradient(165deg,rgba(232,179,75,.20),rgba(232,179,75,.07))!important;color:#ffd76a!important;font-size:11.5px!important;font-weight:800!important;line-height:1!important;white-space:nowrap!important;text-align:center!important}
-.my-rating-box b{font-size:12.5px!important;font-variant-numeric:tabular-nums!important;line-height:1!important}
+.my-rating-box{display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;width:min(100%,128px)!important;max-width:128px!important;height:24px!important;min-height:24px!important;max-height:24px!important;flex:0 0 24px!important;margin:3px auto 0!important;padding:1px 8px!important;align-self:center!important;box-sizing:border-box!important;border:1px solid rgba(232,179,75,.55)!important;border-radius:999px!important;background:linear-gradient(165deg,rgba(232,179,75,.20),rgba(232,179,75,.07))!important;color:#ffd76a!important;font-size:11px!important;font-weight:800!important;line-height:1!important;white-space:nowrap!important;text-align:center!important}
+.my-rating-box b{font-size:12px!important;font-variant-numeric:tabular-nums!important;line-height:1!important}
 .my-rate-star{flex:0 0 12px!important;width:12px!important;height:12px!important;display:inline-flex!important;align-items:center!important;color:#f5c542!important}
 .my-rate-star svg{width:12px!important;height:12px!important;display:block!important}
-button.my-rating-box.rate-panel{cursor:pointer!important;font:inherit!important;font-size:11.5px!important;font-weight:800!important;color:#ffd76a!important}
+button.my-rating-box.rate-panel{cursor:pointer!important;font:inherit!important;font-size:11px!important;font-weight:800!important;color:#ffd76a!important}
 .rate-panel-stars{font-size:11px!important;letter-spacing:1px!important;line-height:1!important}
 .lib-ratings>.my-rating-box{margin-top:2px!important}
-.award-card .my-rating-box{flex:0 0 27px!important;min-height:27px!important;height:27px!important}
+.award-card .my-rating-box{flex:0 0 24px!important;min-height:24px!important;height:24px!important}
 /* dead space below cards: no placeholder sections, rows stretch */
 section.plain,section.card{content-visibility:visible!important;contain-intrinsic-size:none!important}
 .hrow,.sec-grid{align-items:stretch!important}
@@ -3952,7 +3952,178 @@ main>*:last-child,#app>*:last-child{margin-bottom:0!important}
 .poster-full-wrap::before{filter:none!important;background-image:linear-gradient(rgba(10,8,20,.55),rgba(10,8,20,.55)),var(--poster-bg)!important}
 .pfall,.mini-fall{animation:none!important}
 
+/* ===== 2026-12-25 news posters (Ahmad: improved, but poster small
+   in a wide frame with dead navy sides). Root: ONE 16/9 frame +
+   contain for every news image, but the two kinds differ — stage
+   news (filming/post) carries the work's PORTRAIT poster (2/3), so
+   contain in 16/9 shrank it to ~37% of the frame width; publisher
+   trailer/headline art is a landscape still that belongs in 16/9.
+   Best root fix, generally: the frame follows the image kind.
+   Stage/poster art gets the app's standard full-width 2/3 poster
+   frame (contain, never cropped, darkened same-art fill behind
+   any non-2/3 art — no blur filter, scroll-paint safe); landscape
+   art keeps 16/9 (contain + same fill, never cropped). Category sets the initial frame (no layout
+   shift for the common cases) and the loaded image's real ratio
+   corrects it either way, so a portrait RSS image or a landscape
+   stage backdrop also lands in the right frame. Cards stay equal
+   per row: copy zone flexes, actions pinned to the baseline. */
+.news-card{display:flex!important;flex-direction:column!important;height:100%!important;min-width:0!important}
+.news-card .news-img{position:relative!important;display:block!important;width:100%!important;flex:0 0 auto!important;aspect-ratio:16/9!important;border-radius:12px!important;overflow:hidden!important;background:linear-gradient(160deg,#1a2450,#0a1230)!important}
+.news-card .news-img.is-poster{aspect-ratio:2/3!important}
+.news-card .news-img::before{content:""!important;position:absolute!important;inset:0!important;background-image:var(--news-bg,none)!important;background-size:cover!important;background-position:center!important;opacity:0!important;pointer-events:none!important}
+.news-card .news-img.is-poster::before,.news-card .news-img.is-wide::before{opacity:.38!important}
+.news-card .news-img::after{content:""!important;position:absolute!important;inset:0!important;background:linear-gradient(180deg,rgba(10,8,20,.18),rgba(10,8,20,.42))!important;opacity:0!important;pointer-events:none!important;z-index:1!important}
+.news-card .news-img.is-poster::after,.news-card .news-img.is-wide::after{opacity:1!important}
+.news-card .news-img img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;z-index:2!important;background:transparent!important}
+.news-card .news-img.is-wide img{object-fit:contain!important;object-position:center!important}
+.news-card .news-img.is-poster img{object-fit:contain!important;object-position:center!important}
+.news-card .news-img .news-fall{position:absolute!important;inset:0!important;display:grid!important;place-items:center!important;font-size:40px!important;z-index:2!important}
+.news-card .news-badge{margin-top:0!important;align-self:center!important}
+.news-card .news-copy{flex:1 1 auto!important;min-height:0!important}
+.news-card .mini-actions{margin-top:auto!important;width:100%!important}
+.news-card .mini-actions .btn{width:100%!important}
 
+/* ===== 2026-12-25 taste-card rows fit by construction (Ahmad:
+   «مسلسل» + «توافق 99%» clipped, 8.7/10 clipped). Root: fixed-px
+   text in fixed-height nowrap+overflow:hidden rows centred in a
+   half-screen card — content wider than the card clips BOTH sides.
+   Fix generally: the card is a container and every row size is in
+   cqw (1% of card inner width), so meta+badge and logo+value are a
+   fixed fraction of the card at ANY width (320/412/desktop) and
+   cannot overflow. Worst cases measured: meta ~7.5em, strong badge
+   ~7em, match badge ~5em, value 8.7/10 ~3.4em.
+   meta 7.5x6.1=45.8% + gap 2.5% + strong 7x5.3+5.2=42.3% = 90.6%;
+   pill is 33%: value 3.4x5.8=19.7% + logo 8% + gap 1.2% = 28.9%.
+   Cards stay equal: same fixed row heights, actions pinned. ===== */
+.pcard{container-type:inline-size}
+.pcard .pbadges{gap:2.5cqw!important;overflow:hidden!important}
+.pcard .pmeta{font-size:clamp(7.5px,6.1cqw,12px)!important;white-space:nowrap!important;flex:0 0 auto!important;padding-inline-start:0!important}
+.pcard .pbadges .badge{font-size:clamp(7.2px,5.3cqw,10.5px)!important;padding:2px 2.6cqw!important;white-space:nowrap!important;flex:0 0 auto!important}
+.pcard .rate-cell{font-size:clamp(7.5px,5.8cqw,11px)!important;gap:1.2cqw!important;padding:2px .5cqw!important;overflow:hidden!important}
+.pcard .rate-cell .brand-logo{width:clamp(10px,8cqw,17px)!important;flex:0 0 auto!important}
+.pcard .rate-cell .brand-logo.brand-rottentomatoes{width:clamp(8px,6.2cqw,13px)!important}
+
+/* ===== 2026-12-25 library/condensed/capsules root fix (Ahmad:
+   library chips overlapping, rating capsules clipped everywhere,
+   compact rows poster missing with messy side strips).
+   Roots: (1) chips — inline grid lost to older !important layers
+   (12-col span rules + :has count rules), so quarter-width chips
+   carried nowrap label+count wider than the chip and text spilled
+   OVER neighbours. Now label/count stack, columns follow count.
+   (2) capsules — cqw sizing existed only on .pcard and was still
+   ~4% too wide (8.6/10 clipped); every card type is now a
+   container with smaller cqw fractions that fit by construction:
+   pill 33% vs value ~2.9em x5 + logo 7 + gap .8 = 22.3% at any
+   width. (3) compact rows — the list also carried .lib-grid, whose
+   li{display:flex!important} crushed the row grid: poster and
+   actions shrank to side strips, main took the row. Row grid is
+   decisive here and the class is gone from condensed markup. */
+#library .lib-filters{display:grid!important;gap:8px!important;width:100%!important}
+#library .lib-filters:has(>:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#library .lib-filters:has(>:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#library .lib-filters .lib-chip{grid-column:auto!important;width:100%!important;min-width:0!important;height:52px!important;min-height:52px!important;padding:4px 2px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:1px!important;overflow:hidden!important;white-space:nowrap!important;line-height:1.2!important}
+#library .lib-chip-lb{font-size:clamp(10.5px,3.1vw,13px)!important;font-weight:800!important;white-space:normal!important;text-align:center!important;line-height:1.15!important;max-width:100%!important;overflow:hidden!important}
+#library .lib-chip-n{font-size:11px!important;font-weight:700!important;opacity:.82;font-variant-numeric:tabular-nums!important;line-height:1.1!important}
+.pcard,.lib-card,.mini,.condensed-row{container-type:inline-size}
+.pcard .rate-cell,.lib-card .rate-cell,.mini .rate-cell,.condensed-row .rate-cell{font-size:clamp(7px,5cqw,11px)!important;gap:.8cqw!important;padding:2px .3cqw!important;overflow:hidden!important}
+.pcard .rate-cell .brand-logo,.lib-card .rate-cell .brand-logo,.mini .rate-cell .brand-logo,.condensed-row .rate-cell .brand-logo{width:clamp(9px,7cqw,16px)!important;flex:0 0 auto!important}
+.pcard .rate-cell .brand-logo.brand-rottentomatoes,.lib-card .rate-cell .brand-logo.brand-rottentomatoes,.mini .rate-cell .brand-logo.brand-rottentomatoes,.condensed-row .rate-cell .brand-logo.brand-rottentomatoes{width:clamp(8px,5.6cqw,13px)!important}
+.condensed-list{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;list-style:none!important;margin:14px 0 0!important;padding:0!important}
+@media(min-width:900px){.condensed-list{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.condensed-list>li.condensed-row{display:grid!important;grid-template-columns:64px minmax(0,1fr) 72px!important;gap:10px!important;align-items:stretch!important;min-width:0!important;width:100%!important;box-sizing:border-box!important;content-visibility:visible!important;contain-intrinsic-size:none!important}
+.condensed-row .condensed-poster{position:relative!important;width:64px!important;min-width:64px!important;aspect-ratio:2/3!important;min-height:96px!important;align-self:start!important;overflow:hidden!important;border-radius:10px!important;padding:0!important}
+.condensed-row .condensed-poster img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;display:block!important}
+.condensed-row .condensed-main{min-width:0!important;overflow:hidden!important}
+.condensed-row .condensed-actions{display:grid!important;grid-auto-rows:1fr!important;gap:6px!important;min-width:0!important}
+@media(max-width:360px){.condensed-list>li.condensed-row{grid-template-columns:54px minmax(0,1fr) 64px!important;gap:8px!important}.condensed-row .condensed-poster{width:54px!important;min-width:54px!important;min-height:81px!important}}
+/* ===== 2026-12-25 home shortcuts (Ahmad: too many buttons, mixed
+   designs). Six essentials outside in TWO ROWS OF THREE (Ahmad 2026-12-25:
+   3 per row, not 2), «المزيد» one equal cell centred in its own row,
+   the rest in its drawer as THREE ROWS OF THREE;
+   ONE component everywhere — same size, gold drawn icon above the
+   label, labels wrap inside the button, never clipped. ===== */
+.home-shortcuts{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;margin-top:14px!important}
+.home-shortcut{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;width:100%!important;height:64px!important;min-height:64px!important;max-height:64px!important;padding:5px 4px!important;border-radius:16px!important;border:1px solid rgba(232,179,75,.35)!important;background:linear-gradient(165deg,rgba(232,179,75,.14),rgba(232,179,75,.04))!important;color:var(--accent,#e8b34b)!important;font:inherit!important;font-size:clamp(11px,3.3vw,13px)!important;font-weight:800!important;line-height:1.12!important;text-align:center!important;cursor:pointer!important;min-width:0!important}
+.home-shortcut .nav-ic{color:var(--accent,#e8b34b)!important;display:flex!important}
+.home-shortcut .nav-ic svg{width:19px!important;height:19px!important}
+.home-shortcut span:last-child{display:block!important;max-width:100%!important;text-wrap:balance!important;overflow-wrap:normal!important}
+.home-shortcut:active{transform:scale(.985)}
+.home-more{grid-column:2!important}
+.more-shortcuts{grid-column:1/-1!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+.more-shortcuts[hidden]{display:none!important}
+@media(max-width:340px){.home-shortcuts,.more-shortcuts{gap:6px!important}.home-shortcut{height:60px!important;min-height:60px!important;max-height:60px!important}}
+
+
+
+/* ===== 2026-12-25 detail «تقييمك» (Ahmad: move above age rating/
+   family, not plain). One elegant gold card directly above the
+   family section: head (title + value pill), 10-star row, hint.
+   Stars are a 10-column grid minmax(0,1fr) — fits 320px, no clip. */
+.detail-rate-card{margin-top:16px!important;padding:14px 14px 10px!important;border-radius:18px!important;border:1px solid rgba(232,179,75,.45)!important;background:linear-gradient(165deg,rgba(232,179,75,.16),rgba(232,179,75,.05) 55%,rgba(13,20,48,.65))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 6px 18px rgba(0,0,0,.35)!important;box-sizing:border-box!important}
+.detail-rate-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin:0 0 4px!important}
+.detail-rate-head h3{margin:0!important;font-size:17px!important}
+.detail-rate-head h3 .dim{font-size:12.5px!important;font-weight:600!important}
+.detail-rate-value{flex:0 0 auto!important;padding:4px 12px!important;border-radius:999px!important;border:1px solid rgba(232,179,75,.4)!important;background:rgba(10,14,34,.55)!important;color:#c7d2ea!important;font-size:12.5px!important;font-weight:800!important;white-space:nowrap!important;font-variant-numeric:tabular-nums!important}
+.detail-rate-value.on{color:#ffd76a!important;border-color:rgba(232,179,75,.7)!important;background:linear-gradient(165deg,rgba(232,179,75,.28),rgba(232,179,75,.10))!important}
+.detail-rate-card .detail-stars{display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr))!important;gap:0!important;width:100%!important;max-width:100%!important;margin:0!important}
+.detail-rate-card .detail-stars button{width:100%!important;min-width:0!important;height:46px!important;min-height:46px!important;padding:0!important;background:none!important;border:0!important;cursor:pointer!important;font-size:clamp(21px,6.8vw,30px)!important;line-height:1!important;color:rgba(199,210,234,.32)!important;transition:transform .12s ease,color .12s ease!important}
+.detail-rate-card .detail-stars button.on{color:#f5c542!important;text-shadow:0 2px 10px rgba(245,197,66,.45)!important}
+.detail-rate-card .detail-stars button:active{transform:scale(1.18)!important}
+.detail-rate-hint{margin:2px 0 2px!important;text-align:center!important;font-size:12.5px!important;color:var(--dim,#a79fb5)!important}
+
+/* ===== 2026-12-25 posters cropped top/sides (Ahmad: Jumanji/Bad Day/
+   Nutmeg). Root: contain already showed the WHOLE poster, but the
+   same-art fill behind it was SHARP cover art (blur removed for
+   scroll perf), so the top/bottom/side bands read as cropped
+   duplicate strips of the poster itself. Fix generally, all cards:
+   (1) EVERY poster img is contain by CSS alone — cover can never
+   crop again even before/without fitPoster (detail backdrop banner,
+   trailer thumbs and person faces are not posters, untouched);
+   (2) the fill is the same art ZOOMED 340% under a .66 dark veil —
+   ambient colour only, no readable duplicate text/edges, and no
+   blur filter to repaint on scroll; it lives on the img itself so
+   frameless contexts (film-card, suggest, detail, related) get it
+   too; (3) a gold hairline + shadow at the contained poster's real
+   bounds (--poster-w/h from fitPoster) separates whole poster from
+   fill. News frames get the same zoomed fill. ===== */
+img.pimg,img.libimg,.mini-poster img.pimg,.pwrap img.pimg,.lib-poster img.libimg,.cal-poster img.pimg,.film-card img,.diary-poster img,.follow-poster img.follow-img,.condensed-row .condensed-poster img,.top-rated-poster img.top-rated-img,.suggest img.sug-poster,img.rel-poster,img.pimg-detail:not(.poster-backdrop){object-fit:contain!important;object-position:center!important}
+img.poster-full{background-color:#14101f!important;background-image:linear-gradient(rgba(10,8,20,.66),rgba(10,8,20,.66)),var(--poster-bg)!important;background-size:100% 100%,340% auto!important;background-position:center,center!important;background-repeat:no-repeat!important}
+.poster-full-wrap{position:relative!important;overflow:hidden!important}
+.poster-full-wrap::before{inset:0!important;filter:none!important;transform:none!important;background-image:linear-gradient(rgba(10,8,20,.66),rgba(10,8,20,.66)),var(--poster-bg)!important;background-size:100% 100%,340% auto!important;background-position:center,center!important;background-repeat:no-repeat!important}
+.poster-full-wrap::after{content:""!important;position:absolute!important;left:50%!important;top:50%!important;width:var(--poster-w,100%)!important;height:var(--poster-h,100%)!important;transform:translate(-50%,-50%)!important;border:1px solid rgba(232,179,75,.38)!important;box-shadow:0 6px 22px rgba(0,0,0,.5)!important;pointer-events:none!important;z-index:2!important;box-sizing:border-box!important}
+.poster-full-wrap>*:not(img){z-index:3!important}
+.news-card .news-img::before{background-size:340% auto!important;background-position:center!important;background-repeat:no-repeat!important}
+.news-card .news-img.is-poster::before,.news-card .news-img.is-wide::before{opacity:.34!important}
+
+
+/* ===== 2026-12-25 rating capsules fit automatically (Ahmad:
+   IMDb 7.8/10 + 8.3/10 clipped, Dangal/Head-On). Root: capsule
+   content was sized in vw/fixed px (later cqw of the CARD), but
+   the capsule is a third of the ratings ROW — and the row is not
+   always the card width (condensed rows nest it in the main
+   column), so no card-based fraction guarantees fit everywhere.
+   Fix generally, every card type: the ROW itself is the container
+   and logo/value/gap/padding are cqw of the row, so content is a
+   fixed fraction of the row at ANY width and cannot clip.
+   Worst case 10.0/10 ~3.79em: value 3.79x4.9=18.6% + logo 7.2%
+   + gap 1% + padding .8% = 27.6% of row < capsule inner ~28.3%
+   even at an 80px row (normal 7.8/10 ~22.6%, capsule ~32% at
+   412px). Equal thirds kept — symmetry unchanged. ===== */
+.ratings-row{container-type:inline-size!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px!important;width:100%!important;max-width:100%!important;align-items:stretch!important}
+.ratings-row .rate-cell{display:flex!important;align-items:center!important;justify-content:center!important;gap:min(3px,1cqw)!important;height:28px!important;min-height:28px!important;padding:2px .4cqw!important;min-width:0!important;overflow:hidden!important;font-size:min(11px,4.9cqw)!important;line-height:1!important;letter-spacing:-.02em!important;font-variant-numeric:tabular-nums!important;white-space:nowrap!important;box-sizing:border-box!important}
+.ratings-row .rate-cell b{flex:0 0 auto!important;white-space:nowrap!important;line-height:1!important}
+.ratings-row .rate-cell .brand-logo{width:min(16px,7.2cqw)!important;flex:0 0 auto!important;display:inline-flex!important;align-items:center!important}
+.ratings-row .rate-cell .brand-logo svg{width:100%!important;height:auto!important;display:block!important}
+.ratings-row .rate-cell .brand-logo.brand-rottentomatoes{width:min(13px,5.8cqw)!important}
+
+/* ===== 2026-12-25 merged رواج (Ahmad: merge صاعد+رواج into ONE
+   رواج list, green ▲ / red ▼ beside «رواج», nothing lost).
+   Movement arrow sits inside the gold rank pill; colours are
+   dark enough to read on gold at badge size. ===== */
+.trend-rank .rank-move{font-size:11px!important;font-weight:900!important;line-height:1!important}
+.trend-rank .rank-move.up{color:#0a6b2d!important}
+.trend-rank .rank-move.down{color:#b4232a!important}
+.trend-rank .rank-move.flat{color:#5c4a12!important}
 </style>
 
 
@@ -4046,7 +4217,7 @@ main>*:last-child,#app>*:last-child{margin-bottom:0!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=260&retry="+Date.now();
+      s.src="app.js?v=261&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -4054,6 +4225,6 @@ main>*:last-child,#app>*:last-child{margin-bottom:0!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=260" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=261" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
