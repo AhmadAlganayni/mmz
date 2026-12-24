@@ -65,7 +65,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=225" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=226" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3723,7 +3723,6 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 /* v225 (Ahmad 07:24): equal cards, buttons pinned bottom. */
 .hrow .mini .mini-actions,.sec-grid .mini .mini-actions,.hrow .award-card .mini-actions{margin-top:auto!important}
 .award-card .my-rating-box{flex:0 0 34px!important;min-height:34px!important}
-.award-card:not(:has(>.my-rating-box))>.card-syn{margin-top:38px!important}
 .award-card .mini-actions:has(>button:only-child){grid-template-columns:1fr 1fr!important}
 .award-card .mini-actions>button:only-child{grid-column:1!important}
 
@@ -3818,7 +3817,7 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=225&retry="+Date.now();
+      s.src="app.js?v=226&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -3826,6 +3825,6 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=225" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=226" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
