@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v256-2026-12-24";
+const VERSION = "v257-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1381,7 +1381,7 @@ const ICON_EXPORT=ioIcon("down"), ICON_IMPORT=ioIcon("up");
    the current logo: no old flash, no blank box, no network wait.
    The versioned PNG remains only as a decode fallback. */
 const LOGO_DATA="data:image/webp;base64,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";
-const logoHtml=(cls,size,alt)=>`<span class="logo-wrap ${cls}" style="width:${size}px;height:${size}px" role="img" aria-label="${alt||"شعار MMZ"}"><img class="logo-img" src="${LOGO_DATA}" alt="" width="${size}" height="${size}" decoding="sync" fetchpriority="high" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='icon-192.png?v=92'}else this.remove()"></span>`;
+const logoHtml=(cls,size,alt)=>`<span class="logo-wrap ${cls}" style="width:${size}px;height:${size}px" role="img" aria-label="${alt||"شعار MMZ"}"><img class="logo-img" src="${LOGO_DATA}" alt="" width="${size}" height="${size}" decoding="sync" fetchpriority="high" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='icon-192.png'}else this.remove()"></span>`;
 /* v189: Ahmad asked users to know MMZ is his design, in English and
    in the site's own visual identity — simple, unique, quiet and
    centred: the real logo, MY MOVIE ZONE above DESIGNED BY, his name
@@ -5148,6 +5148,7 @@ if(window.visualViewport){
   window.visualViewport.addEventListener("scroll",onVV);
 }
 window.addEventListener("popstate",()=>{
+  if(window.__mmzNewsPopping){ window.__mmzNewsPopping=false; return; }
   if(window.__mmzSearchPopping){ window.__mmzSearchPopping=false; return; }
   if(window.__mmzRatePopping){ window.__mmzRatePopping=false; return; }
   if(window.__mmzRatePop){ closeRatePopup(true); return; }
@@ -5155,6 +5156,10 @@ window.addEventListener("popstate",()=>{
   if(viewPopping){ viewPopping=false; return; }
   if(acctPopping){ acctPopping=false; return; }
   if(drawerPopping){ drawerPopping=false; return; }
+  /* News detail is a layer of its own (it may sit above a side
+     page): Back closes it only, never the page underneath. */
+  const newsOv=document.querySelector("#newsDetail");
+  if(newsOv&&!newsOv.hidden){ newsOv.hidden=true; return; }
   /* v183: sheet above detail closes first, one layer per Back. */
   if(state.show){ closeShow(true); return; }
   if(state.where){ closeWhere(true); return; }
@@ -5166,17 +5171,30 @@ window.addEventListener("popstate",()=>{
   /* v181 (Ahmad 21:08): Back inside search exits the box completely
      and clears the word — search owns one history layer while armed. */
   if(window.__mmzSearchArmed&&window.__mmzExitSearch){ window.__mmzExitSearch(true); return; }
+  /* Home itself: the popped entry was the home guard. First Back
+     on home never exits — it re-arms the guard and says so; a
+     second Back within 2s is the deliberate exit. */
+  const now=Date.now();
+  if(now-_homeBackAt<2000){ _homeBackAt=0; _homeGuardArmed=false;
+    try{ history.back(); }catch{} return; }
+  _homeBackAt=now; _homeGuardArmed=false; armBackGuard();
+  try{ notify("أنت في الرئيسية — اضغط رجوع مرة أخرى للخروج"); }catch{}
 });
-/* v168 back-guard: if the app was restored (update reload / Android
-   process kill) directly INTO a side page/drawer/detail, that layer
-   may sit on the very first history entry — one Android back exits
-   the whole app. Arm a guard entry whenever an overlay is open at
-   boot/restore so back closes the layer, never the app. */
+/* Back-guard, rebuilt from the root (2026-12-24: installed app
+   opened on trending and Back exited it). ONE sentinel entry sits
+   directly above the launch entry; every internal layer (side
+   page, drawer, detail, sheet, search, news…) pushes its own
+   entry above it, so Back always closes exactly one layer and
+   lands on home. On home, Back pops the sentinel: first press
+   re-arms it with a notice, second press within 2s exits.
+   Arming is idempotent — pageshow/visibility returns must never
+   stack extra guards (the old code pushed one per return, and
+   only when an overlay was already open, so a restored layer on
+   the first entry had nothing under it and Back left the app). */
+let _homeGuardArmed=false, _homeBackAt=0;
 function armBackGuard(){
-  try{
-    if(state.view||state.drawer||detailIsOpen(document.querySelector("#detail")))
-      history.pushState({mmzBackGuard:true},"");
-  }catch{}
+  if(_homeGuardArmed) return;
+  try{ history.pushState({mmzBackGuard:true},""); _homeGuardArmed=true; }catch{}
 }
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&window.__mmzRatePop){ e.preventDefault(); closeRatePopup(false); }
@@ -9491,7 +9509,7 @@ function recommendForMood(){
     .map(r=>r.strong&&r.imdb?{...r,why:`ترشيح قوي بتقييم IMDb ${Number(r.imdb).toFixed(1)} — ${r.why}`}:r);
 }
 let dlTimer=null;
-const RESOURCES=["./","index.html","app.js","icon-192.png?v=92","icon-512.png?v=92","manifest.webmanifest"];
+const RESOURCES=["./","index.html","app.js","icon-192.png","icon-512.png","manifest.webmanifest"];
 function dlPaint(){
   const dl=state.dl, pct=dl.total?Math.round(dl.done/dl.total*100):0;
   const bar=$("#dlBar"), cnt=$("#dlCount"), lbl=$("#dlLabel");
@@ -9504,7 +9522,23 @@ function runDownload(){
   store.set("download",state.dl); render();
   const finish=ok=>{ state.dl={status:ok?"done":"error",done:ok?RESOURCES.length:0,total:RESOURCES.length,at:ok?new Date().toISOString():state.dl.at}; store.set("download",state.dl); render(); };
   if(!("caches" in window)){ finish(false); return; }
-  caches.open("mmz-shell-v94").then(c=>c.addAll(RESOURCES)).then(()=>finish(true)).catch(()=>finish(false));
+  /* Quran lessons: precache PER ASSET (never atomic addAll — one
+     failure must not lose the rest), into a stable offline cache
+     updates never delete, resuming only what is missing, and
+     never storing an opaque/non-OK response. */
+  (async()=>{ try{
+    const c=await caches.open("mmz-offline-shell");
+    let ok=0;
+    for(const r of RESOURCES){
+      try{
+        if(await c.match(r,{ignoreSearch:true})){ ok++; }
+        else{ const res=await fetch(r,{cache:"no-store"});
+          if(res.ok&&res.type!=="opaque"){ await c.put(r,res); ok++; } }
+      }catch{}
+      state.dl.done=ok; dlPaint();
+    }
+    finish(ok===RESOURCES.length);
+  }catch{ finish(false); } })();
 }
 
 /* ===== v12: discovery rows, diary, up next, calendar, CSV, profile ===== */
@@ -9904,7 +9938,7 @@ function checkReleaseReminders(){
   due.forEach(r=>{
     r.notifiedAt=new Date().toISOString();
     if(typeof Notification!=="undefined"&&Notification.permission==="granted"){
-      try{ new Notification("صدر الآن 🎬 — MMZ",{body:`«${r.title}» صدر${r.iso?` (${r.dateLabel||dateLabelAr(r.iso)})`:""}. افتح MMZ لمعرفة أين تشاهده.`,icon:"icon-192.png?v=92",tag:"mmz-release-"+normTitle(r.title)}); }catch{}
+      try{ new Notification("صدر الآن 🎬 — MMZ",{body:`«${r.title}» صدر${r.iso?` (${r.dateLabel||dateLabelAr(r.iso)})`:""}. افتح MMZ لمعرفة أين تشاهده.`,icon:"icon-192.png",tag:"mmz-release-"+normTitle(r.title)}); }catch{}
     }
   });
   save();
@@ -9989,7 +10023,7 @@ async function checkNewInstallments(){
     if(alerts.length){
       const shown=alerts.slice(0,3);
       if(typeof Notification!=="undefined"&&Notification.permission==="granted")
-        shown.forEach(a=>{ try{ new Notification("🔔 "+a.kind+" — MMZ",{body:`«${a.title}»${a.dateLabel?" · "+a.dateLabel:""}`,icon:"icon-192.png?v=92",tag:"mmz-inst-"+normTitle(a.title)}); }catch{} });
+        shown.forEach(a=>{ try{ new Notification("🔔 "+a.kind+" — MMZ",{body:`«${a.title}»${a.dateLabel?" · "+a.dateLabel:""}`,icon:"icon-192.png",tag:"mmz-inst-"+normTitle(a.title)}); }catch{} });
       notify(`🔔 ${shown.map(a=>`${a.kind}: «${a.title}»${a.iso?(daysUntil(a.iso)>0?" — يصدر "+(a.dateLabel||a.iso):" — صدر "+(a.dateLabel||a.iso)):""}`).join(" · ")}${alerts.length>3?` · و${alerts.length-3} غيرها`:""} في «صدر حديثًا وقادم».`,
         {label:"افتح الإصدارات",run:()=>openViewAll("comingAll","صدر حديثًا وقادم قريبًا 🎬")});
     }
@@ -10245,7 +10279,8 @@ function openNewsDetail(x){
     <p><a class="btn" href="${esc(safeHref(x.link))}" target="_blank" rel="noopener noreferrer">المصدر الأصلي ↗</a></p>`;
   ov.hidden=false; ov.scrollTop=0;
   try{ history.pushState({mmzNews:true},""); }catch{}
-  ov.querySelector("[data-news-close]").onclick=()=>{ ov.hidden=true; try{history.back();}catch{} };
+  ov.querySelector("[data-news-close]").onclick=()=>{ ov.hidden=true;
+    window.__mmzNewsPopping=true; try{history.back();}catch{ window.__mmzNewsPopping=false; } };
   if(!x.summaryAr&&x.summary&&typeof translateAr==="function")
     translateAr(x.summary).then(tr=>{ if(tr){ x.summaryAr=tr;
       const el=ov.querySelector("[data-news-summary]"); if(el&&!ov.hidden) el.textContent=tr; } }).catch(()=>{});
@@ -13757,6 +13792,11 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
   /* Add form + autocomplete */
   let picked=null, active=-1, suggestions=[];
   const titleInput=$("#titleInput"), list=$("#suggestList");
+  const sugMark=t=>{ const q=(titleInput.value||"").trim();
+    if(!q) return esc(t);
+    const toks=q.split(/\s+/).filter(Boolean).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
+    if(!toks.length) return esc(t);
+    return esc(t).replace(new RegExp("("+toks.map(x=>esc(x)).join("|")+")","gi"),'<mark class="sug-mark">$1</mark>'); };
   function showSuggestions(items,emptyMsg){
     suggestions=items; active=-1;
     if(!items.length){
@@ -13767,7 +13807,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     list.innerHTML=items.map((s,i)=>{const pu=posterAllowed(s.title,s.poster,s)?s.poster:posterFor(s.title,{...(libByTitle(s.title,s.year)||{}),year:s.year,type:s.type});
       return `<li role="option" aria-selected="false"><button type="button" data-sug="${i}">
       ${pu?`<img class="sug-poster" src="${esc(posterSized(pu,185))}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" data-sug-poster="${esc(s.title)}" data-sug-year="${s.year||""}" data-sug-type="${esc(s.type||"movie")}" onerror="window.__mmzSugPosterRetry&&window.__mmzSugPosterRetry(this)">`:`<span class="tile-letter" dir="ltr" data-sug-letter="${esc(s.title)}" style="background:linear-gradient(160deg,${hue(s.title)},#120e1a 140%)">${esc(s.title[0]||"?")}</span>`}
-      <span class="sug-text"><b class="sug-title" dir="auto" title="${esc(s.title)}">${esc(s.title)}${s.year?` <span class="sug-year">(${s.year})</span>`:""}</b>
+      <span class="sug-text"><b class="sug-title" dir="auto" title="${esc(s.title)}">${sugMark(s.title)}${s.year?` <span class="sug-year">(${s.year})</span>`:""}</b>
       <span class="sug-meta"><span class="badge sug-type">${TYPE_AR[s.type]||"فيلم"}</span>${genreChips(s.title,s,true)}${s.sub?`<span class="sug-sub">${esc(s.sub)}</span>`:""}</span></span></button><button type="button" class="sug-add" data-sug-add="${i}" aria-label="أضف ${esc(s.title)} إلى قائمتي">+</button></li>`;}).join("");
     /* Poster thumb for every suggestion: fetch missing art and swap
        the letter tile for the real poster as soon as it arrives. */
@@ -14495,15 +14535,42 @@ idleLater(()=>mmzGuard("cache-caps",()=>{
   trimInMemoryCaches(false);
   enforceStorageBudget();
 }),3000);
-try{ armBackGuard(); addEventListener("pageshow",()=>armBackGuard()); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) armBackGuard(); }); if(restoreNav()){ sessionStorage.removeItem("mmz-restore-overlay"); armBackGuard(); }
-else { const ro=JSON.parse(sessionStorage.getItem("mmz-restore-overlay")||"null");
-  sessionStorage.removeItem("mmz-restore-overlay");
-  if(ro&&ro.drawer){ state.drawer=true; state.drawerTab=ro.tab||"settings";
-    state.drawerTarget=state.drawerTab; render();
-    const d=$("#drawer"); if(d) d.scrollTop=ro.scroll||0; }
-  else if(ro&&ro.view&&SIDE_VIEWS[ro.view]){ state.view=ro.view; state.viewOpener=ro.view;
-    render(); const b=$("#sideViewBody"); if(b) b.scrollTop=ro.scroll||0; } }
-}catch{}
+try{
+  /* Launch constant (2026-12-24): a fresh launch — installed-app
+     icon or a new tab — ALWAYS opens home. The v151 nav snapshot
+     used to resurrect the last side page (trending) on cold start,
+     overriding start_url "./" which already points home. Place is
+     restored only where it belongs: an update reload (same
+     session, explicit restore flags), while a background return
+     never reboots at all, so the live page keeps its place. */
+  const navType=(()=>{ try{ return performance.getEntriesByType("navigation")[0]?.type||""; }catch{ return ""; } })();
+  const updateRestore=navType==="reload"&&!!(sessionStorage.getItem("mmz-restore-overlay")
+    ||sessionStorage.getItem("mmz-updated-to"));
+  if(!updateRestore){
+    try{ localStorage.removeItem(NAV_KEY); }catch{}
+    try{ sessionStorage.removeItem("mmz-restore-overlay"); }catch{}
+    state.view=null; state.viewOpener=null; state.drawer=false;
+    state.drawerTarget=null; detailStack=[]; currentFrame=null; _navLast="";
+    if(location.hash) history.replaceState(history.state,"",location.pathname+location.search);
+  }
+  armBackGuard(); /* sentinel under every layer restored/opened next */
+  addEventListener("pageshow",()=>armBackGuard());
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden) armBackGuard(); });
+  if(updateRestore){
+    if(restoreNav()) sessionStorage.removeItem("mmz-restore-overlay");
+    else { const ro=JSON.parse(sessionStorage.getItem("mmz-restore-overlay")||"null");
+      sessionStorage.removeItem("mmz-restore-overlay");
+      /* Open through the real openers so the layer owns a history
+         entry above the guard — setting state.view directly left
+         it entry-less and Back exited the app. */
+      if(ro&&ro.drawer){ openDrawer(ro.tab||"settings",ro.tab||"settings");
+        const d=$("#drawer"); if(d) d.scrollTop=ro.scroll||0; }
+      else if(ro&&ro.view&&SIDE_VIEWS[ro.view]){ openView(ro.view,ro.view);
+        const b=$("#sideViewBody"); if(b) b.scrollTop=ro.scroll||0; } }
+  } else {
+    window.scrollTo(0,0); /* home, from the top */
+  }
+}catch(e){ console.error(e); }
 setTimeout(resumePendingLink,500);
 /* v94+v147 (Ahmad 12:49): watched/ratings on the linked platform
    itself (IMDb check-ins + ratings, Letterboxd/AniList/MAL watched)
