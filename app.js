@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v235-2026-12-24";
+const VERSION = "v236-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1189,6 +1189,14 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 /* v233 (Ahmad 09:11): equal poster borders everywhere. */
 .detail-hero img.pimg-detail{aspect-ratio:2/3!important;object-fit:contain!important;border:1px solid rgba(232,179,75,.45)!important;border-radius:16px!important}
 .mini-poster,.lib-poster,.cal-poster,.film-card .pwrap,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster{border:1px solid rgba(232,179,75,.35)!important}
+/* v236 (Ahmad 09:19): poster natural size, tiles equal/full. */
+.detail-hero img.pimg-detail{aspect-ratio:auto!important;height:auto!important;max-height:72dvh!important;object-fit:contain!important;width:min(100%,420px)!important}
+.scoregrid{align-items:stretch!important}
+.scoregrid>div{min-width:0!important;height:100%!important}
+.scoregrid .rate-line b{font-size:12px!important}
+.scoregrid .rate-line svg,.scoregrid .rate-line img{width:16px!important;height:16px!important}
+.scoregrid>div>span:not(.rate-line):not(.rate-votes){white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.25!important}
+.scoregrid .rate-votes{min-height:16px!important}
 .hrow>.award-card{padding-bottom:12px!important}
 /* v224 (Ahmad 01:45): rating tiles sized to content. */
 .scoregrid{align-items:start!important}
