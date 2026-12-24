@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v255-2026-12-24";
+const VERSION = "v256-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -6789,7 +6789,7 @@ const titleAliases=t=>[...new Set([canonTitle(t),...(LOOKUP_ALIASES[canonTitle(t
 const posterSized=(u,w)=>{ if(!u) return u;
   if(/image\.tmdb\.org|media\.themoviedb\.org/.test(u)){ const tw=w<=185?185:w<=342?342:w<=500?500:780;
     return u.replace(/\/t\/p\/(w\d+|original)\//,`/t/p/w${tw}/`); }
-  if(u.includes("m.media-amazon.com")) return u.replace(/@\._V1_.*\.jpg$/,`@._V1_UX${w}_.jpg`);
+  if(u.includes("m.media-amazon.com")) return u.replace(/@\._V1_.*\.jpg$/,`@._V1_QL90_UX${w}_.jpg`);
   if(/mzstatic\.com/.test(u)) return u.replace(/\/\d+x\d+bb\.(jpg|png)/,`/${w}x${Math.round(w*1.5)}bb.$1`);
   if(/s4\.anilist\.co/.test(u)){ const sized=u.replace(/\/cover\/(?:extraLarge|large|medium)\//,w<=185?"/cover/medium/":"/cover/extraLarge/");
     /* v195: direct AniList CDN hotlinks 403 — serve via proxy */
@@ -6801,7 +6801,7 @@ const posterSized=(u,w)=>{ if(!u) return u;
   return u; };
 const posterSrcset=u=>{
   if(!/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.com/.test(u||"")) return "";
-  return ` srcset="${esc(posterSized(u,342))} 342w, ${esc(posterSized(u,500))} 500w" sizes="(max-width:640px) 46vw, 180px"`; /* v180: 500w descriptor pointed at the w780 file — every card decoded 780px art */
+  return ` srcset="${esc(posterSized(u,342))} 342w, ${esc(posterSized(u,500))} 500w, ${esc(posterSized(u,780))} 780w" sizes="(max-width:640px) 46vw, 180px"`; /* 2026-12-24: 780w candidate so DPR~3 cards (~170 CSS px = ~510 device px, detail-adjacent rows larger) never upscale a 500px file into blur; browser still picks by DPR */
 };
 const posterCors=u=>/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.com|upload\.wikimedia\.org|thumb\.wikimedia\.org/.test(u||"")?' crossorigin="anonymous"':"";
 let posterEagerBudget=4;
@@ -7011,13 +7011,13 @@ window.__mmzPosterRetry=async img=>{
   const next=posterFor(title,m);
   if(next&&posterSized(next,500)!==broken&&img.isConnected&&!img.dataset.triedAlt){
     img.dataset.triedAlt="1"; img.classList.remove("loaded");
-    img.src=img.classList.contains("pimg-detail")?posterSized(next,780):posterSized(next,500);
+    img.src=img.classList.contains("pimg-detail")?posterSized(next,1000):posterSized(next,500);
     return;
   }
   if(img.dataset.retried){ img.remove(); posterAttempted.set(title,Date.now()-45000); setTimeout(loadPosters,300); return; }
   img.dataset.retried="1";
   const u=await fetchPoster(title,m?.year||Number(img.dataset.posterYear)||null,m?.type||img.dataset.posterType||null,{bypass:[...brokenPosterUrls]});
-  if(u&&img.isConnected){ img.classList.remove("loaded"); img.src=img.classList.contains("pimg-detail")?posterSized(u,780):posterSized(u,342); }
+  if(u&&img.isConnected){ img.classList.remove("loaded"); img.src=img.classList.contains("pimg-detail")?posterSized(u,1000):posterSized(u,342); }
   else { img.remove(); posterAttempted.set(title,Date.now()-45000); setTimeout(loadPosters,300); }
   if(u){ paintPoster(title,u,m?.year||Number(img.dataset.posterYear)||null,m?.type||img.dataset.posterType||null); if(m){ m.poster=u; save(); } }
 };
@@ -7049,7 +7049,7 @@ function paintPoster(title,url,year,type){
     if(type&&t&&((type==="anime")!==(t==="anime"))) return false;
     return true; };
   document.querySelectorAll("img[data-poster-title]").forEach(img=>{
-    if(img.dataset.posterTitle===title&&idOk(img.dataset.posterYear,img.dataset.posterType)){ const want=posterSized(url,img.classList.contains("pimg-detail")?780:500);
+    if(img.dataset.posterTitle===title&&idOk(img.dataset.posterYear,img.dataset.posterType)){ const want=posterSized(url,img.classList.contains("pimg-detail")?1000:500);
       if(img.getAttribute("src")!==want){ img.removeAttribute("srcset"); img.src=want; } }
   });
   const addImg=(box,cls)=>{
