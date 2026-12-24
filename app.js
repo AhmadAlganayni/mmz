@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v238-2026-12-24";
+const VERSION = "v239-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -10353,8 +10353,7 @@ function trendingItems(){
       buzzBox:boxHit?(boxHit.rank||null):null,buzzRelease,relStatus,relIso:ownIso,buzzScore,
       buzz:!!(buzzNews||buzzAwards||boxHit||buzzRelease||climb),
       taste:(x.genres||[]).some(g=>liked.has(g))};
-  }).filter(x=>!isWatchedTitle(x.title,x.year,x)
-    &&!state.movies.some(m=>m.rating&&sameWork(m,x)));
+  });
   return {movies:tag(c.movies,"movie"),series:tag(c.series,"series"),anime:tag(c.anime,"anime")};
 }
 function trendMoveBadge(x){
@@ -10380,7 +10379,7 @@ function trendingCard(x){
     <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" aria-label="صفحة ${esc(x.title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${titleHtml(x.title)}</span>
       ${posterImg(x.title,"pimg",{year:x.year,type:x.type,poster:x.poster||null})}
-      <span class="trend-rank" aria-label="مركز الرواج ${x.rank} — ليس شباك التذاكر" title="مركز الرواج، ليس شباك التذاكر">رواج <bdi dir="ltr">#${x.rank}</bdi></span>
+      ${isWatchedTitle(x.title,x.year,x)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}<span class="trend-rank" aria-label="مركز الرواج ${x.rank} — ليس شباك التذاكر" title="مركز الرواج، ليس شباك التذاكر">رواج <bdi dir="ltr">#${x.rank}</bdi></span>
     </button>
     <button type="button" class="mini-title" dir="ltr" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
     <span class="mini-meta">${TYPE_AR[x.type]||"فيلم"}${x.year?` · <span dir="ltr">${x.year}</span>`:""} · ${x.chart==="anime"?"AniList":"IMDb"}</span>
