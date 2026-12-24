@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v237-2026-12-24";
+const VERSION = "v238-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1207,6 +1207,12 @@ main#app{padding-top:calc(68px + env(safe-area-inset-top))!important}
 .top-rated-poster{aspect-ratio:2/3!important}
 .top-rated-main{padding:10px 8px 12px!important;gap:6px!important;justify-content:flex-start!important}
 .top-rated-score{margin-top:2px!important}
+/* v238 (Ahmad 09:26): rating tiles beautiful/equal everywhere. */
+.scoregrid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;align-items:stretch!important}
+.scoregrid>div{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:3px!important;padding:10px 4px!important;min-width:0!important;text-align:center!important}
+.scoregrid .rate-line{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;max-width:100%!important;overflow:visible!important}
+.scoregrid .rate-line b{font-size:13px!important;white-space:nowrap!important}
+.ratings-row,.mini-ratings{flex-wrap:wrap!important}
 .hrow>.award-card{padding-bottom:12px!important}
 /* v224 (Ahmad 01:45): rating tiles sized to content. */
 .scoregrid{align-items:start!important}
@@ -11743,7 +11749,7 @@ function settingsSection(){
   <h3>شارة المزامنة</h3>
   <label class="follow-privacy"><input type="checkbox" id="syncBadgeToggle" ${state.showSyncBadge?"checked":""}>
   <span>إظهار الرقم الأحمر بعدد المزامنات المعلّقة فوق زر الإعدادات</span></label>
-  <p class="dim" style="margin:6px 0 0">إخفاء الرقم لا يوقف المزامنة، ويبقى العدد داخل تبويب المزامنة.</p>
+  <p class="dim" style="margin:6px 0 0">إيقاف هذا الخيار يخفي الإشعار الأحمر فقط، ولا يوقف المزامنة.</p>
   <h3>${setIcon("pin")}موقعي للسينمات</h3>
   ${locationPicker()}
   </section>`+tasteSection()+designerCreditHtml();
