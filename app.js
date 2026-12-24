@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v254-2026-12-24";
+const VERSION = "v255-2026-12-24";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1268,6 +1268,19 @@ main,#app,body{padding-bottom:8px!important}
 .news-grid,.news-list{display:grid!important;grid-template-columns:1fr 1fr!important;align-items:stretch!important}
 .news-card{display:flex!important;flex-direction:column!important;height:100%!important}
 .news-card button{margin-top:auto!important}
+.suggest{overscroll-behavior:contain!important;touch-action:pan-y!important;max-height:min(62vh,520px)!important;overflow-y:auto!important}
+/* Root fix: tiles fit, no dead bottom, equal news. */
+#detail .scoregrid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;align-items:stretch!important}
+#detail .scoregrid>div{min-width:0!important;overflow:hidden!important;padding:8px 2px!important;text-align:center!important}
+#detail .scoregrid *{max-width:100%!important;overflow-wrap:anywhere!important;word-break:break-word!important}
+#detail .scoregrid b,#detail .scoregrid .rate-line{font-size:11px!important;white-space:normal!important;justify-content:center!important}
+#detail .scoregrid span{font-size:9px!important;line-height:1.2!important}
+main,#app{padding-bottom:8px!important}
+main>*:last-child,#app>*:last-child{margin-bottom:0!important;padding-bottom:0!important}
+.news-grid,.news-list{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important}
+.news-card{min-width:0!important;height:100%!important}
+.news-card img{object-fit:contain!important}
+.news-card .mini-actions{margin-top:auto!important}
 img{decoding:async}
 .hrow>.award-card{padding-bottom:12px!important}
 /* v224 (Ahmad 01:45): rating tiles sized to content. */
@@ -5120,10 +5133,13 @@ if(window.visualViewport){
        search exits the box completely and clears the word, so a
        keyboard-close while the search box is still focused/armed
        is that Back: exit + clear (history layer consumed inside). */
-    if(kb===0&&kbWas>0&&window.__mmzSearchArmed&&window.__mmzExitSearch
+    if(kb===0&&kbWas>0&&window.__mmzSearchArmed
       &&document.activeElement&&document.activeElement.id==="titleInput"
-      &&document.activeElement.value)
-      setTimeout(()=>{ if(window.__mmzSearchArmed) window.__mmzExitSearch(false); },60);
+      &&document.activeElement.value){
+      /* first Back = keyboard only: keep text + suggestions scrollable */
+      window.__mmzSearchKbClosed=true;
+      const l=document.querySelector("#suggestList"); if(l&&l.children.length) l.hidden=false;
+    }
     const d=$("#drawer");
     if(d) d.style.paddingBottom=`calc(20px + env(safe-area-inset-bottom) + ${kb}px)`;
     if(kb>0&&state.editingAccount) scrollDrawerToCard(state.editingAccount);
@@ -6322,8 +6338,9 @@ function cardSynopsisText(title,year,type){
   const c=typeof titleInfoCache!=="undefined"?titleInfoCache[infoKey({title:t,year,type:type||"movie"})]:null;
   return c?.synopsis&&c.synopsisLang!=="en"?fixSynopsisPhrasing(c.synopsis):"";
 }
+const cleanSynopsis=t=>String(t||"").replace(/^\s*(?:__EN__|EN__)+\s*/,"").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&amp;/g,"&").replace(/__+/g,"").trim();
 function cardSynopsisHtml(title,year,type,cls){
-  const syn=cardSynopsisText(title,year,type);
+  const syn=cleanSynopsis(cardSynopsisText(title,year,type));
   return `<span class="${cls||"mini-why"} card-syn" dir="rtl" data-syn-title="${esc(title)}" data-syn-year="${year||""}" data-syn-type="${type||"movie"}"${syn?"":' data-syn-pending="1"'}>${syn?bidiHtml(syn):"جارٍ جلب النبذة…"}</span>`;
 }
 let cardSynRequested=false;
@@ -6354,7 +6371,7 @@ function loadCardSynopses(){
   const paint=(title,year,syn,keepPending)=>{
     document.querySelectorAll(".card-syn[data-syn-pending]").forEach(x=>{
       if(x.dataset.synTitle===title&&String(x.dataset.synYear||"")===String(year||"")){
-        x.textContent=syn;
+        x.textContent=cleanSynopsis(syn);
         if(!keepPending) x.removeAttribute("data-syn-pending");
       }});
   };
@@ -6373,7 +6390,7 @@ function loadCardSynopses(){
       if(syn&&syn.startsWith("__EN__")){ /* v214: Arabic translation failed but the plot exists — show it labelled English, keep retrying Arabic */
         document.querySelectorAll(".card-syn[data-syn-pending]").forEach(x=>{
           if(x.dataset.synTitle===title&&String(x.dataset.synYear||"")===String(year||"")){
-            x.classList.add("card-syn-en"); x.textContent="النبذة بالإنجليزية: "+syn.slice(6); }});
+            x.classList.add("card-syn-en"); x.textContent="النبذة بالإنجليزية: "+cleanSynopsis(syn.slice(6)); }});
         setTimeout(loadCardSynopses,45000); }
       else if(syn){ paint(title,year,syn,false); }
       else if(syn!==null){ /* v170: one failure removed pending
@@ -6381,7 +6398,7 @@ function loadCardSynopses(){
         paint(title,year,"النبذة غير متاحة بعد لهذا العنوان.",true);
         setTimeout(loadCardSynopses,45000); }
       else { paint(title,year,"جارٍ جلب النبذة…",true);
-        job.then(late=>{ if(late) paint(title,year,late,false);
+        job.then(late=>{ if(late) paint(title,year,late.startsWith("__EN__")?"النبذة بالإنجليزية: "+cleanSynopsis(late.slice(6)):late,false);
           else setTimeout(loadCardSynopses,45000); }); }
     } };
     await Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]);
@@ -8706,13 +8723,19 @@ function openDetail(m,restoring){
   /* v138: detail poster/trailer thumb paint when they land, not
      only if cached at open (Jeungin showed an empty box + bare
      gradient trailer). */
-  if(!posterFor(m.title,m)) fetchPoster(m.title,m.year,m.type).then(u=>{
-    if(!u||!detailIsOpen(d)||d.dataset.detailTitle!==m.title) return;
+  if(!posterFor(m.title,m)){ const _posterDeadline=setTimeout(()=>{
+      const h=d.querySelector(".detail-hero .detail-noposter small");
+      if(h&&detailIsOpen(d)&&d.dataset.detailTitle===m.title) h.textContent="لا ملصق رسمي متاح بعد";
+    },8000);
+    fetchPoster(m.title,m.year,m.type).then(u=>{ clearTimeout(_posterDeadline);
+    if(!u){ const h=d.querySelector(".detail-hero .detail-noposter small");
+      if(h&&detailIsOpen(d)&&d.dataset.detailTitle===m.title) h.textContent="لا ملصق رسمي متاح بعد"; return; }
+    if(!detailIsOpen(d)||d.dataset.detailTitle!==m.title) return;
     const hero=d.querySelector(".detail-hero .detail-noposter");
     if(hero) hero.outerHTML=`<img src="${esc(posterSized(u,780))}" decoding="async" fetchpriority="high" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}">`;
     const pb=$("#dTrailerPlay",d);
     if(pb&&!pb.querySelector("img")) pb.insertAdjacentHTML("afterbegin",`<img src="${esc(posterSized(u,780))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:.55">`);
-  }).catch(()=>{});
+  }).catch(()=>{ const h=d.querySelector(".detail-hero .detail-noposter small"); if(h) h.textContent="لا ملصق رسمي متاح بعد"; }); }
   { const _info0=titleInfoCache[infoKey(m)]||{};
     if(!_info0.trailerThumb) fetchTrailerId(m,_info0,infoKey(m)).then(id=>{
       if(!id||!detailIsOpen(d)||d.dataset.detailTitle!==m.title) return;
@@ -10205,18 +10228,52 @@ function newsItems(){
   }
   return out;
 }
+window.__mmzNewsByKey=window.__mmzNewsByKey||{};
+function openNewsDetail(x){
+  let ov=document.querySelector("#newsDetail");
+  if(!ov){ ov=document.createElement("div"); ov.id="newsDetail";
+    ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true");
+    ov.style.cssText="position:fixed;inset:0;z-index:120;overflow:auto;background:var(--bg,#0b1026);padding:18px 16px 32px";
+    document.body.appendChild(ov); }
+  const headline=x.titleAr||x.title;
+  ov.innerHTML=`<button type="button" class="btn" data-news-close aria-label="رجوع">رجوع</button>
+    ${x.image?`<img src="${esc(posterSized(x.image,780))}" alt="" style="width:100%;max-height:46vh;object-fit:contain;border-radius:16px;margin:14px 0" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
+    <h2 dir="auto" style="line-height:1.5">${esc(headline)}</h2>
+    ${x.titleAr&&x.titleAr!==x.title?`<p class="dim" dir="ltr">${esc(x.title)}</p>`:""}
+    <p class="dim">${esc(x.source||"")} · ${x.stageStatus?"حالة إنتاج مؤكدة من IMDb":esc(newsDateLabel(x.publishedAt))}</p>
+    <p data-news-summary dir="auto" style="line-height:1.9;font-size:17px">${esc(x.summaryAr||x.summary||"جارٍ تجهيز ملخص الخبر بالعربية…")}</p>
+    <p><a class="btn" href="${esc(safeHref(x.link))}" target="_blank" rel="noopener noreferrer">المصدر الأصلي ↗</a></p>`;
+  ov.hidden=false; ov.scrollTop=0;
+  try{ history.pushState({mmzNews:true},""); }catch{}
+  ov.querySelector("[data-news-close]").onclick=()=>{ ov.hidden=true; try{history.back();}catch{} };
+  if(!x.summaryAr&&x.summary&&typeof translateAr==="function")
+    translateAr(x.summary).then(tr=>{ if(tr){ x.summaryAr=tr;
+      const el=ov.querySelector("[data-news-summary]"); if(el&&!ov.hidden) el.textContent=tr; } }).catch(()=>{});
+  if(!x.titleAr&&typeof translateAr==="function")
+    translateAr(x.title).then(tr=>{ if(tr&&tr!==x.title){ x.titleAr=tr;
+      const h=ov.querySelector("h2"); if(h&&!ov.hidden) h.textContent=tr; } }).catch(()=>{});
+}
+if(!window.__mmzNewsWire){ window.__mmzNewsWire=true;
+  document.addEventListener("click",e=>{
+    const b=e.target.closest("[data-news-open]"); if(!b) return;
+    const x=window.__mmzNewsByKey[b.dataset.newsOpen]; if(x){ e.preventDefault(); openNewsDetail(x); }
+  });
+  window.addEventListener("popstate",()=>{ const ov=document.querySelector("#newsDetail"); if(ov) ov.hidden=true; });
+}
 function newsCard(x){
   const cat=x._headline?"🏆 حديث الجوائز":(NEWS_CAT[x.category]||NEWS_CAT.news);
   const headline=x.titleAr||x.title;
+  const key=normTitle(x.title)+"|"+x.category;
+  window.__mmzNewsByKey[key]=x;
   return `<li class="mini news-card">
-    <a class="news-img" href="${esc(safeHref(x.link))}" target="_blank" rel="noopener noreferrer" aria-label="${esc(headline)} — ${esc(x.source||"")}">
+    <button type="button" class="news-img" data-news-open="${esc(key)}" aria-label="${esc(headline)} — ${esc(x.source||"")}" style="border:0;padding:0;cursor:pointer;background:none">
       ${x.image?`<img src="${esc(posterSized(x.image,500))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`:`<span class="news-fall" aria-hidden="true">${x.category==="trailer"?"▶️":"🎬"}</span>`}
-    </a>
-    <a class="badge match news-badge badge-link" href="${esc(safeHref(x.link))}" target="_blank" rel="noopener noreferrer" aria-label="افتح الخبر: ${esc(headline)}">${cat} ↗</a>
+    </button>
+    <button type="button" class="badge match news-badge badge-link" data-news-open="${esc(key)}" aria-label="افتح الخبر: ${esc(headline)}">${cat}</button>
     <span class="news-copy card-flex-zone"><span class="news-title" dir="auto">${esc(headline)}</span>
     <span class="news-orig" dir="ltr">${x.titleAr&&x.titleAr!==x.title?esc(x.title):""}</span></span>
     <span class="news-meta">${esc(x.source||"")} · ${x.stageStatus?"حالة إنتاج من IMDb":esc(newsDateLabel(x.publishedAt))}</span>
-    <span class="mini-actions"><a class="btn btn-accent" href="${esc(safeHref(x.link))}" target="_blank" rel="noopener noreferrer">${x.category==="trailer"?"شاهد التريلر":"اقرأ الخبر"}</a></span>
+    <span class="mini-actions"><button type="button" class="btn btn-accent" data-news-open="${esc(key)}">${x.category==="trailer"?"شاهد التريلر":"اقرأ الخبر"}</button></span>
   </li>`;
 }
 function newsSection(){
@@ -10367,7 +10424,12 @@ function trendingItems(){
   let rel=[]; try{ rel=releasesItems().filter(x=>{ if(!x.iso) return false;
     const d=(Date.parse(x.iso+"T00:00:00")-now)/86400000;
     return Number.isFinite(d)&&d>=-21&&d<=21; }); }catch{}
-  const tag=(list,chart)=>(list||[]).filter(x=>x&&x.title).map(x=>{
+  const tag=(list,chart)=>{ const seenRank=new Set();
+    const sorted=(list||[]).filter(x=>x&&x.title).slice()
+      .sort((a,b)=>(a.rank||999)-(b.rank||999))
+      .filter(x=>{ const k=normTitle(x.title); if(seenRank.has(k)) return false; seenRank.add(k); return true; })
+      .map((x,i)=>({...x,trueRank:x.rank||i+1,rank:i+1}));
+    return sorted.map(x=>{
     const key=chart+"|"+normTitle(x.title);
     const before=prev[key];
     const move=before==null?null:before-x.rank;
@@ -10410,7 +10472,7 @@ function trendingItems(){
       buzz:!!(buzzNews||buzzAwards||boxHit||buzzRelease||climb),
       taste:(x.genres||[]).some(g=>liked.has(g))};
   });
-  return {movies:tag(c.movies,"movie"),series:tag(c.series,"series"),anime:tag(c.anime,"anime")};
+  }; return {movies:tag(c.movies,"movie"),series:tag(c.series,"series"),anime:tag(c.anime,"anime")};
 }
 function trendMoveBadge(x){
   if(x.isNew) return `<span class="badge match">✨ دخل القائمة</span>`;
@@ -10847,7 +10909,7 @@ function onThisDayCard(x){
     ${genreChips(x.title,x)}
     ${ratingsRow(x.title,x.imdbRating??null,x.year)}
     ${myRatingBox(x.title,x.year)}
-    <button type="button" class="badge match onday-badge badge-link" data-view-all="${x.milestone?"onday-miles":"ondayAll"}" data-view-all-title="في مثل هذا اليوم" aria-label="افتح في مثل هذا اليوم">${x.milestone?`🎂 ${x.milestone} عامًا اليوم`:`📅 منذ ${x.yearsAgo} ${x.yearsAgo===1?"عام":x.yearsAgo===2?"عامين":x.yearsAgo<=10?"أعوام":"عامًا"}`}</button>
+    <button type="button" class="badge match onday-badge badge-link" data-view-all="${x.milestone?"onday-miles":"ondayAll"}" data-view-all-title="في مثل هذا اليوم" aria-label="افتح في مثل هذا اليوم">📅 منذ ${x.milestone||x.yearsAgo} ${(x.milestone||x.yearsAgo)===1?"عام":(x.milestone||x.yearsAgo)===2?"عامين":(x.milestone||x.yearsAgo)<=10?"أعوام":"عامًا"}</button>
     <span class="mini-meta">صدر: ${dateLabelAr(x.releaseDate)}</span>
     ${cardSynopsisHtml(x.title,x.year,x.type||"movie")}
     <span class="mini-actions">
@@ -10985,11 +11047,14 @@ function scopeOf(x){
   const cat=typeof categoryOf==="function"?categoryOf(title):null;
   const inPool=(pool,cats)=>{ try{ return (pool||[]).some(([t,y,ty,c])=>(!cats||cats.includes(c))&&text.includes(normTitle(t))); }catch{ return false; } };
   if(x?.type==="anime"||x?.chart==="anime"||cat==="anime-japanese"
-     ||(x?.genres||[]).some(g=>/animation|anime/i.test(g))
+     ||(x?.genres||[]).some(g=>/anime/i.test(g))
      ||inPool(typeof ANIMATION_POOL!=="undefined"?ANIMATION_POOL:[],["japanese"]))
     return "anime";
+  const origin=normTitle([x?.country,x?.originCountry,x?.language,x?.originalLanguage,x?.countries,x?.languages].flat().filter(Boolean).join(" "));
   if(["arabic","japanese","korean","chinese","indian","turkish"].includes(cat)
-     ||/[\u0600-\u06FF]/.test(title)
+     ||/\b(arab|egypt|saudi|leban|syria|iraq|jordan|palestin|morocc|algeria|tunisia|kuwait|qatar|emirat|bahrain|oman|yemen|sudan|libya|korea|japan|china|taiwan|hong kong|india|turk|thai|vietnam|indonesia|malaysia|philippin|iran|pakistan|bangladesh|sri lanka|nepal)\b/.test(origin)
+     ||/^(ar|ja|ko|zh|hi|tr|th|vi|id|ms|fa|ur|bn|ta|te|ml|kn|mr|pa)$/.test(String(x?.originalLanguage||x?.language||"").toLowerCase())
+     ||/[\u0600-\u06FF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0900-\u097F]/.test(title+" "+(x?.originalTitle||""))
      ||inPool(typeof ARAB_ASIAN_POOL!=="undefined"?ARAB_ASIAN_POOL:[],null))
     return "arabAsian";
   return "global";
@@ -13896,7 +13961,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       list.querySelectorAll("[data-sug]").forEach((b,i)=>b.classList.toggle("active",i===active));
     }else if(e.key==="Enter"&&active>=0){ e.preventDefault(); choose(suggestions[active]); }
   });
-  wireOnce(titleInput,"blur",()=>setTimeout(()=>list.hidden=true,120));
+  wireOnce(titleInput,"blur",()=>setTimeout(()=>{ if(!window.__mmzSearchArmed||!titleInput.value) list.hidden=true; },120));
   wireOnce(titleInput,"focus",()=>{ armSearchBack(); if(titleInput.value.trim().length>=2) titleInput.dispatchEvent(new Event("input",{bubbles:true})); }); /* v151 restored query reopens suggestions */
   titleInput.addEventListener("focus",()=>{ /* v155: warm the proxy while he types */
     try{ const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
