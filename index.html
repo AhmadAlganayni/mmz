@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#04122e">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="MMZ — My Movie Zone: عالمك السينمائي في مكان واحد — أفلام ومسلسلات وأنمي، قائمة مشاهدة وتقييمات IMDb وRotten Tomatoes وLetterboxd، وترشيحات تُبنى على ذوقك أنت.">
+<meta name="description" content="MMZ — My Movie Zone in Arabic and English: films, series and anime, watchlist, diary and calendar, IMDb, Rotten Tomatoes and Letterboxd ratings, trending, box office, awards, news, and recommendations built on your own taste. MMZ بالعربية والإنجليزية: أفلام ومسلسلات وأنمي، قائمة مشاهدة ويوميات وتقويم، تقييمات IMDb وRotten Tomatoes وLetterboxd، رواج وشباك تذاكر وجوائز وأخبار، وترشيحات تُبنى على ذوقك أنت.">
 <link rel="canonical" href="https://ahmadalganayni.github.io/mmz/">
 <!-- v188 (Ahmad 22:10): share preview like the Quran app — when the
      link is sent to a friend, WhatsApp/Telegram/Facebook show the
@@ -13,18 +13,21 @@
      Absolute URLs: crawlers do not resolve relative image paths. -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MMZ — My Movie Zone">
-<meta property="og:title" content="MMZ — My Movie Zone 🎬">
-<meta property="og:description" content="عالمك السينمائي في مكان واحد: أفلام ومسلسلات وأنمي، قائمة مشاهدة وتقييمات، وترشيحات تُبنى على ذوقك أنت — الأقرب والأشهر أولًا.">
+<meta property="og:title" content="MMZ — My Movie Zone | منطقة أفلامي">
+<meta property="og:description" content="MMZ — My Movie Zone in Arabic and English: films, series and anime, watchlist, diary and calendar, IMDb, Rotten Tomatoes and Letterboxd ratings, trending, box office, awards, news, and recommendations built on your own taste. MMZ بالعربية والإنجليزية: أفلام ومسلسلات وأنمي، قائمة مشاهدة ويوميات وتقويم، تقييمات IMDb وRotten Tomatoes وLetterboxd، رواج وشباك تذاكر وجوائز وأخبار، وترشيحات تُبنى على ذوقك أنت.">
 <meta property="og:url" content="https://ahmadalganayni.github.io/mmz/">
 <meta property="og:image" content="https://ahmadalganayni.github.io/mmz/icon-512.png">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
+<meta property="og:image:secure_url" content="https://ahmadalganayni.github.io/mmz/icon-512.png">
+<meta property="og:image:type" content="image/png">
 <meta property="og:image:alt" content="شعار MMZ — My Movie Zone">
 <meta property="og:locale" content="ar_EG">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="MMZ — My Movie Zone 🎬">
-<meta name="twitter:description" content="عالمك السينمائي في مكان واحد: أفلام ومسلسلات وأنمي، قائمة مشاهدة وتقييمات، وترشيحات تُبنى على ذوقك أنت.">
+<meta name="twitter:title" content="MMZ — My Movie Zone | منطقة أفلامي">
+<meta name="twitter:description" content="MMZ — My Movie Zone in Arabic and English: films, series and anime, watchlist, diary and calendar, IMDb, Rotten Tomatoes and Letterboxd ratings, trending, box office, awards, news, and recommendations built on your own taste. MMZ بالعربية والإنجليزية: أفلام ومسلسلات وأنمي، قائمة مشاهدة ويوميات وتقويم، تقييمات IMDb وRotten Tomatoes وLetterboxd، رواج وشباك تذاكر وجوائز وأخبار، وترشيحات تُبنى على ذوقك أنت.">
 <meta name="twitter:image" content="https://ahmadalganayni.github.io/mmz/icon-512.png">
+<meta name="twitter:image:alt" content="شعار MMZ — My Movie Zone">
 <title>MMZ — My Movie Zone</title>
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -65,7 +68,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=261" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=262" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -4039,7 +4042,11 @@ main>*:last-child,#app>*:last-child{margin-bottom:0!important}
 /* ===== 2026-12-25 home shortcuts (Ahmad: too many buttons, mixed
    designs). Six essentials outside in TWO ROWS OF THREE (Ahmad 2026-12-25:
    3 per row, not 2), «المزيد» one equal cell centred in its own row,
-   the rest in its drawer as THREE ROWS OF THREE;
+   the rest in its drawer as THREE ROWS OF THREE; when the drawer is
+   OPEN «المزيد» moves BELOW it (Ahmad 2026-12-25: not left between
+   the rows) and returns to its centred row on close/Back — grid
+   order driven by the drawer's hidden state, so it survives
+   re-renders with the drawer open and needs no DOM move;
    ONE component everywhere — same size, gold drawn icon above the
    label, labels wrap inside the button, never clipped. ===== */
 .home-shortcuts{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;margin-top:14px!important}
@@ -4048,8 +4055,8 @@ main>*:last-child,#app>*:last-child{margin-bottom:0!important}
 .home-shortcut .nav-ic svg{width:19px!important;height:19px!important}
 .home-shortcut span:last-child{display:block!important;max-width:100%!important;text-wrap:balance!important;overflow-wrap:normal!important}
 .home-shortcut:active{transform:scale(.985)}
-.home-more{grid-column:2!important}
-.more-shortcuts{grid-column:1/-1!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+.home-more{grid-column:2!important;order:2!important}
+.more-shortcuts{grid-column:1/-1!important;order:1!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
 .more-shortcuts[hidden]{display:none!important}
 @media(max-width:340px){.home-shortcuts,.more-shortcuts{gap:6px!important}.home-shortcut{height:60px!important;min-height:60px!important;max-height:60px!important}}
 
@@ -4124,6 +4131,115 @@ img.poster-full{background-color:#14101f!important;background-image:linear-gradi
 .trend-rank .rank-move.up{color:#0a6b2d!important}
 .trend-rank .rank-move.down{color:#b4232a!important}
 .trend-rank .rank-move.flat{color:#5c4a12!important}
+
+/* ===== 2026-12-25 compact rows redesign + rated strip is a door
+   (Ahmad: poster bigger, watched strip narrower, genre chips keep
+   their design not plain text; tap «تقييمي» outside to edit).
+   Row rebalanced: poster 64->88px (132 tall), actions 72->54px
+   slim column, main keeps the rest; genre chips are the same
+   tappable chips as cards, start-aligned and wrapping. ===== */
+.condensed-list>li.condensed-row{grid-template-columns:88px minmax(0,1fr) 54px!important;gap:9px!important;padding:8px!important}
+.condensed-row .condensed-poster{width:88px!important;min-width:88px!important;min-height:132px!important}
+.condensed-row .condensed-main{display:flex!important;flex-direction:column!important;gap:4px!important;text-align:start!important}
+.condensed-row .genre-chips{display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-items:center!important;gap:4px!important;min-height:0!important;margin:0!important}
+.condensed-row .genre-chip{font-size:10.5px!important;padding:2px 7px!important;line-height:1.25!important}
+.condensed-row .condensed-actions{gap:5px!important}
+.condensed-row .condensed-actions .btn{padding:3px 1px!important;font-size:10px!important;line-height:1.15!important}
+.condensed-row .condensed-actions .card-act-lb{white-space:normal!important;text-align:center!important;overflow-wrap:anywhere!important}
+.condensed-row .condensed-actions .card-act-ic svg{width:14px!important;height:14px!important}
+@media(max-width:360px){.condensed-list>li.condensed-row{grid-template-columns:76px minmax(0,1fr) 48px!important;gap:7px!important;padding:7px!important}.condensed-row .condensed-poster{width:76px!important;min-width:76px!important;min-height:114px!important}}
+button.my-rating-box{cursor:pointer!important;font:inherit!important;font-size:11px!important;font-weight:800!important;color:#ffd76a!important}
+button.my-rating-box:active{transform:scale(.97)}
+.rate-mine{cursor:pointer}
+
+/* ===== 2026-12-25 rating strip ONE lower height app-wide
+   (Ahmad: before-rating strip is a bit lower and chicer; unify
+   before/after on the LOWER height, whole app). Root of the
+   mismatch: «قيّمه» and «تقييمي» shared the 24px rule, but older
+   layers (global button min-height, .rate-panel-stars min-height,
+   condensed/award/lib contexts) could still stretch one state.
+   Final decisive block: every state — unrated «قيّمه», rated
+   «تقييمي», in-card stars — is exactly 128x22 everywhere. ===== */
+.my-rating-box,button.my-rating-box,.my-rating-box.rate-panel,.my-rating-box.rate-stars,.condensed-row .my-rating-box,.award-card .my-rating-box,.lib-ratings>.my-rating-box,.watched-card .my-rating-box{width:min(100%,128px)!important;max-width:128px!important;height:22px!important;min-height:22px!important;max-height:22px!important;flex:0 0 22px!important;padding:0 8px!important;margin:3px auto 0!important;align-self:center!important;box-sizing:border-box!important;line-height:1!important}
+.my-rating-box b{font-size:11.5px!important;line-height:1!important}
+.my-rating-box .my-rate-star{flex:0 0 11px!important;width:11px!important;height:11px!important}
+.my-rating-box .my-rate-star svg{width:11px!important;height:11px!important}
+.my-rating-box .rate-panel-stars{display:inline-flex!important;align-items:center!important;min-height:0!important;height:11px!important;font-size:10.5px!important;line-height:1!important}
+.my-rating-box.rate-stars .rate-star{min-height:0!important;height:18px!important;padding:0 1px!important;line-height:1!important}
+
+/* ===== 2026-12-25 poster strip / reminder / designer (Ahmad:
+   Dune + Bad Day repeated strip under the poster, reminder label
+   stuck to «عرض الكل», designer credit not centred). Roots:
+   (1) contain showed the WHOLE poster, but the same-art fill
+   behind any non-2/3 poster still read as a repeated cropped
+   strip (zoomed art is still recognisable art). No same-art fill
+   anywhere now — contain on a quiet navy gradient only, gold
+   hairline at the poster's real bounds kept; news frames too.
+   (2) reminder banner spacing gets a decisive final rule.
+   (3) designer credit: logo+text centred as a GROUP pushed the
+   text off-centre; a 1fr/auto/1fr grid centres the TEXT itself
+   in the card with the logo at the start. ===== */
+img.poster-full,.poster-full-wrap::before{filter:none!important;background-color:#14101f!important;background-image:linear-gradient(160deg,#1b1630,#0d0b18)!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+.news-card .news-img{background:linear-gradient(160deg,#1b1630,#0d0b18)!important}
+.news-card .news-img::before,.news-card .news-img.is-poster::before,.news-card .news-img.is-wide::before{content:none!important;background:none!important;opacity:0!important}
+#coming .sec-head{margin-bottom:12px!important}
+#coming .rem-banner{display:flex!important;width:100%!important;justify-content:center!important;align-items:center!important;margin:0 0 12px!important;box-sizing:border-box!important}
+.designer-credit-main{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;align-items:center!important;justify-content:stretch!important;gap:0!important;width:100%!important}
+.designer-credit-logo{justify-self:start!important}
+.designer-credit-text{justify-self:center!important}
+.trend-rank{width:auto!important;max-width:calc(100% - 16px)!important}
+.box-label{align-self:center!important}
+
+/* ===== 2026-12-25 perf + detail box-office achievement =====
+   Perf: backdrop blur on the sticky topbar and on every watched
+   badge forced repaint of everything beneath during scroll.
+   Solid translucent fills keep the look without the blur cost.
+   Detail box office mirrors the awards block: red achievement
+   badge + money lines, centred, nothing clipped at 320. */
+.topbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(10,8,20,.94)!important}
+.watched-badge{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(10,8,20,.88)!important}
+.detail-boxoffice{margin-top:14px!important}
+.detail-boxoffice .box-achievement{display:flex!important;flex-direction:column!important;align-items:center!important;gap:8px!important;padding:12px!important;border:1px solid rgba(232,179,75,.28)!important;border-radius:16px!important;background:linear-gradient(165deg,rgba(232,179,75,.10),rgba(13,20,48,.55))!important;box-sizing:border-box!important}
+.detail-boxoffice .box-achievement-badge{display:inline-flex!important;align-items:center!important;justify-content:center!important;max-width:100%!important;padding:7px 14px!important;border-radius:999px!important;background:linear-gradient(165deg,#e5484d,#b4232a)!important;color:#fff!important;font-weight:900!important;font-size:13.5px!important;line-height:1.45!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important}
+.detail-boxoffice .money-lines{display:flex!important;flex-direction:column!important;gap:5px!important;width:100%!important;margin:0!important}
+.detail-boxoffice .money-line{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:8px 12px!important;border:1px solid rgba(232,179,75,.18)!important;border-radius:12px!important;background:rgba(10,8,20,.35)!important;box-sizing:border-box!important}
+.detail-boxoffice .money-line span{color:var(--dim,#a79fb5)!important;font-size:12.5px!important}
+.detail-boxoffice .money-line b{font-size:14px!important;text-align:end!important;overflow-wrap:anywhere!important}
+
+/* ===== 2026-12-25 name/cast cards tidy + mobile audit
+   (Ahmad: «كروت الاسماء محتاجه تتظبط», review the whole app on
+   mobile). Roots in the Harry Potter shot: maker chips were
+   content-width pills stacked ragged at the start edge; cast
+   cards sat in unstyled <li>s so heights/baselines drifted with
+   1- vs 2-line names, and the character line floated at a
+   different height on every card. One decisive block, identical
+   in app.js and index.html:
+   - makers: equal grid cells (2 per row, 1 at <=340), same
+     height, photo slot fixed, name/role one column, long names
+     wrap inside their own cell, never push neighbours.
+   - cast: the <li> owns the fixed basis and stretches; the card
+     fills it; photo 72, name zone exactly 2 lines, character
+     zone exactly 2 lines pinned after it — every card the same
+     height and every baseline aligned at 320/360/412.
+   - audit guards: detail headings wrap, sev rows keep their
+     columns at 320, episode summary numbers stay isolated. */
+.director-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-top:8px!important;align-items:stretch!important}
+.director-chip{display:flex!important;align-items:center!important;gap:8px!important;width:100%!important;min-width:0!important;min-height:52px!important;height:100%!important;padding:6px 10px!important;border-radius:16px!important;box-sizing:border-box!important;text-align:start!important}
+.director-chip img,.director-chip .person-fall{width:38px!important;height:38px!important;flex:0 0 38px!important;border-radius:50%!important;object-fit:cover!important;object-position:top!important}
+.director-chip-txt{min-width:0!important;flex:1 1 auto!important}
+.director-chip-txt>span{display:block!important;font-size:13.5px!important;font-weight:800!important;line-height:1.25!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
+.director-chip-txt small{display:block!important;margin-top:1px!important}
+@media(max-width:340px){.director-row{grid-template-columns:minmax(0,1fr)!important}}
+.people-row{display:flex!important;gap:10px!important;overflow-x:auto!important;overscroll-behavior-x:contain!important;scroll-snap-type:x proximity!important;scroll-padding-inline:16px!important;margin:10px -16px 0!important;padding:2px 16px 10px!important;list-style:none!important;align-items:stretch!important}
+.people-row>li{flex:0 0 106px!important;width:106px!important;display:flex!important;scroll-snap-align:start!important;margin:0!important;padding:0!important}
+.people-row .person-card{flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:186px!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:5px!important;padding:11px 8px 10px!important;border-radius:16px!important;box-sizing:border-box!important;text-align:center!important}
+.people-row .person-card img,.people-row .person-card .person-fall{width:72px!important;height:72px!important;flex:0 0 72px!important;border-radius:50%!important;object-fit:cover!important;object-position:top!important}
+.people-row .person-name{display:flex!important;align-items:flex-start!important;justify-content:center!important;width:100%!important;min-width:0!important;height:34px!important;min-height:34px!important;flex:0 0 34px!important;font-size:13px!important;font-weight:800!important;line-height:1.3!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
+.people-row .person-char{display:flex!important;align-items:flex-start!important;justify-content:center!important;width:100%!important;min-width:0!important;height:30px!important;min-height:30px!important;flex:0 0 30px!important;margin-top:auto!important;font-size:11.5px!important;line-height:1.3!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
+@media(max-width:380px){.people-row>li{flex-basis:98px!important;width:98px!important}.people-row .person-card{min-height:182px!important;padding-inline:6px!important}}
+#detail h3{overflow-wrap:anywhere!important;text-wrap:balance!important}
+.ep-summary bdi{unicode-bidi:isolate!important;font-variant-numeric:tabular-nums!important}
+@media(max-width:340px){.sev-row{grid-template-columns:minmax(0,1fr) 76px 54px!important;gap:6px!important;font-size:12.5px!important}}
 </style>
 
 
@@ -4217,7 +4333,7 @@ img.poster-full{background-color:#14101f!important;background-image:linear-gradi
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=261&retry="+Date.now();
+      s.src="app.js?v=262&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -4225,6 +4341,6 @@ img.poster-full{background-color:#14101f!important;background-image:linear-gradi
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=261" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=262" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
