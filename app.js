@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v262-2026-12-25";
+const VERSION = "v263-2026-12-25";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -744,8 +744,22 @@ dialog#detail::backdrop{background:#05040a!important}
 .suggest .sug-year{color:var(--dim,#a79fb5);font-weight:600;font-size:13.5px}
 .suggest .sug-meta{display:flex!important;align-items:center!important;gap:5px!important;flex-wrap:nowrap!important;overflow:hidden!important;min-height:22px!important;min-width:0!important}
 .suggest .sug-type{flex:0 0 auto!important;white-space:nowrap!important}
-.suggest .genre-chips{display:inline-flex!important;flex-wrap:nowrap!important;gap:4px!important;overflow:hidden!important;min-height:0!important;min-width:0!important;margin:0!important}
-.suggest .genre-chip{flex:0 0 auto!important;white-space:nowrap!important;min-height:20px!important;font-size:10.5px!important;padding:0 7px!important}
+/* 2026-12-25 (Ahmad: search genre chips clipped mid-word —
+   «راما»/«إثار»): root — type + 3 genre chips + status were
+   forced into one nowrap line wider than the text column, and
+   overflow:hidden sliced chips in half. Best fit, measured per
+   row in fitSuggestMeta: whole lowest-priority genre chips are
+   hidden until the line fits (status/release kept), so every
+   visible chip is complete at 320/360/412 and as many genres
+   show as the width honestly allows. Never a partial chip. */
+.suggest .genre-chips{display:inline-flex!important;flex:0 0 auto!important;flex-wrap:nowrap!important;gap:4px!important;overflow:visible!important;min-height:0!important;min-width:0!important;margin:0!important}
+.suggest .genre-chip{flex:0 0 auto!important;white-space:nowrap!important;min-height:20px!important;font-size:10.5px!important;padding:0 6px!important}
+.suggest .genre-chip[hidden],.suggest .genre-chips[hidden]{display:none!important}
+.suggest li>button:first-child{gap:9px!important;padding-inline:8px!important}
+.suggest .sug-type{padding-inline:7px!important}
+.suggest .sug-title-row{display:flex!important;align-items:baseline!important;gap:6px!important;min-width:0!important}
+.suggest .sug-title-row .sug-title{min-width:0!important}
+.suggest .sug-title-row .sug-year{flex:0 0 auto!important}
 .suggest .sug-sub{flex:0 1 auto!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:11.5px!important;color:var(--dim,#a79fb5)!important}
 .suggest .sug-add{flex:0 0 42px!important;width:42px!important;height:42px!important;min-height:42px!important}
 @media(max-width:360px){.suggest .sug-title{font-size:15px!important}.suggest li>button:first-child{gap:9px!important;padding-inline:8px!important}}
@@ -1684,14 +1698,99 @@ img.poster-full,.poster-full-wrap::before{filter:none!important;background-color
 @media(max-width:340px){.director-row{grid-template-columns:minmax(0,1fr)!important}}
 .people-row{display:flex!important;gap:10px!important;overflow-x:auto!important;overscroll-behavior-x:contain!important;scroll-snap-type:x proximity!important;scroll-padding-inline:16px!important;margin:10px -16px 0!important;padding:2px 16px 10px!important;list-style:none!important;align-items:stretch!important}
 .people-row>li{flex:0 0 106px!important;width:106px!important;display:flex!important;scroll-snap-align:start!important;margin:0!important;padding:0!important}
-.people-row .person-card{flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:186px!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:5px!important;padding:11px 8px 10px!important;border-radius:16px!important;box-sizing:border-box!important;text-align:center!important}
+.people-row .person-card{flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:5px!important;padding:11px 8px 10px!important;border-radius:16px!important;box-sizing:border-box!important;text-align:center!important}
 .people-row .person-card img,.people-row .person-card .person-fall{width:72px!important;height:72px!important;flex:0 0 72px!important;border-radius:50%!important;object-fit:cover!important;object-position:top!important}
-.people-row .person-name{display:flex!important;align-items:flex-start!important;justify-content:center!important;width:100%!important;min-width:0!important;height:34px!important;min-height:34px!important;flex:0 0 34px!important;font-size:13px!important;font-weight:800!important;line-height:1.3!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
-.people-row .person-char{display:flex!important;align-items:flex-start!important;justify-content:center!important;width:100%!important;min-width:0!important;height:30px!important;min-height:30px!important;flex:0 0 30px!important;margin-top:auto!important;font-size:11.5px!important;line-height:1.3!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
-@media(max-width:380px){.people-row>li{flex-basis:98px!important;width:98px!important}.people-row .person-card{min-height:182px!important;padding-inline:6px!important}}
+.people-row .person-name{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;height:34px!important;min-height:34px!important;flex:0 0 34px!important;font-size:13px!important;font-weight:800!important;line-height:1.3!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
+.people-row .person-char{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;height:30px!important;min-height:30px!important;flex:0 0 30px!important;margin-top:auto!important;font-size:11.5px!important;line-height:1.3!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
+@media(max-width:380px){.people-row>li{flex-basis:98px!important;width:98px!important}.people-row .person-card{padding-inline:6px!important}}
+.people-row .person-char-unknown{color:var(--dim,#a79fb5)!important;font-style:normal!important}
 #detail h3{overflow-wrap:anywhere!important;text-wrap:balance!important}
 .ep-summary bdi{unicode-bidi:isolate!important;font-variant-numeric:tabular-nums!important}
 @media(max-width:340px){.sev-row{grid-template-columns:minmax(0,1fr) 76px 54px!important;gap:6px!important;font-size:12.5px!important}}
+
+/* ===== 2026-12-25 detail buttons both ways, no dead doors
+   (watchlist toggle / watched / where / rating tiles). Rating
+   tiles are real <button>s now (external tiles open the title
+   page, «تقييمي» scrolls to the stars), so the decisive tile
+   geometry must cover button.rate-tile exactly as it covered
+   the old dead <div>s — same 72px, same rows, same gold edge.
+   A hidden watchlist toggle (rated/watched in place) must
+   really leave the grid, never leave a dead empty column. ===== */
+.detail-states .detail-state[hidden]{display:none!important}
+#detail .scoregrid>button.rate-tile{appearance:none!important;-webkit-appearance:none!important;font:inherit!important;color:inherit!important;cursor:pointer!important;-webkit-tap-highlight-color:transparent!important;display:grid!important;grid-template-rows:15px 19px 12px 12px!important;align-items:center!important;justify-items:center!important;align-content:center!important;gap:1px!important;height:72px!important;min-height:72px!important;max-height:72px!important;padding:5px 2px!important;min-width:0!important;overflow:hidden!important;text-align:center!important;background:linear-gradient(165deg,#1c2650,#0c1430)!important;border:1px solid rgba(245,197,66,.38)!important;border-radius:14px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 4px 14px rgba(0,0,0,.35)!important;box-sizing:border-box!important}
+#detail .scoregrid>button.rate-tile:active{transform:scale(.98)}
+#detail .scoregrid>button.rate-mine{border-color:rgba(245,197,66,.65)!important;background:linear-gradient(165deg,#2a2340,#141126)!important}
+#detail .scoregrid>button.rate-mine .rate-line b{color:#ffd76a!important}
+#detail .scoregrid>button.rate-tile[data-ratings-state="loading"] .rate-line b{opacity:.55!important}
+#detail .scoregrid>button.rate-tile[data-ratings-state="loading"] .rate-votes{opacity:.75!important}
+
+/* ===== 2026-12-25 gold frames app-wide (Ahmad: the gold frame on
+   «تقييمي» applied to the rest — poster + film card, rating cards
+   + detail buttons, the four stat cards full (sides/bottom like
+   the top), search card + box; audit the whole app and apply the
+   best consistent scheme). One tiered gold scale, decisive and
+   identical in app.js and index.html:
+   - strong .65 (the «تقييمي» tile itself): poster frames, rating
+     tiles, detail buttons, stat cards, search box;
+   - .55: film cards and primary surfaces (search card, section
+     cards, home shortcuts, person/director cards, sheets);
+   - .42: small capsules/chips/action buttons, so dense rows stay
+     elegant, never a wall of gold. Filled gold buttons keep their
+     fill (border matches it, no dark seam). ===== */
+:root{--gold-edge:rgba(245,197,66,.65);--gold-edge-card:rgba(245,197,66,.55);--gold-edge-soft:rgba(245,197,66,.42)}
+.mini,.pcard,.lib-card,.watched-card,.news-card,.award-card,.trend-card,.box-card,.onday-card,.film-card,.condensed-row,.cal-row,section.card,.search-card,.home-shortcut,.person-card,.director-chip,.detail-rate-card,.where-sheet,.show-sheet,.drawer,dialog#detail{border:1px solid var(--gold-edge-card)!important}
+.mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster,.news-img,.film-card .pwrap,img.rel-poster,img.sug-poster,.detail-hero img.pimg-detail{border:1px solid var(--gold-edge)!important;box-sizing:border-box!important}
+.poster-full-wrap::after{border-color:var(--gold-edge)!important}
+#detail .scoregrid>*{border:1px solid var(--gold-edge)!important}
+.detail-states .btn,.detail-states .detail-state{border:1px solid var(--gold-edge)!important}
+.detail-states .btn-accent,.detail-states .detail-state.on{border-color:rgba(245,197,66,.9)!important}
+.stats-4 .stat{border:1px solid var(--gold-edge)!important;box-shadow:inset 0 2px 0 rgba(245,197,66,.65),0 8px 20px rgba(0,0,0,.20)!important}
+.search-card #titleInput,#titleInput{border:1px solid var(--gold-edge)!important}
+.suggest{border:1px solid var(--gold-edge-card)!important}
+.ratings-row .rate-cell,.genre-chip,.chip:not(.on),.mini-actions .btn,.pactions .btn,.lib-actions .btn,.condensed-actions .btn{border:1px solid var(--gold-edge-soft)!important}
+.chip.on,.btn-accent,.btn-watched-on{border:1px solid rgba(245,197,66,.9)!important}
+.acct-tile,.notice,.top-greet{border:1px solid var(--gold-edge-soft)!important}
+.suggest li{border-bottom:1px solid var(--gold-edge-soft)!important}
+.my-rating-box{border-color:var(--gold-edge)!important}
+.film-card .film-upcoming{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;line-height:22px!important;padding:0 4px!important}
+button,a{touch-action:manipulation}
+
+/* ===== 2026-12-25 services affordance + critics/audience reviews
+   (Ahmad: «كل الخدمات» did not look tappable; add critics and
+   audience reviews from IMDb / Rotten Tomatoes / Letterboxd).
+   One decisive block, identical in app.js and index.html. ===== */
+dialog#detail{overflow-anchor:none!important;scroll-behavior:auto!important}
+.svc-details{margin-top:14px!important}
+.svc-details>summary{list-style:none!important;cursor:pointer!important;display:flex!important;align-items:center!important;gap:10px!important;min-height:52px!important;padding:10px 14px!important;border:1px solid var(--gold-edge,rgba(245,197,66,.65))!important;border-radius:16px!important;background:linear-gradient(160deg,rgba(245,197,66,.16),rgba(245,197,66,.05))!important;color:#ffe9b8!important;font-weight:900!important;font-size:15px!important;box-sizing:border-box!important;-webkit-tap-highlight-color:transparent!important}
+.svc-details>summary::-webkit-details-marker{display:none!important}
+.svc-details>summary .svc-sum-main{flex:1 1 auto!important;min-width:0!important;display:flex!important;flex-direction:column!important;gap:1px!important}
+.svc-details>summary .svc-sum-hint{color:var(--dim,#a79fb5)!important;font-size:11.5px!important;font-weight:650!important}
+.svc-details>summary .svc-chev{flex:0 0 auto!important;width:30px!important;height:30px!important;display:grid!important;place-items:center!important;border:1px solid rgba(245,197,66,.55)!important;border-radius:50%!important;color:#ffd76a!important;font-size:17px!important;line-height:1!important;transition:transform .18s ease!important}
+.svc-details[open]>summary .svc-chev{transform:rotate(180deg)!important}
+.svc-details>summary:active{transform:scale(.995)!important}
+.svc-details>summary:focus-visible{outline:2px solid #ffd76a!important;outline-offset:2px!important}
+.reviews-sec{margin-top:18px!important;min-height:148px!important}
+.reviews-head{display:flex!important;align-items:center!important;gap:10px!important;flex-wrap:wrap!important}
+.reviews-head h3{margin:0!important;flex:1 1 auto!important}
+.reviews-tabs{display:flex!important;gap:6px!important;padding:4px!important;border:1px solid rgba(245,197,66,.42)!important;border-radius:999px!important;background:rgba(245,197,66,.06)!important}
+.reviews-tab{appearance:none!important;border:0!important;border-radius:999px!important;background:transparent!important;color:var(--dim,#a79fb5)!important;font:inherit!important;font-size:13px!important;font-weight:850!important;padding:7px 13px!important;cursor:pointer!important;white-space:nowrap!important}
+.reviews-tab.on{background:linear-gradient(160deg,#ffe1a0,#e8b34b)!important;color:#241a05!important}
+.reviews-note{color:var(--dim,#a79fb5)!important;font-size:12px!important;line-height:1.7!important;margin:8px 0 0!important}
+.reviews-list{display:grid!important;gap:10px!important;margin-top:10px!important}
+.review-card{border:1px solid rgba(245,197,66,.42)!important;border-radius:16px!important;padding:12px 14px!important;background:linear-gradient(165deg,rgba(245,197,66,.07),rgba(255,255,255,.015))!important;box-sizing:border-box!important;min-width:0!important}
+.review-meta{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important;min-width:0!important}
+.review-src{display:inline-flex!important;align-items:center!important;gap:6px!important;border:1px solid rgba(245,197,66,.45)!important;border-radius:999px!important;padding:3px 9px 3px 7px!important;font-size:11.5px!important;font-weight:850!important;color:#ffe9b8!important;white-space:nowrap!important}
+.review-author{font-weight:900!important;font-size:14px!important;overflow-wrap:anywhere!important}
+.review-pub,.review-date{color:var(--dim,#a79fb5)!important;font-size:12px!important}
+.review-rate{margin-inline-start:auto!important;border:1px solid rgba(245,197,66,.55)!important;border-radius:999px!important;padding:2px 9px!important;color:#ffd76a!important;font-weight:900!important;font-size:12.5px!important;white-space:nowrap!important}
+.review-headline{margin:9px 0 0!important;font-weight:900!important;line-height:1.65!important;overflow-wrap:anywhere!important}
+.review-text{margin:7px 0 0!important;line-height:1.9!important;font-size:15px!important;overflow-wrap:anywhere!important}
+.review-foot{display:flex!important;align-items:center!important;gap:12px!important;flex-wrap:wrap!important;margin-top:9px!important;font-size:12px!important;color:var(--dim,#a79fb5)!important}
+.review-foot a{color:#ffd76a!important;font-weight:850!important;text-decoration:none!important}
+.review-orig{margin-top:8px!important}
+.review-orig summary{cursor:pointer!important;color:var(--dim,#a79fb5)!important;font-size:12px!important;font-weight:750!important}
+.review-orig p{margin:6px 0 0!important;line-height:1.75!important;font-size:13.5px!important;color:var(--dim,#a79fb5)!important}
+@media(max-width:360px){.reviews-head{align-items:flex-start!important}.reviews-tabs{width:100%!important}.reviews-tab{flex:1 1 0!important;padding-inline:6px!important}.review-rate{margin-inline-start:0!important}}
 
 `;
 document.head.appendChild(_cs); }catch{}
@@ -1713,8 +1812,8 @@ try{
    /* v180 (Ertugrul): landscape art in a portrait card is a backdrop/
       title-card, never a poster — replace it via the bypass chain
       once instead of showing huge blur bars. Detail keeps its banner. */
-   if(ratio>1.05&&!img.classList.contains("pimg-detail")&&img.dataset.posterTitle&&!img.dataset.landscapeRetry){
-     img.dataset.landscapeRetry="1";
+   if(ratio>1.05&&!img.classList.contains("pimg-detail")&&img.dataset.posterTitle&&img.dataset.landscapeRetrySrc!==_src0){
+     img.dataset.landscapeRetrySrc=_src0;
      setTimeout(()=>{ try{ window.__mmzPosterRetry&&window.__mmzPosterRetry(img); }catch{} },60);
    }
    const wrap=img.parentElement;
@@ -2411,7 +2510,7 @@ mmzGuard("sanitize",()=>{
     m.rating=num(m.rating);
     if(m.poster&&typeof m.poster!=="string") m.poster=null;
     if(m.originalTitle&&typeof m.originalTitle!=="string") m.originalTitle=null;
-    if(m.status!=="watched"&&m.status!=="want") m.status=m.rating?"watched":"want";
+    if(m.status!=="watched"&&m.status!=="want"&&m.status!=="saved") m.status=m.rating?"watched":"want";
   }
   /* v149 (Ahmad 12:55): episode marks are local progress only — never
      a sync task. Purge every stored episode_watched entry (pending
@@ -2672,7 +2771,12 @@ function saveNow(){
 }
 function save(){ if(saveTimer) return;
   saveTimer=setTimeout(()=>{saveTimer=null;saveNow();},0); }
-function flushSave(){ if(saveTimer){clearTimeout(saveTimer);saveTimer=null;} return saveNow(); }
+function flushSave(){ /* hide+pagehide both fire: an unconditional
+     saveNow re-stringified every key twice on background/close.
+     Only a pending save() needs flushing; action saves already
+     persisted, and the backup snapshot has its own dirty guard. */
+  if(saveTimer){clearTimeout(saveTimer);saveTimer=null;return saveNow();}
+  return true; }
 function commitSave(){ if(saveTimer){clearTimeout(saveTimer);saveTimer=null;} return saveNow(); }
 /* v106 (Ahmad 23:20-23:21): «حاسس البرنامج تقيل وانا بحدد» +
    «عايزه خفيف كده في عامة». ROOT CAUSES measured with an 1100-title
@@ -2702,11 +2806,17 @@ function writeBackupNow(){
   if(ok){ backupDirty=false; lastBackupAt=Date.now(); }
   return ok;
 }
+var _idleWorkReady=false; /* queue const lives later; early boot saves must not hit its TDZ */
 function scheduleBackup(){
   backupDirty=true;
   if(Date.now()-lastBackupAt<=60000) return;
-  clearTimeout(backupTimer);
-  backupTimer=setTimeout(()=>{ if(window.requestIdleCallback) requestIdleCallback(()=>writeBackupNow(),{timeout:4000}); else writeBackupNow(); },3000);
+  /* idle queue, not requestIdleCallback timeout: the snapshot
+     stringify+write must never force itself into a rating tap or a
+     scroll; pagehide/hidden still flush it immediately. */
+  if(typeof scheduleIdleWork==="function")
+    scheduleIdleWork("backup",()=>writeBackupNow(),{delay:3000,gap:800});
+  else { clearTimeout(backupTimer);
+    backupTimer=setTimeout(()=>writeBackupNow(),3000); }
 }
 window.addEventListener("pagehide",()=>{ try{writeBackupNow();}catch{} });
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) try{writeBackupNow();}catch{} });
@@ -2745,22 +2855,89 @@ function saveKeys(obj){
     store.set("rev",{tab:TAB_ID,n:dataRevN,at:Date.now()}); _snapshotCriticalRaw(); scheduleBackup(); }
   return ok;
 }
+/* 2026-12-25 (Ahmad: add to list + undo — does it freeze?): every
+   add/remove/watched/undo tap paid commitSave = saveNow stringifying
+   ALL ~35 keys (library+diary+known+registry+lists+accounts…) inside
+   the tap, on top of the DOM work. An action only touches these
+   keys; saveKeys still merge-first, rev-bumps, snapshots critical
+   raw and schedules the verified backup — same data safety, only
+   the untouched keys are not re-serialised. A pending save() timer
+   is left alone: it fires after paint and persists anything else. */
+function commitActionSave(extra={}){
+  return saveKeys({diary:state.diary,sync:state.sync,top4:state.top4,
+    reminders:state.reminders,recs:state.recs,
+    "removed-titles":state.removedTitles,...extra});
+}
 /* Genre/mood taste changes: chips paint instantly; the heavy
    recommendation rows refresh once, in idle time, after the drawer
    closes — never blocking the tap. */
-let recsDirty=false, recsRefreshTimer=null;
+let recsDirty=false;
 function markRecsDirty(){
+  /* 2026-12-25 root (rating two films in a row froze): this refresh
+     ran on a 1200ms timer + requestIdleCallback TIMEOUT, which forces
+     the heavy mood/discover rebuild even mid-tap/mid-scroll — exactly
+     when the second rating landed. The single idle queue pauses
+     while the user interacts and dedupes by key, so consecutive
+     ratings coalesce into ONE refresh after he stops, anchored so
+     the scroll/list place never moves. */
   recsDirty=true;
-  clearTimeout(recsRefreshTimer);
-  recsRefreshTimer=setTimeout(()=>{
+  scheduleIdleWork("recs-refresh",()=>{
     if(!recsDirty) return;
     if(typeof modalOpen==="function"&&modalOpen()){ markRecsDirty(); return; }
     recsDirty=false;
-    idleLater(()=>{ refreshSectionById("mood",moodSection);
-      refreshSectionById("discover",discoverySection); },1500);
-  },1200);
+    refreshSectionById("mood",moodSection,{anchor:true});
+    refreshSectionById("discover",discoverySection,{anchor:true});
+  },{delay:900,gap:700});
 }
-function refreshSectionById(id,htmlFn){
+/* 2026-12-25 (Ahmad: rating must keep the exact scroll/list place,
+   never return to top): a background section rebuild above or around
+   the viewport changed page height and shifted what he was reading.
+   Anchor on the first visible card (identity + viewport offset) and
+   restore that exact offset after the rebuild; horizontal row
+   positions inside the refreshed section are preserved too. Only
+   background refreshes opt in — a filter tap the user just made
+   keeps its own behaviour. */
+function captureScrollAnchor(){
+  try{
+    const side=document.querySelector("#sideViewBody");
+    const inSide=!!(side&&state.view&&side.offsetParent!==null);
+    const root=inSide?side:document;
+    const vh=window.innerHeight||800;
+    for(const c of root.querySelectorAll("[data-card-title]")){
+      const r=c.getBoundingClientRect();
+      if(r.bottom>72&&r.top<vh) return {title:c.dataset.cardTitle,
+        year:c.dataset.cardYear||"",top:r.top,inSide,
+        y:window.scrollY||0,sideY:side?side.scrollTop:0};
+    }
+    return {title:null,y:window.scrollY||0,sideY:side?side.scrollTop:0,inSide};
+  }catch{ return null; }
+}
+function restoreScrollAnchor(a){
+  if(!a) return;
+  try{
+    if(a.title){
+      const side=document.querySelector("#sideViewBody");
+      const root=(a.inSide&&side)?side:document;
+      for(const c of root.querySelectorAll("[data-card-title]")){
+        if(c.dataset.cardTitle!==a.title) continue;
+        if((c.dataset.cardYear||"")!==a.year) continue;
+        const delta=c.getBoundingClientRect().top-a.top;
+        if(Math.abs(delta)>1){
+          if(a.inSide&&side) side.scrollTop+=delta;
+          else window.scrollBy({top:delta,behavior:"instant"});
+        }
+        return;
+      }
+    }
+    /* anchor card left the list (rated out of recommendations):
+       keep the exact pixel place instead of jumping */
+    if(a.inSide){ const side=document.querySelector("#sideViewBody");
+      if(side&&Math.abs(side.scrollTop-a.sideY)>1) side.scrollTop=a.sideY; }
+    else if(Math.abs((window.scrollY||0)-a.y)>1)
+      window.scrollTo({top:a.y,behavior:"instant"});
+  }catch{}
+}
+function refreshSectionById(id,htmlFn,opts){
   const el=document.getElementById(id);
   if(!el){
     /* a home section that vanished (boot error removed its slot)
@@ -2775,9 +2952,14 @@ function refreshSectionById(id,htmlFn){
      swallowed (return false, every filter handler ignores it).
      Fill the placeholder in place instead — same position, boot
      queue later finds no placeholder for this key and skips it. */
+  const anchor=opts?.anchor?captureScrollAnchor():null;
+  const rowScrolls=opts?.anchor?[...el.querySelectorAll(".hrow")].map(r=>r.scrollLeft):null;
   const tmp=document.createElement("div"); tmp.innerHTML=htmlFn();
   const fresh=tmp.firstElementChild; if(!fresh) return false;
   el.replaceWith(fresh); purgeExcludedCards(fresh); wire(fresh);
+  if(rowScrolls) fresh.querySelectorAll(".hrow").forEach((r,i)=>{
+    if(rowScrolls[i]) r.scrollLeft=rowScrolls[i]; });
+  restoreScrollAnchor(anchor);
   if(typeof scheduleIdleWork==="function") scheduleIdleWork("section-posters",()=>loadPosters(),{delay:500,gap:500});
   else idleLater(()=>loadPosters(),800);
   return true;
@@ -2804,6 +2986,20 @@ function verifyPersisted(fn){
    Anything less is reported honestly, never a false ✓. */
 function verifyAdded(title,year,status){
   try{
+    /* fast path: saveKeys just wrote these exact raws and storage
+       still holds them byte-for-byte — persistence is proven without
+       re-parsing the whole library/known/registry inside the tap;
+       the semantic checks then run on the in-memory state. Any raw
+       mismatch falls through to the full stored parse below. */
+    const rawOk=k=>{const r=lastRawCache.get(k);return r!=null&&localStorage.getItem("mmz-"+k)===r;};
+    if(rawOk("movies")&&rawOk("known-titles")&&(status!=="watched"||rawOk("watched-registry")||rawOk("watched-set"))){
+      const m=state.movies.find(x=>sameTitle(x.title,title)&&(!year||!x.year||Math.abs(x.year-Number(year))<=1));
+      if(!m||m.status!==status) return false;
+      if(!(state.knownTitles||[]).some(k=>sameTitle(k.title,title)&&k.inLibrary)) return false;
+      if(status==="watched"&&!(state.watchedRegistry||[]).some(e=>sameTitle(e.title,title))
+        &&!(state.watchedSet||[]).some(x=>sameTitle(x.title,title))) return false;
+      return true;
+    }
     const ms=JSON.parse(localStorage.getItem("mmz-movies")||"[]");
     const m=Array.isArray(ms)&&ms.find(x=>sameTitle(x.title,title)
       &&(!year||!x.year||Math.abs(x.year-Number(year))<=1));
@@ -3436,7 +3632,11 @@ function mergeStoredBeforeSave(force){
     state.watchedSet=unionBy(state.watchedSet||[],
       (store.get("watched-set",[])||[]).filter(x=>!_unAll.some(u=>_regSame(u,x))),
       x=>titleKey(x.title)+"|"+(x.year||""));
-    state.diary=unionBy(state.diary||[],store.get("diary",[]),
+    /* a full library removal deletes the diary rows too — the
+       removed-title tombstone stops a stale stored copy unioning
+       them (and their rating) straight back in. */
+    state.diary=unionBy(state.diary||[],
+      (store.get("diary",[])||[]).filter(d=>d&&!isRem(d.title,d.year)),
       d=>String(d.id||titleKey(d.title)+"|"+String(d.date||d.at||"").slice(0,10)));
     for(const k of store.get("known-titles",[])||[])
       rememberKnown(k.title,k.year,k.type,{originalTitle:k.originalTitle,
@@ -3577,6 +3777,11 @@ function renumberTrendRows(root){
           ?`مركز الضجة ${i+1} — قوة الكلام، ليس مركز الرواج ولا شباك التذاكر`
           :`مركز الرواج ${i+1}${badge.dataset.moveLabel?" — "+badge.dataset.moveLabel:""} — ليس مركز الضجة ولا شباك التذاكر`); });
   }); }catch{}
+}
+let _purgeQueued=false;
+function purgeExcludedCardsSoon(){
+  if(_purgeQueued) return; _purgeQueued=true;
+  scheduleIdleWork("purge-excluded",()=>{_purgeQueued=false;purgeExcludedCards();},{delay:400,gap:500});
 }
 function purgeExcludedCards(root){
   try{
@@ -4074,7 +4279,7 @@ function expandPlaceholders(){
   if(changed){ state.sync=out; save(); }
 }
 mmzGuard("migrateSync",()=>{migrateSync();collapseSyncQueue();});
-const syncLabel=i=>i.action==="rate"?`تقييمك <span dir="ltr">${i.rating}/10</span>`:i.action==="rating_remove"?"إزالة تقييمك":i.action==="watchlist_add"?"إضافته إلى قائمة المشاهدة":i.action==="watchlist_remove"?"إزالته من قائمة المشاهدة":i.action==="library_remove"?"إزالته من قائمتك":i.action==="watched"?"تعليمه بأنني شاهدته":i.action==="account_link"?"ربط حساب":"فكّ ربط حساب";
+const syncLabel=i=>i.action==="rate"?`تقييمك <span dir="ltr">${i.rating}/10</span>`:i.action==="rating_remove"?"إزالة تقييمك":i.action==="watchlist_add"?"إضافته إلى قائمة المشاهدة":i.action==="watchlist_remove"?"إزالته من قائمة المشاهدة":i.action==="library_remove"?"إزالته من مكتبتك نهائيًا":i.action==="watched_remove"?"إزالته من خانة «شاهدته»":i.action==="watched"?"تعليمه بأنني شاهدته":i.action==="account_link"?"ربط حساب":"فكّ ربط حساب";
 const accountLinked=key=>{ const a=state.accounts[key]; return !!(a&&(a.username||a.profileUrl)); };
 const isLinked=s=>accountLinked(s.key);
 /* v145: link evidence survives even if the account object was wiped
@@ -4390,7 +4595,7 @@ function availabilityHtml(j,title,year,type){
     const knownPlat=upd&&String(upd[1]).match(/Prime Video|Netflix|Disney\+|Max|Shahid|Watch It|OSN\+|TOD|StarzPlay|Crunchyroll/i)?.[0];
     if(knownPlat&&upd[6]==="streaming"){
       const key=PROVIDER_KEY[knownPlat.toLowerCase()], svc=SERVICES.find(x=>x.key===key);
-      return `<h3>📺 بثّ باشتراك</h3><div class="svc-grid"><a class="chip svc" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(svc?svc[4](title):"#"))}">${key?brandIcon(key):""}<bdi dir="ltr">${esc(knownPlat)}</bdi> ↗</a></div>
+      return `<h3>📺 بثّ باشتراك</h3><div class="svc-grid"><a class="chip svc" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(svc?svc.search(title):"#"))}">${key?brandIcon(key):""}<bdi dir="ltr">${esc(knownPlat)}</bdi> ↗</a></div>
         <p class="dim" style="margin:8px 0 0;font-size:12px">صدر على ${esc(knownPlat)} — لم نتأكد بعد أنه متاح في ${esc(locLabel())}.</p>`;
     }
     /* v162 (Ahmad 14:26): a 1979 film is not "not showing in
@@ -4401,7 +4606,7 @@ function availabilityHtml(j,title,year,type){
     const _nowY=new Date().getFullYear();
     const _oldTitle=!!year&&year<_nowY-2;
     const cinemaSoon=upd&&(upd[6]==="cinema")&&!_oldTitle;
-    if(_oldTitle&&!cinemaSoon){
+    if(!cinemaSoon){
       /* v183 (Ahmad 21:43, The Witch): matched in JustWatch EG with
          ZERO offers — streaming, rent AND buy were all checked, so
          say exactly that instead of implying rent/buy went unchecked. */
@@ -4411,9 +4616,9 @@ function availabilityHtml(j,title,year,type){
         جرّب تغيير البلد، أو ابحث بنفسك في الخدمات أسفل الصفحة.${j?.justwatchUrl?` <a target="_blank" rel="noopener noreferrer" href="${esc(safeHref(j.justwatchUrl))}">تحقق بنفسك ↗</a>`:""}</p>`;
     }
     return `<p class="notice" role="status">لا عروض مؤكدة في ${esc(locLabel())} الآن${j?.matched?"":" — ولم نعثر على العنوان في بيانات التوفر"}.
-      ${cinemaSoon?"إن كان يعرض في السينما قربك فهذه أقرب السينمات ومواعيدها:":"جرّب تغيير البلد، أو ابحث بنفسك في الخدمات أسفل الصفحة."}</p>
-      ${cinemaSoon?locationPicker()+`<div class="svc-grid">${cinemaLinks(title).map(([name,url])=>
-        `<a class="chip svc" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(url))}">${esc(name)} ↗</a>`).join("")}</div>`:""}`;
+      إن كان يعرض في السينما قربك فهذه أقرب السينمات ومواعيدها:${j?.justwatchUrl?` <a target="_blank" rel="noopener noreferrer" href="${esc(safeHref(j.justwatchUrl))}">تحقق بنفسك ↗</a>`:""}</p>`
+      +locationPicker()+`<div class="svc-grid">${cinemaLinks(title).map(([name,url])=>
+        `<a class="chip svc" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(url))}">${esc(name)} ↗</a>`).join("")}</div>`;
   }
   const groups={}; offers.forEach(o=>{(groups[o.type]=groups[o.type]||[]).push(o);});
   return Object.keys(OFFER_AR).filter(k=>groups[k]?.length).map(k=>
@@ -4497,7 +4702,7 @@ function whereSheet(){
       <button type="button" class="btn drawer-close" id="whereClose" aria-label="أغلق">✕</button>
     </div>
     <div id="whereAvail"><p class="dim" role="status" style="margin:8px 0 0">جارٍ التحقق من التوفر الفعلي في ${esc(locLabel())}…</p></div>
-    <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">ابحث بنفسك في كل الخدمات</summary>
+    <details class="svc-details"><summary><span class="svc-sum-main"><span>ابحث بنفسك في كل الخدمات</span><span class="svc-sum-hint">اضغط لعرض كل المنصات والخدمات</span></span><span class="svc-chev" aria-hidden="true">⌄</span></summary>
     <p class="dim" style="margin:8px 0 0">ابحث عنه في أي خدمة — وجوده هنا لا يعني أنه متاح عليها.</p>
     ${serviceGroups(w.title,w.year,w.type)}</details>
   </div>`;
@@ -4559,18 +4764,36 @@ function addMovie(title,year,type,status,ext=null,poster=null,meta=null){
     /* v100: pressing «شاهدته» on a title already in the watchlist
        must actually mark it watched — it used to just say «موجود». */
     if(status==="watched"&&dup.status!=="watched") return markWatched(dup.title,dup.year,dup.type);
+    if(status==="want"&&dup.status==="saved"){
+      /* saved in the library (rating/fav/note/progress) is NOT in
+         the watchlist — adding it there is a real transition that
+         preserves every personal value on the entry. */
+      dup.status="want"; forgetRemoved(dup.title,dup.year);
+      if(_rs&&!_rs.released&&typeof setReminder==="function")
+        setReminder(dup.title,dup.year,dup.type,_rs.iso,
+          _rs.iso?dateLabelAr(_rs.iso):"موعد غير معلن بعد",_rs.stage);
+      rememberKnown(dup.title,dup.year,dup.type,{originalTitle:dup.originalTitle,ext:dup.ext,inLibrary:true});
+      const q=queueSync(dup,"watchlist_add");
+      const ok=commitActionSave()&&verifyAdded(dup.title,dup.year,"want");
+      dup._persistOk=ok;
+      removeTitleCardsInPlace(dup.title,null); scheduleRefreshHomes(); purgeExcludedCardsSoon();
+      if(ok) offerUndo(`أُضيف «${dup.title}» إلى قائمة مشاهدتك وحُفظ ✓`,()=>{
+        removeFromWatchlist(dup.id,{inPlace:true}); });
+      else notify(`⚠ «${dup.title}» لم يُحفظ على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.`);
+      return dup;
+    }
     if(status==="want"&&dup.status==="want"&&_rs&&!_rs.released&&typeof setReminder==="function")
       setReminder(dup.title,dup.year,dup.type,_rs.iso,
         _rs.iso?dateLabelAr(_rs.iso):"موعد غير معلن بعد",_rs.stage);
     rememberKnown(dup.title,dup.year,dup.type,{originalTitle:dup.originalTitle,ext:dup.ext,
       inLibrary:true,watched:dup.status==="watched"||!!dup.rating||undefined});
-    const dupOk=commitSave()&&verifyAdded(dup.title,dup.year,dup.status);
+    const dupOk=commitActionSave()&&verifyAdded(dup.title,dup.year,dup.status);
     dup._persistOk=dupOk;
-    notify(dupOk?(dup.status==="watched"?`«${dup.title}» في خانة «شاهدته» بالفعل ✓`:`«${dup.title}» في قائمتك بالفعل ✓`)
+    notify(dupOk?(dup.status==="watched"?`«${dup.title}» في خانة «شاهدته» بالفعل ✓`:dup.status==="saved"?`«${dup.title}» في مكتبتك بالفعل ✓`:`«${dup.title}» في قائمتك بالفعل ✓`)
       :`⚠ «${dup.title}» لم يُحفظ على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.`);
     removeTitleCardsInPlace(dup.title,null);
-    if(!inPlaceAction()) refreshHomesInPlace(null); else updateStatsInPlace();
-    purgeExcludedCards();
+    scheduleRefreshHomes();
+    purgeExcludedCardsSoon();
     return dup;
   }
   const m={id:Date.now(),title,year:year||meta?.year||null,type,status,rating:null,fav:false,note:"",ext:ext||(meta?.imdbId?{imdb:meta.imdbId}:null),poster:(()=>{ const cand=poster||meta?.poster||null, mm={year:year||meta?.year||null,type,genres:meta?.genres||[]}; return posterAllowed(title,cand,mm)?cand:posterFor(title,mm); })(),genres:meta?.genres?.length?meta.genres:(GENRE_OF[title]||[]),
@@ -4579,8 +4802,8 @@ function addMovie(title,year,type,status,ext=null,poster=null,meta=null){
   if(status==="watched"){ m.watchedAt=new Date().toISOString(); rememberWatched(title,year,type); }
   state.movies.unshift(m);
   if(status==="watched"&&!_wasWant) logDiary(m,null); /* want-add on watched evidence: no fake diary date */
-  const q=queueSync(m,status==="watched"?"watched":"watchlist_add");
-  const ok=commitSave()&&verifyAdded(title,year,status);
+  const q=status==="saved"?null:queueSync(m,status==="watched"?"watched":"watchlist_add");
+  const ok=commitActionSave()&&verifyAdded(title,year,status);
   m._persistOk=ok;
   enrichLater(m); if(typeof fetchTitleInfo==="function") setTimeout(()=>fetchTitleInfo(m).catch(()=>{}),900);
   /* v105: add paths outside a card (search +, add form, detail) used
@@ -4591,8 +4814,8 @@ function addMovie(title,year,type,status,ext=null,poster=null,meta=null){
      library + counters in place, scroll untouched. */
   if(status==="want"&&_rs&&!_rs.released&&typeof setReminder==="function")
     setReminder(title,m.year,type,_rs.iso,_rs.iso?dateLabelAr(_rs.iso):"موعد غير معلن بعد",_rs.stage);
-  removeTitleCardsInPlace(title,null); purgeExcludedCards();
-  if(!inPlaceAction()) refreshHomesInPlace(null); else updateStatsInPlace();
+  removeTitleCardsInPlace(title,null); purgeExcludedCardsSoon();
+  scheduleRefreshHomes();
   /* v215 (Ahmad 01:18): adding to the watchlist gets the same
      undo bar as «شاهدته» — a mistaken tap is one tap back. */
   if(status==="want"&&ok){
@@ -4603,9 +4826,11 @@ function addMovie(title,year,type,status,ext=null,poster=null,meta=null){
       if(typeof removeReminder==="function") removeReminder(title,m.year);
       rememberKnown(title,m.year,type,{inLibrary:false});
       dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
-      commitSave(); if(!inPlaceAction()) render(); notify(`عاد «${title}» كما كان ✓`);
+      commitActionSave(); scheduleRefreshHomes(); markRecsDirty();
+      repaintDetailIfShowing(title,m.year);
+      notify(`عاد «${title}» كما كان ✓`);
     });
-  }else afterQueue(q,ok?(status==="watched"?`«${title}» في خانة «شاهدته» وحُفظ ✓`:`أُضيف «${title}» إلى قائمة مشاهدتك وحُفظ ✓`)
+  }else afterQueue(q,ok?(status==="watched"?`«${title}» في خانة «شاهدته» وحُفظ ✓`:status==="saved"?`«${title}» في مكتبتك وحُفظ ✓`:`أُضيف «${title}» إلى قائمة مشاهدتك وحُفظ ✓`)
     :`⚠ «${title}» لم يُحفظ على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.`);
   return m;
 }
@@ -4631,18 +4856,43 @@ function updateMovie(m,patch,opts={}){
     return;
   }
   const before={...m}; Object.assign(m,patch);
+  if("rating" in patch&&patch.rating===null) clearDiaryRating(m.title,m.year);
+  /* a saved entry whose last personal value was just removed
+     (unrate / unfavourite) leaves the library instead of
+     lingering as a bare ghost that blocks recommendations */
+  const pruned=m.status==="saved"&&typeof hasPersonalValue==="function"
+    &&!hasPersonalValue(m);
+  if(pruned){
+    state.movies=state.movies.filter(x=>String(x.id)!==String(m.id));
+    rememberKnown(m.title,m.year,m.type,{originalTitle:m.originalTitle,ext:m.ext,
+      inLibrary:false,watched:false});
+    dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
+  }
   if(patch.status==="watched"&&before.status!=="watched"){ m.watchedAt=new Date().toISOString(); rememberWatched(m.title,m.year,m.type); }
-  rememberKnown(m.title,m.year,m.type,{originalTitle:m.originalTitle,ext:m.ext,inLibrary:true,
-    watched:m.status==="watched"||!!m.rating||undefined});
+  if(!pruned) rememberKnown(m.title,m.year,m.type,{originalTitle:m.originalTitle,ext:m.ext,inLibrary:true,
+    watched:m.status==="watched"||(!!m.rating&&m.status!=="saved")});
   if(patch.status&&patch.status!=="watched"&&before.status==="watched") forgetWatched(m.title,m.year);
   if((patch.status==="watched"&&before.status!=="watched")||("rating" in patch&&patch.rating&&patch.rating!==before.rating))
     logDiary(m,patch.rating??m.rating);
   save();
   let queued=null;
-  if(patch.status&&patch.status!==before.status) queued=queueSync(m,patch.status==="want"?"watchlist_add":"watched");
+  if(patch.status&&patch.status!==before.status&&patch.status!=="saved")
+    queued=queueSync(m,patch.status==="want"?"watchlist_add":"watched");
   if("rating" in patch&&patch.rating!==before.rating) queued=queueSync(m,patch.rating===null?"rating_remove":"rate",patch.rating);
-  const ok=commitSave()&&(!("rating" in patch)||verifyPersisted(ms=>{
-    const x=ms.find(y=>String(y.id)===String(m.id)); return x&&(x.rating??null)===(patch.rating??null); }));
+  /* 2026-12-25 perf root: a rating tap paid a FULL saveNow —
+     stringify+compare of all ~35 keys (whole library, diary, known,
+     registry, lists…) inside the tap, twice in a row when rating
+     two films consecutively. Persist only the keys this mutation
+     can touch (saveKeys still merge-first, rev-bumps, snapshots);
+     any pending save() timer was scheduled this same task chain. */
+  if(saveTimer){ clearTimeout(saveTimer); saveTimer=null; }
+  const ok=saveKeys({diary:state.diary,sync:state.sync,
+      "removed-titles":state.removedTitles,recs:state.recs,
+      reminders:state.reminders})
+    &&(!("rating" in patch)||verifyPersisted(ms=>{
+    const x=ms.find(y=>String(y.id)===String(m.id));
+    return pruned?!x:!!x&&(x.rating??null)===(patch.rating??null); }));
+  if("rating" in patch) noteWatchedCacheRating(m.title,m.year,patch.rating);
   /* v106: rating/fav/status from the detail page must not rebuild
      #app behind it; home sections refresh targetedly, detail repaints
      itself in openDetail(). */
@@ -4675,6 +4925,22 @@ function updateMovie(m,patch,opts={}){
    render() remains for navigation/settings, with instant restore. */
 let inPlaceDepth=0;
 const inPlaceAction=()=>inPlaceDepth>0;
+/* Rating an already-watched film must not force watchedItems() to
+   rebuild (484 items + library index) inside the tap just because
+   saveKeys bumped dataVersion. Patch the cached item + re-sort +
+   re-key; a title newly entering watched invalidates honestly. */
+function noteWatchedCacheRating(title,year,n){
+  try{
+    if(!watchedCache) return;
+    const k=titleKey(title);
+    const it=watchedCache.find(x=>titleKey(x.title)===k
+      &&(!year||!x.year||Math.abs(x.year-Number(year))<=1));
+    if(!it){ if(n){ watchedCache=null; watchedCacheKey=""; } return; }
+    it.rating=n||null;
+    watchedCache=sortPersonalList(watchedCache);
+    watchedCacheKey=dataVersion+"|"+state.movies.length+"|"+state.watchedSet.length+"|"+state.diary.length+"|"+JSON.stringify(listPrefs());
+  }catch{ watchedCache=null; watchedCacheKey=""; }
+}
 function updateStatsInPlace(){
   const watched=state.movies.filter(m=>m.status==="watched");
   const rated=state.movies.filter(m=>m.rating);
@@ -4683,7 +4949,7 @@ function updateStatsInPlace(){
     if(!b) return; const v=b.querySelector("b"); if(v) v.textContent=val;
     if(label) b.setAttribute("aria-label",label); };
   set("watched",watchedCount(),`شاهدته: ${watchedCount()} — انتقل إلى خانة شاهدته`);
-  set("want",state.movies.length-watched.length,`في القائمة: ${state.movies.length-watched.length} — انتقل إلى قائمة المشاهدة`);
+  set("want",state.movies.filter(m=>m.status==="want").length,`في قائمة المشاهدة: ${state.movies.filter(m=>m.status==="want").length} — انتقل إلى قائمة المشاهدة`);
   const prof=document.querySelector('[data-stat-nav="profile"] b');
   if(prof) prof.textContent=avg;
   set("rated",rated.length,`قيّمتها: ${rated.length} — افتح العناوين التي قيّمتها`);
@@ -4709,9 +4975,11 @@ function refreshSectionInPlace(id,htmlFn,actedCard){
   if(!el||(actedCard&&el.contains(actedCard))) return false;
   if(el.hasAttribute("data-defer-section")) return false; // boot fill will paint fresh state
   const beforeH=el.offsetHeight, beforeTop=el.getBoundingClientRect().top;
+  const rowScrolls=[...el.querySelectorAll(".hrow")].map(r=>r.scrollLeft);
   const tmp=document.createElement("div"); tmp.innerHTML=htmlFn();
   const fresh=tmp.firstElementChild; if(!fresh) return false;
   el.replaceWith(fresh);
+  fresh.querySelectorAll(".hrow").forEach((r,i)=>{ if(rowScrolls[i]) r.scrollLeft=rowScrolls[i]; });
   const delta=fresh.offsetHeight-beforeH;
   if(delta&&beforeTop<0) window.scrollBy({top:delta,behavior:"instant"});
   return true;
@@ -4719,33 +4987,36 @@ function refreshSectionInPlace(id,htmlFn,actedCard){
 /* v194: rebuilding «شاهدته»+«مكتبتي» (60 cards + poster scan) inside
    the tap froze it. Counts paint instantly; the two home sections
    refresh once, coalesced, in idle time after the action. */
-let _homesRefreshTimer=null;
 function scheduleRefreshHomes(){
   updateStatsInPlace();
-  clearTimeout(_homesRefreshTimer);
-  _homesRefreshTimer=setTimeout(()=>{
-    const run=()=>{ if(modalOpen()||overlayPointerDown){ scheduleRefreshHomes(); return; }
-      refreshHomesInPlace(null); };
-    if(window.requestIdleCallback) requestIdleCallback(run,{timeout:1500}); else run();
-  },350);
+  /* 2026-12-25 root (rating two films in a row froze): the watched+
+     library rebuild ran 350ms after the first rating on a forced
+     idle-callback timeout, landing inside the second rating tap.
+     Now it rides the single idle queue — paused while interacting,
+     deduped by key — so a run of ratings coalesces into one rebuild
+     after he stops, and the anchor keeps his exact place. */
+  scheduleIdleWork("homes-refresh",()=>{
+    if(modalOpen()||overlayPointerDown){ scheduleRefreshHomes(); return; }
+    refreshHomesInPlace(null);
+  },{delay:600,gap:600});
 }
-const _enrichLater=new Map();
+const _enrichLater=new Set();
 function enrichLater(m){
   if(!m||_enrichLater.has(m.id)) return;
-  const t=setTimeout(()=>{ _enrichLater.delete(m.id);
-    const run=()=>{ try{ enrichExt(m); enrichPoster(m); }catch{} };
-    if(window.requestIdleCallback) requestIdleCallback(run,{timeout:2000}); else run();
-  },700);
-  _enrichLater.set(m.id,t);
+  _enrichLater.add(m.id);
+  scheduleIdleWork("enrich-"+m.id,()=>{ _enrichLater.delete(m.id);
+    try{ enrichExt(m); enrichPoster(m); }catch{} },{delay:900,gap:500});
 }
 function refreshHomesInPlace(actedCard){
+  const anchor=captureScrollAnchor();
   let changed=false;
   changed=refreshSectionInPlace("watched",watchedSection,actedCard)||changed;
   changed=refreshSectionInPlace("library",librarySection,actedCard)||changed;
   if(changed){ const w=document.getElementById("watched"),l=document.getElementById("library");
     if(w) wire(w); if(l) wire(l); }
+  restoreScrollAnchor(anchor);
   updateStatsInPlace();
-  loadPosters();
+  scheduleIdleWork("homes-posters",()=>loadPosters(),{delay:400,gap:500});
 }
 /* Remove every OTHER copy of an acted title from recommendation
    surfaces (discovery/mood/genre/sections/similar) in place — a
@@ -4753,14 +5024,51 @@ function refreshHomesInPlace(actedCard){
    home sections (watched/library) and the open detail keep theirs. */
 function removeTitleCardsInPlace(title,exceptCard){
   const k=titleKey(title);
+  let removedTrend=false,removedAny=false;
   document.querySelectorAll("[data-card-title]").forEach(c=>{
     if(c===exceptCard) return;
     if(titleKey(c.dataset.cardTitle)!==k) return;
     if(c.closest("#watched,#library,#statsList")) return;
+    if(c.querySelector(".trend-rank")) removedTrend=true;
+    removedAny=true;
     c.remove();
   });
-  renumberTrendRows(document);
-  cleanupEmptyRows(document);
+  if(removedTrend) renumberTrendRows(document);
+  if(removedAny) cleanupEmptyRows(document);
+}
+
+/* 2026-12-25 detail buttons both ways: an undo (add / watched /
+   unwatch / remove) taken while the title's detail page is open
+   must repaint THAT page from the restored state — the undo used
+   to render only the home behind the dialog, leaving the open
+   page showing the pre-undo state with buttons pointing the
+   wrong way (a stale «شاهدته» that unmarks, a stale «في قائمتك»
+   for a title no longer in the list). Same-title repaint keeps
+   scroll (openDetail) and pushes no history. */
+function repaintDetailIfShowing(title,year){
+  const d=document.querySelector("#detail");
+  if(!d||!detailIsOpen(d)) return;
+  if(!sameWork({title:d.dataset.detailTitle||"",year:Number(d.dataset.detailYear)||null},
+               {title,year:year||null})) return;
+  const cur=findMovie(title,year);
+  openDetail(cur||{title:canonTitle(title),year:year||null,
+    type:d.dataset.detailType||"movie",status:"want",rating:null,fav:false,_temp:true},true);
+}
+/* Unrating must clear the diary's copy of the rating too:
+   myRatingOf falls back to diary ratings, so clearing only the
+   library row let the old rating resurrect on the next home
+   refresh/reopen — rating was one-way. The diary watched entry
+   itself stays (history); only its rating goes. */
+function clearDiaryRating(title,year){
+  let changed=false;
+  (state.diary||[]).forEach(d=>{
+    if(!d.rating) return;
+    if(!identityKeys(d.title,d.originalTitle).some(k=>identityKeys(title).includes(k))) return;
+    if(year&&d.year&&Math.abs(d.year-Number(year))>1) return;
+    d.rating=null; changed=true;
+  });
+  if(changed){ dataVersion++; titleIndex=null; }
+  return changed;
 }
 
 /* One tap «شاهدته» on any card: library watched + diary today + sync
@@ -4793,9 +5101,13 @@ function markWatched(title,year,type){
   const queued=queueSync(m,"watched")||[];
   const queuedIds=queued.map(i=>i.id);
   state.recs=state.recs.filter(r=>titleKey(r.title)!==titleKey(title));
-  const ok=commitSave()&&verifyAdded(title,year,"watched");
-  m._persistOk=ok; if(!inPlaceAction()) purgeExcludedCards();
-  if(!inPlaceAction()) render(); enrichLater(m);
+  const ok=commitActionSave()&&verifyAdded(title,year,"watched");
+  m._persistOk=ok;
+  /* no full render() behind the tap (that rebuild was the freeze):
+     card paths remove in place via smoothCardAction; other paths
+     purge copies now and refresh sections in idle time, anchored */
+  if(!inPlaceAction()){ removeTitleCardsInPlace(title,null); purgeExcludedCardsSoon(); }
+  scheduleRefreshHomes(); enrichLater(m);
   offerUndo(ok?`👁 «${title}» في خانة «شاهدته» وحُفظ ✓ ولن يُرشَّح لك مجددًا.`
     :`⚠ «${title}» لم يُحفظ على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.`,()=>{
     state.diary=state.diary.filter(d=>d.id!==diaryId);
@@ -4804,17 +5116,101 @@ function markWatched(title,year,type){
     if(created) state.movies=state.movies.filter(x=>x.id!==m.id);
     else { const cur=state.movies.find(x=>x.id===m.id); if(cur) Object.assign(cur,movieBefore); }
     state.recs=recsBefore;
-    commitSave(); if(!inPlaceAction()) render(); notify(`عاد «${title}» كما كان ✓`);
+    commitActionSave(); scheduleRefreshHomes(); markRecsDirty();
+    repaintDetailIfShowing(title,year);
+    notify(`عاد «${title}» كما كان ✓`);
   });
   return m; // v88: undo bar above is the confirmation — no second toast
 }
-/* v160 (Ahmad 13:51, Monster experiment): «لم أشاهده» means NOT
-   watched — the title leaves BOTH lists (watchlist and watched)
-   and returns to recommendations. It used to flip watched->want
-   (still excluded as library) and do nothing at all on a want
-   title, so it never came back. Explicit unwatch tombstone +
-   removal tombstone stop import/stale copies resurrecting it;
-   undo restores the exact prior entry. */
+/* ===== Removal layers (Ahmad 2026-12-25 audit) =====
+   Three DIFFERENT doors, never one function behind two labels:
+   1) removeFromWatchlist — leaves «قائمة المشاهدة» ONLY. Rating,
+      favourite, note, progress, custom lists and watched history
+      are untouched; a bare want entry simply goes.
+   2) unmarkWatched — leaves «شاهدته» ONLY. Rating/favourite/note/
+      progress/custom lists stay (status "saved": in the library,
+      in neither list); a bare watched entry goes and returns to
+      recommendations, as Ahmad ruled for «لم أشاهده».
+   3) removeFromLibrary — the ONLY full removal: entry, rating
+      (incl. the diary copy), favourite, note, progress, Top 4,
+      reminder, custom-list items and diary/watched history.
+   Every door is undoable to the exact prior state. */
+const _sameWorkRow=(row,title,year)=>!!row
+  &&identityKeys(row.title,row.originalTitle).some(k=>identityKeys(title).includes(k))
+  &&(!year||!row.year||Math.abs(Number(row.year)-Number(year))<=1);
+const titleInCustomLists=(title,year)=>(state.customLists||[])
+  .some(l=>(l.items||[]).some(it=>_sameWorkRow(it,title,year)));
+function hasPersonalValue(m){
+  if(!m) return false;
+  return !!(m.rating||myRatingOf(m.title,m.year,m)||m.fav
+    ||String(m.note||"").trim()||m.progress||m.aniStatus
+    ||(m.watchedEpisodes||[]).length
+    ||state.top4.some(t=>normTitle(t)===normTitle(m.title))
+    ||titleInCustomLists(m.title,m.year));
+}
+const preservedParts=m=>[
+  (m.rating||myRatingOf(m.title,m.year,m))?"تقييمك":null,
+  m.fav?"مفضلتك":null,
+  String(m.note||"").trim()?"ملاحظتك":null,
+  (m.progress||m.aniStatus||(m.watchedEpisodes||[]).length)?"تقدّمك":null,
+  titleInCustomLists(m.title,m.year)?"قوائمك الخاصة":null,
+].filter(Boolean).join(" و");
+function removeFromWatchlist(id,opts={}){
+  const idx=state.movies.findIndex(x=>String(x.id)===String(id));
+  if(idx<0) return false;
+  const m=state.movies[idx];
+  if(m.status!=="want"){ notify(`«${m.title}» ليس في قائمة مشاهدتك أصلًا ✓ — لم يُمسّ شيء آخر.`); return false; }
+  const snap={...m};
+  const wasWatched=isWatchedTitle(m.title,m.year,m);
+  const reminderSnap=(typeof reminderFor==="function")?reminderFor(m.title,m.year):null;
+  if(reminderSnap&&typeof removeReminder==="function") removeReminder(m.title,m.year);
+  const preserved=hasPersonalValue(m);
+  if(preserved){
+    /* rating/watched evidence keeps it in «شاهدته»; anything else
+       personal keeps it saved in the library — never deleted. */
+    m.status=(snap.rating||wasWatched)&&!(typeof isExplicitUnwatched==="function"&&isExplicitUnwatched(m.title,m.year))
+      ?"watched":"saved";
+    rememberKnown(m.title,m.year,m.type,{originalTitle:m.originalTitle,ext:m.ext,
+      inLibrary:true,watched:m.status==="watched"});
+  }else{
+    state.movies.splice(idx,1);
+    rememberRemoved(snap.title,snap.year); /* import must not resurrect the want */
+    rememberKnown(snap.title,snap.year,snap.type,{originalTitle:snap.originalTitle,ext:snap.ext,
+      inLibrary:false,watched:wasWatched});
+  }
+  const queued=queueSync(snap,"watchlist_remove")||[];
+  const queuedIds=queued.map(i=>i.id);
+  dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
+  const ok=commitActionSave()&&verifyPersisted(ms=>preserved
+    ?ms.some(x=>String(x.id)===String(snap.id)&&x.status!=="want"
+        &&(x.rating??null)===(snap.rating??null))
+    :!ms.some(x=>String(x.id)===String(snap.id)));
+  scheduleRefreshHomes(); if(!inPlaceAction()) markRecsDirty();
+  const kept=preservedParts(snap);
+  offerUndo(ok?(preserved
+      ?`أُزيل «${snap.title}» من قائمة المشاهدة فقط — ${kept||"بياناتك"} كما هي وحُفظ ✓`
+      :`أُزيل «${snap.title}» من قائمة المشاهدة وحُفظ ✓`)
+    :`⚠ إزالة «${snap.title}» من قائمة المشاهدة لم تُحفظ على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.`,()=>{
+    state.sync=state.sync.filter(i=>!queuedIds.includes(i.id));
+    if(preserved){
+      const cur=state.movies.find(x=>String(x.id)===String(snap.id));
+      if(cur) cur.status="want";
+    }else{
+      forgetRemoved(snap.title,snap.year);
+      if(!state.movies.some(x=>String(x.id)===String(snap.id)))
+        state.movies.splice(Math.min(idx,state.movies.length),0,snap);
+    }
+    rememberKnown(snap.title,snap.year,snap.type,{originalTitle:snap.originalTitle,ext:snap.ext,
+      inLibrary:true,watched:wasWatched});
+    if(reminderSnap&&typeof reminderFor==="function"&&!reminderFor(snap.title,snap.year))
+      state.reminders.unshift(reminderSnap);
+    dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
+    commitActionSave(); scheduleRefreshHomes(); markRecsDirty();
+    repaintDetailIfShowing(snap.title,snap.year);
+    notify(`عاد «${snap.title}» إلى قائمة مشاهدتك كما كان ✓`);
+  });
+  return ok;
+}
 function unmarkWatched(title,year){
   const m=findMovie(title,year);
   const snap=m?{...m}:null, idx=m?state.movies.indexOf(m):-1;
@@ -4822,66 +5218,130 @@ function unmarkWatched(title,year){
   const watchedSetBefore=[...(state.watchedSet||[])];
   const registryBefore=[...(state.watchedRegistry||[])];
   forgetWatched(title,year);
-  if(m){ state.movies=state.movies.filter(x=>x.id!==m.id);
+  const reminderSnap=(typeof reminderFor==="function")?reminderFor(title,year):null;
+  if(reminderSnap&&typeof removeReminder==="function") removeReminder(title,year);
+  const preserved=hasPersonalValue(m);
+  if(m&&preserved){
+    /* leaves «شاهدته» only: rating/fav/note/progress/custom stay,
+       saved in the library in neither list. The unwatch tombstone
+       outranks the rating/diary evidence, so it truly unmarks. */
+    m.status="saved";
+    rememberKnown(m.title,m.year,m.type,{originalTitle:m.originalTitle,ext:m.ext,
+      inLibrary:true,watched:false});
+  }else if(m){
+    state.movies=state.movies.filter(x=>x.id!==m.id);
     rememberRemoved(title,year);
-    state.top4=state.top4.filter(t=>normTitle(t)!==normTitle(title)); }
-  rememberKnown(title,year,snap?.type||"movie",
-    {originalTitle:snap?.originalTitle,ext:snap?.ext,inLibrary:false,watched:false});
-  /* pending watched/rate/add tasks for it are superseded by the
-     removal task below (one pending per title+target) */
-  let queued=null;
-  if(snap) queued=queueSync(snap,snap.status==="want"?"watchlist_remove":"library_remove");
+    state.top4=state.top4.filter(t=>normTitle(t)!==normTitle(title));
+    rememberKnown(title,year,snap?.type||"movie",
+      {originalTitle:snap?.originalTitle,ext:snap?.ext,inLibrary:false,watched:false});
+  }else{
+    rememberKnown(title,year,"movie",{inLibrary:false,watched:false});
+  }
+  const queued=queueSync(snap||{id:null,title:canonTitle(title),year:year||null,type:"movie",ext:null},
+    "watched_remove")||[];
+  const queuedIds=queued.map(i=>i.id);
   dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
-  const ok=commitSave()
-    &&verifyPersisted(ms=>!ms.some(x=>sameTitle(x.title,title)
-      &&(!year||!x.year||Math.abs(x.year-Number(year))<=1)))
-    &&!isExcludedTitle(title,year,snap?.type);
-  if(!inPlaceAction()) render();
-  else { updateStatsInPlace(); pendingBackgroundRender=true; }
-  offerUndo(ok?`«${title}» لم يعد في قائمتك ولا في «شاهدته» — عاد إلى الترشيحات وحُفظ ✓`
+  const ok=commitActionSave()
+    &&verifyPersisted(ms=>preserved
+      ?ms.some(x=>String(x.id)===String(snap.id)&&x.status==="saved"
+          &&(x.rating??null)===(snap.rating??null))
+      :!ms.some(x=>sameTitle(x.title,title)
+          &&(!year||!x.year||Math.abs(x.year-Number(year))<=1)))
+    &&!isWatchedTitle(title,year,snap);
+  scheduleRefreshHomes(); markRecsDirty();
+  const kept=snap?preservedParts(snap):"";
+  offerUndo(ok?(preserved
+      ?`خرج «${title}» من خانة «شاهدته» فقط — ${kept||"بياناتك"} كما هي وحُفظ ✓`
+      :`«${title}» لم يعد في «شاهدته» — عاد إلى الترشيحات وحُفظ ✓`)
     :`⚠ لم يُحفظ التغيير على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.`,()=>{
-    state.sync=state.sync.filter(i=>!(queued||[]).some(q=>q.id===i.id));
+    state.sync=state.sync.filter(i=>!queuedIds.includes(i.id));
     state.unwatchedTitles=(state.unwatchedTitles||[]).filter(u=>!_regSame(u,{title,year}));
     forgetRemoved(title,year);
     state.watchedSet=watchedSetBefore; state.watchedRegistry=registryBefore;
-    if(snap&&!state.movies.some(x=>x.id===snap.id))
-      state.movies.splice(Math.min(Math.max(idx,0),state.movies.length),0,snap);
+    if(snap){
+      const cur=state.movies.find(x=>String(x.id)===String(snap.id));
+      if(cur) Object.assign(cur,snap);
+      else state.movies.splice(Math.min(Math.max(idx,0),state.movies.length),0,snap);
+    }
     state.top4=top4Before;
+    if(reminderSnap&&typeof reminderFor==="function"&&!reminderFor(title,year))
+      state.reminders.unshift(reminderSnap);
     rememberKnown(title,year,snap?.type||"movie",
       {originalTitle:snap?.originalTitle,ext:snap?.ext,
-       inLibrary:!!snap,watched:!!snap&&(snap.status==="watched"||!!snap.rating)});
+       inLibrary:!!snap,watched:!!snap});
     dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
-    commitSave(); if(!inPlaceAction()) render(); notify(`عاد «${title}» كما كان ✓`);
+    commitActionSave(); scheduleRefreshHomes(); markRecsDirty();
+    repaintDetailIfShowing(title,year);
+    notify(`عاد «${title}» كما كان ✓`);
   });
   return ok;
 }
-/* Remove one library/list item: instant locally, queued for every linked
-   rating account, and fully undoable (item, place, Top 4 and the queued
-   entries all return). Diary/watched history is preserved. */
-function removeFromLibrary(id){
+/* The ONLY full removal («أزل العنوان من مكتبتي»): entry, rating
+   incl. diary copy, fav/note/progress, Top 4, reminder, custom-list
+   items and diary/watched history — confirmed in the UI, undoable
+   to the exact prior state. List doors above never call this. */
+function removeFromLibrary(id,opts={}){
   const idx=state.movies.findIndex(x=>String(x.id)===String(id));
   if(idx<0) return false;
   const snap={...state.movies[idx]};
   const top4Before=[...state.top4];
+  const watchedSetBefore=[...(state.watchedSet||[])];
+  const registryBefore=[...(state.watchedRegistry||[])];
+  const diaryGone=[];
+  state.diary=(state.diary||[]).filter((d,i)=>{
+    if(_sameWorkRow(d,snap.title,snap.year)){ diaryGone.push([i,d]); return false; }
+    return true; });
+  const customGone=[];
+  (state.customLists||[]).forEach(l=>{
+    l.items=(l.items||[]).filter((it,i)=>{
+      if(_sameWorkRow(it,snap.title,snap.year)){ customGone.push([l.id,i,it]); return false; }
+      return true; }); });
+  const reminderSnap=(typeof reminderFor==="function")?reminderFor(snap.title,snap.year):null;
+  if(reminderSnap&&typeof removeReminder==="function") removeReminder(snap.title,snap.year);
+  forgetWatched(snap.title,snap.year);
   state.movies.splice(idx,1);
   rememberRemoved(snap.title,snap.year); /* import must not resurrect it */
-  rememberKnown(snap.title,snap.year,snap.type,{originalTitle:snap.originalTitle,ext:snap.ext,inLibrary:false});
+  rememberKnown(snap.title,snap.year,snap.type,{originalTitle:snap.originalTitle,ext:snap.ext,
+    inLibrary:false,watched:false});
   state.top4=state.top4.filter(t=>normTitle(t)!==normTitle(snap.title));
-  const queued=queueSync(snap,snap.status==="want"?"watchlist_remove":"library_remove")||[];
+  const queued=queueSync(snap,"library_remove")||[];
   const queuedIds=queued.map(i=>i.id);
-  const ok=commitSave()&&verifyPersisted(ms=>!ms.some(x=>String(x.id)===String(snap.id)));
-  if(!inPlaceAction()) render();
-  offerUndo(ok?`أُزيل «${snap.title}» من قائمتك وحُفظ ✓`
-    :`⚠ إزالة «${snap.title}» لم تُحفظ على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.`,()=>{
+  dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
+  const ok=commitActionSave({"custom-lists":state.customLists})
+    &&verifyPersisted(ms=>!ms.some(x=>String(x.id)===String(snap.id)))
+    &&!myRatingOf(snap.title,snap.year)
+    &&!titleInCustomLists(snap.title,snap.year);
+  scheduleRefreshHomes(); if(!inPlaceAction()) markRecsDirty();
+  offerUndo(ok?`أُزيل «${snap.title}» من مكتبتك نهائيًا وحُفظ ✓`
+    :`⚠ إزالة «${snap.title}» من مكتبتك لم تُحفظ على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.`,()=>{
     state.sync=state.sync.filter(i=>!queuedIds.includes(i.id));
+    state.unwatchedTitles=(state.unwatchedTitles||[])
+      .filter(u=>!_regSame(u,{title:snap.title,year:snap.year}));
+    state.watchedSet=watchedSetBefore; state.watchedRegistry=registryBefore;
     forgetRemoved(snap.title,snap.year);
-    rememberKnown(snap.title,snap.year,snap.type,{originalTitle:snap.originalTitle,ext:snap.ext,inLibrary:true});
-    if(!state.movies.some(x=>x.id===snap.id))
+    rememberKnown(snap.title,snap.year,snap.type,{originalTitle:snap.originalTitle,ext:snap.ext,
+      inLibrary:true,watched:snap.status==="watched"||!!snap.rating});
+    if(!state.movies.some(x=>String(x.id)===String(snap.id)))
       state.movies.splice(Math.min(idx,state.movies.length),0,snap);
     state.top4=top4Before;
-    commitSave(); if(!inPlaceAction()) render(); notify(`عاد «${snap.title}» كما كان ✓`);
+    for(const [i,d] of diaryGone)
+      state.diary.splice(Math.min(i,state.diary.length),0,d);
+    for(const [lid,i,it] of customGone){
+      const l=(state.customLists||[]).find(x=>String(x.id)===String(lid));
+      if(l&&!l.items.some(x=>_sameWorkRow(x,it.title,it.year)))
+        l.items.splice(Math.min(i,l.items.length),0,it); }
+    if(reminderSnap&&typeof reminderFor==="function"&&!reminderFor(snap.title,snap.year))
+      state.reminders.unshift(reminderSnap);
+    dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
+    commitActionSave({"custom-lists":state.customLists});
+    scheduleRefreshHomes(); markRecsDirty();
+    repaintDetailIfShowing(snap.title,snap.year);
+    notify(`عاد «${snap.title}» إلى مكتبتك كما كان ✓`);
   });
-  return true; // v88: undo bar is the confirmation
+  return ok;
+}
+function confirmLibraryRemoval(title){
+  return confirm(`إزالة «${title}» من مكتبتك نهائيًا؟\nسيُحذف معه تقييمك ومفضلتك وملاحظتك وتقدّمك ووجوده في قوائمك الخاصة ويومياتك لهذا العنوان.\nأما إزالته من قائمة المشاهدة فقط فلا تحذف شيئًا من ذلك.`);
 }
 const HUES=["#3b2d5c","#5c1f2e","#173f4d","#4a3b28","#26303f","#6e2440"];
 const hue=t=>HUES[[...t].reduce((a,c)=>a+c.charCodeAt(0),0)%HUES.length];
@@ -5043,8 +5503,21 @@ function smoothCardAction(btn,fn,opts={}){
     /* refill only a row left short/empty — background rebuild
        preserves scroll, and a healthy row is never refreshed */
     if(!container||!container.isConnected
-      ||container.querySelectorAll("[data-card-title]").length<6)
-      pendingBackgroundRender=true;
+      ||container.querySelectorAll("[data-card-title]").length<6){
+      /* refill only the short row's own section, in idle time and
+         anchored — a full background render() here froze the tap
+         after add/remove and could shift his place */
+      const refill={discover:discoverySection,mood:moodSection,
+        trending:trendingSection,boxoffice:boxOfficeSection,
+        coming:comingSoonSection,news:newsSection,awards:awardsSection,
+        onday:onThisDaySection,watched:watchedSection,
+        library:librarySection}[containerSectionId];
+      if(refill) scheduleIdleWork("row-refill-"+containerSectionId,
+        ()=>refreshSectionById(containerSectionId,refill,{anchor:true}),
+        {delay:700,gap:600});
+      else if(container&&container.isConnected&&!state.view) markRecsDirty();
+      else pendingBackgroundRender=true; /* side-view list: deferred, scroll-safe */
+    }
     scheduleRefreshHomes();
     restoreScroll();
     requestAnimationFrame(restoreScroll);
@@ -5078,9 +5551,10 @@ function smoothCardAction(btn,fn,opts={}){
           if(back){ back.classList.remove("card-leaving","card-collapse");
             back.removeAttribute("style");
             home.insertBefore(back,home.children[index]||null);
-            wire(); loadPosters(); }
+            wire(back); /* scoped: wire() rescanned all of #app in the undo tap */
+            scheduleIdleWork("undo-posters",()=>loadPosters(),{delay:500,gap:500}); }
         }
-        refreshHomesInPlace(null);
+        scheduleRefreshHomes(); /* idle + anchored, never a sync rebuild in the undo tap */
         restoreScroll();
       };
     }
@@ -5099,7 +5573,13 @@ function smoothCardAction(btn,fn,opts={}){
      a second slide. Now transform/opacity only: quick fade-scale
      in place, remove, siblings FLIP-slide with transform. */
   card.classList.add("card-leaving");
-  setTimeout(runAction,130);
+  /* persist DURING the 130ms fade (after first paint), not after it:
+     the tap used to wait out the whole animation before anything
+     happened — that dead wait was the felt lag. */
+  requestAnimationFrame(()=>setTimeout(()=>{
+    inPlaceDepth++; try{ fn(); }finally{ inPlaceDepth--; }
+    setTimeout(finish,90);
+  },0));
 }
 /* v99 (Ahmad 21:27): trailer sound kept playing in the background
    after back/exit. Closing a <dialog> only hides it — the YouTube
@@ -5199,8 +5679,8 @@ function detailBackInternal(){
   const d=$("#detail"); stopTrailer();
   const prev=detailStack.pop();
   if(!prev){ currentFrame=null; detailPushed=false; closeDetailDialog(d); saveNavSoon(); return; }
-  if(prev.kind==="person"){ openPerson(prev.id,prev.name,null,prev.scroll,true); }
-  else { openDetail(prev.movie,true); requestAnimationFrame(()=>{ d.scrollTop=prev.scroll||0; }); }
+  if(prev.kind==="person"){ openPerson(prev.id,prev.name,null,prev.scroll,true,prev.photo||null); }
+  else { openDetail(prev.movie,prev.scroll||0); }
   saveNavSoon();
 }
 function stopTrailer(){
@@ -5244,7 +5724,7 @@ const idleLater=(fn,timeout)=>{ if(window.requestIdleCallback) requestIdleCallba
    requestIdleCallback timeouts forced work even mid-scroll.
    One deduped idle queue now owns it: paint/input first, one task
    at a time, paused while hidden or interacting, gaps between. */
-const _idleWorkQueue=[]; let _idleWorkTimer=null,_lastResumeAt=0;
+const _idleWorkQueue=[]; let _idleWorkTimer=null,_lastResumeAt=0; _idleWorkReady=true;
 function _pumpIdleWork(){
   if(_idleWorkTimer||!_idleWorkQueue.length) return;
   const task=_idleWorkQueue[0];
@@ -5261,6 +5741,7 @@ function _pumpIdleWork(){
   },wait||50);
 }
 function scheduleIdleWork(key,fn,opts={}){
+  if(!_idleWorkReady){ setTimeout(()=>scheduleIdleWork(key,fn,opts),50); return; }
   const at=Date.now()+(opts.delay||0);
   const old=_idleWorkQueue.find(t=>t.key===key);
   if(old){ old.fn=fn; old.at=Math.min(old.at||at,at); old.gap=opts.gap??old.gap; }
@@ -5369,7 +5850,7 @@ function render(){
     ${!state.profileName&&!state.namePromptDismissed?`<form class="notice name-prompt" id="namePromptForm"><label for="namePromptInput"><b>ما اسمك؟</b> <span class="dim">سيظهر في تحية الشريط العلوي، ويمكنك تغييره لاحقًا من الإعدادات ⚙.</span></label><div class="name-row"><input id="namePromptInput" maxlength="40" autocomplete="name" placeholder="اسمك"><button class="btn btn-accent" type="submit">حفظ الاسم</button><button class="btn" type="button" id="namePromptDismiss">لاحقًا</button></div></form>`:""}
     <div class="stats stats-4" role="group" aria-label="إحصائيات سريعة">
       <button type="button" class="stat" data-stat-nav="watched" aria-label="شاهدته: ${watchedCount()} — انتقل إلى خانة شاهدته">${statIcon("eye")}<b>${watchedCount()}</b><span>شاهدته</span></button>
-      <button type="button" class="stat" data-stat-nav="want" aria-label="في القائمة: ${state.movies.length-watched.length} — انتقل إلى قائمة المشاهدة">${statIcon("list")}<b>${state.movies.length-watched.length}</b><span>في القائمة</span></button>
+      <button type="button" class="stat" data-stat-nav="want" aria-label="في قائمة المشاهدة: ${state.movies.filter(m=>m.status==="want").length} — انتقل إلى قائمة المشاهدة">${statIcon("list")}<b>${state.movies.filter(m=>m.status==="want").length}</b><span>في القائمة</span></button>
       <button type="button" class="stat" data-stat-nav="profile" aria-label="متوسط تقييمي: ${avg} — افتح إعدادات الملف الشخصي">${statIcon("star")}<b>${avg}</b><span>متوسط تقييمي</span></button>
       <button type="button" class="stat" data-stat-nav="rated" aria-label="قيّمتها: ${rated.length} — افتح العناوين التي قيّمتها">${statIcon("starFill")}<b>${rated.length}</b><span>قيّمتها</span></button>
     </div>
@@ -5881,7 +6362,7 @@ function syncSection(pending){
   const linked=linkedRating(), targets=syncTargetKeys();
   const actionGroup=i=>i.action.startsWith("account")?"حسابات"
     :i.action==="rate"||i.action==="rating_remove"?"تقييمات"
-    :i.action==="watched"?"شاهدته"
+    :i.action==="watched"||i.action==="watched_remove"?"شاهدته"
     :"قائمة المشاهدة";
   const row=i=>{
     const svc=i.target?svcByKey(i.target):null;
@@ -6798,7 +7279,15 @@ function persistRatingsCache(){
   trimInMemoryCaches(false); /* v172: bounded before every write */
   return store.set("ratings-cache",ratingsCache);
 }
+const _ratingsInflight=new Map();
 async function fetchRatingsFor(title,year,type){
+  const _ik=ratingsKey(title,year);
+  if(_ratingsInflight.has(_ik)) return _ratingsInflight.get(_ik);
+  const _pr=fetchRatingsForOnce(title,year,type);
+  _ratingsInflight.set(_ik,_pr);
+  try{ return await _pr; } finally{ _ratingsInflight.delete(_ik); }
+}
+async function fetchRatingsForOnce(title,year,type){
   const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
   const lib0=libByTitle(title,year);
   const primary=titleAliases(title)[1]||title;
@@ -6893,16 +7382,25 @@ function rateStarsHtml(title,year,type){
    this title — card strips, condensed rows, detail tile + stars
    + value pill — flips in the same frame as the tap; the save /
    verify / sync queue runs behind the paint, never before it. */
+function bindRateOpen(b){
+  if(!b) return;
+  b.onclick=ev=>{ ev.stopPropagation();
+    openRatePopup(b.dataset.rateOpen,b.dataset.rateYear?Number(b.dataset.rateYear):null,b.dataset.rateType,b); };
+}
 function paintRatingEverywhere(title,year,type,n){
+  const tk=titleKey(title);
   document.querySelectorAll("[data-card-title]").forEach(card=>{
-    if(!sameWork({title:card.dataset.cardTitle,year:Number(card.dataset.cardYear)||null},
-                   {title,year:year||null})) return;
+    if(titleKey(card.dataset.cardTitle)!==tk) return;
+    const cy=Number(card.dataset.cardYear)||null;
+    if(year&&cy&&Math.abs(cy-Number(year))>1) return;
     card.querySelectorAll(".my-rating-box").forEach(old=>{
       const tmp=document.createElement("span");
       tmp.innerHTML=n?myRatingBox(title,year,{rating:n,type})
                      :ratePanelBox(title,year,type);
       const fresh=tmp.firstElementChild;
-      if(fresh){ old.replaceWith(fresh); wire(card); }
+      /* bind only the fresh strip — wire(card) rescanned the whole
+         card subtree with dozens of selectors per rating tap */
+      if(fresh){ old.replaceWith(fresh); bindRateOpen(fresh); }
     });
   });
   const d=document.querySelector("#detail");
@@ -6920,14 +7418,31 @@ function paintRatingEverywhere(title,year,type,n){
       b.setAttribute("aria-pressed",String(!!n&&v<=n)); });
     const hint=d.querySelector(".detail-rate-hint");
     if(hint) hint.textContent=n
-      ?"اضغط نجمة أخرى لتغيير تقييمك — يُحفظ فورًا."
+      ?"اضغط نجمة أخرى لتغيير تقييمك، أو نفس النجمة لإزالته — يُحفظ فورًا."
       :"اضغط نجمة لتقييمه — يُحفظ تقييمك هنا فورًا.";
-    if(n){ d.querySelector("#dAddWant")?.remove();
-      d.querySelector("#dInList")?.remove();
-      const st=d.querySelector("#dStatus");
-      if(st){ st.classList.add("on"); st.setAttribute("aria-pressed","true"); } }
+    /* action row follows the rating both ways: rating hides the
+       watchlist toggle (watched hides add) and lights «شاهدته»
+       with matching aria/title; unrating a still-watched title
+       keeps both, unrating back to a want entry brings the
+       toggle back — the grid is 2 or 3 columns to match, never
+       a dead empty column. The toggle is hidden, not removed,
+       so its handler survives the round trip. */
+    const lib=libByTitle(title,year);
+    const isWatched=!!n||lib?.status==="watched"||isWatchedTitle(title,year,lib);
+    const wantBtn=d.querySelector("#dWantToggle");
+    if(wantBtn) wantBtn.hidden=isWatched;
+    const rmBtn=d.querySelector("#dRemoveList");
+    if(rmBtn) rmBtn.hidden=lib?.status!=="want";
+    const row=d.querySelector(".detail-states");
+    if(row) row.classList.toggle("detail-states-2",isWatched);
+    const st=d.querySelector("#dStatus");
+    if(st){ st.classList.toggle("on",isWatched);
+      st.setAttribute("aria-pressed",String(isWatched));
+      st.title=isWatched?"شاهدته — اضغط للإلغاء":"علّمه بأنك شاهدته";
+      st.setAttribute("aria-label",(isWatched?"شاهدته — اضغط للإلغاء":"شاهدته")+": "+title); }
   }
-  updateStatsInPlace();
+  /* stats paint in the callers (applyRating/updateMovie) after the
+     mutation lands — painting here rebuilt watchedItems pre-save */
 }
 function applyRating(title,year,type,n,anchorBtn){
   let m=findMovie(title,year);
@@ -6935,19 +7450,35 @@ function applyRating(title,year,type,n,anchorBtn){
     notify(`«${title}» لم يصدر بعد — التقييم يفتح بعد الصدور.`);
     return;
   }
+  if(!m&&!n){ /* unrating a diary-only rating: clear it where it
+       lives, queue the removal, create nothing, mark nothing */
+    paintRatingEverywhere(title,year,type,null);
+    clearDiaryRating(title,year);
+    queueSync({id:null,title:canonTitle(title),year,type,ext:null},"rating_remove",null);
+    const ok=commitSave();
+    notify(ok?`أُزيل تقييمك لـ«${title}» وحُفظ ✓`
+      :"⚠ لم يُحفظ التغيير على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.");
+    updateStatsInPlace(); scheduleRefreshHomes(); markRecsDirty();
+    return;
+  }
   if(!m){ m={id:Date.now()+Math.random(),title:canonTitle(title),year,type,status:"watched",
     rating:null,fav:false,note:"",ext:null,watchedAt:new Date().toISOString(),genres:GENRE_OF[canonTitle(title)]||[]};
     state.movies.unshift(m); rememberWatched(title,year,type); }
-  if(m.status!=="watched"){ m.status="watched"; rememberWatched(title,year,type); }
-  rememberKnown(m.title,m.year,m.type,{originalTitle:m.originalTitle,ext:m.ext,inLibrary:true,watched:true});
+  if(n&&m.status!=="watched"){ m.status="watched"; rememberWatched(title,year,type); }
+  rememberKnown(m.title,m.year,m.type,{originalTitle:m.originalTitle,ext:m.ext,inLibrary:true,
+    watched:!!n||m.status==="watched"});
   paintRatingEverywhere(title,year,type,n); /* same frame as the tap */
-  updateMovie(m,{rating:n},{inPlace:true}); /* saves+verifies+queues sync+notifies */
+  /* persist behind the paint: updateMovie (save+verify+sync+notify)
+     in the same task delayed the very frame that shows the rating */
+  requestAnimationFrame(()=>setTimeout(()=>{
+    updateMovie(m,{rating:n},{inPlace:true});
+    removeTitleCardsInPlace(title,anchorBtn?.closest?.("[data-card-title]")||null);
+    updateStatsInPlace(); scheduleRefreshHomes(); markRecsDirty();
+  },0));
   /* v194: rating used to queue a FULL page render on popup close —
      the freeze/jump Ahmad felt. In place instead: duplicates leave
      recommendation rows, counts paint now, home sections and rec
      ordering refresh in idle time. */
-  removeTitleCardsInPlace(title,anchorBtn?.closest?.("[data-card-title]")||null);
-  updateStatsInPlace(); scheduleRefreshHomes(); markRecsDirty();
 }
 /* v165 (Ahmad 14:39 Paprika): after rating, home jumped to the
    top. Causes: history.back() browser scroll-restoration, the
@@ -6968,6 +7499,7 @@ function restoreRatePlace(place){
   const cancel=()=>{cancelled=true;};
   addEventListener("touchmove",cancel,{passive:true,once:true});
   addEventListener("wheel",cancel,{passive:true,once:true});
+  addEventListener("pointerdown",cancel,{passive:true,once:true});
   const apply=()=>{ if(cancelled) return;
     if(Math.abs((window.scrollY||0)-place.y)>1) window.scrollTo({top:place.y,behavior:"instant"});
     const side=document.querySelector("#sideViewBody");
@@ -7043,8 +7575,26 @@ function openRatePopup(title,year,type,anchorBtn){
    actor credit after a genre is «من بطولة …», never a bare ب glued
    to the name. General guard for embedded, cached and translated
    synopses alike; stoplist keeps بصري/بالألوان/بأجواء-type phrases. */
-function fixSynopsisPhrasing(text){
+/* Synopsis entities (Ahmad 2026-12-25, Wildwood «;quot&…;quot&»):
+   translation sources return HTML entities, sometimes DOUBLE-encoded
+   (&amp;quot;), and the old single-pass replace decoded &amp; LAST,
+   manufacturing a fresh &quot; that then showed raw (bidi-flipped in
+   RTL). Decode repeatedly until stable — every synopsis path
+   (card, detail, translated, cached) goes through here/cleanSynopsis. */
+function decodeSynopsisEntities(text){
   let t=String(text||"");
+  for(let i=0;i<3;i++){
+    const next=t.replace(/&quot;|&#34;|&ldquo;|&rdquo;/g,'"')
+      .replace(/&#39;|&apos;|&lsquo;|&rsquo;/g,"'")
+      .replace(/&lt;/g,"<").replace(/&gt;/g,">")
+      .replace(/&#(\d+);/g,(m,n)=>{const c=Number(n);return c>31&&c<0x110000?String.fromCodePoint(c):m;})
+      .replace(/&amp;/g,"&");
+    if(next===t) break; t=next;
+  }
+  return t;
+}
+function fixSynopsisPhrasing(text){
+  let t=decodeSynopsisEntities(text);
   t=t.replace(/ببطولة\s+/g,"من بطولة ");
   const GENRE="(?:كوميديا|دراما|إثارة|رعب|جريمة|أكشن|حركة|فيلم|مسلسل|أنمي|عائلية|تاريخية|موسيقية|رومانسية|درامية|هندي|هندية|مصري|مصرية)";
   const STOP="بصري|بصرية|بالألوان|بلا|بمدينة|بقرية|بعنوان|باسم|بشكل|بصورة|بقصة|بأجواء|بأسلوب|بنكهة|بطابع|بروح|بقلب|بلمسة|بموسيقى|بألوان|بأداء|بتمثيل|بإخراج|بتوقيع|بنابض|بمبهج";
@@ -7060,10 +7610,10 @@ function cardSynopsisText(title,year,type){
   const c=typeof titleInfoCache!=="undefined"?titleInfoCache[infoKey({title:t,year,type:type||"movie"})]:null;
   return c?.synopsis&&c.synopsisLang!=="en"?fixSynopsisPhrasing(c.synopsis):"";
 }
-const cleanSynopsis=t=>String(t||"").replace(/^\s*(?:__EN__|EN__)+\s*/,"").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&amp;/g,"&").replace(/__+/g,"").trim();
+const cleanSynopsis=t=>decodeSynopsisEntities(String(t||"").replace(/^\s*(?:__EN__|EN__)+\s*/,"")).replace(/__+/g,"").trim();
 function cardSynopsisHtml(title,year,type,cls){
   const syn=cleanSynopsis(cardSynopsisText(title,year,type));
-  return `<span class="${cls||"mini-why"} card-syn" dir="rtl" data-syn-title="${esc(title)}" data-syn-year="${year||""}" data-syn-type="${type||"movie"}"${syn?"":' data-syn-pending="1"'}>${syn?bidiHtml(syn):"جارٍ جلب النبذة…"}</span>`;
+  return `<span class="${cls||"mini-why"} card-syn" dir="rtl" data-syn-title="${esc(title)}" data-syn-year="${year||""}" data-syn-type="${type||"movie"}"${syn?"":' data-syn-pending="1"'}>${syn?bidiHtml(syn):"جارٍ جلب القصة…"}</span>`;
 }
 let cardSynRequested=false;
 const cardSynAttempted=new Map();
@@ -7112,15 +7662,15 @@ function loadCardSynopses(){
       if(syn&&syn.startsWith("__EN__")){ /* v214: Arabic translation failed but the plot exists — show it labelled English, keep retrying Arabic */
         document.querySelectorAll(".card-syn[data-syn-pending]").forEach(x=>{
           if(x.dataset.synTitle===title&&String(x.dataset.synYear||"")===String(year||"")){
-            x.classList.add("card-syn-en"); x.textContent="النبذة بالإنجليزية: "+cleanSynopsis(syn.slice(6)); }});
+            x.classList.add("card-syn-en"); x.textContent="القصة بالإنجليزية: "+cleanSynopsis(syn.slice(6)); }});
         setTimeout(loadCardSynopses,45000); }
       else if(syn){ paint(title,year,syn,false); }
       else if(syn!==null){ /* v170: one failure removed pending
            forever in-session. Keep pending + auto-retry. */
-        paint(title,year,"النبذة غير متاحة بعد لهذا العنوان.",true);
+        paint(title,year,"القصة غير متاحة بعد لهذا العنوان.",true);
         setTimeout(loadCardSynopses,45000); }
-      else { paint(title,year,"جارٍ جلب النبذة…",true);
-        job.then(late=>{ if(late) paint(title,year,late.startsWith("__EN__")?"النبذة بالإنجليزية: "+cleanSynopsis(late.slice(6)):late,false);
+      else { paint(title,year,"جارٍ جلب القصة…",true);
+        job.then(late=>{ if(late) paint(title,year,late.startsWith("__EN__")?"القصة بالإنجليزية: "+cleanSynopsis(late.slice(6)):late,false);
           else setTimeout(loadCardSynopses,45000); }); }
     } };
     await Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]);
@@ -7163,16 +7713,45 @@ function paintRatings(title,year){
     if(box.dataset.detailRatingsTitle!==t) return;
     const y=box.dataset.detailRatingsYear;
     if(y&&year&&Number(y)!==Number(year)) return;
+    /* detail tiles are stable: a tile painted from cache at open
+       (state=final) NEVER changes while the page is open, however
+       many background batches land; a loading tile (no cache at
+       open) paints its final value exactly once here, then joins
+       the frozen set. Fresh data waits in cache for the reopen,
+       where it paints instantly. No flicker, no mid-read change. */
     box.querySelectorAll("[data-rate-service]").forEach(cell=>{
+      if(cell.dataset.ratingsState==="final") return;
       const val=ratingText(cell.dataset.rateService,r), b=cell.querySelector("[data-rate-value]");
       const shown=val.replace(/^★/,"");
-      if(b&&b.dataset.shown!==shown&&val!=="—"){ b.dataset.shown=shown; b.textContent=shown; }
+      if(b){ b.dataset.shown=shown; b.textContent=shown; }
       const votes=r[cell.dataset.rateService==="imdb"?"imdbVotes":cell.dataset.rateService==="rottentomatoes"?"rtVotes":"lbVotes"];
-      if(!votes&&val!=="—"){ const sp0=cell.querySelector(".rate-votes"); if(sp0&&sp0.textContent==="غير مقيّم بعد") sp0.innerHTML="&nbsp;"; }
-      if(votes){ let sp=cell.querySelector(".rate-votes");
-        if(!sp){ sp=document.createElement("span"); sp.className="rate-votes"; cell.appendChild(sp); }
-        const vt=votesAr(votes)+" مقيّم"; if(sp.textContent!==vt) sp.textContent=vt; }
+      let sp=cell.querySelector(".rate-votes");
+      if(!sp){ sp=document.createElement("span"); sp.className="rate-votes"; cell.appendChild(sp); }
+      sp.innerHTML=votes?esc(votesAr(votes)+" مقيّم"):val!=="—"?"&nbsp;":"غير مقيّم بعد";
+      cell.dataset.ratingsState="final";
     });
+    if(!box.querySelector('[data-ratings-state="loading"]'))
+      box.removeAttribute("aria-busy");
+  });
+}
+
+/* Ratings fetch failed with loading tiles on screen: settle them
+   once to the honest unknown, same size, never a stuck «جارٍ». */
+function finalizeDetailRatings(title,year){
+  const t=normTitle(canonTitle(title));
+  document.querySelectorAll("[data-detail-ratings-title]").forEach(box=>{
+    if(box.dataset.detailRatingsTitle!==t) return;
+    const y=box.dataset.detailRatingsYear;
+    if(y&&year&&Number(y)!==Number(year)) return;
+    box.querySelectorAll('[data-ratings-state="loading"]').forEach(cell=>{
+      const b=cell.querySelector("[data-rate-value]");
+      const hasValue=b&&b.textContent&&b.textContent!=="…"&&b.textContent!=="—";
+      if(b&&!hasValue) b.textContent="—";
+      const sp=cell.querySelector(".rate-votes");
+      if(sp) sp.innerHTML=hasValue?"&nbsp;":"غير مقيّم بعد";
+      cell.dataset.ratingsState="final";
+    });
+    box.removeAttribute("aria-busy");
   });
 }
 
@@ -7305,9 +7884,9 @@ const markPosterVerified=(title,year,type)=>{ posterVerified.add(posterIdentityK
    the guarded chain (IMDb primary first for global titles) and swapped
    in place; embedded famous art is exempt (never swapped). Bump the
    epoch key whenever poster-variant policy changes. */
-const posterVariantChecked=new Set(store.get("poster-variant-v259",[])||[]);
+const posterVariantChecked=new Set(store.get("poster-variant-v263",[])||[]);
 const markPosterVariantChecked=(title,year,type)=>{ posterVariantChecked.add(posterIdentityKey(title,year,type));
-  try{ store.set("poster-variant-v259",[...posterVariantChecked].slice(-4000)); }catch{} };
+  try{ store.set("poster-variant-v263",[...posterVariantChecked].slice(-4000)); }catch{} };
 const animePosterTrusted=u=>!!u&&!posterPrintCover(u)
   &&(/s4\.anilist\.co/i.test(u)||animePosterVerified.has(posterCanon(u)));
 /* v178 (Ahmad 20:23): «English poster» means the TITLE IS WRITTEN
@@ -7745,8 +8324,17 @@ async function fetchPoster(title,year,type,opts={}){
        still requires Animation genre), TVMaze fallback. Series with
        non-English original -> TVMaze portrait key art before iTunes
        (Apple TV artwork is landscape title-card art: Ertugrul). */
+    /* 2026-12-25 (Yellow Letters): IMDb primary was the Turkish
+       local-release poster (SARI ZARFLAR) and, ranked above
+       Wikipedia, won the race before the original-title poster
+       (GELBE BRIEFE, en-Wikipedia infobox) was ever tried. For
+       non-English originals the order is now English-written
+       iTunes US -> proven en-Wikipedia display/original poster ->
+       IMDb primary as local-release fallback. The proxy applies
+       the same rule generally (original != display) for works the
+       client does not know are foreign. */
     const ordered=type==="anime"?[tries[1],tries[2],tries[0],tries[3],tries[4]]
-      :wantsEnglishPoster(title,type)?(type==="movie"?[tries[3],tries[0],tries[4]]:[tries[2],tries[0],tries[3],tries[4]])
+      :wantsEnglishPoster(title,type)?(type==="movie"?[tries[3],tries[4],tries[0]]:[tries[2],tries[4],tries[0],tries[3]])
       :[tries[0],tries[2],tries[3],tries[4]];
     /* v180 perf: race only the top-2 priority sources; the rest run
        only if both miss. Racing every source (proxy+iTunes variants+
@@ -7819,13 +8407,13 @@ window.__mmzPosterRetry=async img=>{
   if(broken) brokenPosterUrls.add(posterCanon(broken));
   const _py=Number(img.dataset.posterYear)||null;
   const _ck=posterIdentityKey(title,_py,img.dataset.posterType||null);
-  if(posterCache[_ck]===broken){ delete posterCache[_ck]; posterVerified.delete(_ck); }
+  if(posterCache[_ck]&&posterCanon(posterCache[_ck])===posterCanon(broken)){ delete posterCache[_ck]; posterVerified.delete(_ck); }
   const m=libByTitle(title,_py); /* v178: same version only */
-  if(m&&m.poster===broken) delete m.poster;
+  if(m&&m.poster&&posterCanon(m.poster)===posterCanon(broken)) delete m.poster;
   /* v103: a sized variant failed (e.g. old cached Wikimedia thumb) —
      try the next known candidate/original in place before any fetch. */
   const next=posterFor(title,m);
-  if(next&&posterSized(next,500)!==broken&&img.isConnected&&!img.dataset.triedAlt){
+  if(next&&posterCanon(next)!==posterCanon(broken)&&img.isConnected&&!img.dataset.triedAlt){
     img.dataset.triedAlt="1"; img.classList.remove("loaded");
     img.src=img.classList.contains("pimg-detail")?posterSized(next,1200):posterSized(next,500);
     return;
@@ -8171,7 +8759,9 @@ document.addEventListener("scroll",()=>{ clearTimeout(_lpScrollT);
 (function armMidnightRollover(){
   let lastDay=localIsoDay(), timer=null;
   const rollover=()=>{ if(localIsoDay()===lastDay) return; lastDay=localIsoDay();
-    try{ checkReleaseReminders(); checkNewInstallments(); render();
+    try{ checkReleaseReminders(); checkNewInstallments();
+      if(typeof refreshStoredRecsRotation==="function") refreshStoredRecsRotation();
+      render();
       const d=document.querySelector("#detail");
       if(detailIsOpen(d)&&window._mmzDetailMovie&&!d.querySelector("iframe")) openDetail(window._mmzDetailMovie);
     }catch(e){ mmzDiag("midnight-rollover",e); } };
@@ -8393,7 +8983,9 @@ function condensedRow(item,context,extraAction){
   const released=rs.released;
   const rem=reminderFor(title,rs.year||year);
   const relData=`data-rel-title="${esc(title)}" data-rel-year="${rs.year||year||""}" data-rel-type="${type}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(dateLabelAr(rs.iso)):"موعد غير معلن بعد"}"`;
-  const removeBtn=lib?actBtn(`data-lib-remove="${lib.id}"`,"trash","إزالة","lib-remove",`إزالة ${esc(title)} من القائمة`):"";
+  const removeBtn=lib?(context==="library"
+    ?actBtn(`data-lib-remove="${lib.id}" data-remove-title="${esc(title)}"`,"trash","إزالة","lib-remove",`إزالة ${esc(title)} من مكتبتي نهائيًا`)
+    :actBtn(`data-watchlist-remove="${lib.id}"`,"trash","إزالة","lib-remove",`إزالة ${esc(title)} من قائمة المشاهدة فقط`)):"";
   let actions;
   if(extraAction) actions=(!released&&lib?.status!=="watched")
     ?`${actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"bell",rem?"مفعّل ✓":"ذكّرني")}${rs.iso?showBtn(title,year,type,dateLabelAr(rs.iso),""):pendingDateBtn()}${extraAction}`
@@ -8538,7 +9130,7 @@ function libraryCard(m){
         ${cardSynopsisHtml(m.title,m.year,m.type,"mini-why lib-syn")}
         <div class="lib-actions">
           ${first}
-          <button type="button" class="btn lib-act lib-remove" data-lib-remove="${m.id}" aria-label="إزالة ${esc(m.title)} من القائمة"><span class="lib-act-ic" aria-hidden="true">${actIcon("trash")}</span><span class="lib-act-lb">إزالة</span></button>
+          <button type="button" class="btn lib-act lib-remove" data-lib-remove="${m.id}" data-remove-title="${esc(m.title)}" title="إزالة من مكتبتي نهائيًا" aria-label="إزالة ${esc(m.title)} من مكتبتي نهائيًا"><span class="lib-act-ic" aria-hidden="true">${actIcon("trash")}</span><span class="lib-act-lb">إزالة</span></button>
           ${third}
         </div>
       </div>
@@ -8902,6 +9494,9 @@ async function fetchTitleInfoInner(m,opts){
         if(j.releaseDate) info.releaseDate=j.releaseDate;
         if(j.stage) info.stage=j.stage;
         if(j.certificateReason) info.certificateReason=j.certificateReason;
+        if(j.certificate) info.certificate=j.certificate;
+        if(j.countries?.length){ info.countries=j.countries; info.countryNames=j.countryNames||[]; }
+        if(j.languages?.length){ info.languages=j.languages; info.languageNames=j.languageNames||[]; }
         /* v188: IMDb genres/runtime were queried by the worker and
            dropped on BOTH sides — the main genre source for movies. */
         if(j.genres?.length&&!info.genres?.length) info.genres=j.genres;
@@ -9010,7 +9605,7 @@ function similarTitles(m){
         rawScore:85+top.boost}; });
   return kinshipOrder(candidates,[...mine],m.type,m.year)
     .map(x=>({...x,score:x._kin,
-      why:`يشبهه في: ${x._shared.map(g=>GENRES.find(([k])=>k===g)?.[1]||g).join(" · ")}`}))
+      why:`يشبهه في: ${x._shared.map(g=>genreLabel(g)||g).join(" · ")}`}))
     .slice(0,12);
 }
 const trailerUrl=m=>`https://www.youtube.com/results?search_query=${enc(m.title+" "+(m.year||"")+" official trailer")}`;
@@ -9027,6 +9622,8 @@ function openTitleDetail(title,year,type,extra){
     releaseDate:extra?.releaseDate||extra?.iso||rel?.iso||RELEASE_ISO[title]||null,
     stage:extra?.stage||rel?.stage||null,genres:extra?.genres||rel?.genres||null,
     originalTitle:extra?.originalTitle||rel?.originalTitle||null,
+    countries:extra?.countries||rel?.countries||null,countryNames:extra?.countryNames||rel?.countryNames||null,
+    languages:extra?.languages||rel?.languages||null,languageNames:extra?.languageNames||rel?.languageNames||null,
     ext:extra?.ext||(extra?.imdbId?{imdb:extra.imdbId}:rel?.imdbId?{imdb:rel.imdbId}:null),
     imdb:meta.imdb,rt:meta.rt,poster:posterAllowed(title,extra?.poster||rel?.poster,{year:effYear,type})?(extra?.poster||rel?.poster):posterFor(title,{year:effYear,type}),_temp:true});
 }
@@ -9045,7 +9642,7 @@ const peopleCache=store.get("titlePeople170",{}), personCache=store.get("personP
 let personPushed=false; /* v125 stack replaces personReturn */
 const SEV_AR={None:["لا شيء يُذكر",0,"#7bc47f"],Mild:["خفيف",1,"#a8c256"],Moderate:["متوسط",2,"#e8b34b"],Severe:["شديد",3,"#e05a4e"]};
 const PG_CAT_AR={"Sex & Nudity":"المشاهد المخلة والعُري","Violence & Gore":"العنف والدموية","Profanity":"الألفاظ النابية","Alcohol, Drugs & Smoking":"الكحول والمخدرات والتدخين","Frightening & Intense Scenes":"المشاهد المخيفة والمكثفة"};
-const CERT_AR={"G":"مناسب لجميع الأعمار","PG":"يُفضَّل إرشاد الوالدين","PG-13":"غير مناسب دون 13 عامًا دون إرشاد","R":"للبالغين — دون 17 عامًا بمرافقة بالغ","NC-17":"للبالغين فقط (17+)","TV-Y":"للأطفال الصغار","TV-Y7":"لأطفال 7 أعوام فأكثر","TV-G":"مناسب لجميع الأعمار","TV-PG":"يُفضَّل إرشاد الوالدين","TV-14":"غير مناسب دون 14 عامًا دون إرشاد","TV-MA":"للبالغين فقط","Not Rated":"غير مصنّف رسميًا","Unrated":"غير مصنّف رسميًا"};
+const CERT_AR={"G":"مناسب لجميع الأعمار","PG":"يُفضَّل إرشاد الوالدين","PG-13":"غير مناسب دون 13 عامًا دون إرشاد","R":"للبالغين — دون 17 عامًا بمرافقة بالغ","NC-17":"للبالغين فقط (17+)","TV-Y":"للأطفال الصغار","TV-Y7":"لأطفال 7 أعوام فأكثر","TV-G":"مناسب لجميع الأعمار","TV-PG":"يُفضَّل إرشاد الوالدين","TV-14":"غير مناسب دون 14 عامًا دون إرشاد","TV-MA":"للبالغين فقط","Not Rated":"غير مصنّف بعد","Unrated":"غير مصنّف بعد","Tous publics":"مناسب لجميع الأعمار","Tous publics avec avertissement":"مناسب لجميع الأعمار مع تنبيه","U":"مناسب لجميع الأعمار","T":"مناسب لجميع الأعمار","M":"يُفضَّل إرشاد الوالدين (15+)","MA15+":"غير مناسب دون 15 عامًا دون مرافقة بالغ","R18+":"للبالغين فقط (18+)","X18+":"للبالغين فقط (18+)"};
 /* v170 (Ahmad 17:49, The Mastermind): R does NOT by itself mean
    nudity — it can be for language alone. Show the OFFICIAL rating
    reason (IMDb certificate.ratingReason, translated) and judge
@@ -9083,7 +9680,14 @@ function familyVerdict(info){
     return ["👨‍👩‍👧 يصلح للعائلة مع إرشاد الوالدين",reasonLine+sexLine+"محتواه خفيف إلى متوسط، وقد لا يناسب الأطفال الصغار."];
   if(/^(G|PG|TV-Y|TV-Y7|TV-G|TV-PG)$/.test(cert)||(info.parentsGuide?.length&&worst<=1))
     return ["✅ يصلح للمشاهدة العائلية",reasonLine+(sex===0?sexLine:"لا توجد فيه مشاهد مخلة تُذكر.")];
-  if(/^\d+\+$/.test(cert)){ const n=parseInt(cert); return n>=16?["⚠️ لا يناسب الأطفال دون "+n+" عامًا",reasonLine+"تصنيفه العمري "+cert+"."]:["👨‍👩‍👧 يصلح من عمر "+n+" عامًا فأكثر",reasonLine+"تصنيفه العمري "+cert+"."]; }
+  const ageMatch=String(info.certificateRaw||cert).match(/(\d{1,2})\+?\s*$/);
+  if(ageMatch&&(info.certificateFallback||/^\d/.test(cert)||/^(FSK|BBFC|K-|M\/|VM|R-?\d|MA)/i.test(cert))){
+    const n=Number(ageMatch[1]);
+    if(n>=18) return ["🔞 لا يصلح للمشاهدة العائلية",reasonLine+"تصنيفه العمري "+cert+" للبالغين."];
+    return n>=16?["⚠️ لا يناسب الأطفال دون "+n+" عامًا",reasonLine+"تصنيفه العمري "+cert+"."]
+      :["👨‍👩‍👧 يصلح من عمر "+n+" عامًا فأكثر",reasonLine+"تصنيفه العمري "+cert+"."]; }
+  if(/^(Tous publics|U|T)$/.test(String(info.certificateRaw||cert)))
+    return ["✅ يصلح للمشاهدة العائلية",reasonLine+"تصنيفه "+cert+" مناسب لجميع الأعمار."];
   return null;
 }
 /* v165 (Ahmad 14:41): IMDb has no primaryImage for many Japanese
@@ -9098,24 +9702,29 @@ function familyVerdict(info){
 async function fillAnimePeoplePhotos(m,info){
   if(m.type!=="anime"||!info?.found) return info;
   const people=[...(info.cast||[]),...(info.directors||[])];
-  if(!people.length||people.every(p=>p.photo)) return info;
+  if(!people.length||(people.every(p=>p.photo)&&(info.cast||[]).every(p=>p.character))) return info;
   try{
     const names=[canonTitle(m.title),...titleAliases(m.title)];
     for(const s of names){
       const r=await fetchT("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({query:"query($s:String){Media(search:$s,type:ANIME){title{english romaji} synonyms seasonYear characters(sort:ROLE,perPage:18){edges{voiceActors(language:JAPANESE){name{full} image{large}} en:voiceActors(language:ENGLISH){name{full} image{large}}}} staff(sort:RELEVANCE,perPage:25){edges{node{name{full} image{large}}}}}}",variables:{s}})});
+        body:JSON.stringify({query:"query($s:String){Media(search:$s,type:ANIME){title{english romaji} synonyms seasonYear characters(sort:ROLE,perPage:18){edges{node{name{full}} voiceActors(language:JAPANESE){name{full} image{large}} en:voiceActors(language:ENGLISH){name{full} image{large}}}} staff(sort:RELEVANCE,perPage:25){edges{node{name{full} image{large}}}}}}",variables:{s}})});
       const md=(await r.json()).data?.Media; if(!md) continue;
       const titleOk=names.some(n=>exactTitle(md.title?.english||"",n)||exactTitle(md.title?.romaji||"",n)||(md.synonyms||[]).some(sy=>exactTitle(sy,n)));
       if(!titleOk||(m.year&&md.seasonYear&&Math.abs(md.seasonYear-m.year)>1)) continue;
-      const photos=new Map();
+      const photos=new Map(), charByName=new Map();
+      const keyOf=n=>normTitle(n).normalize("NFD").replace(/[\u0300-\u036f]/g,"");
       const addPhoto=p=>{ const u=p?.image?.large;
-        if(p?.name?.full&&u&&!/\/default\.(?:jpg|png)/i.test(u)) photos.set(normTitle(p.name.full).normalize("NFD").replace(/[\u0300-\u036f]/g,""),u); };
-      for(const e of md.characters?.edges||[]){ (e.voiceActors||[]).forEach(addPhoto); (e.en||[]).forEach(addPhoto); }
+        if(p?.name?.full&&u&&!/\/default\.(?:jpg|png)/i.test(u)) photos.set(keyOf(p.name.full),u); };
+      for(const e of md.characters?.edges||[]){
+        for(const va of [...(e.voiceActors||[]),...(e.en||[])]){
+          addPhoto(va);
+          if(va?.name?.full&&e.node?.name?.full) charByName.set(keyOf(va.name.full),e.node.name.full); } }
       for(const e of md.staff?.edges||[]) addPhoto(e.node);
       let changed=false;
-      for(const p of people){ if(p.photo||!p.name) continue;
-        const u=photos.get(normTitle(p.name).normalize("NFD").replace(/[\u0300-\u036f]/g,""));
-        if(u){ p.photo=u; changed=true; } }
+      for(const p of people){ if(!p.name) continue;
+        const k=keyOf(p.name);
+        if(!p.photo){ const u=photos.get(k); if(u){ p.photo=u; changed=true; } }
+        if(!p.character&&charByName.has(k)){ p.character=charByName.get(k); changed=true; } }
       if(changed) info._photosFilled=true;
       return info;
     }
@@ -9125,7 +9734,7 @@ async function fillAnimePeoplePhotos(m,info){
 async function fetchTitlePeople(m){
   const key=infoKey({...m,title:canonTitle(m.title)});
   const hit=peopleCache[key];
-  if(hit&&Date.now()-(hit.at||0)<7*864e5&&hit.data&&("certificateReason" in hit.data)&&("stage" in hit.data)&&("boxOffice" in hit.data||hit.data.type==="series")&&(hit.data.directors?.length||hit.data.type==="anime")){ /* 2026-12-25: cached empty directors (Harry Potter) must heal, not wait 7 days */
+  if(hit&&Date.now()-(hit.at||0)<7*864e5&&hit.data&&("certificateCountry" in hit.data)&&("countries" in hit.data)&&("stage" in hit.data)&&("boxOffice" in hit.data||hit.data.type==="series")&&(hit.data.directors?.length||hit.data.type==="anime")&&hit.data.castCharactersChecked){ /* 2026-12-25: cached empty directors (Harry Potter) / lost character names must heal, not wait 7 days */
     const healed=await fillAnimePeoplePhotos(m,hit.data);
     if(typeof applyReleaseInfo==="function") applyReleaseInfo(m.title,m.year,healed);
     if(healed?._photosFilled){ delete healed._photosFilled; peopleCache[key]={at:hit.at,data:healed}; capCacheObj(peopleCache,400); store.set("titlePeople170",peopleCache); }
@@ -9141,17 +9750,48 @@ async function fetchTitlePeople(m){
   return j;
 }
 function personBtn(p,cls,inner){ return `<button type="button" class="${cls}" data-person-id="${esc(p.id)}" data-person-name="${esc(p.name)}" data-person-photo="${esc(p.photo||"")}" aria-label="صفحة ${esc(p.name)}">${inner}</button>`; }
+function originDetailHtml(info){
+  const o=originOfWork(info||{});
+  const countryLabel=o.countries.length
+    ?o.countries.map((c,i)=>COUNTRY_AR[c]||o.countryNames[i]||c).join(" · ")
+    :"غير معلن بعد";
+  const languageLabel=o.languages.length
+    ?o.languages.map((l,i)=>LANGUAGE_AR[l]||o.languageNames[i]||l).join(" · ")
+    :"غير معلن بعد";
+  return `<h3>بلد الإنتاج واللغة 🌍</h3><div class="family-card origin-card">
+    <p style="margin:0"><b>بلد الإنتاج:</b> ${esc(countryLabel)}</p>
+    <p style="margin:6px 0 0"><b>اللغة:</b> ${esc(languageLabel)}</p></div>`;
+}
 function peopleHtml(info){
-  if(!info?.found) return "";
-  const verdict=familyVerdict(info);
-  const cert=info.certificate;
-  const family=(cert||info.parentsGuide?.length)?`<h3>التصنيف العمري وملاءمته للعائلة 👨‍👩‍👧</h3><div class="family-card">
-    <div class="family-head">${cert?`<span class="cert-chip">${esc(cert)}</span><span>${esc(CERT_AR[cert]||(/^\d+\+$/.test(cert)?"من عمر "+parseInt(cert)+" عامًا فأكثر":""))}</span>`:`<span>التصنيف العمري غير معلن بعد</span>`}</div>
-    ${info.certificateReason?`<p class="dim" style="margin:6px 0 0">سبب التصنيف الرسمي: ${esc(certificateReasonAr(info.certificateReason))} <span dir="ltr">(${esc(info.certificateReason)})</span></p>`:""}
-    ${verdict?`<p class="family-verdict" style="margin:10px 0 2px">${verdict[0]}</p><p class="dim" style="margin:0">${verdict[1]}</p>`:""}
-    <div class="sev-list" aria-label="شدة المحتوى في خمسة أنواع">${Object.keys(PG_CAT_AR).map(cat=>{ const x=(info.parentsGuide||[]).find(y=>y.category===cat); const s=x?SEV_AR[x.severity]:null;
+  /* 2026-12-25 (Ahmad): age rating ALWAYS in detail. US rating
+     primary; trusted country fallback labelled (FSK 12 =
+     Germany, Yellow Letters); no rating anywhere =
+     «غير مصنف بعد» — the section never vanishes, and country
+     of production / language show separately above it. */
+  const data=info?.found?info:{found:false,title:info?.title||null,certificate:null,parentsGuide:[],directors:[],cast:[],
+    countries:info?.countries||null,countryNames:info?.countryNames||null,
+    languages:info?.languages||null,languageNames:info?.languageNames||null};
+  const verdict=familyVerdict(data);
+  const cert=data.certificate&&!/^(not rated|unrated)$/i.test(data.certificate)?data.certificate:null;
+  const certCountry=data.certificateCountry
+    ?(COUNTRY_AR[data.certificateCountry]||data.certificateCountryName||data.certificateCountry):null;
+  const ageMatch=String(data.certificateRaw||cert||"").match(/(\d{1,2})\+?\s*$/);
+  const certDesc=cert?(CERT_AR[data.certificateRaw]||CERT_AR[cert]
+    ||(ageMatch?`من عمر ${ageMatch[1]} عامًا فأكثر`:"")):"";
+  const certLabel=cert&&certCountry
+    ?(data.certificateFallback
+      ?`لا تصنيف أمريكي بعد — هذا تصنيف ${certCountry}${data.certificateSystem?` (${data.certificateSystem})`:""}`
+      :`تصنيف ${certCountry}${data.certificateSystem&&data.certificateSystem!=="TV"?` (${data.certificateSystem})`:""}`)
+    :"";
+  const family=`<h3>التصنيف العمري وملاءمته للعائلة 👨‍👩‍👧</h3><div class="family-card">
+    <div class="family-head">${cert?`<span class="cert-chip">${esc(cert)}</span><span>${esc(certDesc)}</span>`:`<span class="cert-chip">غير مصنف بعد</span>`}</div>
+    ${certLabel?`<p class="dim" style="margin:6px 0 0">${esc(certLabel)}.</p>`:""}
+    ${data.certificateReason?`<p class="dim" style="margin:6px 0 0">سبب التصنيف الرسمي: ${esc(certificateReasonAr(data.certificateReason))} <span dir="ltr">(${esc(data.certificateReason)})</span></p>`:""}
+    ${verdict?`<p class="family-verdict" style="margin:10px 0 2px">${verdict[0]}</p><p class="dim" style="margin:0">${verdict[1]}</p>`:`<p class="dim" style="margin:10px 0 2px">لا حكم عائلي بعد — التصنيف أو دليل الوالدين غير متاحين لهذا العنوان بعد.</p>`}
+    <div class="sev-list" aria-label="شدة المحتوى في خمسة أنواع">${Object.keys(PG_CAT_AR).map(cat=>{ const x=(data.parentsGuide||[]).find(y=>y.category===cat); const s=x?SEV_AR[x.severity]:null;
       return `<div class="sev-row"><span>${esc(PG_CAT_AR[cat])}</span><span class="sev-bar" role="img" aria-label="${esc(PG_CAT_AR[cat])}: ${s?s[0]:"غير مقيّم"}"><span class="sev-fill" style="display:block;width:${s?Math.max(12,s[1]/3*100):0}%;background:${s?s[2]:"transparent"}"></span></span><span class="sev-label" style="color:${s?s[2]:"var(--dim)"}">${s?s[0]:"غير مقيّم"}</span></div>`; }).join("")}</div>
-    <p class="dim family-source">${info.source==="anilist-title-info"?"المصدر: AniList.":"المصدر: دليل الوالدين في IMDb. الأشرطة توضح شدة كل نوع فقط، دون وصف المشاهد."}</p></div>`:"";
+    <p class="dim family-source">${data.source==="anilist-title-info"?"المصدر: AniList.":"المصدر: شهادات التصنيف ودليل الوالدين في IMDb. الأشرطة توضح شدة كل نوع فقط، دون وصف المشاهد."}</p></div>`;
+  info=data;
   const roleAr=r=>r==="creator"?"صانع العمل":r==="director"?"المخرج":r==="writer"?"الكاتب":"";
   const makerList=[...(info.directors||[])];
   if(!makerList.some(p=>p.role==="creator")&&info.writers?.length)
@@ -9159,8 +9799,8 @@ function peopleHtml(info){
   const dirs=makerList.length?`<h3>صنّاع العمل والإخراج 🎬</h3><div class="director-row">${makerList.map(p=>personBtn(p,"director-chip",
     `${p.photo?`<img src="${esc(posterSized(p.photo,100))}" alt="" loading="lazy" decoding="async">`:`<span class="person-fall">🎬</span>`}<span class="director-chip-txt"><span dir="ltr">${esc(p.name)}</span><small>${roleAr(p.role)}</small></span>`)).join("")}</div>`:"";
   const cast=info.cast?.length?`<h3>${info.type==="anime"?"المؤدون الصوتيون 🎙️":"الممثلون المشاركون 🎭"}</h3><ul class="people-row">${info.cast.map(p=>`<li>${personBtn(p,"person-card",
-    `${p.photo?`<img src="${esc(posterSized(p.photo,200))}" alt="صورة ${esc(p.name)}" loading="lazy" decoding="async">`:`<span class="person-fall">🎭</span>`}<span class="person-name" dir="ltr">${esc(p.name)}</span>${p.character?`<span class="person-char" dir="ltr">${esc(p.character)}</span>`:""}`)}</li>`).join("")}</ul>`:"";
-  return family+dirs+cast;
+    `${p.photo?`<img src="${esc(posterSized(p.photo,200))}" alt="صورة ${esc(p.name)}" loading="lazy" decoding="async">`:`<span class="person-fall">🎭</span>`}<span class="person-name" dir="ltr">${esc(p.name)}</span>${p.character?`<span class="person-char" dir="ltr">${esc(p.character)}</span>`:`<span class="person-char person-char-unknown">الشخصية غير معلنة بعد</span>`}`)}</li>`).join("")}</ul>`:"";
+  return originDetailHtml(data)+family+dirs+cast;
 }
 function wirePersonButtons(root,fromMovie){
   root.querySelectorAll("[data-person-id]").forEach(b=>b.onclick=()=>openPerson(b.dataset.personId,b.dataset.personName,fromMovie,0,false,b.dataset.personPhoto));
@@ -9174,7 +9814,8 @@ function personGender(data){ const p=(data.professions||[]).join(" ");
   if(data.gender==="male"||/\bActor\b/i.test(p)) return "m"; return ""; }
 async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
   const d=$("#detail"); stopTrailer();
-  if(!restoring&&detailIsOpen(d)&&currentFrame) detailStack.push({...currentFrame,scroll:d.scrollTop});
+  if(!restoring&&currentFrame&&!(currentFrame.kind==="person"&&currentFrame.id===id))
+    detailStack.push({...currentFrame,scroll:detailIsOpen(d)?d.scrollTop:(currentFrame.scroll||0)});
   currentFrame={kind:"person",id,name,photo:photoHint||null};
   d.classList.add("person-mode");
   const cached=personCache[id]?.data?.ok?personCache[id].data:null;
@@ -9185,7 +9826,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
      (Ozu showed «جارٍ الجلب» above the error, empty and floating).
      Cached page paints instantly; stale cache refreshes behind it. */
   d.innerHTML=hero(cached?"":`<p class="dim" role="status">جارٍ جلب الصفحة…</p>`);
-  if(!detailIsOpen(d)){ openDetailDialog(d); detailStack=[]; }
+  if(!detailIsOpen(d)) openDetailDialog(d);
   if(!restoring){ history.pushState({mmzPerson:id}, ""); detailPushed=true; }
   d.scrollTop=restoreScroll||0;
   const closeBtn=$("#pClose",d); if(closeBtn) closeBtn.onclick=()=>closeDetailUser(d);
@@ -9238,7 +9879,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
     <span class="film-title" dir="ltr">${titleHtml(t.title)}</span>
     <span class="film-meta">${TYPE_AR[t.type]||""}${t.year?` · <span dir="ltr">${t.year}</span>`:""}</span>
     ${t.imdbRating?`<span class="film-rate" dir="ltr" title="تقييم IMDb" aria-label="تقييم IMDb ${Number(t.imdbRating).toFixed(1)} من 10">${brandIcon("imdb")}<b>★ ${Number(t.imdbRating).toFixed(1)}/10</b></span>`
-      :isUpcomingWork(t)?`<span class="film-upcoming">${isUntitledWork(t)?"لم يصدر بعد · بلا عنوان رسمي بعد":"لم تُعلن سنة إصداره بعد"}</span>`
+      :isUpcomingWork(t)?`<span class="film-upcoming">${isUntitledWork(t)?"بلا عنوان رسمي بعد":t.year?"لم يصدر بعد":"السنة غير معلنة"}</span>`
       :`<span class="film-rate film-rate-empty" aria-hidden="true"></span>`}</button>`;
   const knownReleased=(data.knownFor||[]).filter(t=>isRealPersonWork(t)&&!isUpcomingWork(t));
   const knownIds=new Set(knownReleased.map(t=>t.imdbId));
@@ -9257,7 +9898,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
     ${bioAr?`<h3>${personGender(data)==="f"?"نبذة عنها":personGender(data)==="m"?"نبذة عنه":"نبذة"}</h3><p style="margin-top:6px">${esc(bioAr)}</p>`:""}
     ${knownReleased.length?`<h3>${personGender(data)==="f"?"أشهر أعمالها":personGender(data)==="m"?"أشهر أعماله":"أشهر الأعمال"} ⭐</h3><div class="filmography">${knownReleased.map(filmCard).join("")}</div>`:""}
     ${rest.length?`<h3>${personGender(data)==="f"?"أعمالها":personGender(data)==="m"?"أعماله":"الأعمال"} 🎬</h3><div class="filmography">${rest.map(filmCard).join("")}</div>`:""}
-    ${upcoming.length?`<h3>قادم ولم يصدر بعد ⏳</h3><p class="dim" style="margin:2px 0 0">مشروعات مسجّلة في IMDb بلا عنوان رسمي أو بلا سنة إصدار معلنة بعد.</p><div class="filmography">${upcoming.map(filmCard).join("")}</div>`:""}
+    ${upcoming.length?`<h3>قادم ولم يصدر بعد ⏳</h3><div class="filmography">${upcoming.map(filmCard).join("")}</div>`:""}
     <div class="detail-bottom-pad" aria-hidden="true"></div>`;
   d.scrollTop=restoreScroll||0;
   $("#pClose",d).onclick=()=>closeDetailUser(d);
@@ -9346,7 +9987,7 @@ function episodesHtml(m,data){
       <button type="button" class="ep-check" data-ep-toggle="${sn.season}-${e.episode}" aria-pressed="${on}" aria-label="${on?"ألغِ مشاهدة":"علّم بأنني شاهدت"} الحلقة ${e.episode} من الموسم ${sn.season}">${on?"✓":"○"}</button>
       <span class="ep-main"><button type="button" class="ep-open" data-ep-open="${sn.season}-${e.episode}" aria-expanded="false" aria-label="افتح الحلقة ${e.episode} من الموسم ${sn.season}${e.title?": "+esc(e.title):""}">
       <span class="ep-title"><span class="ep-num">الحلقة <bdi dir="ltr">${e.episode}</bdi></span> · ${e.title&&!/^(?:episode\s*#|tba$)/i.test(e.title)?`<bdi dir="ltr">${esc(e.title)}</bdi>`:`<span class="dim">اسم الحلقة غير معلن بعد</span>`}</span>
-      <span class="ep-meta">${e.airDate?dateLabelAr(e.airDate):"موعد غير معلن"}${e.runtimeMin?` · ${e.runtimeMin} دقيقة`:""} · <span dir="ltr">★ ${e.imdbRating!=null?Number(e.imdbRating).toFixed(1)+"/10":"—"}</span> · نبذة الحلقة ▾</span>
+      <span class="ep-meta">${e.airDate?dateLabelAr(e.airDate):"موعد غير معلن"}${e.runtimeMin?` · ${e.runtimeMin} دقيقة`:""} · <span dir="ltr">★ ${e.imdbRating!=null?Number(e.imdbRating).toFixed(1)+"/10":"—"}</span> · قصة الحلقة ▾</span>
       </button><span class="ep-panel" hidden><span class="ep-syn"></span></span>
       </span></li>`; }).join("")}</ul></details>`; }).join("");
 }
@@ -9510,7 +10151,7 @@ function persistEpisodeMark(box,pend){
   const {ctx,data,set,before,season,episode,turningOn,changed,last,ordered,t0}=pend;
   const {m,ensureLib}=ctx;
   try{
-    const target=ensureLib("want"); if(!target) throw new Error("no target");
+    const target=ensureLib("saved"); if(!target) throw new Error("no target");
     const wasWatched=target.status==="watched";
     target.watchedEpisodes=[...set]; target.progressAt=m.progressAt||Date.now();
     target.progress=last?{season:last[0],episode:last[1]}:{season:1,episode:0};
@@ -9518,8 +10159,8 @@ function persistEpisodeMark(box,pend){
     const all=ordered.length>0&&set.size>=ordered.length;
     if(all){ target.aniStatus="completed"; target.status="watched"; target.watchedAt=new Date().toISOString(); rememberWatched(target.title,target.year,target.type); }
     else if(set.size){ if(target.aniStatus!=="rewatching") target.aniStatus="watching";
-      if(target.status==="watched"){ target.status="want"; delete target.watchedAt; forgetWatched(target.title,target.year); } }
-    else { target.aniStatus="planning"; if(target.status==="watched"){ target.status="want"; delete target.watchedAt; forgetWatched(target.title,target.year); } }
+      if(target.status==="watched"){ target.status="saved"; delete target.watchedAt; forgetWatched(target.title,target.year); } }
+    else { target.aniStatus="planning"; if(target.status==="watched"){ target.status="saved"; delete target.watchedAt; forgetWatched(target.title,target.year); } }
     if(turningOn){ const epTitle=data.seasons.find(x=>x.season===season)?.episodes.find(e=>e.episode===episode)?.title||null;
       logDiary(target,target.rating,{season,episode,episodeTitle:epTitle,episodesCount:changed.length}); }
     const queued=all?queueSync(target,"watched",null,null,null,{deferSave:true}):null;
@@ -9553,8 +10194,8 @@ async function toggleEpOpen(box,ctx,data,b){
   panel.hidden=!opening; b.setAttribute("aria-expanded",String(opening));
   row.classList.toggle("open",opening);
   if(!opening||span.textContent) return;
-  if(!ep.synopsis){ span.textContent="نبذة هذه الحلقة غير منشورة بعد في المصادر — ستظهر هنا فور نشرها."; return; }
-  span.textContent="جارٍ جلب النبذة…";
+  if(!ep.synopsis){ span.textContent="قصة هذه الحلقة غير منشورة بعد في المصادر — ستظهر هنا فور نشرها."; return; }
+  span.textContent="جارٍ جلب القصة…";
   /* v206: synopsis exists (English) — translation service failure
      must not read as «unavailable». Retry once; if Arabic still
      fails, show the English synopsis labelled, and clear the
@@ -9562,16 +10203,118 @@ async function toggleEpOpen(box,ctx,data,b){
   let ar=ep.synopsisAr||await translateAr(ep.synopsis.slice(0,500)).catch(()=>null);
   if(!ar){ await new Promise(r=>setTimeout(r,1200)); ar=await translateAr(ep.synopsis.slice(0,500)).catch(()=>null); }
   if(ar){ ep.synopsisAr=ar; episodesCache[ctx.key]={at:Date.now(),data}; capCacheObj(episodesCache,300); store.set("episodes127",episodesCache); span.textContent=ar; }
-  else { span.textContent=""; span.innerHTML=`<span dir="ltr" style="display:block;text-align:left">${esc(ep.synopsis)}</span><span class="dim" style="font-size:11.5px">النبذة بالإنجليزية — تعذّرت ترجمتها الآن، أغلق الحلقة وافتحها للمحاولة مجددًا.</span>`; }
+  else { span.textContent=""; span.innerHTML=`<span dir="ltr" style="display:block;text-align:left">${esc(ep.synopsis)}</span><span class="dim" style="font-size:11.5px">القصة بالإنجليزية — تعذّرت ترجمتها الآن، أغلق الحلقة وافتحها للمحاولة مجددًا.</span>`; }
 }
 
 /* Detail dialog */
+
+/* ===== 2026-12-25 critics + audience reviews (Ahmad) =====
+   Lazy by design (smoothness): nothing fetches on detail open;
+   the section loads once when it approaches the viewport, cached
+   on-device for 7 days (6h for an honest empty), and paints in
+   place below what he is reading. Sources stay labelled —
+   Rotten Tomatoes critics; IMDb / Rotten Tomatoes / Letterboxd
+   audience — short translated excerpts, full review at source. */
+const reviewsCache=store.get("reviews-cache-v1",{});
+const REVIEW_SRC={imdb:"IMDb",rottentomatoes:"Rotten Tomatoes",letterboxd:"Letterboxd"};
+function reviewDateAr(iso){ if(!iso) return "";
+  try{ return new Date(iso+"T12:00:00").toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"long",year:"numeric"}); }
+  catch{ return iso; } }
+function reviewCardHtml(r){
+  const ar=/[\u0600-\u06FF]/.test(String(r.text||"").slice(0,120));
+  return `<article class="review-card">
+    <div class="review-meta"><span class="review-src">${brandIcon(r.source)}<bdi dir="ltr">${esc(REVIEW_SRC[r.source]||r.source)}</bdi></span>
+    <span class="review-author" dir="auto">${esc(r.author||"")}</span>
+    ${r.publication?`<span class="review-pub" dir="auto">${esc(r.publication)}</span>`:""}
+    ${r.rating?`<span class="review-rate" dir="ltr">★ ${esc(r.rating)}</span>`:""}</div>
+    ${r.headline?`<p class="review-headline" dir="auto">${esc(r.headline)}</p>`:""}
+    <p class="review-text" dir="auto">${esc(r.text||"")}</p>
+    <div class="review-foot">${r.date?`<span>${esc(reviewDateAr(r.date))}</span>`:""}
+    ${r.helpful?`<span>وجده مفيدًا ${esc(votesAr(r.helpful))} قارئ</span>`:""}
+    ${r.translated?`<span>مترجم إلى العربية</span>`:ar?"":`<span>بالإنجليزية — تعذّرت الترجمة الآن</span>`}
+    <a href="${esc(safeHref(r.url))}" target="_blank" rel="noopener noreferrer">الرأي كاملًا في المصدر ↗</a></div>
+    ${r.original?`<details class="review-orig"><summary>النص الأصلي</summary><p dir="ltr" style="text-align:left">${esc(r.original)}</p></details>`:""}
+  </article>`;
+}
+function paintReviews(box,data){
+  const critics=data?.critics||[],audience=data?.audience||[];
+  if(!critics.length&&!audience.length){
+    box.innerHTML=`<div class="reviews-head"><h3>آراء النقاد والجمهور</h3></div>
+    <p class="reviews-note">لا آراء منشورة بعد لهذا العنوان في IMDb وRotten Tomatoes وLetterboxd.</p>`; return; }
+  const first=critics.length?"critics":"audience";
+  const panel=(kind,list)=>`<div class="reviews-list" data-review-panel="${kind}"${kind===first?"":" hidden"}>${
+    list.length?list.map(reviewCardHtml).join(""):`<p class="reviews-note">${kind==="critics"?"لا آراء نقاد منشورة بعد في Rotten Tomatoes لهذا العنوان.":"لا آراء جمهور منشورة بعد في المصادر الثلاثة لهذا العنوان."}</p>`}</div>`;
+  box.innerHTML=`<div class="reviews-head"><h3>آراء النقاد والجمهور</h3>
+    <div class="reviews-tabs" role="tablist" aria-label="نوع الآراء">
+      <button type="button" class="reviews-tab${first==="critics"?" on":""}" data-review-tab="critics" role="tab" aria-selected="${first==="critics"}">النقاد (${critics.length})</button>
+      <button type="button" class="reviews-tab${first==="audience"?" on":""}" data-review-tab="audience" role="tab" aria-selected="${first==="audience"}">الجمهور (${audience.length})</button>
+    </div></div>
+    <p class="reviews-note">مقتطفات قصيرة مترجمة، كل رأي منسوب لمصدره — النقاد من Rotten Tomatoes، والجمهور من IMDb وRotten Tomatoes وLetterboxd، وآراء الحرق مستبعدة.</p>
+    ${panel("critics",critics)}${panel("audience",audience)}`;
+  box.querySelectorAll("[data-review-tab]").forEach(b=>b.onclick=()=>{
+    box.querySelectorAll("[data-review-tab]").forEach(x=>{ const on=x===b;
+      x.classList.toggle("on",on); x.setAttribute("aria-selected",String(on)); });
+    box.querySelectorAll("[data-review-panel]").forEach(p=>{ p.hidden=p.dataset.reviewPanel!==b.dataset.reviewTab; });
+  });
+}
+const _reviewsInflight=new Map();
+async function fetchReviewsFor(m){
+  const k=ratingsKey(m.title,m.year);
+  if(_reviewsInflight.has(k)) return _reviewsInflight.get(k);
+  const job=(async()=>{
+    const lib=libByTitle(m.title,m.year);
+    const ext={...(ratingsCache[k]?.ext||{}),...(lib?.ext||{}),...(m.ext||{})};
+    const primary=titleAliases(m.title)[1]||m.title;
+    const alt=m.originalTitle&&m.originalTitle!==primary?m.originalTitle:(primary!==m.title?m.title:null);
+    const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+    const j=await fetchProxyJson(`${base}/reviews?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(ext.imdb||"")}&alt=${enc(alt||"")}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}`,16000,{attempts:1,cacheBust:false});
+    const data={critics:Array.isArray(j.critics)?j.critics:[],audience:Array.isArray(j.audience)?j.audience:[],at:Date.now()};
+    reviewsCache[k]=data;
+    const keys=Object.keys(reviewsCache).sort((a,b)=>(reviewsCache[b]?.at||0)-(reviewsCache[a]?.at||0));
+    keys.slice(300).forEach(x=>delete reviewsCache[x]);
+    try{ store.set("reviews-cache-v1",reviewsCache); }catch{}
+    return data;
+  })();
+  _reviewsInflight.set(k,job);
+  try{ return await job; } finally{ _reviewsInflight.delete(k); }
+}
+function wireReviews(d,m){
+  const box=$("#dReviews",d); if(!box) return;
+  const k=ratingsKey(m.title,m.year),cached=reviewsCache[k];
+  const ttl=cached&&(cached.critics?.length||cached.audience?.length)?7*24*3600e3:6*3600e3;
+  if(cached&&Date.now()-(cached.at||0)<ttl){ paintReviews(box,cached); return; }
+  let started=false;
+  const load=()=>{ if(started) return; started=true;
+    box.querySelector(".reviews-note")?.replaceChildren(document.createTextNode("جارٍ جلب آراء النقاد والجمهور وترجمتها…"));
+    fetchReviewsFor(m).then(data=>{
+      if(detailIsOpen(d)&&d.dataset.detailTitle===m.title) paintReviews(box,data);
+    }).catch(()=>{
+      if(!detailIsOpen(d)||d.dataset.detailTitle!==m.title) return;
+      box.innerHTML=`<div class="reviews-head"><h3>آراء النقاد والجمهور</h3></div>
+      <p class="reviews-note">تعذّر جلب الآراء الآن.</p>
+      <button type="button" class="btn" id="dReviewsRetry" style="margin-top:8px">أعد المحاولة</button>`;
+      const rb=$("#dReviewsRetry",d); if(rb) rb.onclick=()=>{ started=false; load(); };
+    }); };
+  if(typeof IntersectionObserver==="function"){
+    const io=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)){ io.disconnect(); load(); } },
+      {root:d,rootMargin:"700px 0px"});
+    io.observe(box);
+  } else load();
+}
+
 function openDetail(m,restoring){
   const d=$("#detail"); d.classList.remove("person-mode");
   stopTrailer(); // v99: never carry a playing trailer into a new/refresh view
-  const prevDetailScroll=(detailIsOpen(d)&&d.dataset.detailTitle===m.title)?d.scrollTop:0;
-  const watchedMark=m._temp?isWatchedTitle(m.title,m.year):m.status==="watched"; /* v100: rated/diary history must not trap the toggle after unmark */
-  const stars=m.rating||0; const _mr=mergedRatings(m.title,m.year,m);
+  const prevDetailScroll=typeof restoring==="number"?restoring
+    :(detailIsOpen(d)&&d.dataset.detailTitle===m.title)?d.scrollTop:0;
+  /* watched state shown = watched state the button acts on:
+     status OR any watched evidence (rated/diary/registry), with
+     the explicit-unwatch tombstone already cancelling evidence
+     inside isWatchedTitle. A want entry carrying watched
+     evidence used to show «شاهدته» OFF while pressing it
+     unmarked/removed — the toggle pointed the wrong way. */
+  const watchedMark=m.status==="watched"||isWatchedTitle(m.title,m.year,m);
+  const stars=myRatingOf(m.title,m.year,m)||0; /* diary rating counts too, not only the library row */ const _mr=mergedRatings(m.title,m.year,m);
   const _rs=releaseState(m.title,m.year,m);
   const _relIso=_rs.iso;
   const _relDays=daysUntil(_relIso);
@@ -9580,6 +10323,26 @@ function openDetail(m,restoring){
   const _stageAr={post:"ما بعد الإنتاج",filming:"جارٍ التصوير",pre:"لم يبدأ تصويره",finished:"انتهى إنتاجه"}[_stage]||null;
   if(!m.year&&_rs.year) m.year=_rs.year;
   const _rem=reminderFor(m.title,m.year);
+  /* Ratings stability (2026-12-25): cached values paint instantly
+     and are final for this open — background refreshes update the
+     cache only and show on reopen, never flicker/change under the
+     reader. Only a title with NO checked cache yet shows a
+     same-size loading tile («…» / «جارٍ الجلب…» in the exact
+     72px tile), which paints its final value once when the fetch
+     lands (paintRatings/finalizeDetailRatings). */
+  const _rc0=ratingsCache[ratingsKey(m.title,m.year)]
+    ||(versionIdentity(m.title,m.year)?null:ratingsCache[ratingsKey(m.title,null)]);
+  const _rChecked=!!_rc0?.checked;
+  const _rtile=(v,votes,fmt)=>{
+    const load=!_unreleased&&!_rChecked&&(v==null||votes==null);
+    return {state:load?"loading":"final",
+      val:v!=null?fmt(v):load?"…":"—",
+      votes:votes?votesAr(votes)+" مقيّم":load?"جارٍ الجلب…":v!=null?"&nbsp;":"غير مقيّم بعد"};
+  };
+  const _tI=_rtile(_mr.imdb,_mr.imdbVotes,v=>Number(v).toFixed(1)+"/10");
+  const _tR=_rtile(_mr.rt,_mr.rtVotes,v=>v+"%");
+  const _tL=_rtile(_mr.lb,_mr.lbVotes,v=>Number(v).toFixed(1)+"/5");
+  const _rLoading=_tI.state==="loading"||_tR.state==="loading"||_tL.state==="loading";
   d.innerHTML=`
   <div class="hero detail-hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
     <button type="button" class="btn detail-close" id="dClose" aria-label="أغلق التفاصيل">×</button>
@@ -9593,33 +10356,30 @@ function openDetail(m,restoring){
   </div>
   ${_unreleased&&_relIso&&_relDays>0?`<p class="notice" style="margin-top:10px;text-align:center">📅 يصدر ${esc(dateLabelAr(_relIso))} · ${countdownAr(_relIso)}${_rem?" · التذكير مفعّل ✓":""}</p>`:""}
   <div class="detail-states${watchedMark?" detail-states-2":""}" role="group" aria-label="إجراءات العنوان">
-    ${watchedMark?"":m._temp
-      ?`<button type="button" class="btn btn-accent detail-state" id="dAddWant" aria-label="أضفه لقائمتي: ${esc(m.title)}"><span class="card-act-ic" aria-hidden="true">${actIcon("plus")}</span><span>أضفه لقائمتي</span></button>`
-      :m.status==="want"
-      ?`<button type="button" class="btn detail-state on" id="dInList" aria-pressed="true" title="في قائمة مشاهدتك" aria-label="في قائمتك: ${esc(m.title)}"><span class="card-act-ic" aria-hidden="true">${actIcon("check")}</span><span>في قائمتك</span></button>`
-      :`<button type="button" class="btn btn-accent detail-state" id="dAddWant" aria-label="أضفه لقائمتي: ${esc(m.title)}"><span class="card-act-ic" aria-hidden="true">${actIcon("plus")}</span><span>أضفه لقائمتي</span></button>`}
+    ${`<button type="button" class="btn detail-state${m.status==="want"?" on":" btn-accent"}" id="dWantToggle"${watchedMark?" hidden":""} aria-pressed="${m.status==="want"}" title="${m.status==="want"?"في قائمة مشاهدتك — اضغط للإزالة":"أضفه إلى قائمة مشاهدتك"}" aria-label="${m.status==="want"?"في قائمتك — اضغط لإزالته من قائمة المشاهدة":"أضفه لقائمتي"}: ${esc(m.title)}"><span class="card-act-ic" aria-hidden="true">${actIcon(m.status==="want"?"check":"plus")}</span><span>${m.status==="want"?"في قائمتك":"أضفه لقائمتي"}</span></button>`}
     ${_unreleased
       ?`<button type="button" class="btn detail-state${_rem?" on":""}" id="dRemind" aria-pressed="${!!_rem}" title="${_relIso?"ذكّرني عند الصدور":"موعد الصدور غير معلن بعد — سننبّهك حين يُعلن ويقترب"}" aria-label="${_rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور"}: ${esc(m.title)}"><span class="card-act-ic" aria-hidden="true">${actIcon("bell")}</span><span>${_rem?"مفعّل ✓":"ذكّرني"}</span></button>`
       :`<button type="button" class="btn detail-state${watchedMark?" on":""}" id="dStatus" aria-pressed="${watchedMark}" title="${watchedMark?"شاهدته — اضغط للإلغاء":"علّمه بأنك شاهدته"}" aria-label="${watchedMark?"شاهدته — اضغط للإلغاء":"شاهدته"}: ${esc(m.title)}"><span class="card-act-ic" aria-hidden="true">${actIcon("eye")}</span><span>شاهدته</span></button>`}
     <button type="button" class="btn detail-state" id="dWhere" aria-label="أين أشاهده؟ ${esc(m.title)}"><span class="card-act-ic" aria-hidden="true">${actIcon("tv")}</span><span>أين أشاهده؟</span></button>
   </div>
-  <div class="scoregrid" data-detail-ratings-title="${esc(normTitle(canonTitle(m.title)))}" data-detail-ratings-year="${m.year||""}">
-    <div data-rate-service="imdb"><span class="rate-logo">${brandIcon("imdb")}</span><span class="rate-line"><span class="rate-star-ic" aria-hidden="true">${STAR_SVG}</span><b dir="ltr" data-rate-value>${_mr.imdb?Number(_mr.imdb).toFixed(1)+"/10":"—"}</b></span><span class="rate-name" dir="ltr">IMDb</span><span class="rate-votes">${_mr.imdbVotes?votesAr(_mr.imdbVotes)+" مقيّم":_mr.imdb?"&nbsp;":"غير مقيّم بعد"}</span></div>
-    <div data-rate-service="rottentomatoes"><span class="rate-logo">${brandIcon("rottentomatoes")}</span><span class="rate-line"><b dir="ltr" data-rate-value>${_mr.rt!=null?_mr.rt+"%":"—"}</b></span><span class="rate-name" dir="ltr">Rotten Tomatoes</span><span class="rate-votes">${_mr.rtVotes?votesAr(_mr.rtVotes)+" مقيّم":_mr.rt!=null?"&nbsp;":"غير مقيّم بعد"}</span></div>
-    <div data-rate-service="letterboxd"><span class="rate-logo">${brandIcon("letterboxd")}</span><span class="rate-line"><span class="rate-star-ic" aria-hidden="true">${STAR_SVG}</span><b dir="ltr" data-rate-value>${_mr.lb!=null?Number(_mr.lb).toFixed(1)+"/5":"—"}</b></span><span class="rate-name" dir="ltr">Letterboxd</span><span class="rate-votes">${_mr.lbVotes?votesAr(_mr.lbVotes)+" مقيّم":_mr.lb!=null?"&nbsp;":"غير مقيّم بعد"}</span></div>
-    <div class="rate-mine"><span class="rate-logo"><span class="rate-star-ic rate-star-big" aria-hidden="true">${STAR_SVG}</span></span><span class="rate-line"><b dir="ltr">${m.rating?m.rating+"/10":"—"}</b></span><span class="rate-name">تقييمي</span><span class="rate-votes">${m.rating?"&nbsp;":"غير مقيّم بعد"}</span></div>
+  <div class="scoregrid" data-detail-ratings-title="${esc(normTitle(canonTitle(m.title)))}" data-detail-ratings-year="${m.year||""}"${_rLoading?' aria-busy="true"':""}>
+    <button type="button" class="rate-tile" data-rate-service="imdb" data-ratings-state="${_tI.state}" title="صفحة العنوان على IMDb" aria-label="افتح صفحة ${esc(m.title)} على IMDb"><span class="rate-logo">${brandIcon("imdb")}</span><span class="rate-line"><span class="rate-star-ic" aria-hidden="true">${STAR_SVG}</span><b dir="ltr" data-rate-value>${_tI.val}</b></span><span class="rate-name" dir="ltr">IMDb</span><span class="rate-votes">${_tI.votes}</span></button>
+    <button type="button" class="rate-tile" data-rate-service="rottentomatoes" data-ratings-state="${_tR.state}" title="صفحة العنوان على Rotten Tomatoes" aria-label="افتح صفحة ${esc(m.title)} على Rotten Tomatoes"><span class="rate-logo">${brandIcon("rottentomatoes")}</span><span class="rate-line"><b dir="ltr" data-rate-value>${_tR.val}</b></span><span class="rate-name" dir="ltr">Rotten Tomatoes</span><span class="rate-votes">${_tR.votes}</span></button>
+    <button type="button" class="rate-tile" data-rate-service="letterboxd" data-ratings-state="${_tL.state}" title="صفحة العنوان على Letterboxd" aria-label="افتح صفحة ${esc(m.title)} على Letterboxd"><span class="rate-logo">${brandIcon("letterboxd")}</span><span class="rate-line"><span class="rate-star-ic" aria-hidden="true">${STAR_SVG}</span><b dir="ltr" data-rate-value>${_tL.val}</b></span><span class="rate-name" dir="ltr">Letterboxd</span><span class="rate-votes">${_tL.votes}</span></button>
+    <button type="button" class="rate-tile rate-mine" title="تقييمك — اضغط للذهاب إلى النجوم" aria-label="تقييمي ${stars?stars+" من 10 — اضغط لتعديله":"— اضغط لتقييمه"}: ${esc(m.title)}"><span class="rate-logo"><span class="rate-star-ic rate-star-big" aria-hidden="true">${STAR_SVG}</span></span><span class="rate-line"><b dir="ltr">${stars?stars+"/10":"—"}</b></span><span class="rate-name">تقييمي</span><span class="rate-votes">${stars?"&nbsp;":"غير مقيّم بعد"}</span></button>
   </div>
   ${detailAwardsHtml(m)}
   <div id="dBoxOffice">${detailBoxOfficeHtml(m)}</div>
-  <div id="dInfo">${cardSynopsisText(m.title,m.year,m.type)?`<h3>النبذة</h3><p>${bidiHtml(cardSynopsisText(m.title,m.year,m.type))}</p>`:(titleInfoCache[infoKey(m)]?.synopsisEn?`<h3>النبذة</h3><p dir="ltr" style="text-align:left">${esc(cleanSynopsis(titleInfoCache[infoKey(m)].synopsisEn))}</p><p class="dim" style="font-size:12px">النبذة بالإنجليزية — جارٍ ترجمتها إلى العربية…</p>`:`<p class="dim">جارٍ جلب النبذة والتفاصيل…</p>`)}</div>
+  <div id="dInfo">${cardSynopsisText(m.title,m.year,m.type)?`<h3>القصة</h3><p>${bidiHtml(cardSynopsisText(m.title,m.year,m.type))}</p>`:(titleInfoCache[infoKey(m)]?.synopsisEn?`<h3>القصة</h3><p dir="ltr" style="text-align:left">${esc(cleanSynopsis(titleInfoCache[infoKey(m)].synopsisEn))}</p><p class="dim" style="font-size:12px">القصة بالإنجليزية — جارٍ ترجمتها إلى العربية…</p>`:`<p class="dim">جارٍ جلب القصة والتفاصيل…</p>`)}</div>
   ${_unreleased?`<p class="dim detail-rate-note">التقييم يفتح بعد الصدور — أضفه لقائمتك وفعّل التذكير الآن.</p>`:`<section class="detail-rate-card" aria-label="تقييمك من 10 نجوم">
-    <div class="detail-rate-head"><h3>تقييمك <span class="dim">من 10 نجوم</span></h3><span class="detail-rate-value${m.rating?" on":""}">${m.rating?`<span dir="ltr">★ ${m.rating}/10</span>`:"لم تقيّمه بعد"}</span></div>
+    <div class="detail-rate-head"><h3>تقييمك <span class="dim">من 10 نجوم</span></h3><span class="detail-rate-value${stars?" on":""}">${stars?`<span dir="ltr">★ ${stars}/10</span>`:"لم تقيّمه بعد"}</span></div>
     <div class="stars detail-stars" dir="ltr" role="group" aria-label="قيّمه من 10 نجوم">
       ${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" data-star="${n}" class="${stars>=n?"on":""}" aria-label="قيّمه ${n} من 10" aria-pressed="${stars>=n}">★</button>`).join("")}
     </div>
-    <p class="detail-rate-hint">${m.rating?"اضغط نجمة أخرى لتغيير تقييمك — يُحفظ فورًا.":"اضغط نجمة لتقييمه — يُحفظ تقييمك هنا فورًا."}</p>
+    <p class="detail-rate-hint">${stars?"اضغط نجمة أخرى لتغيير تقييمك، أو نفس النجمة لإزالته — يُحفظ فورًا.":"اضغط نجمة لتقييمه — يُحفظ تقييمك هنا فورًا."}</p>
   </section>`}
   <div id="dPeople"><p class="dim" role="status">جارٍ جلب الطاقم والتصنيف العمري…</p></div>
+  ${_unreleased?"":`<section class="reviews-sec" id="dReviews" aria-label="آراء النقاد والجمهور"><div class="reviews-head"><h3>آراء النقاد والجمهور</h3></div><p class="reviews-note" role="status">تُجلب الآراء من IMDb وRotten Tomatoes وLetterboxd عند الوصول إلى هذا القسم…</p></section>`}
   ${(m.type==="series"||m.type==="anime")?`<h3 class="ep-head">المواسم والحلقات 📺<span class="ep-season-count" id="dSeasonCount" hidden></span></h3><div id="dEpisodes"><p class="dim" role="status">جارٍ جلب المواسم والحلقات…</p></div>`:""}
   <h3>الإعلان 🎬</h3>
   <div id="dTrailer" style="position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000">
@@ -9642,12 +10402,12 @@ function openDetail(m,restoring){
     ?`<p class="notice" role="status" style="margin:0">لم يصدر بعد${_relIso?` — يصدر ${esc(dateLabelAr(_relIso))}`:" — وموعد صدوره غير معلن بعد"}. فعّل «ذكّرني» وسننبّهك عند الصدور، وحينها تظهر هنا منصات المشاهدة الفعلية.</p>`
     :`<div id="detailAvail"><p class="dim" role="status" style="margin:0">جارٍ التحقق من التوفر الفعلي في ${esc(locLabel())}…</p></div>`}
   ${showtimesEligible(m.title,m.year,m.type,m)?`<h3>مواعيد العرض 🎟️</h3>${showtimesBody(m.title,m.year,m.type,"","")}`:""}
-  ${_unreleased?"":`<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">كل الخدمات — بحث وتقييم</summary>
+  ${_unreleased?"":`<details class="svc-details"><summary><span class="svc-sum-main"><span>كل الخدمات — بحث وتقييم</span><span class="svc-sum-hint">اضغط لعرض كل المنصات والخدمات</span></span><span class="svc-chev" aria-hidden="true">⌄</span></summary>
   <p class="dim" style="margin:8px 0 0">ابحث عنه في أي خدمة — وجوده هنا لا يعني أنه متاح عليها.</p>
   ${serviceGroups(m.title,m.year,m.type)}</details>`}
   <div class="row" style="margin-top:12px">
     <button type="button" class="btn${m.fav?" fav-on":""}" id="dFav" aria-pressed="${m.fav}">${setIcon(m.fav?"heartFill":"heart")}مفضل</button>
-    ${m._temp?"":`<button type="button" class="btn" id="dRemoveList" style="color:var(--crimson)">🗑 إزالة من قائمتي</button>`}
+    <button type="button" class="btn" id="dRemoveList" style="color:var(--crimson)"${m.status==="want"?"":" hidden"}>🗑 إزالة من قائمة المشاهدة</button>
   </div>
   ${m.type!=="movie"?`<h3>تقدّمي 📺</h3>
   <div class="row" style="align-items:center">
@@ -9661,17 +10421,19 @@ function openDetail(m,restoring){
     <textarea id="dNote" rows="3" placeholder="ما الذي أعجبك أو لم يعجبك؟" style="margin-top:6px">${esc(m.note||"")}</textarea></label>
   <button type="button" class="btn" id="dSaveNote" style="width:100%;margin-top:8px">احفظ الملاحظة</button>`}
   ${m._temp?"":`<div style="border-top:1px solid var(--border);margin-top:20px;padding-top:16px" id="dDeleteZone">
-    <button type="button" class="btn" id="dDelete" style="color:var(--crimson);background:none">أزل العنوان من مكتبتي</button>
+    <button type="button" class="btn" id="dDelete" style="color:var(--crimson);background:none">أزل العنوان من مكتبتي نهائيًا</button>
   </div>`}`;
   state.detailMovie=m._temp?null:m; window._mmzDetailMovie=m; enrichPoster(m);
-  /* v153: a title opened from search may not be in the background
-     ratings universe at all — fetch its ratings NOW and paint in
-     place (Insomniacs After School sat at all «—»). */
+  /* v153 + stability: fetch missing/stale ratings in the
+     background. Loading tiles (no cache at open) paint final
+     once when it lands; cached tiles are frozen for this open
+     and the refresh shows instantly on reopen. Failure settles
+     loading tiles to the honest unknown, never stuck loading. */
   if(!_unreleased&&(_mr.imdb==null||_mr.rt==null||_mr.lb==null
     ||_mr.imdbVotes==null||_mr.rtVotes==null||_mr.lbVotes==null)){
-    const _rc=ratingsCache[ratingsKey(m.title,m.year)];
-    if(!_rc?.checked||Date.now()-_rc.checked>30*60e3)
-      fetchRatingsFor(m.title,m.year,m.type).catch(()=>{}); }
+    if(!_rc0?.checked||Date.now()-_rc0.checked>30*60e3)
+      fetchRatingsFor(m.title,m.year,m.type)
+        .catch(()=>finalizeDetailRatings(m.title,m.year)); }
   /* v138: detail poster/trailer thumb paint when they land, not
      only if cached at open (Jeungin showed an empty box + bare
      gradient trailer). */
@@ -9701,29 +10463,129 @@ function openDetail(m,restoring){
     detailStack.push({...currentFrame,scroll:d.scrollTop}); history.pushState({mmzDetail:m.title},""); detailPushed=true; }
   currentFrame={kind:"movie",movie:m};
   d.scrollTop=prevDetailScroll;
-  const ensureLib=status=>{ if(!m._temp) return m;
+  /* existence, not the _temp flag: after toggling «في قائمتك»
+     off in this same page, m is a ghost object no longer in
+     state.movies — fav/note/progress/rating must recreate a
+     real entry (carrying fav/note/progress over), never mutate
+     the ghost and toast a save that never landed. */
+  const ensureLib=status=>{
+    const cur=findMovie(m.title,m.year); if(cur) return cur;
     const created=addMovie(m.title,m.year,m.type,status||"want",m.ext||null,posterFor(m.title,m),m);
+    if(created&&!m._temp){ created.fav=!!m.fav; created.note=m.note||"";
+      if(m.progress) created.progress=m.progress;
+      if(m.aniStatus) created.aniStatus=m.aniStatus; save(); }
     return created; };
   const dRemind=$("#dRemind",d); if(dRemind) dRemind.onclick=async()=>{
+    const paintRemind=on=>{ dRemind.classList.toggle("on",on);
+      dRemind.setAttribute("aria-pressed",String(on));
+      dRemind.innerHTML=`<span class="card-act-ic" aria-hidden="true">${actIcon("bell")}</span><span>${on?"مفعّل ✓":"ذكّرني"}</span>`;
+      const rm=$("#dRemoveList",d); if(rm) rm.hidden=!(on||findMovie(m.title,m.year)?.status==="want"); };
     const existing=reminderFor(m.title,m.year);
-    if(existing){ removeReminder(m.title,m.year); save(); openDetail(m);
-      offerUndo(`أُلغي تذكير «${m.title}».`,()=>{ state.reminders.unshift(existing); save(); if(detailIsOpen(d)) openDetail(m); }); return; }
-    const target=ensureLib("want")||m;
+    if(existing){ paintRemind(false);
+      requestAnimationFrame(()=>setTimeout(()=>{ removeReminder(m.title,m.year); save();
+        offerUndo(`أُلغي تذكير «${m.title}».`,()=>{ state.reminders.unshift(existing); save(); paintRemind(true); }); },0));
+      return; }
+    paintRemind(true);
+    const target=await new Promise(r=>requestAnimationFrame(()=>setTimeout(()=>r(ensureLib("want")||m),0)));
     setReminder(target.title,target.year,target.type,_relIso,_relIso?dateLabelAr(_relIso):"موعد غير معلن بعد",_stage);
-    await requestNotifyPermission(); openDetail(target);
+    await requestNotifyPermission();
     notify(_relIso
       ?`🔔 سننبّهك عند صدور «${m.title}» (${dateLabelAr(_relIso)}) — داخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وبإشعار على جهازك":""}.`
       :`🔔 فُعِّل تذكير «${m.title}» — موعد صدوره غير معلن بعد، وسننبّهك حين يُعلن الموعد ويقترب، وداخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وبإشعار على جهازك":""}.`); };
-  const addWant=$("#dAddWant",d); if(addWant) addWant.onclick=()=>{
-    if(m._temp){ const c=ensureLib("want"); if(c) openDetail(c); return; }
-    updateMovie(m,{status:"want",watchedAt:null,
-      aniStatus:m.aniStatus==="completed"?"planning":m.aniStatus});
-    openDetail(m); };
-  const dWhere=$("#dWhere",d); if(dWhere) dWhere.onclick=()=>{
-    const target=$("#dWhereHead",d); if(!target) return;
-    const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
-    target.focus({preventScroll:true}); };
+  /* Watchlist toggle, both ways, instant + persisted (2026-12-25):
+     «في قائمتك» used to be a dead label whose tap only toasted
+     «already in your list — remove it below». Now ONE button:
+     the tap paints the new state in the same frame, persistence
+     (add/remove + verify + sync queue + undo) runs behind the
+     paint, and a failed save reverts the paint honestly. Rapid
+     double-taps collapse to the final desired state. Toggling
+     off then on in the same visit restores the exact entry
+     (fav/note/progress/genres), never a bare fresh copy. */
+  const wantBtn=$("#dWantToggle",d);
+  if(wantBtn){
+    let wantDesired=m.status==="want", wantPersisting=false, wantSnapshot=null;
+    const paintWant=on=>{
+      wantBtn.classList.toggle("on",on);
+      wantBtn.classList.toggle("btn-accent",!on);
+      wantBtn.setAttribute("aria-pressed",String(on));
+      wantBtn.title=on?"في قائمة مشاهدتك — اضغط للإزالة":"أضفه إلى قائمة مشاهدتك";
+      wantBtn.setAttribute("aria-label",(on?"في قائمتك — اضغط لإزالته من قائمة المشاهدة":"أضفه لقائمتي")+": "+m.title);
+      wantBtn.innerHTML=`<span class="card-act-ic" aria-hidden="true">${actIcon(on?"check":"plus")}</span><span>${on?"في قائمتك":"أضفه لقائمتي"}</span>`;
+      const rm=$("#dRemoveList",d); if(rm) rm.hidden=!on;
+    };
+    const persistWant=()=>{
+      const entry=findMovie(m.title,m.year);
+      const actual=entry?.status==="want";
+      if(actual===wantDesired){ wantPersisting=false; return; }
+      if(wantDesired){
+        if(entry&&entry.status==="saved"){
+          /* saved in the library, not in the watchlist: adding it
+             there preserves rating/fav/note/progress on the entry */
+          const moved=addMovie(entry.title,entry.year,entry.type,"want",entry.ext,null,entry);
+          if(!moved||moved._persistOk===false){ wantDesired=false; paintWant(false); }
+          else Object.assign(m,moved);
+        }else if(entry&&entry.status!=="want"){ /* watched meanwhile: repaint truth */
+          wantDesired=false; wantPersisting=false; repaintDetailIfShowing(m.title,m.year); return; }
+        if(wantSnapshot&&!entry){
+          const restored={...wantSnapshot,status:"want"};
+          forgetRemoved(restored.title,restored.year);
+          state.movies.unshift(restored);
+          rememberKnown(restored.title,restored.year,restored.type,
+            {originalTitle:restored.originalTitle,ext:restored.ext,inLibrary:true});
+          if(_unreleased) setReminder(restored.title,restored.year,restored.type,_relIso,
+            _relIso?dateLabelAr(_relIso):"موعد غير معلن بعد",_stage);
+          queueSync(restored,"watchlist_add");
+          const ok=commitActionSave()&&verifyAdded(restored.title,restored.year,"want");
+          removeTitleCardsInPlace(restored.title,null); purgeExcludedCards();
+          updateStatsInPlace(); scheduleRefreshHomes();
+          if(ok) offerUndo(`أُضيف «${restored.title}» إلى قائمة مشاهدتك وحُفظ ✓`,()=>{
+            removeFromWatchlist(restored.id,{inPlace:true}); });
+          else { wantDesired=false; paintWant(false);
+            notify(`⚠ «${m.title}» لم يُحفظ على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ رغم تنظيف الذاكرة المؤقتة.`); }
+        }else{
+          const created=ensureLib("want");
+          if(created&&created.status==="watched"){ /* watched evidence wins */
+            wantPersisting=false; openDetail(created); return; }
+          if(!created||created._persistOk===false){ wantDesired=false; paintWant(false); }
+          else if(m._temp){ /* detail now owns a real entry: repaint so
+               remove/note/fav doors exist, scroll preserved */
+            wantPersisting=false; openDetail(created); return; }
+        }
+      }else if(entry){
+        wantSnapshot={...entry};
+        const ok=removeFromWatchlist(entry.id,{inPlace:true});
+        const cur=findMovie(m.title,m.year);
+        if(cur) Object.assign(m,cur); /* saved/watched entry survives */
+        if(!ok){ wantDesired=true; paintWant(true); }
+      }
+      /* a newer tap may have flipped desire while persisting */
+      if((findMovie(m.title,m.year)?.status==="want")!==wantDesired){ persistWant(); return; }
+      wantPersisting=false;
+    };
+    wantBtn.onclick=()=>{
+      /* derive from painted state: watched-toggle may have reset it */
+      wantDesired=wantBtn.getAttribute("aria-pressed")!=="true"; paintWant(wantDesired);
+      if(wantPersisting) return; wantPersisting=true;
+      requestAnimationFrame(()=>setTimeout(persistWant,0));
+    };
+  }
+  /* «أين أشاهده؟» both ways: first press goes to the where
+     section (availability prefetched on pointerdown, so it is
+     already loading during the tap), pressing again while there
+     returns to the action row — never a dead scroll-to-self. */
+  const dWhere=$("#dWhere",d); if(dWhere){
+    dWhere.onpointerdown=()=>{ if(!_unreleased) prefetchAvailability(m.title,m.year,m.type); };
+    dWhere.onclick=()=>{
+      const target=$("#dWhereHead",d); if(!target) return;
+      const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const atWhere=d.scrollTop>200
+        &&Math.abs(target.getBoundingClientRect().top-d.getBoundingClientRect().top)<110;
+      const dest=atWhere?d.querySelector(".detail-states"):target;
+      if(!dest) return;
+      dest.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
+      if(!atWhere) target.focus({preventScroll:true});
+    };
+  }
   const addToList=$("#dAddToList",d); if(addToList) addToList.onclick=()=>{
     const l=listById($("#dListSelect",d)?.value); if(!l) return;
     if(l.items.some(x=>normTitle(x.title)===normTitle(m.title))){ notify(`«${m.title}» في قائمة «${l.name}» بالفعل.`); return; }
@@ -9750,13 +10612,13 @@ function openDetail(m,restoring){
     }
   };
   setTimeout(()=>{ const b=$("#dInfo",d);
-    if(b&&detailIsOpen(d)&&d.dataset.detailTitle===m.title&&/جارٍ جلب النبذة/.test(b.textContent)){
+    if(b&&detailIsOpen(d)&&d.dataset.detailTitle===m.title&&/جارٍ جلب القصة/.test(b.textContent)){
       const c=titleInfoCache[infoKey(m)]||{};
-      b.innerHTML=c.synopsisEn?`<h3>النبذة</h3><p dir="ltr" style="text-align:left">${esc(cleanSynopsis(c.synopsisEn))}</p><p class="dim" style="font-size:12px">النبذة بالإنجليزية — جارٍ ترجمتها إلى العربية…</p>`
-        :`<h3>النبذة</h3><p class="dim">جارٍ جلب النبذة…</p>`; } },9000);
+      b.innerHTML=c.synopsisEn?`<h3>القصة</h3><p dir="ltr" style="text-align:left">${esc(cleanSynopsis(c.synopsisEn))}</p><p class="dim" style="font-size:12px">القصة بالإنجليزية — جارٍ ترجمتها إلى العربية…</p>`
+        :`<h3>القصة</h3><p class="dim">جارٍ جلب القصة…</p>`; } },9000);
   setTimeout(()=>{ const b=$("#dPeople",d);
     if(b&&detailIsOpen(d)&&d.dataset.detailTitle===m.title&&/جارٍ جلب الطاقم/.test(b.textContent))
-      b.innerHTML=`<p class="dim">بيانات الطاقم والتصنيف العمري غير متاحة بعد لهذا العنوان.</p>`; },10000);
+      b.innerHTML=peopleHtml(null)+`<p class="dim">بيانات الطاقم غير متاحة بعد لهذا العنوان.</p>`; },10000);
   fetchTitleInfo(m).then(info=>{
     const boBox=$("#dBoxOffice",d);
     if(boBox&&detailIsOpen(d)&&d.dataset.detailTitle===m.title&&info?.boxOffice)
@@ -9770,12 +10632,12 @@ function openDetail(m,restoring){
     if(info.director) bits.push(`المخرج: <b dir="ltr">${esc(info.director)}</b>`);
     if(info.trailerThumb){ const pb=$("#dTrailerPlay",d); if(pb&&!pb.querySelector("img[data-trailer-thumb]")) pb.insertAdjacentHTML("afterbegin",`<img data-trailer-thumb src="${esc(info.trailerThumb)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85">`); }
     box.innerHTML=`${bits.length?`<p class="dim" style="margin:12px 0 0">${bits.join(" — ")}</p>`:""}
-      ${info.synopsis&&info.synopsisLang!=="en"?`<h3>النبذة</h3><p>${bidiHtml(fixSynopsisPhrasing(info.synopsis))}</p>`:(cardSynopsisText(m.title,m.year,m.type)?`<h3>النبذة</h3><p>${esc(cardSynopsisText(m.title,m.year,m.type))}</p>`:(info.synopsisEn?`<h3>النبذة</h3><p dir="ltr" style="text-align:left">${esc(cleanSynopsis(info.synopsisEn))}</p><p class="dim" style="font-size:12px">النبذة بالإنجليزية — تعذّرت ترجمتها الآن، وستظهر بالعربية عند نجاح الترجمة في فتح لاحق.</p>`:`<h3>النبذة</h3><p class="dim">النبذة غير متاحة بعد لهذا العنوان.</p>`))}
+      ${info.synopsis&&info.synopsisLang!=="en"?`<h3>القصة</h3><p>${bidiHtml(fixSynopsisPhrasing(info.synopsis))}</p>`:(cardSynopsisText(m.title,m.year,m.type)?`<h3>القصة</h3><p>${esc(cardSynopsisText(m.title,m.year,m.type))}</p>`:(info.synopsisEn?`<h3>القصة</h3><p dir="ltr" style="text-align:left">${esc(cleanSynopsis(info.synopsisEn))}</p><p class="dim" style="font-size:12px">القصة بالإنجليزية — تعذّرت ترجمتها الآن، وستظهر بالعربية عند نجاح الترجمة في فتح لاحق.</p>`:`<h3>القصة</h3><p class="dim">القصة غير متاحة بعد لهذا العنوان.</p>`))}
       `;
   }).catch(()=>{ const box=$("#dInfo",d); if(!box||d.dataset.detailTitle!==m.title) return;
     const c=titleInfoCache[infoKey(m)]||{};
-    box.innerHTML=c.synopsisEn?`<h3>النبذة</h3><p dir="ltr" style="text-align:left">${esc(cleanSynopsis(c.synopsisEn))}</p><p class="dim" style="font-size:12px">النبذة بالإنجليزية — تعذّرت ترجمتها الآن.</p>`
-      :`<h3>النبذة</h3><p class="dim">النبذة غير متاحة بعد لهذا العنوان.</p>`; });
+    box.innerHTML=c.synopsisEn?`<h3>القصة</h3><p dir="ltr" style="text-align:left">${esc(cleanSynopsis(c.synopsisEn))}</p><p class="dim" style="font-size:12px">القصة بالإنجليزية — تعذّرت ترجمتها الآن.</p>`
+      :`<h3>القصة</h3><p class="dim">القصة غير متاحة بعد لهذا العنوان.</p>`; });
   if(!_unreleased) loadAvailability("detailAvail",m.title,m.year,m.type);
   fetchTitlePeople(m).then(info=>{ const box=$("#dPeople",d); if(!box||!detailIsOpen(d)||d.dataset.detailTitle!==m.title) return;
     const boBox=$("#dBoxOffice",d);
@@ -9785,20 +10647,26 @@ function openDetail(m,restoring){
     if(info?.releaseDate) m.releaseDate=info.releaseDate;
     if(info?.stage) m.stage=info.stage;
     if(_changed){ openDetail(m); return; }
-    box.innerHTML=peopleHtml(info)||`<p class="dim">بيانات الطاقم والتصنيف العمري غير متاحة بعد لهذا العنوان.</p>`;
+    box.innerHTML=peopleHtml(info?.found?info:{...(info||{}),countries:m.countries||info?.countries||null,countryNames:m.countryNames||info?.countryNames||null,languages:m.languages||info?.languages||null,languageNames:m.languageNames||info?.languageNames||null});
     wirePersonButtons(box,m);
     if(info?.imdbId&&!m._temp&&m.ext?.imdb!==info.imdbId){ m.ext={...(m.ext||{}),imdb:info.imdbId}; save(); }
-  }).catch(()=>{ const box=$("#dPeople",d); if(box) box.innerHTML=`<p class="dim">تعذّر جلب الطاقم والتصنيف العمري الآن.</p>`; });
+  }).catch(()=>{ const box=$("#dPeople",d); if(box) box.innerHTML=peopleHtml({countries:m.countries||null,countryNames:m.countryNames||null,languages:m.languages||null,languageNames:m.languageNames||null})+`<p class="dim">تعذّر جلب الطاقم الآن.</p>`; });
+  if(!_unreleased) wireReviews(d,m);
   if(m.type!=="movie") wireEpisodes(d,m,ensureLib);
   d.querySelectorAll("[data-open-title]").forEach(b=>b.onclick=()=>openTitleDetail(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie"));
-  d.querySelectorAll("[data-mini-add]").forEach(b=>b.onclick=()=>{ addMovie(b.dataset.miniAdd,b.dataset.miniYear?Number(b.dataset.miniYear):null,b.dataset.miniType,"want"); openDetail(m); });
+  d.querySelectorAll("[data-mini-add]").forEach(b=>b.onclick=()=>{ const card=b.closest("[data-card-title]");
+    requestAnimationFrame(()=>setTimeout(()=>addMovie(b.dataset.miniAdd,b.dataset.miniYear?Number(b.dataset.miniYear):null,b.dataset.miniType,"want"),0));
+    if(card) card.remove(); });
   d.querySelectorAll("[data-where]").forEach(b=>{
     b.onpointerdown=()=>prefetchAvailability(b.dataset.whereTitle,b.dataset.whereYear?Number(b.dataset.whereYear):null,b.dataset.whereType);
     b.onclick=()=>openWhere(b.dataset.whereTitle,b.dataset.whereYear?Number(b.dataset.whereYear):null,b.dataset.whereType); });
-  d.querySelectorAll("[data-not-for-me]").forEach(b=>b.onclick=()=>{ const t=b.dataset.notForMe.toLowerCase(); if(!state.notForMe.includes(t)) state.notForMe.push(t); commitSave(); removeTitleCardsInPlace(b.dataset.notForMe,null); openDetail(m); });
+  d.querySelectorAll("[data-not-for-me]").forEach(b=>b.onclick=()=>{ const t=b.dataset.notForMe.toLowerCase(); if(!state.notForMe.includes(t)) state.notForMe.push(t);
+    removeTitleCardsInPlace(b.dataset.notForMe,null);
+    requestAnimationFrame(()=>setTimeout(()=>commitActionSave({"not-for-me":state.notForMe}),0)); });
   d.querySelectorAll("[data-mark-watched]").forEach(b=>b.onclick=()=>{
     if(b.closest("[data-card-title]")) smoothCardAction(b,()=>markWatched(b.dataset.markWatched,b.dataset.watchedYear?Number(b.dataset.watchedYear):null,b.dataset.watchedType));
-    else { markWatched(b.dataset.markWatched,b.dataset.watchedYear?Number(b.dataset.watchedYear):null,b.dataset.watchedType); openDetail(m); } });
+    else { const card=b.closest("[data-card-title]"); if(card) card.remove();
+      requestAnimationFrame(()=>setTimeout(()=>markWatched(b.dataset.markWatched,b.dataset.watchedYear?Number(b.dataset.watchedYear):null,b.dataset.watchedType),0)); } });
   d.querySelectorAll("[data-rel-remind]").forEach(b=>b.onclick=async()=>{
     const title=b.dataset.relTitle, year=b.dataset.relYear?Number(b.dataset.relYear):null, existing=reminderFor(title,year);
     if(existing){ removeReminder(title,year); save(); openDetail(m);
@@ -9808,7 +10676,10 @@ function openDetail(m,restoring){
     await requestNotifyPermission(); openDetail(m);
     notify(iso?`🔔 سننبّهك عند صدور «${title}» (${dateLabelAr(iso)}).`
       :`🔔 فُعِّل تذكير «${title}» — موعد صدوره غير معلن بعد، وسننبّهك حين يُعلن ويقترب.`); });
-  d.querySelectorAll("[data-lib-remove]").forEach(b=>b.onclick=()=>smoothCardAction(b,()=>removeFromLibrary(b.dataset.libRemove)));
+  d.querySelectorAll("[data-watchlist-remove]").forEach(b=>b.onclick=()=>smoothCardAction(b,()=>removeFromWatchlist(b.dataset.watchlistRemove)));
+  d.querySelectorAll("[data-lib-remove]").forEach(b=>b.onclick=()=>{
+    if(!confirmLibraryRemoval(b.dataset.removeTitle||m.title)) return;
+    smoothCardAction(b,()=>removeFromLibrary(b.dataset.libRemove)); });
   d.querySelectorAll("[data-unmark-watched]").forEach(b=>b.onclick=()=>smoothCardAction(b,()=>unmarkWatched(b.dataset.unmarkWatched,b.dataset.watchedYear?Number(b.dataset.watchedYear):null)));
   d.querySelectorAll("[data-showtimes]").forEach(b=>b.onclick=()=>openShow(b.dataset.showTitle,b.dataset.showYear?Number(b.dataset.showYear):null,b.dataset.showType,b.dataset.showDate,b.dataset.showVenue));
   d.querySelectorAll("[data-use-location]").forEach(b=>b.onclick=useMyLocation);
@@ -9823,53 +10694,131 @@ function openDetail(m,restoring){
   d.querySelectorAll("[data-edit-type]").forEach(b=>b.onclick=()=>{ if(m.type!==b.dataset.editType){ if(m._temp){ m.type=b.dataset.editType; openDetail(m); } else { updateMovie(m,{type:b.dataset.editType}); openDetail(m); } } });
   d.querySelectorAll("[data-star]").forEach(b=>b.onclick=()=>{
     const n=+b.dataset.star;
-    const cur=libByTitle(m.title,m.year)?.rating||m.rating||0;
+    const cur=myRatingOf(m.title,m.year,m)||0;
     const next=cur===n?null:n;
-    const target=ensureLib("want");
     m.rating=next; if(next) m.status="watched";
     paintRatingEverywhere(m.title,m.year,m.type,next);
+    const rm=$("#dRemoveList",d); if(rm) rm.hidden=!!next||m.status!=="want";
     /* persist behind the paint; no openDetail rebuild (that full
        re-render + refetch was the delay Ahmad felt inside) */
     requestAnimationFrame(()=>setTimeout(()=>{
+      const target=ensureLib("saved");
       updateMovie(target,next?{rating:next,status:"watched"}:{rating:next},{inPlace:true});
+      if(target) Object.assign(m,target);
       removeTitleCardsInPlace(m.title,null);
       scheduleRefreshHomes(); markRecsDirty();
     },0));
   });
+  d.querySelectorAll("[data-rate-service]").forEach(tile=>tile.onclick=()=>{
+    const key=tile.dataset.rateService;
+    const ext={...(ratingsCache[ratingsKey(m.title,m.year)]?.ext||{}),
+      ...(libByTitle(m.title,m.year)?.ext||{}),...(m.ext||{})};
+    window.open(safeHref(directUrl(key,m.title,m.year,ext,m.type)),"_blank","noopener");
+  });
   const _mineTile=d.querySelector(".rate-mine");
   if(_mineTile) _mineTile.onclick=()=>{
-    d.querySelector(".detail-rate-card")?.scrollIntoView({behavior:"smooth",block:"center"});
+    const card=d.querySelector(".detail-rate-card");
+    if(card){ card.scrollIntoView({behavior:"smooth",block:"center"}); return; }
+    notify(`«${m.title}» لم يصدر بعد — التقييم يفتح بعد الصدور، و«ذكّرني» يفعّل التنبيه الآن.`);
+    d.querySelector("#dRemind")?.scrollIntoView({behavior:"smooth",block:"center"});
   };
-  const _ds=$("#dStatus",d); if(_ds) _ds.onclick=()=>{
-    if(_unreleased&&!watchedMark) return;
-    if(m.status==="watched"||isWatchedTitle(m.title,m.year)){ unmarkWatched(m.title,m.year); }
-    else markWatched(m.title,m.year,m.type);
-    const cur=state.movies.find(x=>titleKey(x.title)===titleKey(m.title)&&(!m.year||!x.year||Math.abs(x.year-m.year)<=1));
-    /* v160: unmark removed it from the library — detail reopens
-       as a fresh title with «أضفه لقائمتي», never a ghost entry. */
-    openDetail(cur||{...m,_temp:true,status:"want",rating:null,fav:false});
-  };
-  const rmList=$("#dRemoveList",d); if(rmList) rmList.onclick=()=>{ closeDetailUser(d);
-    const card=document.querySelector(`[data-card-title="${CSS.escape(m.title)}"]`);
-    const btn=card?.querySelector("[data-lib-remove],[data-mark-watched]")||card;
-    if(btn) smoothCardAction(btn,()=>removeFromLibrary(m.id)); else removeFromLibrary(m.id); };
-  const inListBtn=$("#dInList",d); if(inListBtn) inListBtn.onclick=()=>notify(`«${m.title}» في قائمتك بالفعل ✓ — للإزالة اضغط «إزالة من قائمتي» بالأسفل.`);
-  /* v178 (Ahmad 20:10-20:13): «شاهدته» and «في قائمتك» remain two
-     different states, but detail never offers a want-labelled door.
-     Watched hides add entirely; unwatching with the eye is the way
-     back, then «أضفه لقائمتي» returns. */
-  $("#dFav",d).onclick=()=>{ const target=ensureLib("want"); updateMovie(target,{fav:!target.fav}); openDetail(target); };
-  const ne=$("#dNextEp",d); if(ne) ne.onclick=()=>{ bumpEpisode(m); openDetail(m); };
-  const ns=$("#dNextSeason",d); if(ns) ns.onclick=()=>{ m.progress={season:(m.progress?.season||1)+1,episode:0}; m.aniStatus="watching"; save(); render(); openDetail(m); };
-  d.querySelectorAll("[data-ani-status]").forEach(b=>b.onclick=()=>{ if(_unreleased&&b.dataset.aniStatus==="completed"){ notify(`«${m.title}» لم يصدر بعد — فعّل التذكير الآن.`); return; } m.aniStatus=b.dataset.aniStatus; if(b.dataset.aniStatus==="completed"){ m.status="watched"; m.watchedAt=new Date().toISOString(); rememberWatched(m.title,m.year,m.type); } save(); render(); openDetail(m); });
-  const saveNote=$("#dSaveNote",d); if(saveNote) saveNote.onclick=()=>{ m.note=$("#dNote",d).value; save(); notify("حُفظت ملاحظتك ✓"); };
+  const _ds=$("#dStatus",d); if(_ds){
+    /* paint first, persist behind the frame, coalesce rapid taps —
+       the old path ran mark/unmark AND a full openDetail rebuild
+       (similar+services+refetch wiring) inside the tap = the lag */
+    let wantWatched=watchedMark, persisting=false;
+    const paintWatched=on=>{
+      _ds.classList.toggle("on",on); _ds.setAttribute("aria-pressed",String(on));
+      _ds.title=on?"شاهدته — اضغط للإلغاء":"علّمه بأنك شاهدته";
+      _ds.setAttribute("aria-label",(on?"شاهدته — اضغط للإلغاء":"شاهدته")+": "+m.title);
+      const wb=$("#dWantToggle",d); if(wb){ wb.hidden=on;
+        if(!on){ wb.classList.remove("on"); wb.classList.add("btn-accent");
+          wb.setAttribute("aria-pressed","false");
+          wb.innerHTML=`<span class="card-act-ic" aria-hidden="true">${actIcon("plus")}</span><span>أضفه لقائمتي</span>`; } }
+      const row=d.querySelector(".detail-states"); if(row) row.classList.toggle("detail-states-2",on);
+      const rm=$("#dRemoveList",d); if(rm) rm.hidden=on||findMovie(m.title,m.year)?.status!=="want";
+    };
+    const persistWatched=()=>{
+      const actual=m.status==="watched"||isWatchedTitle(m.title,m.year);
+      if(actual===wantWatched){ persisting=false; return; }
+      if(wantWatched) markWatched(m.title,m.year,m.type);
+      else unmarkWatched(m.title,m.year);
+      const cur=findMovie(m.title,m.year);
+      if(cur){ Object.assign(m,cur); m._temp=false; }
+      else { m._temp=true; m.status="want"; m.rating=null; m.fav=false; }
+      paintWatched(wantWatched);
+      if((m.status==="watched"||isWatchedTitle(m.title,m.year))!==wantWatched){ persistWatched(); return; }
+      persisting=false;
+    };
+    _ds.onclick=()=>{
+      if(_unreleased&&!watchedMark) return;
+      wantWatched=!wantWatched; paintWatched(wantWatched);
+      if(persisting) return; persisting=true;
+      requestAnimationFrame(()=>setTimeout(persistWatched,0));
+    };
+  }
+  const rmList=$("#dRemoveList",d); if(rmList) rmList.onclick=()=>{
+    const entry=findMovie(m.title,m.year);
+    if(!entry||entry.status!=="want"){ repaintDetailIfShowing(m.title,m.year);
+      notify(`«${m.title}» ليس في قائمة مشاهدتك أصلًا ✓ — لم يُمسّ شيء آخر.`); return; }
+    /* watchlist door only: stay on the page so the preserved
+       rating/fav/note are visibly still there */
+    if(removeFromWatchlist(entry.id,{inPlace:true}))
+      repaintDetailIfShowing(m.title,m.year); };
+  /* v178: «شاهدته» and «في قائمتك» remain two different states.
+     Watched hides the watchlist toggle entirely; unwatching with
+     the eye is the way back, then the toggle returns. */
+  { const favBtn=$("#dFav",d); let favDesired=!!m.fav,favPersisting=false;
+    /* Ahmad 2026-12-25: pressing «مفضل» (on or off) threw him to
+       the last page of the detail. Root guards, general for this
+       toggle: (1) the remove-list button is NOT re-derived here —
+       favourite never changes watchlist status, and toggling its
+       hidden state relaid out the row mid-tap; (2) the button's
+       exact viewport offset + dialog scrollTop are captured before
+       the paint and restored after paint and after persistence,
+       so focus/layout shifts can never move his place; (3) rapid
+       taps coalesce into ONE persist of the final state. */
+    const keepFavPlace=(top,btnTop)=>{ try{
+      const delta=favBtn.getBoundingClientRect().top-btnTop;
+      if(Math.abs(delta)>1) d.scrollTop+=delta;
+      else if(Math.abs(d.scrollTop-top)>1) d.scrollTop=top;
+    }catch{} };
+    favBtn.onclick=()=>{
+      const top=d.scrollTop,btnTop=favBtn.getBoundingClientRect().top;
+      favDesired=!favDesired; const on=favDesired;
+      favBtn.classList.toggle("fav-on",on); favBtn.setAttribute("aria-pressed",String(on));
+      favBtn.innerHTML=`${setIcon(on?"heartFill":"heart")}مفضل`;
+      keepFavPlace(top,btnTop);
+      requestAnimationFrame(()=>keepFavPlace(top,btnTop));
+      if(favPersisting) return; favPersisting=true;
+      requestAnimationFrame(()=>setTimeout(()=>{
+        const target=ensureLib("saved");
+        if(target){ updateMovie(target,{fav:favDesired},{inPlace:true});
+          Object.assign(m,target); m.fav=favDesired; markRecsDirty(); }
+        favPersisting=false; keepFavPlace(top,btnTop);
+        requestAnimationFrame(()=>keepFavPlace(top,btnTop));
+      },0)); }; }
+  const ne=$("#dNextEp",d); if(ne) ne.onclick=()=>{ const t=ensureLib("saved"); bumpEpisode(t); openDetail(t); };
+  const ns=$("#dNextSeason",d); if(ns) ns.onclick=()=>{ const t=ensureLib("saved"); t.progress={season:(t.progress?.season||1)+1,episode:0}; t.aniStatus="watching"; save(); render(); openDetail(t); };
+  d.querySelectorAll("[data-ani-status]").forEach(b=>b.onclick=()=>{ if(_unreleased&&b.dataset.aniStatus==="completed"){ notify(`«${m.title}» لم يصدر بعد — فعّل التذكير الآن.`); return; } const t=ensureLib("saved"); t.aniStatus=b.dataset.aniStatus; if(b.dataset.aniStatus==="completed"){ t.status="watched"; t.watchedAt=new Date().toISOString(); rememberWatched(t.title,t.year,t.type); } save(); render(); openDetail(t); });
+  const saveNote=$("#dSaveNote",d); if(saveNote) saveNote.onclick=()=>{ const t=ensureLib("saved"); t.note=$("#dNote",d).value; m.note=t.note;
+    if(t.status==="saved"&&!hasPersonalValue(t)){
+      state.movies=state.movies.filter(x=>String(x.id)!==String(t.id));
+      rememberKnown(t.title,t.year,t.type,{originalTitle:t.originalTitle,ext:t.ext,inLibrary:false,watched:false});
+      dataVersion++; titleIndex=null; watchedCache=null; libIndex=null;
+    }
+    notify(commitSave()?"حُفظت ملاحظتك ✓":"⚠ لم تُحفظ الملاحظة على الجهاز — تخزين المتصفح الخاص بالموقع ممتلئ."); };
   const delBtn=$("#dDelete",d); if(delBtn) delBtn.onclick=()=>{
-    $("#dDeleteZone",d).innerHTML=`<div class="row"><button type="button" class="btn-crimson" id="dDeleteYes">نعم، أزله نهائيًا</button><button type="button" class="btn" id="dDeleteNo">لا، اتركه</button></div>`;
+    if(!findMovie(m.title,m.year)){ repaintDetailIfShowing(m.title,m.year);
+      notify(`«${m.title}» ليس في مكتبتك أصلًا ✓`); return; }
+    $("#dDeleteZone",d).innerHTML=`<p class="dim" style="margin:0 0 10px">سيُحذف «${esc(m.title)}» من مكتبتك نهائيًا، ومعه تقييمك ومفضلتك وملاحظتك وتقدّمك ووجوده في قوائمك الخاصة ويومياتك لهذا العنوان. إزالته من قائمة المشاهدة فقط لا تحذف شيئًا من ذلك.</p><div class="row"><button type="button" class="btn-crimson" id="dDeleteYes">نعم، أزله نهائيًا</button><button type="button" class="btn" id="dDeleteNo">لا، اتركه</button></div>`;
     $("#dDeleteNo",d).onclick=()=>openDetail(m);
     $("#dDeleteYes",d).onclick=()=>{ closeDetailUser(d);
       const card=document.querySelector(`[data-card-title="${CSS.escape(m.title)}"]`);
-      const btn=card?.querySelector("[data-lib-remove],[data-mark-watched]")||card;
-      if(btn) smoothCardAction(btn,()=>removeFromLibrary(m.id)); else removeFromLibrary(m.id); };
+      const btn=card?.querySelector("[data-lib-remove],[data-watchlist-remove],[data-mark-watched]")||card;
+      const entry=findMovie(m.title,m.year);
+      if(btn&&entry) smoothCardAction(btn,()=>removeFromLibrary(entry.id));
+      else if(entry) removeFromLibrary(entry.id); };
   };
 }
 
@@ -10009,6 +10958,8 @@ function applyReleaseInfo(title,year,info){
     if(info.stage&&lib.stage!==info.stage){ lib.stage=info.stage; changed=true; }
     if(info.originalTitle&&!lib.originalTitle){ lib.originalTitle=info.originalTitle; changed=true; }
     if(info.imdbId&&lib.ext?.imdb!==info.imdbId){ lib.ext={...(lib.ext||{}),imdb:info.imdbId}; changed=true; }
+    if(info.countries?.length&&JSON.stringify(lib.countries||[])!==JSON.stringify(info.countries)){ lib.countries=info.countries; lib.countryNames=info.countryNames||[]; changed=true; }
+    if(info.languages?.length&&JSON.stringify(lib.languages||[])!==JSON.stringify(info.languages)){ lib.languages=info.languages; lib.languageNames=info.languageNames||[]; changed=true; }
   }
   const rem=(typeof reminderFor==="function")?reminderFor(title,year||info.year||null):null;
   if(rem){
@@ -10031,6 +10982,94 @@ function categoryOf(title){
   }
   return _catMap.get(normTitle(title))||null;
 }
+
+/* 2026-12-25 country/language SEPARATE + co-production filters
+   (Ahmad): production countries (every co-producer) and spoken
+   languages are different facts — Yellow Letters is DE/FR/TR
+   production in Turkish, so it is Turkish for the تركي filter
+   AND عربي وآسيوي scope, while its FSK rating is German.
+   One membership model everywhere: a work belongs to EVERY
+   category/scope its origin proves (never one sealed label,
+   never AKA distribution countries, never summary mentions
+   when real origin data exists). */
+const COUNTRY_AR={EG:"مصر",SA:"السعودية",AE:"الإمارات",KW:"الكويت",QA:"قطر",BH:"البحرين",OM:"عُمان",YE:"اليمن",IQ:"العراق",SY:"سوريا",LB:"لبنان",JO:"الأردن",PS:"فلسطين",MA:"المغرب",DZ:"الجزائر",TN:"تونس",LY:"ليبيا",SD:"السودان",MR:"موريتانيا",TR:"تركيا",IR:"إيران",PK:"باكستان",IN:"الهند",BD:"بنغلاديش",LK:"سريلانكا",NP:"نيبال",CN:"الصين",TW:"تايوان",HK:"هونغ كونغ",JP:"اليابان",KR:"كوريا الجنوبية",TH:"تايلاند",VN:"فيتنام",ID:"إندونيسيا",MY:"ماليزيا",PH:"الفلبين",SG:"سنغافورة",DE:"ألمانيا",FR:"فرنسا",GB:"بريطانيا",US:"الولايات المتحدة",CA:"كندا",AU:"أستراليا",NZ:"نيوزيلندا",IE:"أيرلندا",NL:"هولندا",ES:"إسبانيا",IT:"إيطاليا",PT:"البرتغال",CH:"سويسرا",AT:"النمسا",BE:"بلجيكا",SE:"السويد",NO:"النرويج",DK:"الدنمارك",FI:"فنلندا",PL:"بولندا",RU:"روسيا",UA:"أوكرانيا",GR:"اليونان",MX:"المكسيك",BR:"البرازيل",AR:"الأرجنتين",CL:"تشيلي",CO:"كولومبيا",ZA:"جنوب أفريقيا",NG:"نيجيريا",KE:"كينيا",IS:"آيسلندا",HU:"المجر",CZ:"التشيك",RO:"رومانيا",HR:"كرواتيا",RS:"صربيا",IL:"إسرائيل"};
+const LANGUAGE_AR={ar:"العربية",tr:"التركية",fa:"الفارسية",ur:"الأردية",hi:"الهندية",bn:"البنغالية",ta:"التاميلية",te:"التيلوغوية",ml:"المالايالامية",kn:"الكانادية",mr:"الماراثية",pa:"البنجابية",zh:"الصينية",ja:"اليابانية",ko:"الكورية",th:"التايلاندية",vi:"الفيتنامية",id:"الإندونيسية",ms:"الماليزية",en:"الإنجليزية",fr:"الفرنسية",de:"الألمانية",es:"الإسبانية",it:"الإيطالية",pt:"البرتغالية",nl:"الهولندية",sv:"السويدية",no:"النرويجية",da:"الدنماركية",fi:"الفنلندية",pl:"البولندية",ru:"الروسية",uk:"الأوكرانية",el:"اليونانية",he:"العبرية",ku:"الكردية"};
+const _codeOf=(v,kind)=>{ if(!v) return null;
+  if(typeof v==="object") return _codeOf(v.id||v.code,kind);
+  const raw=String(v).trim(), low=raw.toLowerCase();
+  if(kind==="country"&&/^[A-Za-z]{2}$/.test(raw)) return raw.toUpperCase();
+  if(kind==="language"&&/^[A-Za-z]{2,3}$/.test(raw)) return low.slice(0,2);
+  const nameMap=kind==="country"
+    ?{egypt:"EG",turkey:"TR","türkiye":"TR",germany:"DE",france:"FR",japan:"JP","south korea":"KR",korea:"KR",china:"CN",india:"IN",iran:"IR",thailand:"TH",vietnam:"VN",indonesia:"ID",malaysia:"MY",philippines:"PH",pakistan:"PK",bangladesh:"BD","sri lanka":"LK",nepal:"NP","saudi arabia":"SA",lebanon:"LB",syria:"SY",iraq:"IQ",jordan:"JO",palestine:"PS",morocco:"MA",algeria:"DZ",tunisia:"TN",kuwait:"KW",qatar:"QA","united arab emirates":"AE",bahrain:"BH",oman:"OM",yemen:"YE",sudan:"SD",libya:"LY","united states":"US","united kingdom":"GB",canada:"CA",australia:"AU",spain:"ES",italy:"IT",netherlands:"NL",sweden:"SE",norway:"NO",denmark:"DK",finland:"FI",poland:"PL",portugal:"PT",switzerland:"CH",austria:"AT",belgium:"BE",brazil:"BR",mexico:"MX",argentina:"AR","south africa":"ZA",singapore:"SG","hong kong":"HK",taiwan:"TW",russia:"RU"}
+    :{arabic:"ar",turkish:"tr",persian:"fa",urdu:"ur",hindi:"hi",bengali:"bn",tamil:"ta",telugu:"te",malayalam:"ml",kannada:"kn",marathi:"mr",punjabi:"pa",chinese:"zh",mandarin:"zh",cantonese:"zh",japanese:"ja",korean:"ko",thai:"th",vietnamese:"vi",indonesian:"id",malay:"ms",english:"en",french:"fr",german:"de",spanish:"es",italian:"it",portuguese:"pt",dutch:"nl",swedish:"sv",norwegian:"no",danish:"da",finnish:"fi",polish:"pl",russian:"ru",kurdish:"ku"};
+  return nameMap[low]||null; };
+let _originMapCache=null;
+function knownOriginMap(){
+  const sig=[state.releasesCache?.fetchedAt||0,state.trendingCache?.fetchedAt||0,
+    state.boxOfficeCache?.fetchedAt||0,state.onThisDayCache?.fetchedAt||0,
+    state.movies?.length||0,Object.keys(typeof titleInfoCache!=="undefined"?titleInfoCache:{}).length].join("|");
+  if(_originMapCache?.sig===sig) return _originMapCache.map;
+  const map=new Map();
+  const add=x=>{ if(!x?.title||(!x.countries?.length&&!x.languages?.length)) return;
+    const k=normTitle(canonTitle(x.title))+"|"+(x.year||"");
+    if(!map.has(k)) map.set(k,x);
+    const k2=normTitle(canonTitle(x.title))+"|";
+    if(!map.has(k2)) map.set(k2,x); };
+  try{ (state.movies||[]).forEach(add);
+    (typeof releasesItems==="function"?releasesItems():[]).forEach(add);
+    const t=typeof trendingItems==="function"?trendingItems():null;
+    [...(t?.movies||[]),...(t?.series||[]),...(t?.anime||[])].forEach(add);
+    (typeof boxOfficeItems==="function"?boxOfficeItems():[]).forEach(add);
+    (typeof onThisDayItems==="function"?onThisDayItems():[]).forEach(add);
+    Object.values(typeof titleInfoCache!=="undefined"?titleInfoCache:{}).forEach(add);
+  }catch{}
+  _originMapCache={sig,map}; return map;
+}
+function originOfWork(x){
+  const known=(x?.countries?.length||x?.languages?.length)?x
+    :knownOriginMap().get(normTitle(canonTitle(x?.title||""))+"|"+(x?.year||""))
+     ||knownOriginMap().get(normTitle(canonTitle(x?.title||""))+"|")||x||{};
+  const countries=[...new Set([known.countries,known.country,known.originCountry].flat()
+    .map(v=>_codeOf(v,"country")).filter(Boolean))];
+  const languages=[...new Set([known.languages,known.language,known.originalLanguage].flat()
+    .map(v=>_codeOf(v,"language")).filter(Boolean))];
+  return {countries,languages,
+    countryNames:known.countryNames||[],languageNames:known.languageNames||[]};
+}
+const ARAB_COUNTRIES=["EG","SA","AE","KW","QA","BH","OM","YE","IQ","SY","LB","JO","PS","MA","DZ","TN","LY","SD","MR"];
+function categoriesOf(x){
+  const out=new Set(), cat=categoryOf(x?.title||"");
+  if(cat&&cat!=="animation-world") out.add(cat==="anime-japanese"?"japanese":cat);
+  const {countries,languages}=originOfWork(x);
+  const hasC=c=>countries.includes(c), hasL=l=>languages.includes(l);
+  if(countries.some(c=>ARAB_COUNTRIES.includes(c))||hasL("ar")) out.add("arabic");
+  if(hasC("JP")||hasL("ja")) out.add("japanese");
+  if(hasC("KR")||hasL("ko")) out.add("korean");
+  if(["CN","TW","HK"].some(hasC)||hasL("zh")) out.add("chinese");
+  if(hasC("IN")||["hi","bn","ta","te","ml","kn","mr","pa"].some(hasL)) out.add("indian");
+  if(hasC("TR")||hasL("tr")) out.add("turkish");
+  return out;
+}
+function scopesOf(x){
+  const out=new Set(["global"]);
+  try{ if(typeof isAnimatedWork==="function"&&isAnimatedWork(x)) out.add("anime"); }catch{}
+  const cats=categoriesOf(x);
+  if([...cats].some(c=>["arabic","japanese","korean","chinese","indian","turkish"].includes(c)))
+    out.add("arabAsian");
+  const {countries,languages}=originOfWork(x);
+  if(countries.some(c=>["TH","VN","ID","MY","PH","IR","PK","BD","LK","NP","SG","MM","KH","LA"].includes(c))
+     ||languages.some(l=>["th","vi","id","ms","fa","ur","bn","ta","te","ml","kn","mr","pa"].includes(l)))
+    out.add("arabAsian");
+  if(!countries.length&&!languages.length&&!cats.size){
+    /* News/headlines carry no origin fields: explicit words in
+       the headline are the only evidence, as before. */
+    const hay=normTitle(`${x?.title||""} ${x?.summary||""}`);
+    if(/\b(korean|japanese|chinese|indian|turkish|egyptian|arab|saudi|lebanese|iranian|thai|vietnamese|indonesian)\b/.test(hay)
+       ||/[\u0600-\u06FF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0900-\u097F]/.test((x?.title||"")+" "+(x?.originalTitle||"")))
+      out.add("arabAsian");
+  }
+  return out;
+}
 const CAT_TASTE_AR={"anime-japanese":"الأنمي الياباني","animation-world":"الأنيميشن العالمي",arabic:"السينما العربية",japanese:"السينما اليابانية",korean:"السينما الكورية",chinese:"السينما الصينية",indian:"السينما الهندية",turkish:"السينما التركية"};
 /* v193 (Ahmad 23:05, extended 23:10): EVERY work he rated 8, 9
    or 10 is a top-priority anchor for recommendations generally —
@@ -10041,14 +11080,44 @@ const CAT_TASTE_AR={"anime-japanese":"الأنمي الياباني","animation-
    Arabic labels and compounds depending on the source; normalize
    them all to ONE canonical key here (GENRE_KEYS cannot be reused:
    duplicate Arabic labels overwrite drama->comingofage etc.). */
-const GENRE_CANON={drama:"drama",thriller:"thriller",comedy:"comedy",crime:"crime",action:"action",romance:"romance",mystery:"mystery",animation:"animation",anime:"animation",fantasy:"fantasy",scifi:"scifi","sci-fi":"scifi","science fiction":"scifi",horror:"horror",adventure:"adventure",history:"history",historical:"history",war:"war",musical:"musical",music:"musical",biography:"biography",family:"family",kids:"family",children:"family",sport:"sport",sports:"sport",western:"western",documentary:"documentary","film noir":"crime","neo-noir":"crime",superhero:"action","martial arts":"action",martialarts:"action",spy:"thriller",disaster:"thriller","coming of age":"drama",comingofage:"drama",soap:"drama",epic:"adventure",psychological:"thriller","slice of life":"drama",sliceoflife:"drama",supernatural:"fantasy",politics:"drama",mecha:"scifi",neonoir:"crime",
- "دراما":"drama","إثارة":"thriller","كوميديا":"comedy","جريمة":"crime","أكشن":"action","رومانسي":"romance","غموض":"mystery","أنيميشن":"animation","أنمي":"animation","فانتازيا":"fantasy","خيال علمي":"scifi","رعب":"horror","مغامرة":"adventure","تاريخي":"history","حربي":"war","موسيقي":"musical","سيرة":"biography","عائلي":"family","رياضي":"sport","غربي":"western","وثائقي":"documentary","نفسي":"thriller","حياة يومية":"drama","خارق للطبيعة":"fantasy","سياسي":"drama","ميكا":"scifi"};
+const GENRE_CANON={drama:"drama",thriller:"thriller",comedy:"comedy",crime:"crime",action:"action",romance:"romance",mystery:"mystery",animation:"animation",anime:"animation",fantasy:"fantasy",scifi:"scifi","sci-fi":"scifi","science fiction":"scifi",horror:"horror",adventure:"adventure",history:"history",historical:"history",war:"war",musical:"musical",music:"musical",biography:"biography",family:"family",kids:"family",children:"family",sport:"sport",sports:"sport",western:"western",documentary:"documentary","film noir":"crime","neo-noir":"crime",superhero:"action","martial arts":"action",martialarts:"action",spy:"thriller",disaster:"thriller","coming of age":"drama",comingofage:"drama",soap:"drama",epic:"adventure",psychological:"psychological","slice of life":"drama",sliceoflife:"drama",supernatural:"fantasy",politics:"political",political:"political",mecha:"scifi",neonoir:"crime",
+ "دراما":"drama","إثارة":"thriller","كوميديا":"comedy","جريمة":"crime","أكشن":"action","رومانسي":"romance","غموض":"mystery","أنيميشن":"animation","أنمي":"animation","فانتازيا":"fantasy","خيال علمي":"scifi","رعب":"horror","مغامرة":"adventure","تاريخي":"history","حربي":"war","موسيقي":"musical","سيرة":"biography","عائلي":"family","رياضي":"sport","غربي":"western","وثائقي":"documentary","نفسي":"psychological","نفسية":"psychological","حياة يومية":"drama","خارق للطبيعة":"fantasy","سياسي":"political","سياسية":"political","ميكا":"scifi"};
+/* 2026-12-25 genre accuracy (Ahmad: Yellow Letters is drama /
+   political / family, not thriller alone; compound labels
+   generally): sources send compounds — «Political Drama»,
+   «Family Drama», «Psychological Thriller», «Romantic Comedy»,
+   «دراما سياسية» — and exact-match lookup dropped or flattened
+   them (politics->drama, psychological->thriller). One compound
+   parser for every source: head genre first, modifier kept as
+   its own subgenre key (political/psychological), so display,
+   mood gates and taste all read the same truth. */
+const GENRE_MODIFIER={political:"political",psychological:"psychological",
+  romantic:"romance",historical:"history",musical:"musical",animated:"animation",
+  "سياسي":"political","سياسية":"political","نفسي":"psychological","نفسية":"psychological",
+  "رومانسي":"romance","رومانسية":"romance","تاريخي":"history","تاريخية":"history",
+  "عائلي":"family","عائلية":"family","غنائي":"musical","غنائية":"musical"};
 function genreKeysOf(list){
-  const out=[];
+  const out=[], push=k=>{ if(k&&!out.includes(k)) out.push(k); };
   for(const raw of list||[]){
-    for(const part of String(raw||"").split(/\s*(?:&|\/|,|،)\s*/)){
-      const key=GENRE_CANON[part.trim().toLowerCase()]||GENRE_CANON[part.trim()];
-      if(key&&!out.includes(key)) out.push(key);
+    for(const part0 of String(raw||"").split(/\s*(?:&|\/|,|،|\band\b)\s*/i)){
+      const part=part0.trim(), low=part.toLowerCase();
+      if(!part) continue;
+      const exact=GENRE_CANON[low]||GENRE_CANON[part];
+      if(exact){ push(exact); continue; }
+      const words=low.split(/[\s-]+/).filter(Boolean);
+      const isMod=w=>Object.prototype.hasOwnProperty.call(GENRE_MODIFIER,w);
+      const headWords=words.filter(w=>GENRE_CANON[w]&&!isMod(w)
+        &&!["political","psychological"].includes(GENRE_CANON[w]));
+      /* English compound = modifier + head noun (last); Arabic =
+         head noun + adjective (first). Other genre words keep
+         their place as secondary (Crime Drama -> drama, crime). */
+      const headWord=/[\u0600-\u06FF]/.test(part)?headWords[0]:headWords[headWords.length-1];
+      const head=headWord?GENRE_CANON[headWord]:null;
+      if(head){ push(head);
+        words.forEach(w=>{ const k=GENRE_MODIFIER[w]||GENRE_CANON[w];
+          if(k&&k!==head) push(k); });
+        continue; }
+      words.forEach(w=>push(GENRE_CANON[w]||GENRE_MODIFIER[w]));
     }
   }
   return out;
@@ -10254,7 +11323,10 @@ function tasteProfile(){
    (العربية والآسيوية section/filter) opt out: the user chose it. */
 const NATIONAL_CATS=["arabic","japanese","korean","chinese","indian","turkish","anime-japanese"];
 const nationalCatOf=x=>{ const cat=x?.cat||categoryOf(x?.title||"");
-  return NATIONAL_CATS.includes(cat)?cat:null; };
+  if(NATIONAL_CATS.includes(cat)) return cat;
+  /* co-production counts for its national cinema too (DE/FR/TR
+     in Turkish is Turkish for proportion, not pure global) */
+  return [...categoriesOf(x)].find(c=>NATIONAL_CATS.includes(c))||null; };
 function shareEligible(x,out){
   const cat=nationalCatOf(x); if(!cat) return true;
   /* v185: global titles lead every personalized row — a national
@@ -10309,9 +11381,73 @@ function globalTasteOrder(items){
   return out;
 }
 const nationalShareOrder=globalTasteOrder;
+/* Recommendation rotation (Ahmad 2026-12-25): faces vary by DAY
+   and by SESSION, taste preserved. One seed per session (stable
+   across renders/scroll/reload in the same session, new next
+   session) + the local day; the hash only reorders titles whose
+   taste scores are near (bonus capped at 4.5 points), so a clear
+   closest-to-his-8/9/10 title can never be leapfrogged by a much
+   weaker one, and the displayed taste % stays pure. */
+let _recSessionSeed=null;
+function recSessionSeed(){
+  if(_recSessionSeed) return _recSessionSeed;
+  try{
+    _recSessionSeed=sessionStorage.getItem("mmz-rec-session-seed");
+    if(!_recSessionSeed){
+      _recSessionSeed=Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+      sessionStorage.setItem("mmz-rec-session-seed",_recSessionSeed);
+    }
+  }catch{ _recSessionSeed="session-"+Date.now().toString(36); }
+  return _recSessionSeed;
+}
+const recRotationKey=()=>localIsoDay()+"|"+recSessionSeed();
+function recRotationHash(title){
+  const hs=title+"|"+recRotationKey();
+  let h=2166136261;
+  for(let i=0;i<hs.length;i++){ h^=hs.charCodeAt(i); h=Math.imul(h,16777619); }
+  h^=h>>>16; h=Math.imul(h,2246822507); h^=h>>>13;
+  h=Math.imul(h,3266489909); h^=h>>>16; /* avalanche: session/day truly reshuffle */
+  return (h>>>0)/4294967296;
+}
+/* Arabic old/new mix: reorder ONLY the Arabic positions of a list
+   (overall taste positions/proportion untouched), interleaving
+   classic (<=1999) / modern (2000-2014) / recent (>=2015) inside
+   taste bands, starting era rotating by day/session. Quality is
+   the curated pool + the lane quality gate below. */
+const arabEraOf=y=>!y?"modern":y<=1999?"classic":y>=2015?"recent":"modern";
+function arabEraMix(items){
+  const isArab=x=>x.cat==="arabic"||categoriesOf(x).has("arabic");
+  const positions=[], arab=[];
+  (items||[]).forEach((x,i)=>{ if(isArab(x)){ positions.push(i); arab.push(x); } });
+  if(arab.length<3) return items;
+  const eras=["classic","modern","recent"];
+  const start=Math.floor(recRotationHash("arab-era")*3)%3;
+  const order=[...eras.slice(start),...eras.slice(0,start)];
+  const mixed=[];
+  let band=[];
+  const flush=()=>{
+    if(!band.length) return;
+    const buckets={classic:[],modern:[],recent:[]};
+    band.forEach(x=>buckets[arabEraOf(x.year)].push(x));
+    let progressed=true;
+    while(progressed){ progressed=false;
+      for(const era of order){
+        if(buckets[era].length){ mixed.push(buckets[era].shift()); progressed=true; } } }
+    band=[];
+  };
+  for(const x of arab){
+    const score=x.rawScore??x.score??85;
+    if(band.length&&score<(band[0].rawScore??band[0].score??85)-8) flush();
+    band.push(x);
+  }
+  flush();
+  const out=[...(items||[])];
+  positions.forEach((pos,i)=>{ out[pos]=mixed[i]; });
+  return out;
+}
 const personalizeCache=new WeakMap();
 function personalize(pool,opts){
-  const ck=(opts?.proportion===false?"lane|":"") + dataVersion+"|"+state.movies.length+"|"+state.watchedSet.length+"|"+(state.diary||[]).length+"|"+(state.knownTitles||[]).length+"|"+(state.watchedRegistry||[]).length+"|"+(state.unwatchedTitles||[]).length+"|"+(state.sync||[]).length+"|"+state.genrePrefs.liked.join(",")+"|"+state.genrePrefs.disliked.join(",")+"|"+state.notForMe.join(",");
+  const ck=(opts?.proportion===false?"lane|":"") + recRotationKey()+"|" + dataVersion+"|"+state.movies.length+"|"+state.watchedSet.length+"|"+(state.diary||[]).length+"|"+(state.knownTitles||[]).length+"|"+(state.watchedRegistry||[]).length+"|"+(state.unwatchedTitles||[]).length+"|"+(state.sync||[]).length+"|"+state.genrePrefs.liked.join(",")+"|"+state.genrePrefs.disliked.join(",")+"|"+state.notForMe.join(",");
   const hit=personalizeCache.get(pool);
   if(hit&&hit.key===ck) return hit.result;
   const profile=tasteProfile();
@@ -10358,13 +11494,12 @@ function personalize(pool,opts){
       const nationalPenalty=!noEvidence?0:(meta.imdb>=8?18:(meta.imdb>=7.8?26:34));
       const fameBonus=!noEvidence?0:((meta.imdb?Math.max(-4,(meta.imdb-8)*6):-4)
         +(meta.rt>=90?2:0)+(meta.lb>=3.8?1:0));
-      /* exploration: small deterministic daily rotation — fresh
-         faces near his taste each day, never random chaos */
-      const daySeed=localIsoDay();
-      let h=0; const hs=title+"|"+daySeed; for(let i=0;i<hs.length;i++) h=(h*31+hs.charCodeAt(i))>>>0;
-      const explore=(h%100)/100*1.2;
+      /* rotation: day+session hash, capped at 4.5 points and kept
+         OUT of the pure taste score — near-ties rotate, a clear
+         taste winner never falls behind a weaker title */
+      const explore=recRotationHash(title)*4.5;
       let delta=(typeScore[type]||0)+Math.min(4,(decades[Math.floor((year||0)/10)*10]||0)*1.5)
-        +(meta.imdb?(meta.imdb-7.5)*3:0)+genreDelta+catDelta+explore;
+        +(meta.imdb?(meta.imdb-7.5)*3:0)+genreDelta+catDelta;
       /* Genre taste applies immediately (onboarding picks count even
          before any rating); the rest scales with the user's data. */
       const rawScore=base+genreDelta*(w?1:0.8)+(delta-genreDelta)*w+topBoost-nationalPenalty+fameBonus;
@@ -10383,14 +11518,15 @@ function personalize(pool,opts){
         reason+=` وذوقك يؤكدها: ${typeHigh[type]} ${TYPE_AR[type]==="فيلم"?"فيلمًا":TYPE_AR[type]==="مسلسل"?"مسلسلًا":"أنمي"} قيّمته عاليًا.`;
       else if(signal>=3&&meta.imdb>=8.5)
         reason+=` وتقييمه العالي يتوافق مع متوسط تقييماتك.`;
-      return {title,year,type,score,rawScore,why:reason,imdb:meta.imdb,wiki:meta.wiki,cat,
+      return {title,year,type,score,rawScore,_rotateScore:rawScore+explore,why:reason,imdb:meta.imdb,wiki:meta.wiki,cat,
         _topAffinity:top.affinity,_topBoost:topBoost,
         _topAnchor:top.best?.title||null,_topRating:top.best?.rating||null,_topShared:top.shared};
     })
     /* v193: order by the UNCLAMPED score — the displayed taste %
        caps at 99, and sorting by it flattened every top-priority
        candidate into an arbitrary tie. */
-    .sort((a,b)=>(b.rawScore-a.rawScore)||(b._topAffinity-a._topAffinity)
+    .sort((a,b)=>((b._rotateScore??b.rawScore)-(a._rotateScore??a.rawScore))
+      ||(b.rawScore-a.rawScore)||(b._topAffinity-a._topAffinity)
       ||((b.imdb||0)-(a.imdb||0)));
   const ordered=opts?.proportion===false?result:nationalShareOrder(result);
   personalizeCache.set(pool,{key:ck,result:ordered});
@@ -10558,18 +11694,31 @@ function fillRow(primaryTuples,limit,exclude,opts){
   if(out.length<limit) push(personalize(REC_POOL.strong||[],opts).map(r=>({...r,strong:true})));
   if(out.length<limit) push(personalize(allPoolTuples(),opts));
   const head=out.slice(0,3), rest=diverseOrder(out.slice(3),Math.max(0,limit-head.length));
-  return (opts?.proportion===false?[...head,...rest]:globalTasteOrder([...head,...rest])).slice(0,limit);
+  return arabEraMix((opts?.proportion===false?[...head,...rest]:globalTasteOrder([...head,...rest])).slice(0,limit));
 }
 /* Taste first; when it runs dry, strong titles continue seamlessly. */
 function recommendForMood(){
+  const stamp=recRotationKey();
   if(state.movies.length===0&&!state.moodChosen){
     return fillRow(REC_POOL.strong||[],16)
-      .map(r=>({...r,_mood:"strong",strong:true,why:r.imdb?`ترشيح قوي بتقييم IMDb ${Number(r.imdb).toFixed(1)} — ${r.why}`:r.why}));
+      .map(r=>({...r,_mood:"strong",_recStamp:stamp,strong:true,why:r.imdb?`ترشيح قوي بتقييم IMDb ${Number(r.imdb).toFixed(1)} — ${r.why}`:r.why}));
   }
   const mood=state.mood;
   const related=(MOOD_RELATED[mood]||[]).flatMap(k=>REC_POOL[k]||[]);
   return fillRow([...(REC_POOL[mood]||[]),...related],16,null,{gate:r=>moodPass(mood,r)})
-    .map(r=>({...r,_mood:mood,...(r.strong&&r.imdb?{why:`ترشيح قوي بتقييم IMDb ${Number(r.imdb).toFixed(1)} — ${r.why}`}:{})}));
+    .map(r=>({...r,_mood:mood,_recStamp:stamp,...(r.strong&&r.imdb?{why:`ترشيح قوي بتقييم IMDb ${Number(r.imdb).toFixed(1)} — ${r.why}`}:{})}));
+}
+/* Stored mood picks rotate with day/session: same stamp = same
+   faces all session; a new day or session regenerates them in the
+   SAME mood, taste order preserved by personalize's capped bonus. */
+function refreshStoredRecsRotation(){
+  if(!state.recs?.length) return false;
+  if(state.recs.every(r=>r._recStamp===recRotationKey())) return false;
+  const mood=state.recs.find(r=>r._mood&&r._mood!=="strong")?._mood;
+  if(mood){ state.mood=mood; state.moodChosen=true; }
+  state.recs=recommendForMood();
+  saveKeys({"recs":state.recs});
+  return true;
 }
 let dlTimer=null;
 const RESOURCES=["./","index.html","app.js","icon-192.png","icon-512.png","manifest.webmanifest"];
@@ -10679,7 +11828,7 @@ const GENRE_OF={
  "Shrek":["animation","comedy","adventure"],"Soul":["animation","comedy","fantasy"],
  "Spider-Man: Into the Spider-Verse":["animation","action","adventure"],"Spirited Away":["animation","fantasy","adventure"],
  "Spy x Family":["animation","comedy","action"],"Steins;Gate":["animation","scifi","thriller"],
- "Tender Loving Care":["drama"],"Yellow Letters":["drama","thriller","family"],"Sinners":["horror","drama","thriller"],"Sentimental Value":["drama"],"KPop Demon Hunters":["animation","comedy","fantasy"],"One Battle After Another":["action","thriller","drama"],"Hamnet":["drama","history"],"Weapons":["horror","mystery"],"The Pitt":["drama"],"Pluribus":["scifi","drama"],"Hacks":["comedy","drama"],"The Dark Knight":["action","crime","drama"],"The Debut":["comedy","drama","musical"],"The Man with the Bag":["comedy","action","family"],"The Departed":["crime","thriller","drama"],
+ "Tender Loving Care":["drama"],"Yellow Letters":["drama","political","family"],"Sinners":["horror","drama","thriller"],"Sentimental Value":["drama"],"KPop Demon Hunters":["animation","comedy","fantasy"],"One Battle After Another":["action","thriller","drama"],"Hamnet":["drama","history"],"Weapons":["horror","mystery"],"The Pitt":["drama"],"Pluribus":["scifi","drama"],"Hacks":["comedy","drama"],"The Dark Knight":["action","crime","drama"],"The Debut":["comedy","drama","musical"],"The Man with the Bag":["comedy","action","family"],"The Departed":["crime","thriller","drama"],
  "The Godfather":["crime","drama"],"The Godfather Part II":["crime","drama"],"The Grand Budapest Hotel":["comedy","drama"],
  "The Handmaiden":["thriller","romance","mystery"],"The Lion King":["animation","adventure","drama"],
  "The Lord of the Rings: The Fellowship of the Ring":["fantasy","adventure","action"],
@@ -10702,13 +11851,15 @@ const GENRE_OF={
  "على كف عفريت":["drama","thriller","crime"],"عمارة يعقوبيان":["drama","romance"],"عمر":["thriller","drama","romance"],
  "كفرناحوم":["drama","family"],"يد إلهية":["drama","comedy","war"],"The Irishman":["crime","drama","biography"],"Casino":["crime","drama"],"Miller's Crossing":["crime","drama","thriller"],"Carlito's Way":["crime","drama","thriller"],"Boardwalk Empire":["crime","drama","history"],"A Bronx Tale":["crime","drama"],"City of God":["crime","drama"],"Heat":["crime","drama","thriller"],"Scarface":["crime","drama"],"L.A. Confidential":["crime","mystery","drama"],"Se7en":["crime","mystery","thriller"],"The Untouchables":["crime","drama","history"],"Road to Perdition":["crime","drama","thriller"],"Donnie Brasco":["crime","drama","biography"],"Sleepers":["crime","drama","thriller"],"Mean Streets":["crime","drama"],"American Gangster":["crime","drama","biography"],"Once Upon a Time in the West":["western","drama"]};
 /* English genre names (AniList/TVMaze/iTunes/CSV) -> Arabic label. */
-const GENRE_AR_EN={"action":"أكشن","adventure":"مغامرة","animation":"أنيميشن","anime":"أنمي","biography":"سيرة","comedy":"كوميديا","crime":"جريمة","documentary":"وثائقي","drama":"دراما","family":"عائلي","fantasy":"فانتازيا","history":"تاريخي","historical":"تاريخي","horror":"رعب","kids":"عائلي","children":"عائلي","mecha":"ميكا","music":"موسيقي","musical":"موسيقي","mystery":"غموض","psychological":"نفسي","romance":"رومانسي","sci-fi":"خيال علمي","science fiction":"خيال علمي","scifi":"خيال علمي","slice of life":"حياة يومية","sport":"رياضي","sports":"رياضي","supernatural":"خارق للطبيعة","thriller":"إثارة","war":"حربي","western":"غربي","politics":"سياسي","news":"إخباري","reality":"واقعي","talk":"حواري","soap":"دراما","game show":"مسابقات","film noir":"جريمة","film-noir":"جريمة","neo-noir":"جريمة","superhero":"أكشن","spy":"إثارة","martial arts":"أكشن","disaster":"إثارة","coming of age":"دراما","epic":"مغامرة","short":"قصير","adult":"للبالغين"};
+const GENRE_AR_EN={"action":"أكشن","adventure":"مغامرة","animation":"أنيميشن","anime":"أنمي","biography":"سيرة","comedy":"كوميديا","crime":"جريمة","documentary":"وثائقي","drama":"دراما","family":"عائلي","fantasy":"فانتازيا","history":"تاريخي","historical":"تاريخي","horror":"رعب","kids":"عائلي","children":"عائلي","mecha":"ميكا","music":"موسيقي","musical":"موسيقي","mystery":"غموض","psychological":"نفسي","romance":"رومانسي","sci-fi":"خيال علمي","science fiction":"خيال علمي","scifi":"خيال علمي","slice of life":"حياة يومية","sport":"رياضي","sports":"رياضي","supernatural":"خارق للطبيعة","thriller":"إثارة","war":"حربي","western":"غربي","politics":"سياسي","political":"سياسي","news":"إخباري","reality":"واقعي","talk":"حواري","soap":"دراما","game show":"مسابقات","film noir":"جريمة","film-noir":"جريمة","neo-noir":"جريمة","superhero":"أكشن","spy":"إثارة","martial arts":"أكشن","disaster":"إثارة","coming of age":"دراما","epic":"مغامرة","short":"قصير","adult":"للبالغين"};
 const GENRE_KEYS=Object.fromEntries([...GENRES.map(([k,l])=>[l,k]),...Object.entries(GENRE_AR_EN).map(([en,ar])=>[ar,en.replace(/[^a-z]/g,"")])]);
 function genreLabels(g){
   const raw=String(g||"").trim(); if(!raw) return [];
   const byKey=GENRES.find(([k])=>k===raw.toLowerCase()); if(byKey) return [byKey[1]];
-  if(/[\u0600-\u06FF]/.test(raw)) return [raw];
+  if(/[\u0600-\u06FF]/.test(raw)&&!/\s/.test(raw)) return [raw];
   const direct=GENRE_AR_EN[raw.toLowerCase()]; if(direct) return [direct];
+  const compound=genreKeysOf([raw]).map(k=>(GENRES.find(([key])=>key===k)||[])[1]||GENRE_AR_EN[k]).filter(Boolean);
+  if(compound.length>1||(/\s/.test(raw)&&compound.length)) return [...new Set(compound)];
   /* v188 (Ahmad 22:15 «فين توصيف Angry Birds»): sources name genres
      compound — iTunes/TVMaze «Kids & Family», «Action & Adventure»,
      «Sci-Fi & Fantasy», «War & Politics» — and the old exact-match
@@ -10734,7 +11885,7 @@ function genresFor(title,src){
   const anyYear=Object.entries(cache).find(([k,v])=>k.startsWith(normTitle(canon)+"|")&&v.genres?.length)?.[1];
   const feed=(typeof releasesItems==="function"?releasesItems():[])
     .find(x=>normTitle(x.title)===normTitle(canon)&&(!src?.year||!x.year||x.year===src.year));
-  const list=[...(src?.genres||[]),...(GENRE_OF[canon]||[]),...(feed?.genres||[]),
+  const list=[...(GENRE_OF[canon]||[]),...(src?.genres||[]),...(feed?.genres||[]),
     ...(exact?.genres||[]),...(anyYear?.genres||[])];
   return [...new Set(list.flatMap(genreLabels))].slice(0,3);
 }
@@ -10857,7 +12008,7 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer,context,ge
   const relData=`data-rel-title="${esc(title)}" data-rel-year="${rs.year||year||""}" data-rel-type="${type||"movie"}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(dateLabelAr(rs.iso)):"موعد غير معلن بعد"}"`;
   const showOrPending=rs.iso?showBtn(title,year,type,dateLabelAr(rs.iso),venue||""):pendingDateBtn();
   const remindBtn=actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور");
-  const removeBtn=lib?actBtn(`data-lib-remove="${lib.id}"`,"🗑","إزالة","lib-remove",`إزالة ${esc(title)} من القائمة`):"";
+  const removeBtn=lib?actBtn(`data-watchlist-remove="${lib.id}"`,"🗑","إزالة","lib-remove",`إزالة ${esc(title)} من قائمة المشاهدة فقط`):"";
   /* v111 button logic per place (Ahmad 23:57-23:58): a button must
      make sense WHERE it sits. «ليس لي» only on recommendations he
      did not choose; never on his own watchlist/library/watched.
@@ -10967,7 +12118,7 @@ function animationOrigin(x){
   const pool=animationPoolEntry(x);
   if(pool?.cat) return pool.cat;
   const cat=(typeof categoryOf==="function")?categoryOf(x?.title):null;
-  if(cat==="anime-japanese") return "japanese";
+  if(cat==="anime-japanese"||categoriesOf(x).has("japanese")) return "japanese";
   if(cat==="animation-world") return "world";
   return x?.type==="anime"||x?.chart==="anime"?"anime":"world";
 }
@@ -11165,7 +12316,6 @@ async function checkNewInstallments(){
   finally{ installmentCheckBusy=false; }
 }
 async function addComingSoon(u){
-  const wasInPlace=inPlaceAction();
   const title=Array.isArray(u)?u[0]:u.title, dateLabel=Array.isArray(u)?u[1]:u.dateLabel,
         year=Array.isArray(u)?u[4]:u.year, type=Array.isArray(u)?"movie":(u.type||"movie");
   const iso=(Array.isArray(u)?RELEASE_ISO[title]:u.iso)||RELEASE_ISO[title]||releaseIsoFor(title);
@@ -11175,7 +12325,7 @@ async function addComingSoon(u){
   if(m&&iso&&!m.releaseDate){ m.releaseDate=iso; }
   setReminder(title,m?.year||year,type,iso,iso?(dateLabel||dateLabelAr(iso)):"موعد غير معلن بعد",meta.stage);
   await requestNotifyPermission();
-  commitSave(); if(!wasInPlace) render(); else updateStatsInPlace();
+  commitActionSave(); scheduleRefreshHomes();
   notify(iso
     ?`🔔 أُضيف «${title}» لقائمتك، وسننبّهك عند صدوره (${dateLabel||dateLabelAr(iso)}) — تنبيه داخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وإشعار على جهازك":""}.`
     :`🔔 أُضيف «${title}» لقائمتك وفعّلنا تذكيره — موعد صدوره غير معلن بعد، وسننبّهك حين يُعلن الموعد ويقترب.`,
@@ -11813,7 +12963,6 @@ function trendMoveBadge(x){
   if(x.isNew) return `<span class="badge match">✨ دخل القائمة</span>`;
   if(x.move>0) return `<span class="badge match">▲ صعد ${x.move} منذ آخر تحديث</span>`;
   if(x.move<0) return `<span class="badge">▼ نزل ${-x.move} منذ آخر تحديث</span>`;
-  if(x.move===0) return `<span class="badge">— ثابت منذ آخر تحديث</span>`;
   return "";
 }
 /* Merged «رواج» list (Ahmad 2026-12-25): movies (formerly
@@ -11848,13 +12997,14 @@ function mergedTrending(movies,series,anime){
 function trendingCard(x){
   const rankKind=x.rankKind==="buzz"?"buzz":"trend";
   const rankWord=rankKind==="buzz"?"ضجة":"رواج";
-  /* movement beside «رواج» (Ahmad: green up / red down): ▲ green
-     when climbing or newly entered, ▼ red when falling, — when
-     flat, nothing when movement is honestly unknown yet */
+  /* movement beside «رواج» (Ahmad 2026-12-25): ▲ green when
+     climbing/new, ▼ red when falling — NO flat dash (the card
+     badge already said «ثابت», so the dash was pure duplication);
+     flat/unknown shows no arrow at all. */
   const moveArrow=rankKind!=="trend"?""
     :x.isNew||x.move>0?`<span class="rank-move up" aria-hidden="true">▲</span>`
     :x.move<0?`<span class="rank-move down" aria-hidden="true">▼</span>`
-    :x.move===0?`<span class="rank-move flat" aria-hidden="true">—</span>`:"";
+    :"";
   const moveLabel=x.isNew?"دخل قائمة الرواج حديثًا"
     :x.move>0?`صعد ${x.move} منذ آخر تحديث`
     :x.move<0?`نزل ${-x.move} منذ آخر تحديث`
@@ -11911,7 +13061,7 @@ function trendingSection(){
   return `<section class="plain" id="trending" aria-label="الأكثر رواجًا الآن">
     <div class="sec-head"><h2>الأكثر رواجًا الآن&nbsp;${flameIcon()}</h2>${viewAllBtn("trendingAll","الأكثر رواجًا الآن 🔥")}</div>
     <div class="filters upd-filters" role="group" aria-label="فلتر الأكثر رواجًا">${[["all","الكل"],["movie","أفلام"],["series","مسلسلات"],["anime","أنمي"]].map(([k,l])=>`<button type="button" class="chip ${f===k?"on":""}" data-trend-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
-    ${scopeChips("trending")}<p class="dim releases-note">الشارة الذهبية «ضجة» في «الكل يتحدث عنه» هي مركز قوة الكلام، و«رواج» قائمة واحدة شاملة الأفلام والمسلسلات والأنمي مرتبة بمركز كل عمل في قائمته (IMDb، والأنمي AniList) — السهم الأخضر ▲ صاعد والأحمر ▼ نازل منذ آخر تحديث — لا شباك التذاكر، والأحمر للشباك. أرقام كل قائمة متسلسلة من 1 بلا فجوات. (${upd})</p>
+    ${scopeChips("trending")}<p class="dim releases-note">▲ صاعد · ▼ نازل منذ آخر تحديث (${upd})</p>
     ${rows||scopeEmpty("trending")||`<p class="notice">جارٍ رصد الأكثر رواجًا تلقائيًا… سيظهر هنا فور وصوله، دون أي ضغط منك.</p>`}
   </section>`;
 }
@@ -12279,7 +13429,7 @@ function boxOfficeSection(){
   return `<section class="plain" id="boxoffice" aria-label="شباك التذاكر">
     <div class="sec-head"><h2>شباك التذاكر&nbsp;🎟️</h2>${viewAllBtn("boxofficeAll","شباك التذاكر 🎟️")}</div>
     <div class="filters upd-filters" role="group" aria-label="فلتر شباك التذاكر">${[["all","الكل"],["race","السباق"],["world","العالمي والإنجازات"]].map(([k,l])=>`<button type="button" class="chip ${f===k?"on":""}" data-box-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
-    ${scopeChips("boxoffice")}<p class="dim releases-note">${weekend} (${upd}) — الترتيب من شباك أمريكا وكندا في IMDb، والإجمالي عالميًا مع الميزانية ومقابلها. الأحمر «شباك #…» مركز الفيلم في القائمة المعروضة متسلسلًا بلا قفز، وشارة الإنجاز على الكارت نفسه، وما شاهدته يبقى ظاهرًا لأنه جدول لا ترشيح.</p>
+    ${scopeChips("boxoffice")}<p class="dim releases-note">${weekend} (${upd})</p>
     ${rows||scopeEmpty("boxoffice")||`<p class="notice">جارٍ رصد شباك التذاكر تلقائيًا… سيظهر هنا فور وصوله، دون أي ضغط منك.</p>`}
   </section>`;
 }
@@ -12357,7 +13507,7 @@ function onThisDaySection(){
   return `<section class="plain" id="onday" aria-label="في مثل هذا اليوم">
     <div class="sec-head"><h2>في مثل هذا اليوم&nbsp;📅</h2>${viewAllBtn("ondayAll","في مثل هذا اليوم 📅")}</div>
     <div class="filters upd-filters" role="group" aria-label="فلتر في مثل هذا اليوم">${[["all","الكل"],["miles","محطات"],["modern","حديثة"],["classic","كلاسيكية"]].map(([k,l])=>`<button type="button" class="chip ${f===k?"on":""}" data-onday-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
-    ${scopeChips("onday")}<p class="dim releases-note">${today}: أفلام صدرت أول مرة في هذا اليوم، بالأشهر — التاريخ من Wikidata وقد تختلف دولة الإصدار الأول.</p>
+    ${scopeChips("onday")}
     ${rows||(items.length?`<p class="notice">لا عناوين تطابق الفلتر الحالي في ذكريات اليوم — الذكريات نفسها موجودة (${items.length}). <button type="button" class="btn" data-section-reset="onday">اعرض الكل</button></p>`
       :`<p class="notice">جارٍ جمع ذكريات اليوم تلقائيًا… ستظهر هنا فور وصولها، دون أي ضغط منك.</p>`)}
   </section>`;
@@ -12472,30 +13622,10 @@ function kinshipOrder(items,anchorGenres,anchorType,anchorYear){
    the primary, with optional «عربي وآسيوي» and «أنمي» subsections
    for different tastes. One scope filter per section, equal
    thirds, global is the default and never disappears. */
-function scopeOf(x){
-  const title=x?.title||"", text=normTitle(title+" "+(x?.originalTitle||""));
-  const cat=typeof categoryOf==="function"?categoryOf(title):null;
-  const inPool=(pool,cats)=>{ try{ return (pool||[]).some(([t,y,ty,c])=>(!cats||cats.includes(c))&&text.includes(normTitle(t))); }catch{ return false; } };
-  if(x?.type==="anime"||x?.chart==="anime"||cat==="anime-japanese"
-     ||(x?.genres||[]).some(g=>/anime|animation/i.test(g))
-     ||(typeof isAnimatedWork==="function"&&isAnimatedWork(x))
-     ||inPool(typeof ANIMATION_POOL!=="undefined"?ANIMATION_POOL:[],["japanese"]))
-    return "anime"; /* chip says أنمي وأنيميشن — animation genre counts, not anime only */
-  const origin=normTitle([x?.country,x?.originCountry,x?.language,x?.originalLanguage,x?.countries,x?.languages].flat().filter(Boolean).join(" "));
-  const codes=new Set([x?.country,x?.originCountry,x?.language,x?.originalLanguage,x?.countries,x?.languages].flat().filter(Boolean).map(v=>String(v).toLowerCase()));
-  const hay=normTitle(`${x?.title||""} ${x?.summary||""}`);
-  if(["arabic","japanese","korean","chinese","indian","turkish"].includes(cat)
-     ||[...codes].some(c=>["eg","sa","lb","sy","iq","jo","ps","ma","dz","tn","kw","qa","ae","bh","om","ye","sd","ly","kr","jp","cn","tw","hk","in","tr","th","vn","id","my","ph","ir","pk","bd","lk","np","ar","ja","ko","zh","hi","th","vi","id","ms","fa","ur","bn","ta","te","ml","kn","mr","pa"].includes(c))
-     ||/\b(korean|japanese|chinese|indian|turkish|egyptian|arab|saudi|lebanese|iranian|thai|vietnamese|indonesian)\b/.test(hay)
-     ||/\b(arab|egypt|saudi|leban|syria|iraq|jordan|palestin|morocc|algeria|tunisia|kuwait|qatar|emirat|bahrain|oman|yemen|sudan|libya|korea|japan|china|taiwan|hong kong|india|turk|thai|vietnam|indonesia|malaysia|philippin|iran|pakistan|bangladesh|sri lanka|nepal)\b/.test(origin)
-     ||/^(ar|ja|ko|zh|hi|tr|th|vi|id|ms|fa|ur|bn|ta|te|ml|kn|mr|pa)$/.test(String(x?.originalLanguage||x?.language||"").toLowerCase())
-     ||/[\u0600-\u06FF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0900-\u097F]/.test(title+" "+(x?.originalTitle||""))
-     ||inPool(typeof ARAB_ASIAN_POOL!=="undefined"?ARAB_ASIAN_POOL:[],null))
-    return "arabAsian";
-  return "global";
-}
+function scopeOf(x){ const sc=scopesOf(x);
+  return sc.has("arabAsian")?"arabAsian":sc.has("anime")?"anime":"global"; }
 const scopeOfSection=s=>(state.scopeFilters||{})[s]||"global";
-const scopePass=(s,x)=>{ const sc=scopeOfSection(s); return sc==="global"||scopeOf(x)===sc; };
+const scopePass=(s,x)=>{ const sc=scopeOfSection(s); return sc==="global"||scopesOf(x).has(sc); };
 function scopeChips(s){
   const sc=scopeOfSection(s);
   return `<div class="filters scope-filters" role="group" aria-label="نطاق القسم: عالمي أو عربي وآسيوي أو أنمي">${[["global","🌍 عالمي"],["arabAsian","عربي وآسيوي"],["anime","أنمي وأنيميشن"]].map(([k,l])=>`<button type="button" class="chip ${sc===k?"on":""}" data-scope-filter="${s}:${k}" aria-pressed="${sc===k}">${l}</button>`).join("")}</div>`;
@@ -12538,7 +13668,7 @@ function discoverySection(){
   const anchorGenreList=[...anchorGenres];
   const becauseRaw=kinshipOrder(personalize(allPoolTuples()),anchorGenreList,topRated?.type,topRated?.year)
     .map(r=>({...r,_g:r._shared.length,
-      why:r._shared.length?`${r.why} يشاركه ${r._shared.map(g=>(GENRES.find(([k])=>k===g)||[])[1]||g).join(" و")}.`:r.why}));
+      why:r._shared.length?`${r.why} يشاركه ${r._shared.map(g=>genreLabel(g)||g).join(" و")}.`:r.why}));
   const becauseOrdered=nationalShareOrder(becauseRaw);
   const topGenre=topGenreKey();
   const genreLabelAr=(GENRES.find(([k])=>k===topGenre)||[])[1];
@@ -12561,8 +13691,8 @@ function discoverySection(){
       .filter(([t,y,ty])=>allGenreKeys({title:t,year:y,type:ty}).includes(topGenre))),36):[]),
     freshNew:eligible(fillRow(allPoolTuples(),48,new Set())),
     moodRow:eligible(fillRow(moodTuples,36,new Set(),{gate:r=>moodPass(state.mood,r)})),
-    mixed:eligible(fillRow([...(typeof ARAB_ASIAN_POOL!=="undefined"?ARAB_ASIAN_POOL:[]).map(([t,y,ty,cat,w])=>[t,y,ty,86,`${CAT_AR[cat]} · ${w}`]),
-      ...(typeof ANIMATION_POOL!=="undefined"?ANIMATION_POOL:[]).map(([t,y,ty,cat,w])=>[t,y,ty,86,`${CAT_AR[cat]} · ${w}`])],36,new Set(),{proportion:false})),
+    mixed:arabEraMix(eligible(fillRow([...(typeof ARAB_ASIAN_POOL!=="undefined"?ARAB_ASIAN_POOL:[]).map(([t,y,ty,cat,w])=>[t,y,ty,86,`${CAT_AR[cat]} · ${w}`]),
+      ...(typeof ANIMATION_POOL!=="undefined"?ANIMATION_POOL:[]).map(([t,y,ty,cat,w])=>[t,y,ty,86,`${CAT_AR[cat]} · ${w}`])],36,new Set(),{proportion:false}))),
     strong:eligible(fillRow(REC_POOL.strong||[],36,new Set()))
       .map(r=>({...r,why:r.imdb?`ترشيح قوي بتقييم IMDb ${Number(r.imdb).toFixed(1)} — ${r.why}`:r.why})),
   };
@@ -12744,7 +13874,9 @@ function vaEndless(primary,useDiscFilter,onlyFn,opts){
   ].map(x=>({title:canonTitle(x.title),originalTitle:x.originalTitle||null,
     year:x.year||null,type:x.type||"movie",chart:x.chart||null,kind:x.kind||null,format:x.format||null,
     ext:x.ext||(x.imdbId?{imdb:x.imdbId}:null),
-    genres:x.genres||null,imdb:x.imdbRating??x.imdb??null,poster:x.poster||null,
+    genres:x.genres||null,countries:x.countries||null,countryNames:x.countryNames||null,
+    languages:x.languages||null,languageNames:x.languageNames||null,
+    imdb:x.imdbRating??x.imdb??null,poster:x.poster||null,
     why:x.why||"عنوان مرتبط من أقسام الموقع الحية."}));
   /* v193: live-feed kin entering through «المزيد» obey the same
      priority — 8-10 first, then 7, then 6 — then verified
@@ -12811,7 +13943,7 @@ function viewAllData(key){
       :key==="onday-classic"?items.filter(x=>x.year&&x.year<1980)
       :key==="onday-modern"?items.filter(x=>x.year&&x.year>=1980):items;
     return {items:list,kind:"onday",context:null,endless:false,
-      note:"أفلام صدرت أول مرة في مثل هذا اليوم — التاريخ من Wikidata والبوستر والتقييم من IMDb.",empty:"جارٍ جمع ذكريات اليوم تلقائيًا… ستظهر هنا فور وصولها."};
+      note:"",empty:"جارٍ جمع ذكريات اليوم تلقائيًا… ستظهر هنا فور وصولها."};
   }
   if(key.startsWith("coming")){
     const venueOf=x=>x.venue||null;
@@ -12836,7 +13968,7 @@ function viewAllData(key){
       const anchorGenreList=[...anchorGenres];
       const primary=kinshipOrder(personalize(allPoolTuples()),anchorGenreList,topRated.type,topRated.year)
         .map(r=>({...r,_g:r._shared.length,
-          why:r._shared.length?`${r.why} يشاركه ${r._shared.map(g=>(GENRES.find(([k])=>k===g)||[])[1]||g).join(" و")}.`:r.why}));
+          why:r._shared.length?`${r.why} يشاركه ${r._shared.map(g=>genreLabel(g)||g).join(" و")}.`:r.why}));
       const primaryOrdered=nationalShareOrder(primary);
       return rec(vaEndless(primaryOrdered,true,x=>relatedToAnchor(allGenreKeys(x),anchorGenreList).ok),
         "قريبة منه في النوع والأجواء فقط — «المزيد» يجلب جديدًا مرتبطًا به.");
@@ -12870,7 +14002,7 @@ function viewAllData(key){
     const primary=personalize([
       ...ARAB_ASIAN_POOL.map(([t,y,ty,cat,w])=>[t,y,ty,86,`${CAT_AR[cat]} · ${w}`]),
       ...ANIMATION_POOL.map(([t,y,ty,cat,w])=>[t,y,ty,86,`${CAT_AR[cat]} · ${w}`])],{proportion:false});
-    return rec(vaEndless(primary,true,x=>!!categoryOf(x.title),{proportion:false}),
+    return rec(vaEndless(primary,true,x=>categoriesOf(x).size>0||!!categoryOf(x.title),{proportion:false}),
       "عربي وآسيوي وأنيميشن وفق ذوقك فقط — «المزيد» يجلب عناوين جديدة منها حتى تنفد المعروفة.");
   }
   if(key==="moodAll"||key==="moodRow"){
@@ -12947,7 +14079,7 @@ function viewAllSection(){
       <b style="color:var(--accent)">${data.endless?shown.length+" من "+items.length+" عنوانًا":items.length+" عنوان"}</b></div>
     ${viewAllCategoryBar()}
     <p class="disc-active" aria-live="polite">${esc(catNote)}</p>
-    <p class="dim">${esc(data.note)}</p>
+    ${data.note?`<p class="dim">${esc(data.note)}</p>`:""}
     ${personal?listControlsHtml("viewAll",data.kind==="watched"?"تاريخ المشاهدة":"تاريخ الإضافة"):""}
     ${items.length?(data.kind==="trending"&&category==="all"&&!String(va.key||"").includes("buzz")
       ?[["buzz","الكل يتحدث عنه"],["merged","رواج الآن"]].map(([ch,label])=>{
@@ -13101,7 +14233,9 @@ function sectionCardItems(pool,filter,mixAnime=false){
   const items=personalize(entries.map(([t,y,ty,cat,why])=>[t,y,ty,86,`${CAT_AR[cat]} · ${why}`]),{proportion:false})
     .map(r=>{ const e=byTitle.get(normTitle(r.title));
       return {...r,cat:e?.[3]||null,kind:e?.[5]||(r.type==="series"?"series":r.type==="movie"?"movie":null)}; });
-  return mixAnime?mixAnimeOrder(items):items;
+  const mixed=(typeof ARAB_ASIAN_POOL!=="undefined"&&pool===ARAB_ASIAN_POOL)
+    ?arabEraMix(items):items;
+  return mixAnime?mixAnimeOrder(mixed):mixed;
 }
 function sectionCards(pool,filter,mixAnime=false){
   return sectionCardItems(pool,filter,mixAnime)
@@ -13118,18 +14252,26 @@ function sectionCards(pool,filter,mixAnime=false){
 function laneItems(kind,filter){
   const pool=kind==="arabAsian"?ARAB_ASIAN_POOL:ANIMATION_POOL;
   const primary=sectionCardItems(pool,filter,kind==="animation"&&["all","japanese","world"].includes(filter));
+  const curated=new Set([...ARAB_ASIAN_POOL,...ANIMATION_POOL].map(([t])=>normTitle(t)));
+  const qualityPass=x=>{
+    if(curated.has(normTitle(x.title))) return true;
+    const meta=metaFor(x.title,null,x.year);
+    const imdb=x.imdb??meta.imdb, rt=x.rt??meta.rt, lb=x.lb??meta.lb;
+    return imdb>=7.2||rt>=80||lb>=3.7;
+  };
   const gate=kind==="arabAsian"
-    ?x=>{ const c=categoryOf(x.title);
-      return filter==="all"
-        ?["arabic","japanese","korean","chinese","indian","turkish"].includes(c)
-        :c===filter; }
+    ?x=>{ const cats=categoriesOf(x);
+      return qualityPass(x)&&(filter==="all"
+        ?["arabic","japanese","korean","chinese","indian","turkish"].some(c=>cats.has(c))
+        :cats.has(filter)); }
     :x=>{ if(!isAnimatedWork(x)) return false;
-      const jp=categoryOf(x.title)==="anime-japanese"||x.type==="anime"||x.chart==="anime";
+      const jp=categoryOf(x.title)==="anime-japanese"||x.type==="anime"||x.chart==="anime"||categoriesOf(x).has("japanese");
       if(filter==="all") return true;
       if(filter==="japanese") return jp;
-      if(filter==="world") return !jp;
+      if(filter==="world") return !jp||originOfWork(x).countries.some(c=>c!=="JP");
       return workKind(x)===filter; };
   const out=vaEndless(primary,false,gate,{proportion:false});
+  if(kind==="arabAsian") return arabEraMix(out);
   return kind==="animation"&&["all","japanese","world"].includes(filter)?mixAnimeOrder(out):out;
 }
 function laneSection(kind){
@@ -13160,7 +14302,7 @@ function bumpEpisode(m){
       m.releaseDate?dateLabelAr(m.releaseDate):"موعد غير معلن بعد",m.stage||null);
     notify(`«${m.title}» لم يصدر بعد — فعّلنا التذكير بدل تسجيل حلقة.`); return; }
   m.progress={season:m.progress?.season||1,episode:(m.progress?.episode||0)+1};
-  m.aniStatus="watching"; if(m.status!=="watched") m.status="want";
+  m.aniStatus="watching"; if(m.status!=="watched"&&m.status!=="want") m.status="saved";
   logDiary(m,m.rating); save(); render();
   notify(`«${m.title}» موسم ${m.progress.season} حلقة ${m.progress.episode} ✓ سُجّلت في يومياتك.`);
 }
@@ -13422,7 +14564,7 @@ function listsSection(){
     <span class="follow-meta"><button type="button" class="font-display" dir="ltr" data-open-title="${esc(it.title)}" data-open-year="${it.year||""}" data-open-type="${it.type||"movie"}" style="background:none;border:0;color:inherit;font-size:17px;cursor:pointer;padding:0;text-align:left">${esc(it.title)}</button>
     <small>${it.year||""}${it.year?" · ":""}${TYPE_AR[it.type]||"فيلم"}${genreChips(it.title,it)}</small></span>
     ${!rs.released?`<button type="button" class="btn follow-add" data-rel-remind="1" data-rel-title="${esc(it.title)}" data-rel-year="${rs.year||it.year||""}" data-rel-type="${it.type||"movie"}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(dateLabelAr(rs.iso)):"موعد غير معلن بعد"}" aria-pressed="${!!rem}" aria-label="${rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور"}: ${esc(it.title)}">🔔 ${rem?"مفعّل ✓":"ذكّرني"}</button>`:""}
-    ${l?`<button type="button" class="btn follow-add" data-list-remove="${l.id}:${i}" aria-label="إزالة ${esc(it.title)} من القائمة">🗑 إزالة</button>`:""}</li>`; };
+    ${l?`<button type="button" class="btn follow-add" data-list-remove="${l.id}:${i}" aria-label="إزالة ${esc(it.title)} من قائمة «${esc(l.name)}» فقط">🗑 إزالة</button>`:""}</li>`; };
   if(open){
     const inList=new Set(open.items.map(x=>normTitle(x.title)));
     const candidates=state.movies.filter(m=>!inList.has(normTitle(m.title)));
@@ -13442,7 +14584,7 @@ function listsSection(){
     :`<p class="dim">${state.movies.length?"كل عناوين مكتبتك في هذه القائمة بالفعل.":"مكتبتك فارغة — أضف عناوين من البحث في الرئيسية أولًا، أو من صفحة أي عنوان."}</p>`}
     ${open.items.length?listControlsHtml("custom","تاريخ الإضافة"):""}
     ${open.items.length?(listIsRows()
-      ?`<ul class="condensed-list">${sortPersonalList(open.items.map((it,i)=>({...it,_idx:i}))).map(it=>condensedRow(it,"custom",actBtn(`data-list-remove="${open.id}:${it._idx}"`,"trash","إزالة","lib-remove",`إزالة ${esc(it.title)} من القائمة`))).join("")}</ul>`
+      ?`<ul class="condensed-list">${sortPersonalList(open.items.map((it,i)=>({...it,_idx:i}))).map(it=>condensedRow(it,"custom",actBtn(`data-list-remove="${open.id}:${it._idx}"`,"trash","إزالة","lib-remove",`إزالة ${esc(it.title)} من قائمة «${esc(open.name)}» فقط`))).join("")}</ul>`
       :`<ul class="follow-list">${sortPersonalList(open.items.map((it,i)=>({...it,_idx:i}))).map(it=>itemRow(open,it,it._idx)).join("")}</ul>`)
     :`<p class="notice">القائمة فارغة بعد — أضف أول عنوان من مكتبتك أعلاه، أو افتح صفحة أي عنوان واضغط «أضفه إلى قائمة».</p>`}
     </section>`;
@@ -13707,7 +14849,7 @@ function proxyImportUrl(key,account){
    (workers.dev did; Vercel may too). Try hosts in order and name the
    failing host in the error so diagnosis is never guesswork. */
 const PROXY_HOSTS=[DEFAULT_PROXY_URL,LEGACY_PROXY_URL];
-const PROXY_ENDPOINTS=new Set(["/health","/resolve","/watchlist","/ratings","/list","/letterboxd","/rottentomatoes","/tmdb","/trakt","/anilist","/mal","/ratings-lookup","/resolve-user","/where","/poster","/trailer","/watched","/search","/releases","/news","/trending","/awards","/boxoffice","/onthisday","/title-info","/person","/episodes","/genre","/translate"]);
+const PROXY_ENDPOINTS=new Set(["/health","/resolve","/watchlist","/ratings","/list","/letterboxd","/rottentomatoes","/tmdb","/trakt","/anilist","/mal","/ratings-lookup","/resolve-user","/where","/poster","/trailer","/watched","/search","/releases","/news","/trending","/awards","/boxoffice","/onthisday","/title-info","/person","/episodes","/genre","/translate","/reviews"]);
 function proxyHostChain(url){
   let origin=""; try{origin=normalizeProxyUrl(new URL(url).origin)}catch{}
   const hosts=[origin,...PROXY_HOSTS].filter(Boolean);
@@ -13836,7 +14978,9 @@ async function fillRtLb(){
    /* v170: missing locked 24h for library — one transient miss =
       «—» all day. Retry 30min visible/library, 6h deep pool. */
    return !checked||c?.v<222||now-checked>(x.prio<=2?30*60e3:6*3600e3); };
- if(userBusy()){ scheduleRtLb(3000); return; } /* v140: never vs scroll/tap */
+ /* 2026-12-25 ratings late: fetching is async and painting is
+    in-place per title — deferring the whole batch while Ahmad
+    scrolls only made visible «—» linger. Scan stays chunked. */
  const universe=ratingsUniverse(), all=[];
  for(let s=0;s<universe.length;s+=250){ /* v140 chunked scan */
    for(const x of universe.slice(s,s+250)) if(need(x)) all.push(x);
@@ -13851,7 +14995,7 @@ async function fillRtLb(){
  const todo=[...all].sort((a,b)=>{
    const da=dist.get(normTitle(a.title)), db=dist.get(normTitle(b.title));
    if(da!=null||db!=null) return (da??1e9)-(db??1e9);
-   return a.prio-b.prio; }).slice(0,12);
+   return a.prio-b.prio; }).slice(0,24);
  rtLbRunning=true; let changed=false,done=0,failed=false;
  rtLbProgress(0,all.length);
  const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
@@ -13880,19 +15024,19 @@ async function fillRtLb(){
    done++; rtLbProgress(done,all.length);
   }
  };
- await Promise.all([worker(),worker(),worker()]);
+ await Promise.all([worker(),worker(),worker(),worker()]);
  rtLbRunning=false;
  /* v83 (Ahmad): NEVER re-render for fetched ratings — values were
     already painted in place above; persist silently only. Scroll,
     focus, keyboard and open dialogs are untouched. */
  if(changed){ persistRatingsCache(); saveKeys({movies:state.movies}); } /* v138: no full save/merge per batch */
  setTimeout(()=>{if(!rtLbRunning)rtLbProgress(0,0);},2500);
- scheduleRtLb(all.length>todo.length?2500:60000);
+ scheduleRtLb(all.length>todo.length?700:60000);
 }
 let rtLbTimer=null;
 function scheduleRtLb(ms){ clearTimeout(rtLbTimer);
   rtLbTimer=setTimeout(()=>{ if(document.visibilityState==="visible") fillRtLb(); else scheduleRtLb(30000); },ms); }
-scheduleIdleWork("boot-ratings",()=>fillRtLb(),{delay:4000,gap:600});
+scheduleIdleWork("boot-ratings",()=>fillRtLb(),{delay:900,gap:300});
 scheduleIdleWork("boot-feeds",()=>autoRefreshFeeds(),{delay:1800,gap:600}); /* v164 news sniffing after first paint */ /* v110: site updates releases by itself, after first paint */ // v101: ratings fill after first paint settles
 
 async function fetchProxyImport(key,account){
@@ -14153,6 +15297,7 @@ function mergeImportedWatchlist(key,titles){
       /* v141: watchlist import must never leave a watched-registry
          title as «want» (stale-overwrite residue) */
       if(existing.status!=="watched"&&isWatchedTitle(title,year,item)){ existing.status="watched"; rememberWatched(title,year,item.type||existing.type); }
+      else if(existing.status==="saved") existing.status="want"; /* platform watchlist membership, personal values preserved */
       if(year&&!existing.year) existing.year=year;
       if(item.poster&&!existing.poster) existing.poster=item.poster;
       if(item.genres?.length&&!(existing.genres||[]).length) existing.genres=item.genres;
@@ -14993,9 +16138,14 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     wire(card); updateStatsInPlace(); pendingBackgroundRender=true;
   };
   const leavesView=(b,nowWatched)=>{
-    /* v160: «لم أشاهده» removes the title from the library
-       entirely, so its card always leaves, whatever the view. */
-    if(!nowWatched) return true;
+    /* unmarking leaves «شاهدته» only — a preserved entry (rating/
+       fav/note) stays in library-all/fav/rated/type views and its
+       button flips in place; only watched views lose the card. */
+    if(!nowWatched){
+      if(b.closest("#library")) return state.filter==="watched";
+      if(b.closest("#statsList")) return state.statsList?.kind==="watched";
+      return true;
+    }
     if(b.closest("#library")) return state.filter==="want";
     if(b.closest("#statsList")) return state.statsList?.kind==="want";
     return true;
@@ -15013,17 +16163,19 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     if(recordCtx(b)){
       inPlaceDepth++; try{run();}finally{inPlaceDepth--;} flipRecordEye(b,false); }
     else if(b.closest("#library,#statsList")&&!leavesView(b,false)){
-      inPlaceDepth++; try{run();}finally{inPlaceDepth--;} flipWatchedBtn(b,false); }
+      inPlaceDepth++; try{run();}finally{inPlaceDepth--;}
+      const card=b.closest("[data-card-title]");
+      if(card&&findMovie(card.dataset.cardTitle,card.dataset.cardYear?Number(card.dataset.cardYear):null))
+        flipWatchedBtn(b,false);
+      else if(card){ card.classList.add("card-leaving");
+        setTimeout(()=>card.remove(),180); updateStatsInPlace(); pendingBackgroundRender=true; } }
     else smoothCardAction(b,run);
   });
   /* v108 (Ahmad 23:39): small rating panel on unrated watched
      cards — tap opens 10 stars in place, tap a star saves at once
      (verified) and the panel becomes «⭐ تقييمي x/10». No render,
      no scroll move; set-only watched titles gain a library record. */
-  root.querySelectorAll("[data-rate-open]").forEach(b=>b.onclick=ev=>{
-    ev.stopPropagation();
-    openRatePopup(b.dataset.rateOpen,b.dataset.rateYear?Number(b.dataset.rateYear):null,b.dataset.rateType,b);
-  });
+  root.querySelectorAll("[data-rate-open]").forEach(bindRateOpen);
   root.querySelectorAll("[data-rate-set]").forEach(b=>b.onclick=ev=>{
     ev.stopPropagation();
     applyRating(b.dataset.rateTitle,b.dataset.rateYear?Number(b.dataset.rateYear):null,
@@ -15062,10 +16214,11 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       const t=b.dataset.notForMe.toLowerCase();
       if(!state.notForMe.includes(t)) state.notForMe.push(t);
       state.recs=state.recs.filter(r=>titleKey(r.title)!==titleKey(b.dataset.notForMe));
-      commitSave();
+      commitActionSave({"not-for-me":state.notForMe});
       offerUndo(`«${b.dataset.notForMe}» أصبح «ليس لي» ولن يظهر في الترشيحات.`,()=>{
-        state.notForMe=state.notForMe.filter(x=>x!==t); commitSave();
-        if(!inPlaceAction()) render(); }); }));
+        state.notForMe=state.notForMe.filter(x=>x!==t);
+        commitActionSave({"not-for-me":state.notForMe});
+        markRecsDirty(); }); }));
   root.querySelectorAll("[data-unhide]").forEach(b=>b.onclick=()=>{
     state.notForMe=state.notForMe.filter(x=>x!==b.dataset.unhide);
     saveKeys({"not-for-me":state.notForMe}); markRecsDirty();
@@ -15320,6 +16473,26 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const toks=q.split(/\s+/).filter(Boolean).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
     if(!toks.length) return esc(t);
     return esc(t).replace(new RegExp("("+toks.map(x=>esc(x)).join("|")+")","gi"),'<mark class="sug-mark">$1</mark>'); };
+  /* Measured whole-chip fit for the suggestion meta line: hide
+     genre chips from the last one backwards until type + visible
+     genres + status fit the actual column width. Status/release
+     outranks the 2nd/3rd genre; a chip is never sliced. */
+  const fitSuggestMeta=()=>{ list.querySelectorAll(".sug-meta").forEach(meta=>{
+    const chips=[...meta.querySelectorAll(".genre-chip")];
+    chips.forEach(c=>c.hidden=false);
+    const gc=meta.querySelector(".genre-chips"); if(gc) gc.hidden=false;
+    const type=meta.querySelector(".sug-type"), sub=meta.querySelector(".sug-sub");
+    const total=()=>{ const vis=chips.filter(c=>!c.hidden);
+      const parts=[type?1:0,vis.length?1:0,sub?1:0].reduce((a,b)=>a+b,0);
+      return (type?type.getBoundingClientRect().width:0)
+        +(vis.length&&gc?gc.getBoundingClientRect().width:0)
+        +(sub?sub.scrollWidth:0)+5*Math.max(0,parts-1); };
+    while(total()>meta.clientWidth+1){ const vis=chips.filter(c=>!c.hidden);
+      if(!vis.length) break; vis[vis.length-1].hidden=true; }
+    if(gc&&!chips.some(c=>!c.hidden)) gc.hidden=true;
+  }); };
+  if(!window.__mmzSugFitResize){ window.__mmzSugFitResize=true;
+    window.addEventListener("resize",()=>{ if(!list.hidden) fitSuggestMeta(); },{passive:true}); }
   function showSuggestions(items,emptyMsg){
     suggestions=items; active=-1;
     if(!items.length){
@@ -15328,10 +16501,14 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       else { list.hidden=true; titleInput.setAttribute("aria-expanded","false"); }
       return; }
     list.innerHTML=items.map((s,i)=>{const pu=posterAllowed(s.title,s.poster,s)?s.poster:posterFor(s.title,{...(libByTitle(s.title,s.year)||{}),year:s.year,type:s.type});
+      /* «في مكتبتك» lives on the add button itself (✓, as right
+         after adding) instead of eating the meta line's width and
+         starving the genre chips into clipping. */
+      const inLib=s.sub==="في مكتبتك";
       return `<li role="option" aria-selected="false"><button type="button" data-sug="${i}">
       ${pu?`<img class="sug-poster" src="${esc(posterSized(pu,185))}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" data-sug-poster="${esc(s.title)}" data-sug-year="${s.year||""}" data-sug-type="${esc(s.type||"movie")}" onerror="window.__mmzSugPosterRetry&&window.__mmzSugPosterRetry(this)">`:`<span class="tile-letter" dir="ltr" data-sug-letter="${esc(s.title)}" style="background:linear-gradient(160deg,${hue(s.title)},#120e1a 140%)">${esc(s.title[0]||"?")}</span>`}
-      <span class="sug-text"><b class="sug-title" dir="auto" title="${esc(s.title)}">${sugMark(s.title)}${s.year?` <span class="sug-year">(${s.year})</span>`:""}</b>
-      <span class="sug-meta"><span class="badge sug-type">${TYPE_AR[s.type]||"فيلم"}</span>${genreChips(s.title,s,true)}${s.sub?`<span class="sug-sub">${esc(s.sub)}</span>`:""}</span></span></button><button type="button" class="sug-add" data-sug-add="${i}" aria-label="أضف ${esc(s.title)} إلى قائمتي">+</button></li>`;}).join("");
+      <span class="sug-text"><span class="sug-title-row"><b class="sug-title" dir="auto" title="${esc(s.title)}">${sugMark(s.title)}</b>${s.year?`<span class="sug-year">(${s.year})</span>`:""}</span>
+      <span class="sug-meta"><span class="badge sug-type">${TYPE_AR[s.type]||"فيلم"}</span>${genreChips(s.title,s,true)}${s.sub&&!inLib?`<span class="sug-sub">${esc(s.sub)}</span>`:""}</span></span></button><button type="button" class="sug-add" data-sug-add="${i}" ${inLib?`disabled aria-label="«${esc(s.title)}» في مكتبتك"`:`aria-label="أضف ${esc(s.title)} إلى قائمتي"`}>${inLib?"✓":"+"}</button></li>`;}).join("");
     /* Poster thumb for every suggestion: fetch missing art and swap
        the letter tile for the real poster as soon as it arrives. */
     items.forEach(sg=>{ if(!(posterAllowed(sg.title,sg.poster,sg)||posterFor(sg.title,{year:sg.year,type:sg.type}))) fetchPoster(sg.title,sg.year,sg.type).then(u=>{
@@ -15340,6 +16517,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
         const img=document.createElement("img"); img.className="sug-poster"; img.src=u; img.alt=""; img.loading="lazy"; img.referrerPolicy="no-referrer"; el.replaceWith(img); }});
     }); });
     list.hidden=false; titleInput.setAttribute("aria-expanded","true");
+    fitSuggestMeta();
     list.querySelectorAll("[data-sug]").forEach(b=>{
       /* v79: tapping a search card opens the title page (Ahmad);
          the + button adds it to the watchlist without leaving. */
@@ -15362,7 +16540,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
             sg.releaseDate||RELEASE_ISO[sg.title]||null,
             sg.releaseDate||RELEASE_ISO[sg.title]?dateLabelAr(sg.releaseDate||RELEASE_ISO[sg.title]):"موعد غير معلن بعد",
             sg.stage||null);
-        if(created) commitSave();
+        if(created) commitActionSave();
         if(created&&created._persistOk!==false){ b.textContent="✓"; b.disabled=true; b.setAttribute("aria-label",`«${sg.title}» في قائمتك`); }
         else { b.textContent="!"; b.setAttribute("aria-label",`تعذّر حفظ «${sg.title}» — اضغط للمحاولة مجددًا`); } });
     });
@@ -15454,7 +16632,10 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const mySeq=++seq;
     debounce=setTimeout(async()=>{
       const subFor=x=>{ const iso=x.releaseDate||RELEASE_ISO[x.title];
-        if(iso&&daysUntil(iso)>0) return `يصدر ${dateLabelAr(iso)}${x.stage==="post"?" · ما بعد الإنتاج":x.stage==="filming"?" · جارٍ التصوير":x.stage==="pre"?" · لم يبدأ تصويره":""}`;
+        /* Suggestion line: release date only — the production
+           stage suffix starved the genre chips and clipped them;
+           the stage itself lives in the title page. */
+        if(iso&&daysUntil(iso)>0) return `يصدر ${dateLabelAr(iso)}`;
         return x.sub||""; };
       const mergeShow=remote=>{
         if(mySeq!==seq||titleInput.value.trim()!==q) return;
@@ -15653,15 +16834,15 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const r=state.recs[+b.dataset.recAdd]; if(!r) return;
     smoothCardAction(b,()=>{
       addMovie(r.title,r.year,r.type,"want");
-      state.recs=state.recs.filter(x=>x!==r); commitSave();
+      state.recs=state.recs.filter(x=>x!==r); commitActionSave();
     });
   });
   root.querySelectorAll("[data-rec-dismiss]").forEach(b=>b.onclick=()=>{
     const r=state.recs[+b.dataset.recDismiss]; if(!r) return;
     smoothCardAction(b,()=>{
-      state.recs=state.recs.filter(x=>x!==r); commitSave();
+      state.recs=state.recs.filter(x=>x!==r); commitActionSave();
       offerUndo(`أزلت «${r.title}» من الترشيحات.`,()=>{
-        state.recs.unshift(r); commitSave(); if(!inPlaceAction()) render(); });
+        state.recs.unshift(r); commitActionSave(); markRecsDirty(); });
     },{removeDuplicates:false});
   });
   root.querySelectorAll("[data-upd-add]").forEach(b=>b.onclick=()=>{
@@ -15749,7 +16930,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     smoothCardAction(b,()=>{
       const at=l.items.findIndex(x=>normTitle(x.title)===normTitle(b.closest("[data-card-title]")?.dataset.cardTitle||""));
       const [gone]=l.items.splice(at>=0?at:+idx,1); save();
-      if(gone) offerUndo(`أزلت «${gone.title}» من «${l.name}».`,()=>{ l.items.splice(Math.min(at>=0?at:+idx,l.items.length),0,gone); save(); if(!inPlaceAction()) render(); });
+      if(gone) offerUndo(`أزلت «${gone.title}» من قائمة «${l.name}» فقط — مكتبتك وتقييمك كما هما.`,()=>{ l.items.splice(Math.min(at>=0?at:+idx,l.items.length),0,gone); save(); if(!inPlaceAction()) render(); });
     },{removeDuplicates:false}); });
   root.querySelectorAll("[data-list-delete]").forEach(b=>b.onclick=()=>{
     const l=listById(b.dataset.listDelete); if(!l) return;
@@ -15794,8 +16975,11 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const m=state.movies.find(x=>String(x.id)===b.dataset.detail); if(m) openDetail(m);
   });
   root.querySelectorAll("[data-open-title]").forEach(b=>b.onclick=()=>openTitleDetail(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie"));
-  root.querySelectorAll("[data-lib-remove]").forEach(b=>b.onclick=()=>
-    smoothCardAction(b,()=>removeFromLibrary(b.dataset.libRemove)));
+  root.querySelectorAll("[data-watchlist-remove]").forEach(b=>b.onclick=()=>
+    smoothCardAction(b,()=>removeFromWatchlist(b.dataset.watchlistRemove)));
+  root.querySelectorAll("[data-lib-remove]").forEach(b=>b.onclick=()=>{
+    if(!confirmLibraryRemoval(b.dataset.removeTitle||"العنوان")) return;
+    smoothCardAction(b,()=>removeFromLibrary(b.dataset.libRemove)); });
 }
 
 let updateChecking=false;
@@ -16043,7 +17227,8 @@ mmzGuard("auto-restore",()=>{
   setTimeout(()=>{ try{commitSave(); notify("استُعيدت بياناتك تلقائيًا من النسخة المحفوظة على جهازك ✓ ("+saved.length+" عنوانًا)");}catch{} },800);
 });
 try{ harvestKnown(); }catch(e){ console.error(e); }
-try{ state.recs=(state.recs||[]).filter(r=>r&&isExcludedTitle&&!isExcludedTitle(r.title,r.year,r.type,r)); }catch(e){ state.recs=[]; }
+try{ state.recs=(state.recs||[]).filter(r=>r&&isExcludedTitle&&!isExcludedTitle(r.title,r.year,r.type,r));
+  refreshStoredRecsRotation(); }catch(e){ state.recs=[]; }
 try{ render(); }
 catch(e){ console.error(e); state.recs=[]; watchedCache=null; titleIndex=null; libIndex=null;
   try{ render(); }catch(e2){ console.error(e2); if(window.__mmzBootFail) window.__mmzBootFail(); throw e2; } }
@@ -16081,7 +17266,11 @@ try{
     if(location.hash) history.replaceState(history.state,"",location.pathname+location.search);
   }
   armBackGuard(); /* sentinel under every layer restored/opened next */
-  addEventListener("pageshow",()=>ensureBackGuard());
+  addEventListener("pageshow",e=>{ ensureBackGuard();
+    /* bfcache return fires pageshow without visibilitychange:
+       resume work (update/sync/feeds) still runs, idle-staggered,
+       and the live page keeps its exact place/state */
+    if(e.persisted) scheduleResumeWork("bfcache"); });
   document.addEventListener("visibilitychange",()=>{ if(!document.hidden) ensureBackGuard(); });
   if(updateRestore){
     if(restoreNav()) sessionStorage.removeItem("mmz-restore-overlay");
@@ -16111,24 +17300,24 @@ setTimeout(resumePendingLink,500);
    title vanishes from recommendations in the same session.
    (4) evidence of a link but no identity anywhere on device: say so
    ONCE and ask for one paste — never invent an account. */
-idleLater(()=>refreshPlatformWatched(false),900); /* prompt — evidence must land before he scrolls to it */
+scheduleIdleWork("boot-platform",()=>refreshPlatformWatched(false),{delay:900,gap:600}); /* prompt, but never forced into first scroll */
 if(sessionStorage.getItem("mmz-updated-to")===VERSION){
   sessionStorage.removeItem("mmz-updated-to");
   sessionStorage.removeItem("mmz-update-at");
   setTimeout(()=>notify("حُدِّث إلى "+VERSION+" وبياناتك كما هي ✓"),300);
 }
-if(!store.get("backup",null)){ backupDirty=true; idleLater(()=>writeBackupNow(),4000); } // v137 first mandatory snapshot, idle
-idleLater(()=>checkUpdate(false),2500); /* v134: update check never competes with first paint */
-idleLater(()=>lookupEnglishTitles(),6000);
+if(!store.get("backup",null)){ backupDirty=true; scheduleIdleWork("backup",()=>writeBackupNow(),{delay:4000,gap:800}); } // v137 first mandatory snapshot, idle queue
+scheduleIdleWork("boot-update",()=>checkUpdate(false),{delay:2500,gap:600}); /* v134: never competes with first paint/scroll */
+scheduleIdleWork("boot-english",()=>lookupEnglishTitles(),{delay:6000,gap:800});
 if(navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
-if(state.dl.status!=="done"&&state.dl.status!=="paused") idleLater(runDownload,8000); // v101: offline shell download must not compete with first load
+if(state.dl.status!=="done"&&state.dl.status!=="paused") scheduleIdleWork("boot-download",()=>runDownload(),{delay:8000,gap:800}); // v101: offline shell download must not compete with first load/scroll
 if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
   /* v133: updateViaCache none = a stuck HTTP-cached sw.js can never
      pin the app to an old worker; registration failure is harmless. */
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"})
     .then(reg=>{ try{ reg.update(); }catch{} }).catch(e=>mmzDiag("sw-register",e));
 }
-mmzGuard("processSync-open",()=>processSync("open"));
+scheduleIdleWork("boot-sync",()=>mmzGuard("processSync-open",()=>processSync("open")),{delay:600,gap:500});
 idleLater(()=>mmzGuard("cal-notice",()=>{ if(!sessionStorage.getItem("mmz-cal-notice")){
   sessionStorage.setItem("mmz-cal-notice","1");
   /* wording by LOCAL calendar day (Ahmad 2026-12-25: The Debut
