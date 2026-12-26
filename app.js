@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v265-2026-12-26";
+const VERSION = "v266-2026-12-26";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -10016,19 +10016,19 @@ function similarTitles(m){
   (typeof ARAB_ASIAN_POOL!=="undefined"?ARAB_ASIAN_POOL:[]).forEach(([t,y,ty])=>add(t,y,ty));
   (typeof ANIMATION_POOL!=="undefined"?ANIMATION_POOL:[]).forEach(([t,y,ty])=>add(t,y,ty));
   CATALOG.forEach(([t,y,ty])=>add(t,y,ty));
-  /* v188: same kinship law as «لأنك منحت…» — closest in genre/
-     atmosphere and most famous first, watched/rated/library
-     skipped, farther kin only after true kin. */
+  /* 2026-12-26 (Ahmad): similar = closest to THIS work itself,
+     never closest to the user's taste. No top-shelf affinity, no
+     personalize score here — genre closeness to the anchor, its
+     type and era only (fame is a last tiebreak inside equal
+     closeness). Franchise installments are excluded: they have
+     their own section above. Watched/rated/library skipped. */
+  const franchiseKeys=new Set((relatedCache[infoKey(m)]?.data?.franchise||[])
+    .map(x=>normTitle(x.title)+"|"+(x.year||"")));
   const candidates=[...pool.values()]
-    .filter(x=>!isExcludedTitle(x.title,x.year,x.type,x)&&!state.notForMe.includes(x.title.toLowerCase())&&isReleasedTitle(x.title,x.year))
-    .map(x=>{ const gs=keysOf(x.title,x);
-      /* v193: detail kinship stays primary; closeness to the
-         user's 8-10 shelf (then 7, then 6) is the taste
-         tiebreak inside it. */
-      const top=topPriorityAffinity(gs,x.type,x.year,categoryOf(x.title));
-      return {...x,_genres:gs,_topAffinity:top.affinity,_topBoost:top.boost,
-        rawScore:85+top.boost}; });
-  return kinshipOrder(candidates,[...mine],m.type,m.year)
+    .filter(x=>!franchiseKeys.has(normTitle(x.title)+"|"+(x.year||""))
+      &&!isExcludedTitle(x.title,x.year,x.type,x)&&!state.notForMe.includes(x.title.toLowerCase())&&isReleasedTitle(x.title,x.year))
+    .map(x=>({...x,_genres:keysOf(x.title,x)}));
+  return kinshipOrder(candidates,[...mine],m.type,m.year,{workOnly:true})
     .map(x=>({...x,score:x._kin,
       why:`يشبهه في: ${x._shared.map(g=>genreLabel(g)||g).join(" · ")}`}))
     .slice(0,12);
@@ -10728,6 +10728,141 @@ function wireReviews(d,m){
   } else load();
 }
 
+
+/* ===== 2026-12-26 franchise + work-closest similar (Ahmad) =====
+   «الأفلام اللي ليها سيكول أو بريكول نحطهم تحت قبل الأفلام
+   المشابهه، وخلي الأفلام المشابهه هي الأقرب للعمل فعلا مش
+   الأقرب لذوقي». Franchise installments (Wikidata series/chain +
+   AniList relations, via proxy /related) render chronologically
+   BEFORE similar, current work marked, watched/library copies
+   stay visible (record list, not recommendations). Similar keeps
+   the source closeness order (IMDb moreLikeThis / AniList
+   recommendations) verbatim — user taste never re-ranks it; the
+   local genre fallback is work-only too. Cached 7 days (6h when
+   honestly empty), fetched in background on detail open so it is
+   ready before he scrolls there; paint preserves dialog scroll. */
+const relatedCache=store.get("related-cache-v1",{});
+const _relatedInflight=new Map();
+const RELATION_AR={current:"العمل الحالي",prequel:"الجزء السابق له",sequel:"الجزء التالي له",
+  franchise:"من أجزاء السلسلة",side:"عمل جانبي من السلسلة",spinoff:"عمل مشتق من السلسلة",parent:"العمل الأصلي للسلسلة"};
+async function fetchRelatedFor(m){
+  const k=infoKey(m);
+  if(_relatedInflight.has(k)) return _relatedInflight.get(k);
+  const job=(async()=>{
+    const lib=libByTitle(m.title,m.year);
+    const id=imdbIdOf(m)||imdbIdOf(lib)||"";
+    const primary=titleEn(m.title);
+    const alt=m.originalTitle&&m.originalTitle!==primary?m.originalTitle:"";
+    const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+    const j=await fetchProxyJson(`${base}/related?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}`,20000,{attempts:1,cacheBust:false});
+    const data={franchiseName:j.franchiseName||null,
+      franchise:Array.isArray(j.franchise)?j.franchise:[],
+      similar:Array.isArray(j.similar)?j.similar:[],at:Date.now()};
+    relatedCache[k]={at:Date.now(),data};
+    capCacheObj(relatedCache,300);
+    try{ store.set("related-cache-v1",relatedCache); }catch{}
+    return data;
+  })();
+  _relatedInflight.set(k,job);
+  try{ return await job; } finally{ _relatedInflight.delete(k); }
+}
+function relatedCard(x,m,context){
+  const mine=new Set(allGenreKeys({...m,title:m.title}));
+  const shared=allGenreKeys({...x,title:x.title}).filter(g=>mine.has(g));
+  const why=context==="franchise"?(RELATION_AR[x.relation]||RELATION_AR.franchise)
+    :(shared.length?`يشبهه في: ${shared.map(g=>genreLabel(g)||g).join(" · ")}`:"من أقرب الأعمال لهذا العمل");
+  return miniCard({title:x.title,year:x.year,type:x.type||"movie",
+    imdb:x.imdbRating??metaFor(x.title).imdb,why,context,
+    genres:x.genres?.length?x.genres:null,poster:x.poster||null,
+    originalTitle:x.originalTitle||null,ext:x.imdbId?{imdb:x.imdbId}:null,imdbId:x.imdbId||null});
+}
+function wireRelatedCards(d,box){
+  box.querySelectorAll("[data-open-title]").forEach(b=>b.onclick=()=>
+    openTitleDetail(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie"));
+  box.querySelectorAll("[data-mini-add]").forEach(b=>b.onclick=()=>{
+    const card=b.closest("[data-card-title]"),st=d.scrollTop;
+    requestAnimationFrame(()=>setTimeout(()=>{
+      addMovie(b.dataset.miniAdd,b.dataset.miniYear?Number(b.dataset.miniYear):null,b.dataset.miniType,"want");
+      if(Math.abs(d.scrollTop-st)>1) d.scrollTop=st; },0));
+    if(card&&card.dataset.recContext!=="franchise") card.remove();
+    if(Math.abs(d.scrollTop-st)>1) d.scrollTop=st; });
+  box.querySelectorAll("[data-not-for-me]").forEach(b=>b.onclick=()=>{
+    const t=b.dataset.notForMe.toLowerCase();
+    if(!state.notForMe.includes(t)) state.notForMe.push(t);
+    const st=d.scrollTop; b.closest("[data-card-title]")?.remove();
+    if(Math.abs(d.scrollTop-st)>1) d.scrollTop=st;
+    requestAnimationFrame(()=>setTimeout(()=>commitActionSave({"not-for-me":state.notForMe}),0)); });
+  box.querySelectorAll("[data-mark-watched],[data-unmark-watched]").forEach(b=>b.onclick=()=>{
+    const card=b.closest("[data-card-title]"),st=d.scrollTop;
+    const title=b.dataset.markWatched||b.dataset.unmarkWatched;
+    const year=b.dataset.watchedYear?Number(b.dataset.watchedYear):null;
+    if(card?.dataset.recContext==="franchise"){
+      if(b.hasAttribute("data-mark-watched")) markWatched(title,year,b.dataset.watchedType);
+      else unmarkWatched(title,year);
+      paintTitleButtons(title,year);
+    }else if(b.hasAttribute("data-mark-watched"))
+      smoothCardAction(b,()=>markWatched(title,year,b.dataset.watchedType));
+    else smoothCardAction(b,()=>unmarkWatched(title,year));
+    if(Math.abs(d.scrollTop-st)>1) d.scrollTop=st; });
+  box.querySelectorAll("[data-rel-remind]").forEach(b=>b.onclick=async()=>{
+    const title=b.dataset.relTitle,year=b.dataset.relYear?Number(b.dataset.relYear):null,existing=reminderFor(title,year);
+    if(existing){ paintReminderButtons(title,year,false); removeReminder(title,year); save();
+      scheduleReminderSectionRefresh(b);
+      offerUndo(`أُلغي تذكير «${title}».`,()=>{ state.reminders.unshift(existing); save();
+        paintReminderButtons(title,year,true); scheduleReminderSectionRefresh(b); }); return; }
+    const iso=b.dataset.relIso||null;
+    paintReminderButtons(title,year,true);
+    setReminder(title,year,b.dataset.relType,iso,b.dataset.relLabel||(iso?dateLabelAr(iso):"موعد غير معلن بعد"),b.dataset.relStage||null);
+    scheduleReminderSectionRefresh(b);
+    await requestNotifyPermission();
+    notify(iso?`🔔 سننبّهك عند صدور «${title}» (${dateLabelAr(iso)}).`
+      :`🔔 فُعِّل تذكير «${title}» — موعد صدوره غير معلن بعد، وسننبّهك حين يُعلن ويقترب.`); });
+}
+function paintRelated(d,m,data){
+  const fBox=$("#dFranchise",d),sBox=$("#dSimilar",d);
+  if(!fBox||!sBox) return;
+  const st=d.scrollTop;
+  const franchise=(data?.franchise||[]).filter(x=>x?.title);
+  if(franchise.some(x=>!x.current)){
+    const name=data.franchiseName&&normTitle(data.franchiseName)!==normTitle(m.title)
+      ?` — <bdi dir="auto">${esc(data.franchiseName)}</bdi>`:"";
+    fBox.innerHTML=`<h3>أجزاء السلسلة${name}</h3><ul class="hrow">${
+      franchise.map(x=>relatedCard(x,m,"franchise")).join("")}</ul>`;
+    wireRelatedCards(d,fBox);
+  }else fBox.innerHTML="";
+  const franchiseKeys=new Set(franchise.map(x=>normTitle(x.title)+"|"+(x.year||"")));
+  const similar=(data?.similar||[]).filter(x=>x?.title
+    &&!franchiseKeys.has(normTitle(x.title)+"|"+(x.year||""))
+    &&normTitle(x.title)!==normTitle(m.title)
+    &&!isExcludedTitle(x.title,x.year,x.type||"movie",x)
+    &&!state.notForMe.includes(x.title.toLowerCase())
+    &&isReleasedTitle(x.title,x.year,x)).slice(0,12);
+  if(similar.length){
+    sBox.innerHTML=`<h3>عناوين مشابهة له</h3><ul class="hrow">${
+      similar.map(x=>relatedCard(x,m,"rec")).join("")}</ul>`;
+    wireRelatedCards(d,sBox);
+  }else{
+    /* local fallback re-derived now that franchise is known, so
+       installments never duplicate into similar */
+    const local=similarTitles(m);
+    if(local.length){ sBox.innerHTML=`<h3>عناوين مشابهة له</h3><ul class="hrow">${
+      local.map(x=>miniCard({...x,imdb:metaFor(x.title).imdb,why:x.why||""})).join("")}</ul>`;
+      wireRelatedCards(d,sBox); }
+  }
+  if(Math.abs(d.scrollTop-st)>1) d.scrollTop=st;
+}
+function wireRelated(d,m){
+  const k=infoKey(m),cached=relatedCache[k];
+  const ttl=cached?.data&&(cached.data.franchise?.length||cached.data.similar?.length)?7*24*3600e3:6*3600e3;
+  if(cached?.data&&Date.now()-(cached.at||0)<ttl){ paintRelated(d,m,cached.data); return; }
+  if(cached?.data) paintRelated(d,m,cached.data); /* stale paints, fresh replaces in place */
+  const load=()=>fetchRelatedFor(m).then(data=>{
+    if(detailIsOpen(d)&&d.dataset.detailTitle===m.title) paintRelated(d,m,data);
+  }).catch(()=>{ /* local similar already painted; franchise honestly absent */ });
+  if(typeof requestIdleCallback==="function") requestIdleCallback(load,{timeout:2500});
+  else setTimeout(load,300);
+}
+
 function openDetail(m,restoring){
   const d=$("#detail"); d.classList.remove("person-mode");
   stopTrailer(); // v99: never carry a playing trailer into a new/refresh view
@@ -10842,7 +10977,8 @@ function openDetail(m,restoring){
     <button type="button" class="btn" id="dNextSeason">موسم جديد</button>
   </div>
   <div class="filters">${ANI_STATUSES.map(([k,l])=>`<button type="button" class="chip${m.aniStatus===k?" on":""}" data-ani-status="${k}" aria-pressed="${m.aniStatus===k}">${l}</button>`).join("")}</div>`:""}
-  ${similarTitles(m).length?`<h3>عناوين مشابهة له</h3><ul class="hrow">${similarTitles(m).map(x=>miniCard({...x,imdb:metaFor(x.title).imdb,why:x.why||""})).join("")}</ul>`:""}
+  <div id="dFranchise"></div>
+  <div id="dSimilar">${similarTitles(m).length?`<h3>عناوين مشابهة له</h3><ul class="hrow">${similarTitles(m).map(x=>miniCard({...x,imdb:metaFor(x.title).imdb,why:x.why||""})).join("")}</ul>`:""}</div>
   ${m._temp?"":`  <label style="display:block;margin-top:16px;font-weight:700;font-size:14px">ملاحظاتك
     <textarea id="dNote" rows="3" placeholder="ما الذي أعجبك أو لم يعجبك؟" style="margin-top:6px">${esc(m.note||"")}</textarea></label>
   <button type="button" class="btn" id="dSaveNote" style="width:100%;margin-top:8px">احفظ الملاحظة</button>`}
@@ -11085,13 +11221,14 @@ function openDetail(m,restoring){
     if(info?.imdbId&&!m._temp&&m.ext?.imdb!==info.imdbId){ m.ext={...(m.ext||{}),imdb:info.imdbId}; save(); }
   }).catch(()=>{ const box=$("#dPeople",d); if(box) box.innerHTML=peopleHtml({countries:m.countries||null,countryNames:m.countryNames||null,languages:m.languages||null,languageNames:m.languageNames||null})+`<p class="dim">تعذّر جلب الطاقم الآن.</p>`; });
   if(!_unreleased) wireReviews(d,m);
+  wireRelated(d,m);
   if(m.type!=="movie") wireEpisodes(d,m,ensureLib);
   d.querySelectorAll("[data-open-title]").forEach(b=>b.onclick=()=>openTitleDetail(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie"));
   d.querySelectorAll("[data-mini-add]").forEach(b=>b.onclick=()=>{ const card=b.closest("[data-card-title]");
     const st=d.scrollTop;
     requestAnimationFrame(()=>setTimeout(()=>{ addMovie(b.dataset.miniAdd,b.dataset.miniYear?Number(b.dataset.miniYear):null,b.dataset.miniType,"want");
       if(Math.abs(d.scrollTop-st)>1) d.scrollTop=st; },0));
-    if(card) card.remove();
+    if(card&&card.dataset.recContext!=="franchise") card.remove();
     if(Math.abs(d.scrollTop-st)>1) d.scrollTop=st; });
   d.querySelectorAll("[data-where]").forEach(b=>{
     b.onpointerdown=()=>prefetchAvailability(b.dataset.whereTitle,b.dataset.whereYear?Number(b.dataset.whereYear):null,b.dataset.whereType);
@@ -12162,7 +12299,7 @@ function refreshStoredRecsRotation(){
   return true;
 }
 let dlTimer=null;
-const RESOURCES=["./","index.html","app.js","icon-192.png","icon-512.png","manifest.webmanifest"];
+const RESOURCES=["./","index.html","app.js","icon-192.png","icon-512.png","icon-maskable-512.png","manifest.webmanifest"];
 function dlPaint(){
   const dl=state.dl, pct=dl.total?Math.round(dl.done/dl.total*100):0;
   const bar=$("#dlBar"), cnt=$("#dlCount"), lbl=$("#dlLabel");
@@ -12438,7 +12575,7 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer,context,ge
   /* v138 permanent gate at render: no recommendation surface can
      paint a watched/library title, whatever cache built the row.
      His own want row (context own) and Top4 are intentional. */
-  if(context!=="own"&&context!=="top4"&&isExcludedTitle(title,year,type)) return "";
+  if(context!=="own"&&context!=="top4"&&context!=="franchise"&&isExcludedTitle(title,year,type)) return "";
   const tdir=displayDir(title);
   const lib=libByTitle(title,year);
   const inLib=!!lib||inLibraryTitle(title,null,year);
@@ -12463,10 +12600,12 @@ function miniCard({title,year,type,imdb,why,venue,hideWatched,trailer,context,ge
     actions=`${watchedBtn(title,year,type,lib)}`;
   }else if(inLib){ /* in his watchlist, shown elsewhere */
     actions=released
-      ?`${actBtn(`disabled data-inlib-title="${esc(x.title)}" data-inlib-year="${x.year||""}" data-inlib-type="${x.type||"movie"}"`,"✓","في قائمتك")}${watchedBtn(title,year,type)}`
-      :`${actBtn(`disabled data-inlib-title="${esc(x.title)}" data-inlib-year="${x.year||""}" data-inlib-type="${x.type||"movie"}"`,"✓","في قائمتك")}${remindBtn}${showOrPending}`;
-  }else if(!released){ /* unreleased suggestion */
+      ?`${actBtn(`disabled data-inlib-title="${esc(title)}" data-inlib-year="${year||""}" data-inlib-type="${type||"movie"}"`,"✓","في قائمتك")}${watchedBtn(title,year,type)}`
+      :`${actBtn(`disabled data-inlib-title="${esc(title)}" data-inlib-year="${year||""}" data-inlib-type="${type||"movie"}"`,"✓","في قائمتك")}${remindBtn}${showOrPending}`;
+  }else if(!released){ /* unreleased suggestion / franchise installment */
     actions=`${actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent")}${remindBtn}${showOrPending}`;
+  }else if(context==="franchise"){ /* installment: stays, no «ليس لي» */
+    actions=`${actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent")}${watchedBtn(title,year,type)}`;
   }else{ /* recommendation / discovery / section — not his yet */
     actions=`${actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent")}${hideWatched?"":watchedBtn(title,year,type)}${actBtn(`data-not-for-me="${esc(title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(title)}`)}`;
   }
@@ -13106,7 +13245,7 @@ function releaseCard(x,isNew){
     ${myRatingBox(x.title,x.year)}
     <span class="mini-why" dir="rtl">${whyHtml(releaseWhy(x))}</span>
     <span class="mini-actions">
-      ${inLib?actBtn(`disabled data-inlib-title="${esc(x.title)}" data-inlib-year="${x.year||""}" data-inlib-type="${x.type||"movie"}"`,"✓","في قائمتك"):actBtn(`data-rel-add="1" ${relData}`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
+      ${inLib?actBtn(`disabled data-inlib-title="${esc(title)}" data-inlib-year="${year||""}" data-inlib-type="${type||"movie"}"`,"✓","في قائمتك"):actBtn(`data-rel-add="1" ${relData}`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${isNew?watchedBtn(x.title,x.year,x.type||"movie"):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
       ${isNew?"":(rs.iso||x.iso)?showBtn(x.title,x.year,x.type||"movie",x.dateLabel,releaseVenue(x)||""):pendingDateBtn()}
     </span></li>`;}
@@ -13820,7 +13959,7 @@ function trendingCard(x){
     ${!x.buzzNews&&!x.buzzAwards&&!x.buzzBox&&!x.relStatus&&!x.taste&&x.move==null&&!x.isNew?`<span class="badge match">${x.chart==="anime"?"🎌 من متصدّري الأنمي الآن":"🔥 من الأكثر رواجًا الآن"}</span>`:""}</span>
 
     <span class="mini-actions">
-      ${inLib?actBtn(`disabled data-inlib-title="${esc(x.title)}" data-inlib-year="${x.year||""}" data-inlib-type="${x.type||"movie"}"`,"✓","في قائمتك"):actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
+      ${inLib?actBtn(`disabled data-inlib-title="${esc(title)}" data-inlib-year="${year||""}" data-inlib-type="${type||"movie"}"`,"✓","في قائمتك"):actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${released?watchedBtn(x.title,x.year,x.type||"movie",x):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
       ${released?"":rs.iso?showBtn(x.title,x.year,x.type||"movie",dateLabelAr(rs.iso),x.venue||""):pendingDateBtn()}
     </span></li>`;
@@ -14052,7 +14191,7 @@ function awardCard(x){
     <span class="award-cats">${lines.slice(0,1).map(a=>`<span class="award-cat-line">${a.person?`<span class="award-person" dir="ltr">${esc(a.person)}</span>`:""}<b>${a.status==="winner"?"🏆 فاز بـ":"🎟️ مرشح لـ"}${esc(a.cat)}</b><span>الجائزة: ${esc(a.ceremony)}</span></span>`).join("")}${lines.length>1?`<span class="award-cat-line"><b>+${lines.length-1} ترشيحات أخرى — التفاصيل داخل الصفحة</b></span>`:""}</span>
     ${cardSynopsisHtml(x.title,x.year,x.type||"movie")}
     <span class="mini-actions">
-      ${inLib&&!watched?actBtn(`disabled data-inlib-title="${esc(x.title)}" data-inlib-year="${x.year||""}" data-inlib-type="${x.type||"movie"}"`,"✓","في قائمتك"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
+      ${inLib&&!watched?actBtn(`disabled data-inlib-title="${esc(title)}" data-inlib-year="${year||""}" data-inlib-type="${type||"movie"}"`,"✓","في قائمتك"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${released?watchedBtn(x.title,x.year,x.type||"movie",x):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
       ${released?"":""}
     </span></li>`;
@@ -14189,7 +14328,7 @@ function boxOfficeCard(x,displayRank){
     </span></span>
 
     <span class="mini-actions">
-      ${inLib&&!watched?actBtn(`disabled data-inlib-title="${esc(x.title)}" data-inlib-year="${x.year||""}" data-inlib-type="${x.type||"movie"}"`,"✓","في قائمتك"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="movie"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
+      ${inLib&&!watched?actBtn(`disabled data-inlib-title="${esc(title)}" data-inlib-year="${year||""}" data-inlib-type="${type||"movie"}"`,"✓","في قائمتك"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="movie"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${watchedBtn(x.title,x.year,"movie",x)}
     </span></li>`;
 }
@@ -14267,7 +14406,7 @@ function onThisDayCard(x){
     <span class="mini-meta">صدر: ${dateLabelAr(x.releaseDate)}</span>
     ${cardSynopsisHtml(x.title,x.year,x.type||"movie")}
     <span class="mini-actions">
-      ${inLib&&!watched?actBtn(`disabled data-inlib-title="${esc(x.title)}" data-inlib-year="${x.year||""}" data-inlib-type="${x.type||"movie"}"`,"✓","في قائمتك"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
+      ${inLib&&!watched?actBtn(`disabled data-inlib-title="${esc(title)}" data-inlib-year="${year||""}" data-inlib-type="${type||"movie"}"`,"✓","في قائمتك"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${x.year||""}" data-mini-type="${x.type||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${watchedBtn(x.title,x.year,x.type||"movie",x)}
     </span></li>`;
 }
@@ -14390,7 +14529,7 @@ function relatedToAnchor(genres,anchorGenres){
    only appears after every true kin is exhausted. Fame =
    verified ratings; taste = the unclamped personalize score
    (his genres/categories/types/eras). */
-function kinshipOrder(items,anchorGenres,anchorType,anchorYear){
+function kinshipOrder(items,anchorGenres,anchorType,anchorYear,opts={}){
   const aw=[3.4,2,0.8,0.6,0.45], cf=[1,0.85,0.7,0.55,0.45];
   const total=anchorGenres.reduce((a,g,i)=>a+(aw[i]||0.5),0)||1;
   const primary=anchorGenres[0];
@@ -14407,13 +14546,16 @@ function kinshipOrder(items,anchorGenres,anchorType,anchorYear){
       +(meta.lb>=4.2?2.5:meta.lb>=3.9?1:0);
     const taste=(r.rawScore??r.score??85)*0.25;
     const era=(anchorYear&&r.year)?Math.max(0,3-Math.abs(anchorYear-r.year)/18):0;
-    const kin=closeness*70+fame+taste+(r.type===anchorType?5:0)+era-foreign*4;
+    const kin=opts.workOnly?closeness*100+(r.type===anchorType?5:0)+era-foreign*4
+      :closeness*70+fame+taste+(r.type===anchorType?5:0)+era-foreign*4;
     const tier=shared.includes(primary)?1:2;
     const ok=relatedToAnchor(gs,anchorGenres).ok||shared.length>=2
       ||(shared.length===1&&shared[0]===primary);
-    return {...r,_kin:kin,_tier:tier,_shared:shared,_kinOk:ok};
+    return {...r,_kin:kin,_close:closeness,_fame:fame,_tier:tier,_shared:shared,_kinOk:ok};
   }).filter(r=>r._kinOk);
-  return scored.sort((a,b)=>(a._tier-b._tier)||(b._kin-a._kin));
+  return opts.workOnly
+    ?scored.sort((a,b)=>(a._tier-b._tier)||(b._kin-a._kin)||(b._fame-a._fame))
+    :scored.sort((a,b)=>(a._tier-b._tier)||(b._kin-a._kin));
 }
 /* v170 (Ahmad 17:08): every new section keeps the GLOBAL row as
    the primary, with optional «عربي وآسيوي» and «أنمي» subsections
@@ -15667,7 +15809,7 @@ function proxyImportUrl(key,account){
    (workers.dev did; Vercel may too). Try hosts in order and name the
    failing host in the error so diagnosis is never guesswork. */
 const PROXY_HOSTS=[DEFAULT_PROXY_URL,LEGACY_PROXY_URL];
-const PROXY_ENDPOINTS=new Set(["/health","/resolve","/watchlist","/ratings","/list","/letterboxd","/rottentomatoes","/tmdb","/trakt","/anilist","/mal","/ratings-lookup","/resolve-user","/where","/poster","/trailer","/watched","/search","/releases","/news","/trending","/awards","/boxoffice","/onthisday","/title-info","/person","/episodes","/genre","/translate","/reviews"]);
+const PROXY_ENDPOINTS=new Set(["/health","/resolve","/watchlist","/ratings","/list","/letterboxd","/rottentomatoes","/tmdb","/trakt","/anilist","/mal","/ratings-lookup","/resolve-user","/where","/poster","/trailer","/watched","/search","/releases","/news","/trending","/awards","/boxoffice","/onthisday","/title-info","/person","/episodes","/genre","/translate","/reviews","/related"]);
 function proxyHostChain(url){
   let origin=""; try{origin=normalizeProxyUrl(new URL(url).origin)}catch{}
   const hosts=[origin,...PROXY_HOSTS].filter(Boolean);
