@@ -68,7 +68,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=264" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=265" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -4435,6 +4435,66 @@ img.poster-full{background-color:transparent!important;background-image:none!imp
 .person-fall{border-radius:50%!important;flex:0 0 auto!important}
 .detail-noposter{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;gap:8px!important;padding:16px!important;box-sizing:border-box!important;overflow:hidden!important}
 
+/* ===== 2026-12-26 unified 2/3 poster frame (Ahmad, v264 phone test:
+   Bad Day square art 1080x1350 sat smaller than King, Violent
+   Night 2 smaller than La Bola Negra — «شايف الفرق في حجم
+   البوسترات… نسب موحده… على اي نسب… 2:3 زي البوستر اللي على
+   الشمال»). Root: the 2026-12-26 art-bounds frame put the gold
+   border at each art's real bounds with the outer 2/3 box
+   invisible, so every non-2/3 poster rendered at a different
+   size and Bad Day read as frameless. Ahmad chose unified ratio
+   over art-bounds. Root fix, every poster context: ONE equal
+   2/3 gold frame (card/library/calendar/diary/follow/compact/
+   top-rated/search/related/news-poster/detail), art always whole
+   contain/centred inside it — never cover, never cropped, never
+   stretched, never a same-art strip; when the source art is not
+   2/3 the remaining space is quiet navy INSIDE the same equal
+   frame, and fitPoster shape-retries for true 2/3 art (detail
+   included now; no 16/9 cover backdrop). News publisher art
+   (16/9, not a poster) keeps its typed frame. ===== */
+.mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster,.news-img.is-poster,.poster-full-wrap{aspect-ratio:2/3!important;overflow:hidden!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border-style:solid!important;border-color:var(--gold-edge,rgba(232,179,75,.65))!important;box-sizing:border-box!important}
+.mini-poster,.pwrap,.lib-poster,.film-card .pwrap,.news-img.is-poster{border-width:var(--gold-w-poster,2px)!important}
+.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster{border-width:var(--gold-w-thumb,1.5px)!important}
+.poster-full-wrap::before,.poster-full-wrap::after{content:none!important;background:none!important;border:0!important;box-shadow:none!important}
+.mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.diary-poster img,.follow-poster img,.condensed-poster img,.top-rated-poster img,.film-card img,.news-img.is-poster img,img.rel-poster,img.sug-poster{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;transform:none!important}
+img.rel-poster{width:64px!important;height:96px!important;aspect-ratio:2/3!important;border:var(--gold-w-thumb,1.5px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:10px!important;box-sizing:border-box!important}
+img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!important;border:var(--gold-w-thumb,1.5px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:10px!important;box-sizing:border-box!important}
+.detail-hero img.pimg-detail,.detail-hero img.pimg-detail.poster-backdrop,.detail-hero img.pimg-detail.poster-full{width:min(100%,420px)!important;aspect-ratio:2/3!important;height:auto!important;max-height:none!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border:var(--gold-w-poster,2px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:16px!important;box-sizing:border-box!important}
+.news-card .news-img img{object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important}
+.detail-noposter{width:min(100%,420px)!important;aspect-ratio:2/3!important;margin-inline:auto!important;border:var(--gold-w-poster,2px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:16px!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important}
+/* 2026-12-26 (Ahmad calendar screenshot: first letter of every title
+   clipped top-left + Ringleader placeholder): title buttons were
+   line-clamped boxes (40px/20px line-height, overflow hidden) so
+   ascenders sheared; titles now flow at natural height with
+   breathing room, never clipped. No-poster cover is an honest
+   centred cover (icon + «لم يُنشر ملصق رسمي بعد» + title) in the
+   same equal 2/3 frame, and hides the moment real art loads. */
+.cal-title,.mini-title,.lib-title,.diary-title,.condensed-title,.top-rated-title{display:block!important;height:auto!important;max-height:none!important;overflow:visible!important;-webkit-line-clamp:unset!important;line-clamp:unset!important;line-height:1.45!important;padding:2px 3px!important;box-sizing:border-box!important}
+.mini-noposter-cover{position:absolute!important;inset:0!important;z-index:2!important;flex-direction:column!important;gap:6px!important;padding:10px 8px!important;font-size:12px!important;line-height:1.45!important}
+.mini-noposter-cover>span:first-child{font-size:30px!important;line-height:1!important}
+.mini-noposter-cover .noposter-title{font-size:11.5px!important;font-weight:800!important;color:#f5efe0!important;overflow-wrap:anywhere!important}
+.mini-poster:has(img.loaded) .mini-noposter-cover,.cal-poster:has(img.loaded) .mini-noposter-cover{opacity:0!important;visibility:hidden!important}
+/* ===== 2026-12-26 v265 cast photos whole + poster edges/sharp
+   (Ahmad: «صور الكاست مقصوصه» Omar cast, «البوستر مش واضح ليه»
+   Omar detail, red Baywatch poster edges). Roots: (1) cast photos
+   sat in CIRCLES — contain showed the whole landscape photo as a
+   strip whose sides the circle mask sheared, reading cropped.
+   People now sit in equal rounded-rectangle frames, photo whole
+   contain centred on quiet navy, every context (cast/director/
+   person hero). (2) Poster art could paint to the frame's outer
+   edge with square corners past the gold radius (red Baywatch):
+   every poster frame now clips its contents to its own rounded
+   gold border, img display-block/max-100%/no margin/border, so
+   art edges always end exactly inside the frame. ===== */
+.people-row .person-card img,.people-row .person-card .person-fall{width:78px!important;height:92px!important;flex:0 0 92px!important;border-radius:14px!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border:1px solid var(--gold-edge,rgba(232,179,75,.65))!important;box-sizing:border-box!important}
+.director-chip img,.director-chip .person-fall{width:42px!important;height:52px!important;flex:0 0 42px!important;border-radius:12px!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border:1px solid var(--gold-edge,rgba(232,179,75,.65))!important;box-sizing:border-box!important}
+.person-hero img,.person-hero .person-fall{width:132px!important;height:158px!important;border-radius:18px!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.65))!important;box-sizing:border-box!important;margin-inline:auto!important}
+.mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster,.news-img.is-poster,.poster-full-wrap{position:relative!important;overflow:hidden!important;clip-path:inset(0 round 12px)!important}
+.mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.diary-poster img,.follow-poster img,.condensed-poster img,.top-rated-poster img,.film-card img,.news-img.is-poster img,img.rel-poster,img.sug-poster{display:block!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;border:0!important;box-sizing:border-box!important}
+.detail-hero img.pimg-detail{overflow:hidden!important;clip-path:inset(0 round 16px)!important}
+
+
+
 
 
 </style>
@@ -4530,7 +4590,7 @@ img.poster-full{background-color:transparent!important;background-image:none!imp
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=264&retry="+Date.now();
+      s.src="app.js?v=265&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -4538,6 +4598,6 @@ img.poster-full{background-color:transparent!important;background-image:none!imp
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=264" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=265" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>

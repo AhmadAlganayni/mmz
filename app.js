@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v264-2026-12-26";
+const VERSION = "v265-2026-12-26";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1917,6 +1917,66 @@ img.poster-full{background-color:transparent!important;background-image:none!imp
 .person-fall{border-radius:50%!important;flex:0 0 auto!important}
 .detail-noposter{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;gap:8px!important;padding:16px!important;box-sizing:border-box!important;overflow:hidden!important}
 
+/* ===== 2026-12-26 unified 2/3 poster frame (Ahmad, v264 phone test:
+   Bad Day square art 1080x1350 sat smaller than King, Violent
+   Night 2 smaller than La Bola Negra — «شايف الفرق في حجم
+   البوسترات… نسب موحده… على اي نسب… 2:3 زي البوستر اللي على
+   الشمال»). Root: the 2026-12-26 art-bounds frame put the gold
+   border at each art's real bounds with the outer 2/3 box
+   invisible, so every non-2/3 poster rendered at a different
+   size and Bad Day read as frameless. Ahmad chose unified ratio
+   over art-bounds. Root fix, every poster context: ONE equal
+   2/3 gold frame (card/library/calendar/diary/follow/compact/
+   top-rated/search/related/news-poster/detail), art always whole
+   contain/centred inside it — never cover, never cropped, never
+   stretched, never a same-art strip; when the source art is not
+   2/3 the remaining space is quiet navy INSIDE the same equal
+   frame, and fitPoster shape-retries for true 2/3 art (detail
+   included now; no 16/9 cover backdrop). News publisher art
+   (16/9, not a poster) keeps its typed frame. ===== */
+.mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster,.news-img.is-poster,.poster-full-wrap{aspect-ratio:2/3!important;overflow:hidden!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border-style:solid!important;border-color:var(--gold-edge,rgba(232,179,75,.65))!important;box-sizing:border-box!important}
+.mini-poster,.pwrap,.lib-poster,.film-card .pwrap,.news-img.is-poster{border-width:var(--gold-w-poster,2px)!important}
+.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster{border-width:var(--gold-w-thumb,1.5px)!important}
+.poster-full-wrap::before,.poster-full-wrap::after{content:none!important;background:none!important;border:0!important;box-shadow:none!important}
+.mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.diary-poster img,.follow-poster img,.condensed-poster img,.top-rated-poster img,.film-card img,.news-img.is-poster img,img.rel-poster,img.sug-poster{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;transform:none!important}
+img.rel-poster{width:64px!important;height:96px!important;aspect-ratio:2/3!important;border:var(--gold-w-thumb,1.5px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:10px!important;box-sizing:border-box!important}
+img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!important;border:var(--gold-w-thumb,1.5px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:10px!important;box-sizing:border-box!important}
+.detail-hero img.pimg-detail,.detail-hero img.pimg-detail.poster-backdrop,.detail-hero img.pimg-detail.poster-full{width:min(100%,420px)!important;aspect-ratio:2/3!important;height:auto!important;max-height:none!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border:var(--gold-w-poster,2px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:16px!important;box-sizing:border-box!important}
+.news-card .news-img img{object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important}
+.detail-noposter{width:min(100%,420px)!important;aspect-ratio:2/3!important;margin-inline:auto!important;border:var(--gold-w-poster,2px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:16px!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important}
+/* 2026-12-26 (Ahmad calendar screenshot: first letter of every title
+   clipped top-left + Ringleader placeholder): title buttons were
+   line-clamped boxes (40px/20px line-height, overflow hidden) so
+   ascenders sheared; titles now flow at natural height with
+   breathing room, never clipped. No-poster cover is an honest
+   centred cover (icon + «لم يُنشر ملصق رسمي بعد» + title) in the
+   same equal 2/3 frame, and hides the moment real art loads. */
+.cal-title,.mini-title,.lib-title,.diary-title,.condensed-title,.top-rated-title{display:block!important;height:auto!important;max-height:none!important;overflow:visible!important;-webkit-line-clamp:unset!important;line-clamp:unset!important;line-height:1.45!important;padding:2px 3px!important;box-sizing:border-box!important}
+.mini-noposter-cover{position:absolute!important;inset:0!important;z-index:2!important;flex-direction:column!important;gap:6px!important;padding:10px 8px!important;font-size:12px!important;line-height:1.45!important}
+.mini-noposter-cover>span:first-child{font-size:30px!important;line-height:1!important}
+.mini-noposter-cover .noposter-title{font-size:11.5px!important;font-weight:800!important;color:#f5efe0!important;overflow-wrap:anywhere!important}
+.mini-poster:has(img.loaded) .mini-noposter-cover,.cal-poster:has(img.loaded) .mini-noposter-cover{opacity:0!important;visibility:hidden!important}
+/* ===== 2026-12-26 v265 cast photos whole + poster edges/sharp
+   (Ahmad: «صور الكاست مقصوصه» Omar cast, «البوستر مش واضح ليه»
+   Omar detail, red Baywatch poster edges). Roots: (1) cast photos
+   sat in CIRCLES — contain showed the whole landscape photo as a
+   strip whose sides the circle mask sheared, reading cropped.
+   People now sit in equal rounded-rectangle frames, photo whole
+   contain centred on quiet navy, every context (cast/director/
+   person hero). (2) Poster art could paint to the frame's outer
+   edge with square corners past the gold radius (red Baywatch):
+   every poster frame now clips its contents to its own rounded
+   gold border, img display-block/max-100%/no margin/border, so
+   art edges always end exactly inside the frame. ===== */
+.people-row .person-card img,.people-row .person-card .person-fall{width:78px!important;height:92px!important;flex:0 0 92px!important;border-radius:14px!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border:1px solid var(--gold-edge,rgba(232,179,75,.65))!important;box-sizing:border-box!important}
+.director-chip img,.director-chip .person-fall{width:42px!important;height:52px!important;flex:0 0 42px!important;border-radius:12px!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border:1px solid var(--gold-edge,rgba(232,179,75,.65))!important;box-sizing:border-box!important}
+.person-hero img,.person-hero .person-fall{width:132px!important;height:158px!important;border-radius:18px!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.65))!important;box-sizing:border-box!important;margin-inline:auto!important}
+.mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster,.news-img.is-poster,.poster-full-wrap{position:relative!important;overflow:hidden!important;clip-path:inset(0 round 12px)!important}
+.mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.diary-poster img,.follow-poster img,.condensed-poster img,.top-rated-poster img,.film-card img,.news-img.is-poster img,img.rel-poster,img.sug-poster{display:block!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;border:0!important;box-sizing:border-box!important}
+.detail-hero img.pimg-detail{overflow:hidden!important;clip-path:inset(0 round 16px)!important}
+
+
+
 
 `;
 document.head.appendChild(_cs); }catch{}
@@ -1931,8 +1991,9 @@ try{
    const _src0=img.currentSrc||img.src;
    if(img.dataset.fitSrc===_src0) return; /* v180 perf: refitting every poster on every DOM mutation forced layout reads (clientWidth) mid-scroll — freeze/lag */
    img.dataset.fitSrc=_src0;
-   /* card frames are 2/3 by design; only detail measures */
-   const frame=img.classList.contains("pimg-detail")&&img.clientWidth&&img.clientHeight?img.clientWidth/img.clientHeight:2/3;
+   /* 2026-12-26 unified ratio (Ahmad): EVERY poster frame is 2/3,
+      detail included — no natural-ratio detail, no 16/9 backdrop. */
+   const frame=2/3;
    const ratio=img.naturalWidth/img.naturalHeight;
    /* v180 (Ertugrul): landscape art in a portrait card is a backdrop/
       title-card, never a poster — replace it via the bypass chain
@@ -1943,10 +2004,21 @@ try{
       ratio (0.56-0.76) now shape-retries once per source through
       the alternate chain for a true 2/3 poster; the whole
       original stays if no better art exists. */
-   if((ratio>0.76||ratio<0.56)&&!img.classList.contains("pimg-detail")&&img.dataset.posterTitle&&img.dataset.shapeRetrySrc!==_src0){
+   if((ratio>0.76||ratio<0.56)&&img.dataset.posterTitle&&img.dataset.shapeRetrySrc!==_src0){
      img.dataset.shapeRetrySrc=_src0;
      setTimeout(()=>{ try{ window.__mmzPosterRetry&&window.__mmzPosterRetry(img); }catch{} },60);
    }
+   /* 2026-12-26 (Ahmad, Omar detail: «البوستر مش واضح ليه»): the
+      IMDb original itself is small, so UX1200 only upscaled blur.
+      Generally: art narrower than the frame's device pixels
+      sharp-retries once through the alternate chain (Wikipedia/
+      iTunes/TVMaze) bypassing this source; whole original stays
+      if nothing sharper exists. */
+   try{ const need=(img.clientWidth||0)*Math.min(window.devicePixelRatio||1,3)*0.9;
+     if(need>300&&img.naturalWidth<need&&img.dataset.posterTitle&&img.dataset.sharpRetrySrc!==_src0){
+       img.dataset.sharpRetrySrc=_src0; img.dataset.forceSharp="1";
+       setTimeout(()=>{ try{ window.__mmzPosterRetry&&window.__mmzPosterRetry(img); }catch{} },80);
+     } }catch{}
    const wrap=img.parentElement;
    /* v177: blur fill belongs ONLY to a dedicated poster frame.
       A suggestion img's parent is the row <button> — wrapping it
@@ -1954,13 +2026,9 @@ try{
       rectangle, tiny poster, title buried). */
    const frameWrap=wrap&&wrap.matches&&wrap.matches(".mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster")?wrap:null;
    if(wrap&&!frameWrap) wrap.classList.remove("poster-full-wrap");
-   /* v177: landscape/backdrop art (ratio>1.05) in detail is a
-      16/9 banner, not a portrait poster with giant blur bars. */
-   if(img.classList.contains("pimg-detail")&&ratio>1.05){
-     img.classList.remove("poster-full"); img.classList.add("poster-backdrop");
-     img.style.removeProperty("object-fit"); img.style.removeProperty("object-position");
-     img.style.removeProperty("--poster-bg"); return;
-   }
+   /* 2026-12-26: landscape art in detail is no longer a 16/9
+      cover-cropped banner; it shape-retries for true 2/3 art and
+      meanwhile sits whole/contain in the same equal 2/3 frame. */
    img.classList.remove("poster-backdrop");
    if(Math.abs(ratio-frame)/frame<=0.003){ /* v181: even ~1% crop can cut title letters at poster edges */
      img.classList.remove("poster-full");
@@ -2275,7 +2343,7 @@ try{
    «النبذة غير متاحة»). General fix: every write is quota-aware
    (prune rebuildables, retry once), caches are byte/count capped
    in memory AND storage, user data is never pruned. */
-const MMZ_REBUILDABLE=/^(posters|avail-cache|ratings-cache|titleInfo|releases-cache|news-cache|trending-cache|awards-cache|boxoffice-cache|onthisday-cache|tr-cache|personPages\d*|titlePeople\d*|episodes\d*|proxy-health)$/;
+const MMZ_REBUILDABLE=/^(posters|avail-cache|ratings-cache|titleInfo|releases-cache|news-cache|trending-cache|awards-cache|boxoffice-cache|onthisday-cache|tr-cache|reviews-cache-v\d+|personPages\d*|titlePeople\d*|episodes\d*|proxy-health)$/;
 /* v172 (Ahmad 19:50): «مش عايزين limit… عايزين نعيش حياتنا».
    localStorage (~5MB/origin) now holds USER data only. Every
    rebuildable cache lives in IndexedDB — quota is a large share of
@@ -2338,9 +2406,55 @@ const store = {
         return localStorage.getItem("mmz-"+k)===raw; } catch { return false; }
     } },
 };
+/* 2026-12-26 (Ahmad: «عايزين طريق كل تحديث جديد يشيل كاش القديم»):
+   every new VERSION purges STALE DERIVED caches once at boot —
+   translations, titleInfo (synopses), news, people, episodes,
+   availability — so wording/data fixed by the update can never be
+   served from the old cache (Billy Knight ركيكة lived in both
+   tr-cache and titleInfo). USER data is never touched (library,
+   diary, ratings, lists, reminders, profile, backup…), verified
+   rating numbers survive (dashes after every update would hurt),
+   and feed snapshots (trending/box-office/releases) survive so
+   sections paint instantly while they revalidate. Purged keys are
+   marked written so IDB hydration cannot resurrect them. */
+try{ const _cv=localStorage.getItem("mmz-cache-version");
+  if(_cv&&_cv!==VERSION){
+    const _purge=new Set(["tr-cache","titleInfo","news-cache","avail-cache","proxy-health","reviews-cache-v2","reviews-cache-v3"]);
+    for(let i=0;i<localStorage.length;i++){ const lk=localStorage.key(i);
+      if(lk&&lk.startsWith("mmz-")&&/^(personPages\d*|titlePeople\d*|episodes\d*)$/.test(lk.slice(4))) _purge.add(lk.slice(4)); }
+    ["personPages126","titlePeople170","episodes127"].forEach(k=>_purge.add(k));
+    for(const k of _purge){ _idbMem.delete(k); _idbWritten.add(k); _idbDel(k);
+      try{ localStorage.removeItem("mmz-"+k); }catch{} }
+  }
+  localStorage.setItem("mmz-cache-version",VERSION);
+}catch{}
 /* Hydrate caches from IndexedDB, merge into live objects (in-session
    writes win), migrate any legacy localStorage cache leftovers, repaint. */
 _idbOpen().then(db=>{ if(!db) return;
+  /* 2026-12-26 (Ahmad: «بيغيب ليه الرصد»): trending/box-office sat
+     on «جارٍ رصد…» although a cache existed — hydration read ALL
+     caches (posters/titleInfo megabytes) in one getAll, then the
+     repaint waited in the idle queue that pauses while scrolling.
+     Feed snapshots now hydrate FIRST by targeted get and repaint
+     next frame; the full merge follows behind. */
+  try{ const feedKeys=[["trending-cache","trendingCache","trending",()=>trendingSection],
+      ["boxoffice-cache","boxOfficeCache","boxoffice",()=>boxOfficeSection],
+      ["releases-cache","releasesCache",null,null],["news-cache","newsCache","news",()=>newsSection],
+      ["awards-cache","awardsCache","awards",()=>awardsSection],
+      ["onthisday-cache","onThisDayCache","onday",()=>onThisDaySection]];
+    const tx0=db.transaction("kv","readonly"), os0=tx0.objectStore("kv");
+    feedKeys.forEach(([k,fk,sec,fn])=>{ if(_idbWritten.has(k)) return;
+      const rq=os0.get(k);
+      rq.onsuccess=()=>{ try{ const raw=rq.result;
+        if(typeof raw!=="string"||_idbWritten.has(k)) return;
+        _idbMem.set(k,raw); const data=JSON.parse(raw);
+        if(typeof state!=="undefined"&&data&&(!state[fk]||(data.fetchedAt||0)>(state[fk].fetchedAt||0))){
+          state[fk]=data;
+          if(sec&&window.__mmzBooted&&typeof bootSectionsPending!=="undefined"&&!bootSectionsPending
+             &&typeof refreshSectionById==="function")
+            requestAnimationFrame(()=>refreshSectionById(sec,fn(),{anchor:true}));
+        } }catch{} }; });
+  }catch{}
   try{ const tx=db.transaction("kv","readonly"), os=tx.objectStore("kv");
     const kr=os.getAllKeys(), vr=os.getAll();
     tx.oncomplete=()=>{ try{
@@ -2364,7 +2478,7 @@ _idbOpen().then(db=>{ if(!db) return;
         if(oc&&data&&typeof data==="object")
           for(const [kk,vv] of Object.entries(data)) if(!(kk in oc)) oc[kk]=vv;
         const fk=feedMap[k];
-        if(fk&&typeof state!=="undefined"&&data&&(!state[fk]||(data.at||0)>(state[fk].at||0)))
+        if(fk&&typeof state!=="undefined"&&data&&(!state[fk]||(data.fetchedAt||0)>(state[fk].fetchedAt||0)))
           state[fk]=data;
         try{ localStorage.removeItem("mmz-"+k); }catch{} });
       /* legacy leftovers never read this session: move them too */
@@ -4440,7 +4554,7 @@ const linkEvidence=key=>accountLinked(key)||(Array.isArray(state.syncTargets)&&s
    tile sits behind the image and is revealed only if the icon fails
    to load (offline first visit / blocked) — never the default. */
 const BRAND_DOMAIN={imdb:"imdb.com",letterboxd:"letterboxd.com",rottentomatoes:"rottentomatoes.com",
- tmdb:"themoviedb.org",trakt:"trakt.tv",anilist:"anilist.co",mal:"myanimelist.net",
+ tmdb:"themoviedb.org",trakt:"trakt.tv",anilist:"anilist.co",mal:"myanimelist.net",metacritic:"metacritic.com",
  netflix:"netflix.com",max:"max.com",disneyplus:"disneyplus.com",primevideo:"primevideo.com",
  appletv:"tv.apple.com",hulu:"hulu.com",paramountplus:"paramountplus.com",peacock:"peacocktv.com",
  youtube:"youtube.com",crunchyroll:"crunchyroll.com",shahid:"shahid.mbc.net",watchit:"watchit.com",
@@ -4458,6 +4572,7 @@ const PLATFORM_LOGO={
     tomato read all-red. Body first, then ONE thick green stem +
     calyx drawn over it — ~3px of green stem even at 16px. */
  rottentomatoes:`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="14.6" rx="9.6" ry="8.2" fill="#fa320a"/><path d="M2.8 6.2C5.6 4.7 8.3 5.1 10.1 6.7c.4-2.5 1.9-4.6 4.5-5.6l1.2 1.8c-1.6.9-2.4 2.1-2.6 3.8 2-1.6 5-1.9 8-.5-1.6 2.6-4.3 3.7-6.9 3.1L12 11.4 9.7 9.3C7.1 9.9 4.4 8.8 2.8 6.2z" fill="#27ae45" stroke="#0b6b2a" stroke-width=".65" stroke-linejoin="round"/></svg>`,
+ metacritic:`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="24" height="24" rx="5" fill="#0b0b0b"/><path d="M5 18V6l7 7 7-7v12h-4.2v-6.4L12 14.4 9.2 11.6V18z" fill="#ffcc34"/></svg>`,
  letterboxd:`<svg viewBox="0 0 30 18" aria-hidden="true" focusable="false"><rect width="30" height="18" rx="4" fill="#14181c"/><circle cx="9" cy="9" r="4.6" fill="#ff8000"/><circle cx="15" cy="9" r="4.6" fill="#00e054" fill-opacity=".92"/><circle cx="21" cy="9" r="4.6" fill="#40bcf4" fill-opacity=".92"/></svg>`};
 const STAR_SVG=`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3 1.1-6.4L2.6 9.4l6.5-.9z"/></svg>`;
 function brandIcon(key){
@@ -5951,7 +6066,7 @@ function scheduleResumeWork(source){
   scheduleIdleWork("resume-sync",()=>{ const r=processSync(source||"visible"); if(r?.changed) backgroundRender(); },{delay:900,gap:350});
   scheduleIdleWork("resume-reminders",()=>{ checkReleaseReminders(); checkNewInstallments(); },{delay:1300,gap:350});
   scheduleIdleWork("resume-posters",()=>loadPosters(),{delay:1700,gap:500});
-  scheduleIdleWork("resume-feeds",()=>autoRefreshFeeds(),{delay:2300,gap:500});
+  scheduleIdleWork("resume-feeds",()=>autoRefreshFeeds(),{delay:600,gap:500});
 }
 function fillBootSections(){
   if(bootFillScheduled||!bootSectionsPending) return;
@@ -7818,6 +7933,12 @@ function fixSynopsisPhrasing(text){
   t=t.replace(/(أدرك|يدرك) أنه يجب أن/g,"$1 أن عليه أن");
   t=t.replace(/الجمال الناقص ل([\u0600-\u06FF]+)/g,"جمال $1 غير الكامل");
   t=t.replace(/ببطولة\s+/g,"من بطولة ");
+  /* broken-source plot MT (Billy Knight): imperative «اتبع X وY»,
+     «مسيرتهما المهنية الطموحة كصانعي أفلام», «صندوق من النصوص» */
+  t=t.replace(/^اتبع\s+/,"تابع ");
+  t=t.replace(/مسيرتهما المهنية الطموحة كصانعي أفلام/g,"طموحهما لبناء مسيرة في صناعة الأفلام");
+  t=t.replace(/صندوق من النصوص غير (المكتملة|المنتهية)/g,"صندوق نصوص غير مكتملة");
+  t=t.replace(/وذكريات قديمة من والد/g,"وما تحمله ذكرى قديمة من والد");
   const GENRE="(?:كوميديا|دراما|إثارة|رعب|جريمة|أكشن|حركة|فيلم|مسلسل|أنمي|عائلية|تاريخية|موسيقية|رومانسية|درامية|هندي|هندية|مصري|مصرية)";
   const STOP="بصري|بصرية|بالألوان|بلا|بمدينة|بقرية|بعنوان|باسم|بشكل|بصورة|بقصة|بأجواء|بأسلوب|بنكهة|بطابع|بروح|بقلب|بلمسة|بموسيقى|بألوان|بأداء|بتمثيل|بإخراج|بتوقيع|بنابض|بمبهج";
   const NAME="[\\u0621-\\u064A]{3,}";
@@ -8107,9 +8228,9 @@ const markPosterVerified=(title,year,type)=>{ posterVerified.add(posterIdentityK
    the guarded chain (IMDb primary first for global titles) and swapped
    in place; embedded famous art is exempt (never swapped). Bump the
    epoch key whenever poster-variant policy changes. */
-const posterVariantChecked=new Set(store.get("poster-variant-v264",[])||[]);
+const posterVariantChecked=new Set(store.get("poster-variant-v265",[])||[]);
 const markPosterVariantChecked=(title,year,type)=>{ posterVariantChecked.add(posterIdentityKey(title,year,type));
-  try{ store.set("poster-variant-v264",[...posterVariantChecked].slice(-4000)); }catch{} };
+  try{ store.set("poster-variant-v265",[...posterVariantChecked].slice(-4000)); }catch{} };
 const animePosterTrusted=u=>!!u&&!posterPrintCover(u)
   &&(/s4\.anilist\.co/i.test(u)||animePosterVerified.has(posterCanon(u)));
 /* v178 (Ahmad 20:23): «English poster» means the TITLE IS WRITTEN
@@ -8332,7 +8453,7 @@ const titleAliases=t=>[...new Set([canonTitle(t),...(LOOKUP_ALIASES[canonTitle(t
    carries a cache version; bumping it forces one fresh fetch of the
    right-sized file, then cache-first speed resumes. Stored/canonical
    URLs stay clean (posterCanon strips the bust). */
-const POSTER_CACHE_BUST="mmzv=3";
+const POSTER_CACHE_BUST="mmzv=4";
 const bustPoster=u=>!u||/^data:/.test(u)||u.includes("mmzv=")?u:u+(u.includes("?")?"&":"?")+POSTER_CACHE_BUST;
 const posterSizedRaw=(u,w)=>{ if(!u) return u;
   if(/image\.tmdb\.org|media\.themoviedb\.org/.test(u)){ const tw=w<=185?185:w<=342?342:w<=500?500:w<=780?780:0;
@@ -8632,8 +8753,10 @@ window.__mmzPosterRetry=async img=>{
        cover although IMDb art exists): non-ratio art shape-retries
        and keeps the whole original; ratio art simply stays. */
     const ratio=img.naturalWidth/img.naturalHeight;
-    if(ratio>=0.56&&ratio<=0.76) return;
-    if(ratio>0.76||ratio<0.56){
+    const sharp=img.dataset.forceSharp==="1";
+    if(ratio>=0.56&&ratio<=0.76&&!sharp) return;
+    if(ratio>0.76||ratio<0.56||sharp){
+      delete img.dataset.forceSharp;
       const tried=new Set((img.dataset.shapeTried||"").split("\n").filter(Boolean));
       tried.add(posterCanon(broken));
       img.dataset.shapeTried=[...tried].join("\n");
@@ -9594,11 +9717,18 @@ function wikiCandidateOk(m,pageTitle,extract,description){
 const trCache=store.get("tr-cache",{});
 /* translation era 2 (Bing LLM): every Google/MyMemory-era cached
    chunk is dropped once, or the ركيكة wording would live forever */
-if(trCache["\0era"]!==2){ for(const k of Object.keys(trCache)) delete trCache[k];
-  trCache["\0era"]=2; try{ store.set("tr-cache",trCache); }catch{} }
-async function translateAr(text){
+if(trCache["\0era"]!==3){ for(const k of Object.keys(trCache)) delete trCache[k];
+  trCache["\0era"]=3; try{ store.set("tr-cache",trCache); }catch{} }
+async function translateAr(text){ const r=await translateArQ(text); return r?r.text:null; }
+async function translateArQ(text){
   const t=decodeTextEntities(String(text||"")).slice(0,900); if(!t) return null;
-  if(trCache[t]) return fixSynopsisPhrasing(trCache[t]);
+  /* quality tiers: Bing-LLM (q2) caches long; literal fallback (q1)
+     is a stopgap for hours, never permanent — caching Google
+     verbatim as final was why Billy Knight stayed ركيكة after the
+     Bing fix (Bing session had silently died, see worker). */
+  const hit=trCache[t];
+  if(hit&&typeof hit==="object"&&hit.t&&(hit.q===2||Date.now()-(hit.at||0)<6*3600*1000))
+    return {text:fixSynopsisPhrasing(hit.t),q:hit.q||1};
   /* 2026-12-26 quality root (Ahmad, Tangles: «القصه اقرا كده وقولي
      ايه رأيك» — ركيكة, verified Google gtx verbatim: «تجريد ميدج
      من شخصية ميدج… الجمال الناقص لعائلتها»). Two roots: (1) the
@@ -9609,10 +9739,10 @@ async function translateAr(text){
      sentence chunks <=420 (a MyMemory limit) broke pronoun and
      context flow, so the WHOLE text goes in one request and only
      the MyMemory last resort chunks. Cached by whole text. */
-  let out=null;
+  let out=null, outQ=1;
   try{ const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
     const j=await fetchProxyJson(`${base}/translate?q=${enc(t)}`,9000);
-    if(j?.text&&/[\u0600-\u06FF]/.test(j.text)) out=j.text; }catch{}
+    if(j?.text&&/[\u0600-\u06FF]/.test(j.text)){ out=j.text; outQ=j.source==="bing-llm"?2:1; } }catch{}
   if(!out){ try{ const r=await fetchT(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=${enc(t)}`,{},4000);
       if(r.ok){ const j=await r.json().catch(()=>null);
         const g=(Array.isArray(j?.[0])?j[0].map(x=>x?.[0]||"").join(""):"")||null;
@@ -9634,9 +9764,9 @@ async function translateAr(text){
     if(parts.length) out=parts.join(" "); }
   if(!out) return null;
   out=decodeTextEntities(out).trim();
-  trCache[t]=out; capCacheObj(trCache,1200); trCache["\0era"]=2;
+  trCache[t]={t:out,q:outQ,at:Date.now()}; capCacheObj(trCache,1200); trCache["\0era"]=3;
   store.set("tr-cache",trCache);
-  return fixSynopsisPhrasing(out);
+  return {text:fixSynopsisPhrasing(out),q:outQ};
 }
 
 /* v89 (Ahmad 19:43): «النبذة تعرّفني موضوعه» — a synopsis is the
@@ -9859,7 +9989,7 @@ async function fetchTitleInfoInner(m,opts){
   if(!info.synopsis){ const pp=await capP(proxyPlotP,4000); /* proxy ran in parallel from the start; by now it has had ~5s+ */
     if(pp&&!info.synopsisEn) info.synopsisEn=pp; }
   if(!info.trailerId&&!opts?.noTrailer) fetchTrailerId(m,info,key); // v90: background, never blocks synopsis; v121 card synopses skip it
-  if(!info.synopsis&&info.synopsisEn){ try{ const tr=await Promise.race([translateAr(info.synopsisEn),new Promise(r=>setTimeout(()=>r(null),9000))]); if(tr){info.synopsis=tr;info.synopsisLang="ar";info.synTrV=2; delete info.synopsisEn;} }catch{} }
+  if(!info.synopsis&&info.synopsisEn){ try{ const tr=await Promise.race([translateArQ(info.synopsisEn),new Promise(r=>setTimeout(()=>r(null),9000))]); if(tr?.text){info.synopsis=tr.text;info.synopsisLang="ar";info.synTrV=tr.q===2?2:1; if(tr.q===2) delete info.synopsisEn;} }catch{} }
   if(info.genres?.length){ const lib=state.movies.find(x=>canonTitle(x.title)===m.title&&(!m.year||!x.year||x.year===m.year));
     if(lib&&!(lib.genres&&lib.genres.length)){ lib.genres=genreKeysOf(info.genres); save(); } }
   info.genresTriedAt=Date.now();
@@ -10092,7 +10222,7 @@ function peopleHtml(info){
   if(!makerList.some(p=>p.role==="creator")&&info.writers?.length)
     makerList.push(...info.writers.slice(0,2).map(p=>({...p,role:"writer"})));
   const dirs=makerList.length?`<h3>صنّاع العمل والإخراج 🎬</h3><div class="director-row">${makerList.map(p=>personBtn(p,"director-chip",
-    `${p.photo?`<img src="${esc(posterSized(p.photo,100))}" alt="" loading="lazy" decoding="async">`:`<span class="person-fall">🎬</span>`}<span class="director-chip-txt"><span dir="ltr">${esc(p.name)}</span><small>${roleAr(p.role)}</small></span>`)).join("")}</div>`:"";
+    `${p.photo?`<img src="${esc(posterSized(p.photo,200))}" alt="" loading="lazy" decoding="async">`:`<span class="person-fall">🎬</span>`}<span class="director-chip-txt"><span dir="ltr">${esc(p.name)}</span><small>${roleAr(p.role)}</small></span>`)).join("")}</div>`:"";
   const cast=info.cast?.length?`<h3>${info.type==="anime"?"المؤدون الصوتيون 🎙️":"الممثلون المشاركون 🎭"}</h3><ul class="people-row">${info.cast.map(p=>`<li>${personBtn(p,"person-card",
     `${p.photo?`<img src="${esc(posterSized(p.photo,200))}" alt="صورة ${esc(p.name)}" loading="lazy" decoding="async">`:`<span class="person-fall">🎭</span>`}<span class="person-name" dir="ltr">${esc(p.name)}</span>${p.character?`<span class="person-char" dir="ltr">${esc(p.character)}</span>`:`<span class="person-char person-char-unknown">الشخصية غير معلنة بعد</span>`}`)}</li>`).join("")}</ul>`:"";
   return originDetailHtml(data)+family+dirs+cast;
@@ -10115,7 +10245,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
   d.classList.add("person-mode");
   const cached=personCache[id]?.data?.ok?personCache[id].data:null;
   const hero=(stateHtml)=>`<button type="button" class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
-    <div class="person-hero">${photoHint?`<img src="${esc(posterSized(photoHint,300))}" alt="" onerror="this.remove()" decoding="async" style="border-radius:50%;object-fit:contain;object-position:center;background:linear-gradient(160deg,#1b1630,#0d0b18)">`:`<span class="person-fall">🎭</span>`}
+    <div class="person-hero">${photoHint?`<img src="${esc(posterSized(photoHint,300))}" alt="" onerror="this.remove()" decoding="async" style="border-radius:18px;object-fit:contain;object-position:center;background:linear-gradient(160deg,#1b1630,#0d0b18)">`:`<span class="person-fall">🎭</span>`}
     <h2 dir="ltr">${esc(name||"")}</h2>${stateHtml}</div>`;
   /* v127: ONE state at a time — loading OR error+retry, never both
      (Ozu showed «جارٍ الجلب» above the error, empty and floating).
@@ -10184,7 +10314,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
     .forEach(t=>{ if(!upcomingById.has(t.imdbId||t.title)) upcomingById.set(t.imdbId||t.title,t); });
   const upcoming=[...upcomingById.values()];
   d.innerHTML=`<button type="button" class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
-    <div class="person-hero">${data.photo?`<img src="${esc(posterSized(data.photo,300))}" alt="" onerror="this.remove()" decoding="async" style="border-radius:50%;object-fit:contain;object-position:center;background:linear-gradient(160deg,#1b1630,#0d0b18)">`:`<span class="person-fall">🎭</span>`}
+    <div class="person-hero">${data.photo?`<img src="${esc(posterSized(data.photo,300))}" alt="" onerror="this.remove()" decoding="async" style="border-radius:18px;object-fit:contain;object-position:center;background:linear-gradient(160deg,#1b1630,#0d0b18)">`:`<span class="person-fall">🎭</span>`}
     <h2 dir="ltr">${esc(data.name)}</h2>
     <p class="dim" style="margin:0">${(data.professions||[]).map(p=>PROF_AR[p]||p).join(" · ")}</p>
     ${data.birthDate?`<p class="dim person-fact">${personGender(data)==="f"?"وُلدت":personGender(data)==="m"?"وُلد":"تاريخ الميلاد:"} ${esc(personDateAr(data.birthDate))}</p>`:""}
@@ -10508,10 +10638,10 @@ async function toggleEpOpen(box,ctx,data,b){
    the section loads once when it approaches the viewport, cached
    on-device for 7 days (6h for an honest empty), and paints in
    place below what he is reading. Sources stay labelled —
-   Rotten Tomatoes critics; IMDb / Rotten Tomatoes / Letterboxd
+   Rotten Tomatoes + Metacritic critics; IMDb / Rotten Tomatoes / Letterboxd
    audience — short translated excerpts, full review at source. */
-const reviewsCache=store.get("reviews-cache-v2",{});
-const REVIEW_SRC={imdb:"IMDb",rottentomatoes:"Rotten Tomatoes",letterboxd:"Letterboxd"};
+const reviewsCache=store.get("reviews-cache-v3",{});
+const REVIEW_SRC={imdb:"IMDb",rottentomatoes:"Rotten Tomatoes",letterboxd:"Letterboxd",metacritic:"Metacritic"};
 function reviewDateAr(iso){ if(!iso) return "";
   try{ return new Date(iso+"T12:00:00").toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"long",year:"numeric"}); }
   catch{ return iso; } }
@@ -10535,16 +10665,16 @@ function paintReviews(box,data){
   const critics=data?.critics||[],audience=data?.audience||[];
   if(!critics.length&&!audience.length){
     box.innerHTML=`<div class="reviews-head"><h3>آراء النقاد والجمهور</h3></div>
-    <p class="reviews-note">لا آراء منشورة بعد لهذا العنوان في IMDb وRotten Tomatoes وLetterboxd.</p>`; return; }
+    <p class="reviews-note">لا آراء منشورة بعد لهذا العنوان في IMDb وRotten Tomatoes وMetacritic وLetterboxd.</p>`; return; }
   const first=critics.length?"critics":"audience";
   const panel=(kind,list)=>`<div class="reviews-list" data-review-panel="${kind}"${kind===first?"":" hidden"}>${
-    list.length?list.map(reviewCardHtml).join(""):`<p class="reviews-note">${kind==="critics"?"لا آراء نقاد منشورة بعد في Rotten Tomatoes لهذا العنوان.":"لا آراء جمهور منشورة بعد في المصادر الثلاثة لهذا العنوان."}</p>`}</div>`;
+    list.length?list.map(reviewCardHtml).join(""):`<p class="reviews-note">${kind==="critics"?"لا آراء نقاد منشورة بعد في Rotten Tomatoes وMetacritic لهذا العنوان.":"لا آراء جمهور منشورة بعد في مصادر الجمهور لهذا العنوان."}</p>`}</div>`;
   box.innerHTML=`<div class="reviews-head"><h3>آراء النقاد والجمهور</h3>
     <div class="reviews-tabs" role="tablist" aria-label="نوع الآراء">
       <button type="button" class="reviews-tab${first==="critics"?" on":""}" data-review-tab="critics" role="tab" aria-selected="${first==="critics"}">النقاد (${critics.length})</button>
       <button type="button" class="reviews-tab${first==="audience"?" on":""}" data-review-tab="audience" role="tab" aria-selected="${first==="audience"}">الجمهور (${audience.length})</button>
     </div></div>
-    <p class="reviews-note">مقتطفات قصيرة مترجمة، كل رأي منسوب لمصدره — النقاد من Rotten Tomatoes، والجمهور من IMDb وRotten Tomatoes وLetterboxd، وآراء الحرق مستبعدة.</p>
+    <p class="reviews-note">${data.metascore!=null?`<span class="review-rate" dir="ltr">Metascore ${esc(data.metascore)}/100</span>${data.metascoreCount?` من ${esc(data.metascoreCount)} ناقدًا على Metacritic`:""} · `:""}مقتطفات قصيرة مترجمة، كل رأي منسوب لمصدره — النقاد من Rotten Tomatoes وMetacritic، والجمهور من IMDb وRotten Tomatoes وLetterboxd، وآراء الحرق مستبعدة.</p>
     ${panel("critics",critics)}${panel("audience",audience)}`;
   box.querySelectorAll("[data-review-tab]").forEach(b=>b.onclick=()=>{
     box.querySelectorAll("[data-review-tab]").forEach(x=>{ const on=x===b;
@@ -10563,11 +10693,11 @@ async function fetchReviewsFor(m){
     const alt=m.originalTitle&&m.originalTitle!==primary?m.originalTitle:(primary!==m.title?m.title:null);
     const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
     const j=await fetchProxyJson(`${base}/reviews?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(ext.imdb||"")}&alt=${enc(alt||"")}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}`,16000,{attempts:1,cacheBust:false});
-    const data={critics:Array.isArray(j.critics)?j.critics:[],audience:Array.isArray(j.audience)?j.audience:[],at:Date.now()};
+    const data={critics:Array.isArray(j.critics)?j.critics:[],audience:Array.isArray(j.audience)?j.audience:[],metascore:j.metascore??null,metascoreCount:j.metascoreCount??null,at:Date.now()};
     reviewsCache[k]=data;
     const keys=Object.keys(reviewsCache).sort((a,b)=>(reviewsCache[b]?.at||0)-(reviewsCache[a]?.at||0));
     keys.slice(300).forEach(x=>delete reviewsCache[x]);
-    try{ store.set("reviews-cache-v2",reviewsCache); }catch{}
+    try{ store.set("reviews-cache-v3",reviewsCache); }catch{}
     return data;
   })();
   _reviewsInflight.set(k,job);
@@ -10576,7 +10706,8 @@ async function fetchReviewsFor(m){
 function wireReviews(d,m){
   const box=$("#dReviews",d); if(!box) return;
   const k=ratingsKey(m.title,m.year),cached=reviewsCache[k];
-  const ttl=cached&&(cached.critics?.length||cached.audience?.length)?7*24*3600e3:6*3600e3;
+  const _untr=cached&&[...(cached.critics||[]),...(cached.audience||[])].some(r=>!r.translated&&!/[\u0600-\u06FF]/.test(String(r.text||"").slice(0,120)));
+  const ttl=_untr?3600e3:cached&&(cached.critics?.length||cached.audience?.length)?7*24*3600e3:6*3600e3;
   if(cached&&Date.now()-(cached.at||0)<ttl){ paintReviews(box,cached); return; }
   let started=false;
   const load=()=>{ if(started) return; started=true;
@@ -10674,7 +10805,7 @@ function openDetail(m,restoring){
     <p class="detail-rate-hint">${stars?"اضغط نجمة أخرى لتغيير تقييمك، أو نفس النجمة لإزالته — يُحفظ فورًا.":"اضغط نجمة لتقييمه — يُحفظ تقييمك هنا فورًا."}</p>
   </section>`}
   <div id="dPeople"><p class="dim" role="status">جارٍ جلب الطاقم والتصنيف العمري…</p></div>
-  ${_unreleased?"":`<section class="reviews-sec" id="dReviews" aria-label="آراء النقاد والجمهور"><div class="reviews-head"><h3>آراء النقاد والجمهور</h3></div><p class="reviews-note" role="status">تُجلب الآراء من IMDb وRotten Tomatoes وLetterboxd عند الوصول إلى هذا القسم…</p></section>`}
+  ${_unreleased?"":`<section class="reviews-sec" id="dReviews" aria-label="آراء النقاد والجمهور"><div class="reviews-head"><h3>آراء النقاد والجمهور</h3></div><p class="reviews-note" role="status">تُجلب الآراء من IMDb وRotten Tomatoes وMetacritic وLetterboxd عند الوصول إلى هذا القسم…</p></section>`}
   ${(m.type==="series"||m.type==="anime")?`<h3 class="ep-head">المواسم والحلقات 📺<span class="ep-season-count" id="dSeasonCount" hidden></span></h3><div id="dEpisodes"><p class="dim" role="status">جارٍ جلب المواسم والحلقات…</p></div>`:""}
   <h3>الإعلان 🎬</h3>
   <div id="dTrailer" style="position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000">
@@ -14212,8 +14343,17 @@ function autoRefreshFeeds(){
   /* onday second, not last: it is the only date-bound section
      with no same-day cache on a fresh morning, so staggering it
      behind five feeds + userBusy pauses left it empty longest. */
+  /* 2026-12-26: an EMPTY trending/box-office section must not wait
+     behind the idle queue (paused while scrolling) + stagger —
+     the fetch is async and paints in place, so it starts now;
+     cached sections revalidate in the background as before. */
+  const emptyTrend=!state.trendingCache?.movies?.length&&!state.trendingCache?.series?.length;
+  const emptyBox=!state.boxOfficeCache?.items?.length;
+  if(emptyTrend) refreshTrending(false);
+  if(emptyBox) refreshBoxOffice(false);
   [["releases",refreshReleases],["onday",refreshOnThisDay],
-   ["trending",refreshTrending],["boxoffice",refreshBoxOffice],
+   ...(emptyTrend?[]:[["trending",refreshTrending]]),
+   ...(emptyBox?[]:[["boxoffice",refreshBoxOffice]]),
    ["news",refreshNews],["awards",refreshAwards]
   ].forEach(([key,fn],i)=>scheduleIdleWork("feed-"+key,()=>fn(false),
     {delay:i*450,gap:450}));
@@ -15064,7 +15204,7 @@ function calendarSection(){
     const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${x.year||""}" data-rel-type="${x.type||"movie"}" data-rel-iso="${x.iso||""}" data-rel-label="${esc(dateLabelAr(x.iso))}"`;
     return `<li class="cal-row" data-card-title="${esc(x.title)}" data-card-year="${x.year||""}" data-card-type="${x.type||"movie"}">
       <button type="button" class="cal-poster" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="${x.type||"movie"}" aria-label="صفحة ${esc(x.title)}" style="background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
-        <span class="mini-fall font-display" dir="ltr">${titleHtml(x.title)}</span>
+        ${x.poster||posterFor(x.title)?`<span class="mini-fall font-display" dir="ltr">${titleHtml(x.title)}</span>`:`<span class="mini-noposter-cover"><span aria-hidden="true">🎬</span><span>لم يُنشر ملصق رسمي بعد</span><span class="noposter-title" dir="ltr">${titleHtml(x.title)}</span></span>`}
         ${posterImg(x.title,"pimg",{year:x.year,type:x.type,poster:x.poster||null})}
       </button>
       <div class="cal-main">
@@ -15715,7 +15855,7 @@ let rtLbTimer=null;
 function scheduleRtLb(ms){ clearTimeout(rtLbTimer);
   rtLbTimer=setTimeout(()=>{ if(document.visibilityState==="visible") fillRtLb(); else scheduleRtLb(30000); },ms); }
 scheduleIdleWork("boot-ratings",()=>fillRtLb(),{delay:900,gap:300});
-scheduleIdleWork("boot-feeds",()=>autoRefreshFeeds(),{delay:1800,gap:600}); /* v164 news sniffing after first paint */ /* v110: site updates releases by itself, after first paint */ // v101: ratings fill after first paint settles
+scheduleIdleWork("boot-feeds",()=>autoRefreshFeeds(),{delay:250,gap:600}); /* v164 news sniffing after first paint */ /* v110: site updates releases by itself, after first paint */ // v101: ratings fill after first paint settles
 
 async function fetchProxyImport(key,account){
   const url=proxyImportUrl(key,account); if(!url) return null;
