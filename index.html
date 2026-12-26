@@ -13,7 +13,7 @@
      Absolute URLs: crawlers do not resolve relative image paths. -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MMZ — My Movie Zone">
-<meta property="og:title" content="MMZ — My Movie Zone | منطقة أفلامي">
+<meta property="og:title" content="MMZ — My Movie Zone | ركن أفلامي">
 <meta property="og:description" content="MMZ — My Movie Zone in Arabic and English: films, series and anime, watchlist, diary and calendar, IMDb, Rotten Tomatoes and Letterboxd ratings, trending, box office, awards, news, and recommendations built on your own taste. MMZ بالعربية والإنجليزية: أفلام ومسلسلات وأنمي، قائمة مشاهدة ويوميات وتقويم، تقييمات IMDb وRotten Tomatoes وLetterboxd، رواج وشباك تذاكر وجوائز وأخبار، وترشيحات تُبنى على ذوقك أنت.">
 <meta property="og:url" content="https://ahmadalganayni.github.io/mmz/">
 <meta property="og:image" content="https://ahmadalganayni.github.io/mmz/icon-512.png">
@@ -24,7 +24,7 @@
 <meta property="og:image:alt" content="شعار MMZ — My Movie Zone">
 <meta property="og:locale" content="ar_EG">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="MMZ — My Movie Zone | منطقة أفلامي">
+<meta name="twitter:title" content="MMZ — My Movie Zone | ركن أفلامي">
 <meta name="twitter:description" content="MMZ — My Movie Zone in Arabic and English: films, series and anime, watchlist, diary and calendar, IMDb, Rotten Tomatoes and Letterboxd ratings, trending, box office, awards, news, and recommendations built on your own taste. MMZ بالعربية والإنجليزية: أفلام ومسلسلات وأنمي، قائمة مشاهدة ويوميات وتقويم، تقييمات IMDb وRotten Tomatoes وLetterboxd، رواج وشباك تذاكر وجوائز وأخبار، وترشيحات تُبنى على ذوقك أنت.">
 <meta name="twitter:image" content="https://ahmadalganayni.github.io/mmz/icon-512.png">
 <meta name="twitter:image:alt" content="شعار MMZ — My Movie Zone">
@@ -68,7 +68,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=263" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=264" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -1995,9 +1995,6 @@ section.plain>p.dim,section.card>p.dim{margin-top:8px}
 .pimg,.libimg,.mini-poster .pimg,.pwrap img,.lib-poster img,.cal-poster .pimg{
   object-fit:cover!important;object-position:center!important;padding:0!important;background:transparent}
 .pimg.contain,.libimg.contain{object-fit:cover!important;padding:0!important}
-/* Baywatch key art has red bars baked into the source image;
-   zoom-crop past them so the frame is filled edge to edge. */
-img[data-poster-title="Baywatch"]{transform:scale(1.5);object-position:center!important}
 /* watched: compact, readable, one-line date, equal sort chips */
 #watched .filters{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 #watched .filters .chip{width:100%;white-space:nowrap}
@@ -4339,6 +4336,106 @@ dialog#detail{overflow-anchor:none!important;scroll-behavior:auto!important}
 .review-orig summary{cursor:pointer!important;color:var(--dim,#a79fb5)!important;font-size:12px!important;font-weight:750!important}
 .review-orig p{margin:6px 0 0!important;line-height:1.75!important;font-size:13.5px!important;color:var(--dim,#a79fb5)!important}
 @media(max-width:360px){.reviews-head{align-items:flex-start!important}.reviews-tabs{width:100%!important}.reviews-tab{flex:1 1 0!important;padding-inline:6px!important}.review-rate{margin-inline-start:0!important}}
+/* ===== 2026-12-25 cropped posters, root (Ahmad, after v263:
+   Bad Day / Ted Lasso still looked cropped). The art was whole
+   (contain) but it was square-ish key art (ratio ~0.8-0.95) in a
+   2/3 frame, so navy bands top/bottom read as a crop, and the
+   shape-retry only fired for true landscape (>1.05). Fix
+   generally: (1) every poster frame in every context is one
+   equal 2/3 gold frame, art always contain/centred, never cover,
+   never a same-art strip — bands, when art is not 2/3, are quiet
+   navy inside the same frame; (2) fitPoster now shape-retries
+   ANY art outside poster ratio (0.56-0.76) through the alternate
+   sources for a true 2/3 poster, keeping the whole original if
+   no better art exists (see __mmzPosterRetry). Detail keeps its
+   natural-ratio frame; news keeps its typed frames. ===== */
+.mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster{aspect-ratio:2/3!important;overflow:hidden!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important}
+.mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.diary-poster img,.follow-poster img,.condensed-poster img,.top-rated-poster img,.film-card img,img.rel-poster,img.sug-poster{object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important}
+.film-card img,img.rel-poster{aspect-ratio:2/3!important}
+
+/* ===== 2026-12-25 gold border thickness, whole-UI audit (Ahmad:
+   widen the poster frame and the film-card frame a little; apply
+   the best scheme for the whole interface). One tiered width
+   scale, decisive and identical in app.js and index.html, on top
+   of the tiered gold colours above:
+   - 2px: large poster frames only (the hero of every card);
+   - 1.5px: film cards, primary surfaces, rating tiles, detail
+     buttons, stat cards, search box, «تقييمي» — clearly present,
+     never a heavy double frame around the 2px poster;
+   - 1.5px also for small poster thumbs (search/diary/follow/
+     compact/calendar/related), where 2px would crowd the art;
+   - 1px stays for dense small elements (rating capsules, genre
+     chips, card action buttons, notices, review cards), so rows
+     stay elegant. Global border-box keeps every outer size and
+     baseline unchanged — only the gold line itself grows. ===== */
+:root{--gold-w-poster:2px;--gold-w-card:1.5px;--gold-w-thumb:1.5px}
+.mini-poster,.pwrap,.lib-poster,.news-img,.film-card .pwrap,.detail-hero img.pimg-detail{border-width:var(--gold-w-poster)!important}
+.poster-full-wrap::after{border-width:var(--gold-w-poster)!important}
+.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster,img.rel-poster,img.sug-poster{border-width:var(--gold-w-thumb)!important}
+.mini,.pcard,.lib-card,.watched-card,.news-card,.award-card,.trend-card,.box-card,.onday-card,.film-card,section.card,.search-card,.home-shortcut,.person-card,.cast-card,.director-chip,.detail-rate-card,.where-sheet,.show-sheet,.drawer,dialog#detail,.suggest,.top-rated-chip,.signin-card,.onb-card{border-width:var(--gold-w-card)!important}
+.condensed-row,.cal-row{border-width:1.25px!important}
+#detail .scoregrid>*,.detail-states .btn,.detail-states .detail-state,.stats-4 .stat,.search-card #titleInput,#titleInput,.svc-details>summary,.my-rating-box{border-width:var(--gold-w-card)!important}
+.ratings-row .rate-cell,.genre-chip,.chip,.mini-actions .btn,.pactions .btn,.lib-actions .btn,.condensed-actions .btn,.acct-tile,.notice,.top-greet,.review-card,.reviews-tabs{border-width:1px!important}
+/* ===== 2026-12-26 reviews tabs / cast photo / poster frame / box pill
+   (Ahmad screenshots): (1) .reviews-list{display:grid!important}
+   overrode the hidden attribute, so tapping «النقاد (0)» lit the
+   tab but the audience panel never hid — hidden panels now really
+   hide. (2) Cast/director/hero faces were cover-cropped in their
+   circles; whole photo contain on quiet navy, never cropped.
+   (3) Non-2/3 poster art: the outer 2/3 box border+navy bands
+   read as a crop; the gold frame now sits at the art's real
+   bounds (::after, --poster-w/h) and the outer box is invisible,
+   art whole and centred, card geometry unchanged. (4) Box-office
+   filter row has 3 pills but upd-filters forces 4 columns, so
+   «العالمي والإنجازات» overflowed its pill; box row gets its own
+   3-column grid with the long pill wider, text contained. */
+.reviews-list[hidden]{display:none!important}
+.people-row .person-card img,.director-chip img,.cast-card img,.person-card img,.person-hero img{object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important}
+.poster-full-wrap{border-color:transparent!important;background:transparent!important}
+.poster-full-wrap::before{content:none!important;background:none!important}
+.poster-full-wrap::after{border:var(--gold-w-poster,2px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:12px!important}
+img.poster-full{background-color:transparent!important;background-image:none!important}
+.filters.box-filters{grid-template-columns:minmax(0,.8fr) minmax(0,.8fr) minmax(0,1.7fr)!important}
+.filters.box-filters .chip{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;padding-inline:6px!important}
+/* ===== 2026-12-26 calendar posters (Ahmad): no poster is ever
+   zoom-cropped (the Baywatch scale exception cut its title);
+   a title with no official art yet gets a clean drawn cover
+   whose long title fits the small calendar frame whole. ===== */
+.cal-poster img,.mini-poster img,.pwrap img{transform:none!important}
+.cal-poster .mini-fall{position:absolute!important;inset:0!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;padding:8px 6px!important;font-size:12.5px!important;line-height:1.3!important;overflow:hidden!important;overflow-wrap:anywhere!important}
+/* ===== 2026-12-26 Power/Stewie ghost poster frame (Ahmad: poster
+   missing/cropped, title stranded at the bottom under empty navy
+   bands). Verified live: both have official IMDb key art, but it
+   is LANDSCAPE (Power 1800x1200, Stewie 1360x752), so it sits
+   whole/contain as a band in the 2/3 frame. The defect: when the
+   shape-retry swap failed or the img was removed, the wrap kept
+   poster-full-wrap + --poster-h, leaving the gold band frame
+   floating over empty navy with the fallback title at the bottom
+   (index mini-fall is bottom-anchored). Root, generally: the
+   art-bounds frame exists ONLY while loaded art is inside it;
+   without loaded art the full equal gold frame returns and the
+   drawn cover title is centred in the whole frame, every context. */
+.poster-full-wrap:not(:has(img.loaded))::after{content:none!important}
+.poster-full-wrap:not(:has(img.loaded)){border-color:var(--gold-edge,rgba(232,179,75,.65))!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important}
+.mini-poster .mini-fall,.pwrap .pfall,.lib-poster .lib-fall,.condensed-poster .mini-fall,.follow-poster .mini-fall{position:absolute!important;inset:0!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;padding:10px!important;overflow:hidden!important;overflow-wrap:anywhere!important}
+/* ===== 2026-12-26 poster placeholder generalized (Look Back):
+   ONE honest drawn-cover placeholder in EVERY context — card,
+   library, calendar, diary, follow, condensed, top-rated,
+   search suggestion, news-related, detail, news and person.
+   Centred whole title/initial in the full equal frame, never
+   bottom-stranded, never peeking under loaded art, and a broken
+   or absent poster leaves this — never a blank hole. ===== */
+.mini-fall,.pfall,.lib-fall,.top-rated-fall,.mini-noposter-cover,.news-fall,.person-fall,.tile-letter,.follow-noposter,.diary-poster>span,.rel-noposter{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;overflow:hidden!important;overflow-wrap:anywhere!important;color:#ffd76a!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important}
+.mini-poster .mini-fall,.pwrap .pfall,.lib-poster .lib-fall,.cal-poster .mini-fall,.diary-poster .mini-fall,.condensed-poster .mini-fall,.follow-poster .mini-fall,.follow-poster .tile-letter,.top-rated-poster .top-rated-fall,.news-img .news-fall{position:absolute!important;inset:0!important;padding:10px!important}
+.mini-poster:has(img.loaded) .mini-fall,.pwrap:has(img.loaded) .pfall,.lib-poster:has(img.loaded) .lib-fall,.cal-poster:has(img.loaded) .mini-fall,.diary-poster:has(img.loaded) .mini-fall,.diary-poster:has(img.loaded)>span,.condensed-poster:has(img.loaded) .mini-fall,.follow-poster:has(img.loaded) .mini-fall,.follow-poster:has(img.loaded) .tile-letter,.top-rated-poster:has(img.loaded) .top-rated-fall,.news-img:has(img.loaded) .news-fall{opacity:0!important;visibility:hidden!important}
+.tile-letter,.follow-noposter,.rel-noposter{flex:0 0 auto!important;border:1px solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:10px!important;box-sizing:border-box!important;font-weight:900!important}
+.suggest .tile-letter{width:44px!important;height:66px!important;font-size:20px!important}
+.follow-noposter{width:46px!important;height:69px!important;font-size:20px!important}
+.rel-noposter{width:64px!important;height:96px!important;font-size:24px!important}
+.person-fall{border-radius:50%!important;flex:0 0 auto!important}
+.detail-noposter{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;gap:8px!important;padding:16px!important;box-sizing:border-box!important;overflow:hidden!important}
+
+
 
 </style>
 
@@ -4433,7 +4530,7 @@ dialog#detail{overflow-anchor:none!important;scroll-behavior:auto!important}
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=263&retry="+Date.now();
+      s.src="app.js?v=264&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -4441,6 +4538,6 @@ dialog#detail{overflow-anchor:none!important;scroll-behavior:auto!important}
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=263" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script src="app.js?v=264" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
 </body>
 </html>
