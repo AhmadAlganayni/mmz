@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v267-2026-12-27";
+const VERSION = "v268-2026-12-27";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -2101,13 +2101,17 @@ try{
    /* v180 (Ertugrul): landscape art in a portrait card is a backdrop/
       title-card, never a poster — replace it via the bypass chain
       once instead of showing huge blur bars. Detail keeps its banner. */
-   /* 2026-12-25 (Bad Day/Ted Lasso): square-ish key art (0.8-0.95)
-      in a 2/3 frame left navy bands that read as a crop; the old
-      retry fired only for landscape >1.05. Any art outside poster
-      ratio (0.56-0.76) now shape-retries once per source through
-      the alternate chain for a true 2/3 poster; the whole
-      original stays if no better art exists. */
-   if((ratio>0.76||ratio<0.56)&&img.dataset.posterTitle&&img.dataset.shapeRetrySrc!==_src0){
+   /* 2026-12-27 (Ahmad, awards: «جزئيه سوده مقصوصه فوق» +
+      Possible Love poster changed to square-ish art with bars):
+      the old 0.56-0.76 acceptance called Japanese/Korean 0.707
+      art and even 0.76 art "poster-ratio", yet contain still left
+      visible navy bands top/bottom in the equal 2/3 frame. The
+      trigger is now the VISIBLE band itself: >3% of the frame
+      (ratio outside ~0.647-0.688) shape-retries through the
+      alternate chain for true 2/3 art; whole original stays if
+      no closer art exists — never cropped, never blank. */
+   const band=1-Math.min(ratio,frame)/Math.max(ratio,frame);
+   if(band>0.03&&img.dataset.posterTitle&&img.dataset.shapeRetrySrc!==_src0){
      img.dataset.shapeRetrySrc=_src0;
      setTimeout(()=>{ try{ window.__mmzPosterRetry&&window.__mmzPosterRetry(img); }catch{} },60);
    }
@@ -2464,7 +2468,7 @@ try{
    notification; the revision data itself is in IndexedDB) and
    mmz-cache-version (update purge marker). If IndexedDB is truly
    unavailable, localStorage is the honest fallback. */
-const MMZ_REBUILDABLE=/^(posters|avail-cache|ratings-cache|titleInfo|releases-cache|news-cache|news-article-cache|trending-cache|awards-cache|boxoffice-cache|onthisday-cache|tr-cache|reviews-cache-v\d+|personPages\d*|titlePeople\d*|episodes\d*|proxy-health|poster-(?:verified-v\d+|anime-verified|variant-v\d+|en-checked)|related-cache-v\d+|genre-feed)$/;
+const MMZ_REBUILDABLE=/^(posters|avail-cache|ratings-cache|titleInfo|releases-cache|news-cache|news-article-cache|trending-cache|awards-cache|boxoffice-cache|onthisday-cache|tr-cache|reviews-cache-v\d+|personPages\d*|titlePeople\d*|episodes\d*|proxy-health|poster-(?:verified-v\d+|anime-verified|variant-v\d+|en-checked|shape-v\d+)|related-cache-v\d+|genre-feed)$/;
 const MMZ_IDB_BACKED=()=>true;
 const _mmzPreload=(typeof window!=="undefined"&&window.__mmzIdbPreload)||null;
 const _idbMem=new Map(Object.entries(_mmzPreload?.values||{})
@@ -8980,6 +8984,13 @@ const SCREEN_POSTER_HOST_RE=/m\.media-amazon\.com|images-na\.ssl-images-amazon\.
 const seedIdentityPoster=(title,year,type,url,imdbId)=>{
   if(!title||!url||!imdbId||posterPrintCover(url)||posterWikiUnproven(url)
      ||!SCREEN_POSTER_HOST_RE.test(url)||brokenPosterUrls.has(posterCanon(url))) return false;
+  /* 2026-12-27 Possible Love: feed art seeded over the showing
+     exact-ratio poster and the card visibly changed to square-ish
+     art with navy bars. Identity-proven feed art FILLS an empty
+     identity only; it never overwrites existing art unseen — the
+     guarded fetch compares ratio before any swap. */
+  const existing=posterFor(title,{year,type});
+  if(existing&&posterCanon(existing)!==posterCanon(url)) return false;
   markAnimePosterVerified(url);
   posterCache[posterIdentityKey(title,year,type)]=url;
   markPosterVerified(title,year,type); markPosterVariantChecked(title,year,type);
@@ -9006,20 +9017,29 @@ const titleVariants=t=>{
   if(noParen&&noParen!==t) out.push(noParen);
   return [...new Set(out)];
 };
-/* 2026-12-27 (Ahmad: «لسا البوسترات مقصوصه» — square key art in
-   the unified 2/3 frame reads cropped with its navy bands): a
-   shape retry must only accept art that actually IS poster-ratio.
-   Before, any alternate won — square TVMaze art replaced square
-   IMDb art and the bands stayed. Measure the candidate (small
-   variant) and accept 0.56-0.76 only; no true poster anywhere =
-   the whole original stays, never cropped, never blank. */
-const posterRatioOk=u=>new Promise(res=>{ try{
-  const im=new Image(); const t=setTimeout(()=>res(false),4000);
-  im.onload=()=>{ clearTimeout(t); const r=im.naturalWidth/Math.max(1,im.naturalHeight);
-    res(r>=0.56&&r<=0.76); };
-  im.onerror=()=>{ clearTimeout(t); res(false); };
-  im.referrerPolicy="no-referrer"; im.src=posterSized(u,185);
-}catch{ res(false); } });
+/* 2026-12-27 (Ahmad: black segment at poster top, then Possible
+   Love changed to square-ish art with bars): ratio quality is the
+   VISIBLE contain band in the equal 2/3 frame, not a broad
+   "poster-ish" range. 0.707 Japanese/Korean art leaves ~5.7%
+   bands and 0.80 art ~16.7%; both read as a crop. A candidate is
+   frame-true only at <=3.5% total band (~0.643-0.691), and a swap
+   must meaningfully reduce the band. Measurements are cached by
+   canonical URL so verification does not re-download candidates. */
+const posterBand=ratio=>ratio>0?1-Math.min(ratio,2/3)/Math.max(ratio,2/3):1;
+const _posterMeasureCache=new Map();
+const posterMeasure=u=>{ const k=posterCanon(u);
+  if(_posterMeasureCache.has(k)) return _posterMeasureCache.get(k);
+  const job=new Promise(res=>{ try{
+    const im=new Image(); const t=setTimeout(()=>res(null),4000);
+    im.onload=()=>{ clearTimeout(t); const ratio=im.naturalWidth/Math.max(1,im.naturalHeight);
+      res({ratio,band:posterBand(ratio),width:im.naturalWidth,height:im.naturalHeight}); };
+    im.onerror=()=>{ clearTimeout(t); res(null); };
+    im.referrerPolicy="no-referrer"; im.src=posterSized(u,185);
+  }catch{ res(null); } });
+  _posterMeasureCache.set(k,job); return job; };
+const posterRatioOk=async(u,currentBand=Infinity)=>{
+  const m=await posterMeasure(u); if(!m) return false;
+  return m.band<=0.035&&m.band<currentBand-0.01; };
 async function fetchPoster(title,year,type,opts={}){
   if(hasVersionIdentity(title)&&!year) return null; /* v178: which version? never guess */
   /* 2026-12-25 missing posters (Ripley/WW84/Jackie Brown drawn
@@ -9046,7 +9066,7 @@ async function fetchPoster(title,year,type,opts={}){
       &&(!type||!x.type||x.type===type||(type==="anime"&&x.type==="series")||(type==="series"&&x.type==="anime")));
     return x?.poster||null; }catch{ return null; } })();
   if(knownPoster&&!bypass.has(posterCanon(knownPoster))&&posterAllowed(title,knownPoster,{year,type})
-     &&(!opts.verify||posterCanon(knownPoster)!==posterCanon(hit))){
+     &&(!hit||posterCanon(knownPoster)===posterCanon(hit))){
     posterCache[posterIdentityKey(title,year,type)]=knownPoster; schedulePosterCacheSave();
     return knownPoster; }
   /* v179: opts.verify re-proves provisional (embedded/title-cache/
@@ -9217,19 +9237,48 @@ async function fetchPoster(title,year,type,opts={}){
       stage.forEach((t,i)=>t().catch(()=>null).then(u=>{ out[i]=u||null; settled++; check(); }));
       setTimeout(finish,8000); });
     let results=await raceStage(ordered.slice(0,2));
-    if(!results.some(Boolean)&&ordered.length>2)
+    const provenList=()=>{ const seen=new Set(),out=[];
+      for(const u of [...results,knownPoster]){ if(!u||seen.has(posterCanon(u))) continue;
+        seen.add(posterCanon(u));
+        if((posterAllowed(title,u,{year,type})||wikiProven.has(u)
+          ||(anim&&!posterPrintCover(u)&&!posterWikiUnproven(u)))
+          &&!bypass.has(posterCanon(u))&&!brokenPosterUrls.has(posterCanon(u))) out.push(u); }
+      return out; };
+    let proven=provenList();
+    /* A square-ish first hit no longer ends the search: if every
+       proven candidate would leave visible bars, the remaining
+       identity-guarded sources run too and exact 2/3 art can win. */
+    if(ordered.length>2&&(!proven.length
+      ||!(await Promise.all(proven.map(posterMeasure))).some(m=>m&&m.band<=0.035)))
       results=results.concat(await raceStage(ordered.slice(2)));
-    for(const u of results){ if(u&&opts.shapeOnly&&!(await posterRatioOk(u))) continue;
-      if(u&&(posterAllowed(title,u,{year,type})
-        ||wikiProven.has(u)
-        ||(anim&&!posterPrintCover(u)&&!posterWikiUnproven(u)))
-        &&!bypass.has(posterCanon(u))&&!brokenPosterUrls.has(posterCanon(u))){
-      if(anim) markAnimePosterVerified(u);
+    proven=provenList();
+    const measured=await Promise.all(proven.map(async(u,i)=>({u,i,m:await posterMeasure(u)})));
+    const hitMeasure=hit0?await posterMeasure(hit0):null;
+    const hitProven=!!hit0&&(posterVerified.has(posterIdentityKey(title,year,type))
+      ||(knownPoster&&posterCanon(knownPoster)===posterCanon(hit0)));
+    let chosen=null;
+    if(opts.shapeOnly){
+      chosen=measured.filter(x=>x.m&&x.m.band<=0.035
+        &&(!hitMeasure||x.m.band<hitMeasure.band-0.01))
+        .sort((a,b)=>a.m.band-b.m.band||a.i-b.i)[0]?.u||null;
+    }else if(measured.length){
+      const frameTrue=measured.filter(x=>x.m&&x.m.band<=0.035);
+      chosen=(frameTrue.length?frameTrue[0]
+        :measured.slice().sort((a,b)=>(a.m?.band??1)-(b.m?.band??1)||a.i-b.i)[0])?.u||null;
+      /* Never visibly downgrade identity-proven showing art: an
+         English-written square poster does not replace an exact
+         Korean/Japanese poster merely for language preference.
+         Provisional suspect art still yields to the guarded chain. */
+      const chosenMeasure=measured.find(x=>x.u===chosen)?.m;
+      if(hitProven&&hitMeasure&&hitMeasure.band<=0.035
+        &&(!chosenMeasure||chosenMeasure.band>hitMeasure.band+0.01)) chosen=hit0;
+    }
+    if(chosen){
+      if(anim) markAnimePosterVerified(chosen);
       markPosterVariantChecked(title,year,type);
-      /* verified art lives under the full work identity only */
-      posterCache[posterIdentityKey(title,year,type)]=u; schedulePosterCacheSave();
+      posterCache[posterIdentityKey(title,year,type)]=chosen; schedulePosterCacheSave();
       markPosterVerified(title,year,type);
-      return u; } }
+      return chosen; }
     return (opts.recheck||opts.verify)?hit:null; /* unproven: showing art stays, retry later */
   })();
   posterFetching.set(fetchKey,job);
@@ -9250,25 +9299,40 @@ window.__mmzPosterRetry=async img=>{
        cover although IMDb art exists): non-ratio art shape-retries
        and keeps the whole original; ratio art simply stays. */
     const ratio=img.naturalWidth/img.naturalHeight;
+    const band=posterBand(ratio);
     const sharp=img.dataset.forceSharp==="1";
-    if(ratio>=0.56&&ratio<=0.76&&!sharp) return;
-    if(ratio>0.76||ratio<0.56||sharp){
+    if(band<=0.035&&!sharp) return;
+    if(band>0.035||sharp){
       delete img.dataset.forceSharp;
+      const _py=Number(img.dataset.posterYear)||null;
+      const _pt=img.dataset.posterType||null;
+      /* One shape search per work+art per week: exact art may be
+         published later, but every render must not re-run every
+         source for a poster whose only art is 0.707. */
+      const shapeKey=posterIdentityKey(title,_py,_pt)+"|"+posterCanon(broken);
+      const shapeTriedAt=store.get("poster-shape-v268",{})||{};
+      if(!sharp&&Date.now()-(shapeTriedAt[shapeKey]||0)<7*864e5) return;
       const tried=new Set((img.dataset.shapeTried||"").split("\n").filter(Boolean));
       tried.add(posterCanon(broken));
       img.dataset.shapeTried=[...tried].join("\n");
-      const _py=Number(img.dataset.posterYear)||null;
       const m=libByTitle(title,_py);
       let next=null;
       for(const cand of posterCandidates(title,m)){
         if(tried.has(posterCanon(cand))) continue;
-        if(sharp||await posterRatioOk(cand)){ next=cand; break; }
+        const cm=await posterMeasure(cand);
+        /* Sharpness never buys visible bars: a sharper candidate
+           must keep (nearly) the showing band; a shape candidate
+           must be frame-true and meaningfully closer. */
+        if(cm&&(sharp?cm.band<=Math.max(0.035,band+0.01)
+                     :cm.band<=0.035&&cm.band<band-0.01)){ next=cand; break; }
         tried.add(posterCanon(cand)); }
       if(next){ img.classList.remove("loaded"); img.removeAttribute("srcset"); img.src=posterSized(next,500); return; }
-      const u=await fetchPoster(title,m?.year||_py,m?.type||img.dataset.posterType||null,
+      const u=await fetchPoster(title,m?.year||_py,m?.type||_pt,
         {bypass:[...tried],shapeOnly:!sharp}).catch(()=>null);
+      if(!sharp){ shapeTriedAt[shapeKey]=Date.now();
+        try{ store.set("poster-shape-v268",shapeTriedAt); }catch{} }
       if(u&&!tried.has(posterCanon(u))){
-        paintPoster(title,u,m?.year||_py,m?.type||img.dataset.posterType||null);
+        paintPoster(title,u,m?.year||_py,m?.type||_pt);
         if(m){ m.poster=u; save(); }
       }
       return; /* no better art: whole original stays, bands and all */
