@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v272-2026-12-27";
+const VERSION = "v273-2026-12-27";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1970,7 +1970,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    art edges always end exactly inside the frame. ===== */
 .people-row .person-card img,.people-row .person-card .person-fall{width:78px!important;height:92px!important;flex:0 0 92px!important;border-radius:14px!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border:1px solid var(--gold-edge,rgba(232,179,75,.65))!important;box-sizing:border-box!important}
 .director-chip img,.director-chip .person-fall{width:42px!important;height:52px!important;flex:0 0 42px!important;border-radius:12px!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border:1px solid var(--gold-edge,rgba(232,179,75,.65))!important;box-sizing:border-box!important}
-.person-hero img,.person-hero .person-fall{width:132px!important;height:158px!important;border-radius:18px!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.65))!important;box-sizing:border-box!important;margin-inline:auto!important}
+.person-hero img{padding:7px!important}.person-hero img,.person-hero .person-fall{width:132px!important;height:158px!important;border-radius:18px!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.65))!important;box-sizing:border-box!important;margin-inline:auto!important}
 /* 2026-12-27 person preview (Ahmad screenshot: Francesca Gardiner
    full-body red-carpet photo shrank to a tiny figure inside a red
    frame, face unreadable): a very tall source photo in a small
@@ -1978,7 +1978,30 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    so the person is recognisable and the carpet/background no
    longer dominates; normal/landscape photos stay whole contain,
    and the person page hero always shows the whole photo. */
-.director-chip img.person-photo-tall,.people-row .person-card img.person-photo-tall{object-fit:cover!important;object-position:center 8%!important}
+.director-chip img.person-photo-tall,.people-row .person-card img.person-photo-tall{object-fit:contain!important;object-position:center!important}
+
+/* ===== 2026-12-27 circular cast/creator photos (Ahmad approved
+   the circle, then: «الصور متبقاش مقصوصه ولا في اجزاء سوده
+   فارغه»). A rectangle cannot both fill a circle and stay whole:
+   cover crops the person, contain alone leaves black crescents.
+   Root solution in every cast/creator context: the WHOLE photo is
+   contain-centred in the circle (person never cropped), and a
+   blurred, enlarged copy of that same person's own photo fills
+   the crescents behind it — no black/empty parts, no other
+   person's image, no same-work strip. Missing-photo fallback is
+   the same gold circle. Person-page hero stays whole rectangular. */
+.person-photo{position:relative!important;display:block!important;overflow:hidden!important;border-radius:50%!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.72))!important;box-sizing:border-box!important;background:radial-gradient(circle at 35% 30%,#3a2c12,#171126 72%)!important;isolation:isolate!important;flex:0 0 auto!important}
+.person-photo::before{content:""!important;position:absolute!important;inset:-22%!important;background-image:var(--person-photo)!important;background-size:cover!important;background-position:center!important;filter:blur(13px) saturate(1.18) brightness(.82)!important;transform:scale(1.08)!important;z-index:0!important}
+.person-photo::after{content:""!important;position:absolute!important;inset:0!important;border-radius:50%!important;box-shadow:inset 0 0 0 1px rgba(255,215,106,.22),inset 0 -18px 28px rgba(4,10,28,.28)!important;z-index:2!important;pointer-events:none!important}
+.person-photo>img{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:var(--person-fit-w,67.88%)!important;height:var(--person-fit-h,67.88%)!important;max-width:96%!important;max-height:96%!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;object-fit:contain!important;object-position:center!important;background:transparent!important;z-index:1!important}
+.people-row .person-card .person-photo{width:84px!important;height:84px!important;flex-basis:84px!important}
+.director-chip .person-photo{width:52px!important;height:52px!important;flex-basis:52px!important}
+.director-chip{min-height:64px!important}
+.person-photo.person-fall{display:flex!important;align-items:center!important;justify-content:center!important;color:#ffd76a!important;background:radial-gradient(circle at 35% 30%,#4a3714,#171126 74%)!important}
+.person-photo.person-fall::before{content:none!important}
+.people-row .person-card .person-photo.person-fall{font-size:34px!important}
+.director-chip .person-photo.person-fall{font-size:23px!important}
+.director-chip img.person-photo-tall,.people-row .person-card img.person-photo-tall{object-fit:contain!important;object-position:center!important}
 .mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster,.news-img.is-poster,.poster-full-wrap{position:relative!important;overflow:hidden!important;clip-path:inset(0 round 12px)!important}
 .mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.diary-poster img,.follow-poster img,.condensed-poster img,.top-rated-poster img,.film-card img,.news-img.is-poster img,img.rel-poster,img.sug-poster{display:block!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;border:0!important;box-sizing:border-box!important}
 .detail-hero img.pimg-detail{overflow:hidden!important;clip-path:inset(0 round 16px)!important}
@@ -2468,7 +2491,7 @@ try{
    notification; the revision data itself is in IndexedDB) and
    mmz-cache-version (update purge marker). If IndexedDB is truly
    unavailable, localStorage is the honest fallback. */
-const MMZ_REBUILDABLE=/^(posters|avail-cache|ratings-cache|titleInfo|releases-cache|news-cache|news-article-cache|trending-cache|awards-cache|boxoffice-cache|onthisday-cache|tr-cache|reviews-cache-v\d+|personPages\d*|titlePeople\d*|episodes\d*|proxy-health|poster-(?:verified-v\d+|anime-verified|variant-v\d+|en-checked|shape-v\d+)|related-cache-v\d+|genre-feed)$/;
+const MMZ_REBUILDABLE=/^(posters|avail-cache|ratings-cache|titleInfo|releases-cache|news-cache|news-article-cache|trending-cache|awards-cache|boxoffice-cache|onthisday-cache|tr-cache|reviews-cache-v\d+|personPages\d*|titlePeople\d*|episodes\d*|proxy-health|poster-(?:verified-v\d+|anime-verified|variant-v\d+|variant-try|en-checked|shape-v\d+)|related-cache-v\d+|genre-feed)$/;
 const MMZ_IDB_BACKED=()=>true;
 const _mmzPreload=(typeof window!=="undefined"&&window.__mmzIdbPreload)||null;
 const _idbMem=new Map(Object.entries(_mmzPreload?.values||{})
@@ -2753,12 +2776,13 @@ _idbOpen().then(db=>{ if(!db){
         personPages126:typeof personCache!=="undefined"?personCache:null,
         episodes127:typeof episodesCache!=="undefined"?episodesCache:null,
         "avail-cache":typeof availCache!=="undefined"?availCache:null,
-        "related-cache-v1":typeof relatedCache!=="undefined"?relatedCache:null};
+        "related-cache-v1":typeof relatedCache!=="undefined"?relatedCache:null,
+        "poster-variant-v274":typeof posterVariantCheckedAt!=="undefined"?posterVariantCheckedAt:null};
       const setCaches={};
       try{ setCaches["poster-verified-v179"]=posterVerified; }catch{}
       try{ setCaches["poster-en-checked"]=posterEnChecked; }catch{}
       try{ setCaches["poster-anime-verified"]=animePosterVerified; }catch{}
-      try{ setCaches["poster-variant-v265"]=posterVariantChecked; }catch{}
+      /* poster-variant-v274 is a timestamp map (objCaches above) */
       const feedMap={"releases-cache":"releasesCache","news-cache":"newsCache",
         "trending-cache":"trendingCache","awards-cache":"awardsCache",
         "boxoffice-cache":"boxOfficeCache","onthisday-cache":"onThisDayCache"};
@@ -8783,9 +8807,30 @@ const markPosterVerified=(title,year,type)=>{ posterVerified.add(posterIdentityK
    the guarded chain (IMDb primary first for global titles) and swapped
    in place; embedded famous art is exempt (never swapped). Bump the
    epoch key whenever poster-variant policy changes. */
-const posterVariantChecked=new Set(store.get("poster-variant-v265",[])||[]);
-const markPosterVariantChecked=(title,year,type)=>{ posterVariantChecked.add(posterIdentityKey(title,year,type));
-  try{ store.set("poster-variant-v265",[...posterVariantChecked]); }catch{} };
+/* 2026-12-27 (Ahmad: Fjord Romanian premiere poster returned after
+   the sharp NEON one was confirmed): variant proof was a permanent
+   epoch set, so whichever variant won once — feed-seeded Romanian
+   art, or Wikipedia art on a pass where IMDb transiently failed —
+   was sealed until the next policy epoch, even after IMDb's
+   primary became the NEON poster. Proof is now timestamped and
+   expires after 24h, and (below) only a win by the TOP authority
+   source seals it; a fallback win is retried, never sealed. */
+const posterVariantCheckedAt=(()=>{ const v=store.get("poster-variant-v274",{});
+  return v&&typeof v==="object"&&!Array.isArray(v)?v:{}; })();
+const posterVariantTriedAt=(()=>{ const v=store.get("poster-variant-try",{});
+  return v&&typeof v==="object"&&!Array.isArray(v)?v:{}; })();
+const posterVariantFresh=(title,year,type)=>
+  Date.now()-(posterVariantCheckedAt[posterIdentityKey(title,year,type)]||0)<24*3600*1000;
+const posterVariantRetryDue=(title,year,type)=>
+  Date.now()-(posterVariantTriedAt[posterIdentityKey(title,year,type)]||0)>=6*3600*1000;
+const markPosterVariantChecked=(title,year,type)=>{
+  posterVariantCheckedAt[posterIdentityKey(title,year,type)]=Date.now();
+  delete posterVariantTriedAt[posterIdentityKey(title,year,type)];
+  try{ store.set("poster-variant-v274",posterVariantCheckedAt);
+       store.set("poster-variant-try",posterVariantTriedAt); }catch{} };
+const markPosterVariantTried=(title,year,type)=>{
+  posterVariantTriedAt[posterIdentityKey(title,year,type)]=Date.now();
+  try{ store.set("poster-variant-try",posterVariantTriedAt); }catch{} };
 const animePosterTrusted=u=>!!u&&!posterPrintCover(u)
   &&(/s4\.anilist\.co/i.test(u)||animePosterVerified.has(posterCanon(u)));
 /* v178 (Ahmad 20:23): «English poster» means the TITLE IS WRITTEN
@@ -9024,6 +9069,8 @@ const posterSizedRaw=(u,w)=>{ if(!u) return u;
       return clean.replace(/\.(?:jpg|jpeg|png)$/i,`@._V1_QL90_UX${w}_.jpg`);
     return u; }
   if(/mzstatic\.com/.test(u)) return u.replace(/\/\d+x\d+bb\.(jpg|png)/,`/${w}x${Math.round(w*1.5)}bb.$1`);
+  if(/a\.ltrbxd\.com/.test(u)){ const lw=w<=600?600:1000;
+    return u.replace(/-0-\d+-0-\d+-crop\.jpg/i,`-0-${lw}-0-${lw*1.5}-crop.jpg`); }
   if(/s4\.anilist\.co/.test(u)){ const sized=u.replace(/\/cover\/(?:extraLarge|large|medium)\//,w<=185?"/cover/medium/":"/cover/extraLarge/");
     /* v195: direct AniList CDN hotlinks 403 — serve via proxy */
     try{ const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
@@ -9037,10 +9084,14 @@ const posterSizedRaw=(u,w)=>{ if(!u) return u;
   return u; };
 const posterSized=(u,w)=>bustPoster(posterSizedRaw(u,w));
 const posterDetailSrcset=u=>{
+  if(/a\.ltrbxd\.com/.test(u||""))
+    return ` srcset="${esc(posterSized(u,600))} 600w, ${esc(posterSized(u,1000))} 1000w" sizes="(max-width:640px) 92vw, 420px"`;
   if(!/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.com|images-na\.ssl-images-amazon\.com|ia\.media-imdb\.com/.test(u||"")) return "";
   return ` srcset="${esc(posterSized(u,500))} 500w, ${esc(posterSized(u,780))} 780w, ${esc(posterSized(u,1200))} 1200w" sizes="(max-width:640px) 92vw, 420px"`;
 };
 const posterSrcset=u=>{
+  if(/a\.ltrbxd\.com/.test(u||""))
+    return ` srcset="${esc(posterSized(u,600))} 600w" sizes="(max-width:640px) 40vw, 180px"`;
   if(!/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.com/.test(u||"")) return "";
   return ` srcset="${esc(posterSized(u,342))} 342w, ${esc(posterSized(u,500))} 500w, ${esc(posterSized(u,780))} 780w" sizes="(max-width:640px) 40vw, 180px"`; /* cards are ~170 CSS px: 500w covers DPR~3 (~510 device px) with no visible upscale; the old 780w candidate only made every card download slower on weak 4G */
 };
@@ -9071,7 +9122,7 @@ function schedulePosterCacheSave(){ clearTimeout(posterCacheTimer);
    AniList — never Wikipedia/print) is identity-proven: seed it
    verified under the full identity and paint it immediately.
    Unknown-provenance animation art stays rejected as before. */
-const SCREEN_POSTER_HOST_RE=/m\.media-amazon\.com|images-na\.ssl-images-amazon\.com|ia\.media-imdb\.com|image\.tmdb\.org|media\.themoviedb\.org|mzstatic\.com|static\.tvmaze\.com|s4\.anilist\.co/i;
+const SCREEN_POSTER_HOST_RE=/m\.media-amazon\.com|images-na\.ssl-images-amazon\.com|ia\.media-imdb\.com|image\.tmdb\.org|media\.themoviedb\.org|mzstatic\.com|static\.tvmaze\.com|s4\.anilist\.co|a\.ltrbxd\.com/i;
 const seedIdentityPoster=(title,year,type,url,imdbId)=>{
   if(!title||!url||!imdbId||posterPrintCover(url)||posterWikiUnproven(url)
      ||!SCREEN_POSTER_HOST_RE.test(url)||brokenPosterUrls.has(posterCanon(url))) return false;
@@ -9084,7 +9135,13 @@ const seedIdentityPoster=(title,year,type,url,imdbId)=>{
   if(existing&&posterCanon(existing)!==posterCanon(url)) return false;
   markAnimePosterVerified(url);
   posterCache[posterIdentityKey(title,year,type)]=url;
-  markPosterVerified(title,year,type); markPosterVariantChecked(title,year,type);
+  markPosterVerified(title,year,type);
+  /* feed art is IMDb primary: it seals the variant only where IMDb
+     is the top poster authority — for anime (AniList first) and
+     non-English originals (English-written first) the guarded
+     chain still re-proves it, or a local-release variant seals. */
+  if(!isAnimePosterWork(title,{year,type})&&!wantsEnglishPoster(title,type))
+    markPosterVariantChecked(title,year,type);
   schedulePosterCacheSave(); return true; };
 /* v100 (Ahmad 21:31): «لازم التطبيق يكون متأكد إن مفيش ولا بوستر
    مش ظاهر». Causes: AniList/TVMaze/iTunes/Wikipedia fetches had NO
@@ -9269,6 +9326,16 @@ async function fetchPoster(title,year,type,opts={}){
         const _w=pages.find(ok)?.thumbnail.source;
         if(_w&&!bypass.has(posterCanon(_w))) wikiProven.add(_w);
         return _w&&!bypass.has(posterCanon(_w))?_w:null; },
+      async()=>{ // Letterboxd film poster via proxy: exact 2/3 rescue
+        /* 2026-12-27 (Ramayana): IMDb DVD art and AniList re-release
+           art are both 0.80, leaving large bars; Letterboxd serves
+           the same work's poster at exact 2/3 1000x1500. Last in
+           every order, so it only runs when no earlier candidate
+           is frame-true (raceStage remaining-sources rule). */
+        const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+        const rs=await Promise.all(names.slice(0,4).map(v=>fetchProxyJson(`${base}/poster?title=${enc(v)}&year=${year||""}&type=${type||"movie"}&source=letterboxd`,9000).catch(()=>null)));
+        for(const j of rs) if(j?.poster&&!bypass.has(posterCanon(j.poster))) return j.poster;
+        return null; },
     ];
     /* Priority: Japanese anime -> AniList authority first (live-
        action adaptation can never win). Global/animation-series ->
@@ -9301,9 +9368,13 @@ async function fetchPoster(title,year,type,opts={}){
        IMDb primary as local-release fallback. The proxy applies
        the same rule generally (original != display) for works the
        client does not know are foreign. */
-    const ordered=type==="anime"?[tries[1],tries[2],tries[0],tries[3],tries[4]]
-      :wantsEnglishPoster(title,type)?(type==="movie"?[tries[3],tries[4],tries[0]]:[tries[2],tries[4],tries[0],tries[3]])
-      :[tries[0],tries[2],tries[3],tries[4]];
+    const ordered=type==="anime"?[tries[1],tries[2],tries[0],tries[3],tries[4],tries[5]]
+      /* animated film (type movie + Animation genre, e.g. Ramayana
+         1993) is anime for poster authority too — AniList was
+         excluded by the type label alone and never tried. */
+      :anim&&type==="movie"?[tries[1],tries[0],tries[3],tries[4],tries[5]]
+      :wantsEnglishPoster(title,type)?(type==="movie"?[tries[3],tries[4],tries[0],tries[5]]:[tries[2],tries[4],tries[0],tries[3],tries[5]])
+      :[tries[0],tries[2],tries[3],tries[4],tries[5]];
     /* v180 perf: race only the top-2 priority sources; the rest run
        only if both miss. Racing every source (proxy+iTunes variants+
        TVMaze+Wikipedia) for every visible title saturated weak 4G
@@ -9329,44 +9400,79 @@ async function fetchPoster(title,year,type,opts={}){
       setTimeout(finish,8000); });
     let results=await raceStage(ordered.slice(0,2));
     const provenList=()=>{ const seen=new Set(),out=[];
-      for(const u of [...results,knownPoster]){ if(!u||seen.has(posterCanon(u))) continue;
+      /* src = index into the priority order; knownPoster (feed IMDb
+         art) is src -1. Only a top-authority win (src 0, or feed
+         art where IMDb is top) may seal the variant proof. */
+      [...results.map((u,src)=>({u,src})),{u:knownPoster,src:-1}]
+      .forEach(({u,src})=>{ if(!u||seen.has(posterCanon(u))) return;
         seen.add(posterCanon(u));
         if((posterAllowed(title,u,{year,type})||wikiProven.has(u)
           ||(anim&&!posterPrintCover(u)&&!posterWikiUnproven(u)))
-          &&!bypass.has(posterCanon(u))&&!brokenPosterUrls.has(posterCanon(u))) out.push(u); }
+          &&!bypass.has(posterCanon(u))&&!brokenPosterUrls.has(posterCanon(u))) out.push({u,src}); });
       return out; };
     let proven=provenList();
     /* A square-ish first hit no longer ends the search: if every
        proven candidate would leave visible bars, the remaining
        identity-guarded sources run too and exact 2/3 art can win. */
     if(ordered.length>2&&(!proven.length
-      ||!(await Promise.all(proven.map(posterMeasure))).some(m=>m&&m.band<=0.035)))
+      ||!(await Promise.all(proven.map(x=>posterMeasure(x.u)))).some(m=>m&&m.band<=0.035)))
       results=results.concat(await raceStage(ordered.slice(2)));
     proven=provenList();
-    const measured=await Promise.all(proven.map(async(u,i)=>({u,i,m:await posterMeasure(u)})));
-    const hitMeasure=hit0?await posterMeasure(hit0):null;
-    const hitProven=!!hit0&&(posterVerified.has(posterIdentityKey(title,year,type))
-      ||(knownPoster&&posterCanon(knownPoster)===posterCanon(hit0)));
-    let chosen=null;
+    const measured=await Promise.all(proven.map(async({u,src},i)=>({u,src,i,m:await posterMeasure(u)})));
+    /* 2026-12-27 (Ahmad: Jumanji poster «كان كامل بعدين انكمش»):
+       the showing art is measured even when this pass bypasses it.
+       A sharpness retry bypasses the full frame-true Wikipedia art
+       (260x385) hunting a sharper copy; hit0 went null, the
+       no-downgrade guard below went blind, and IMDb's 1080x1350
+       (0.80, 16.7% bands) swapped in — the poster visibly shrank.
+       Bypass excludes a candidate, never the comparison baseline. */
+    const hitMeasure=hit?await posterMeasure(hit):null;
+    const hitBypassed=!!hit&&bypass.has(posterCanon(hit));
+    const hitProven=!!hit&&(posterVerified.has(posterIdentityKey(title,year,type))
+      ||(knownPoster&&posterCanon(knownPoster)===posterCanon(hit)));
+    let chosen=null, chosenSrc=null;
     if(opts.shapeOnly){
-      chosen=measured.filter(x=>x.m&&x.m.band<=0.035
+      const pick=measured.filter(x=>x.m&&x.m.band<=0.035
         &&(!hitMeasure||x.m.band<hitMeasure.band-0.01))
-        .sort((a,b)=>a.m.band-b.m.band||a.i-b.i)[0]?.u||null;
+        .sort((a,b)=>a.m.band-b.m.band||a.i-b.i)[0];
+      chosen=pick?.u||null; chosenSrc=pick?.src??null;
     }else if(measured.length){
       const frameTrue=measured.filter(x=>x.m&&x.m.band<=0.035);
-      chosen=(frameTrue.length?frameTrue[0]
-        :measured.slice().sort((a,b)=>(a.m?.band??1)-(b.m?.band??1)||a.i-b.i)[0])?.u||null;
-      /* Never visibly downgrade identity-proven showing art: an
+      /* Frame-true but tiny art (Wikipedia 260px theatrical file)
+         yields to a later frame-true trusted copy at card-sharp
+         width (Letterboxd 1000x1500) — same full frame, no blur,
+         and no later sharpness swap in front of the user. An
+         adequate-width top-authority poster keeps priority. */
+      const sharpRescue=frameTrue.length&&frameTrue[0].m.width<500
+        ?frameTrue.find(x=>x.m.width>=600&&x.m.band<=frameTrue[0].m.band+0.01):null;
+      const pick=frameTrue.length?(sharpRescue||frameTrue[0])
+        :measured.slice().sort((a,b)=>(a.m?.band??1)-(b.m?.band??1)||a.i-b.i)[0];
+      chosen=pick?.u||null; chosenSrc=pick?.src??null;
+      /* Never visibly downgrade showing frame-true art: an
          English-written square poster does not replace an exact
-         Korean/Japanese poster merely for language preference.
-         Provisional suspect art still yields to the guarded chain. */
+         Korean/Japanese poster merely for language preference, and
+         a sharpness/shape retry that bypassed the showing art
+         (Jumanji) keeps the whole original when nothing frame-true
+         and sharper exists. Provisional suspect art that was NOT
+         bypassed still yields to the guarded chain. */
       const chosenMeasure=measured.find(x=>x.u===chosen)?.m;
-      if(hitProven&&hitMeasure&&hitMeasure.band<=0.035
-        &&(!chosenMeasure||chosenMeasure.band>hitMeasure.band+0.01)) chosen=hit0;
+      if((hitProven||hitBypassed)&&hitMeasure&&hitMeasure.band<=0.035
+        &&(!chosenMeasure||chosenMeasure.band>hitMeasure.band+0.01)){ chosen=hit;
+        chosenSrc=measured.find(x=>x.u===hit)?.src??null; }
+      /* keeping bypassed provisional art for its ratio does not
+         prove its identity — return it unsealed, re-proof later */
+      if(chosen&&chosen===hit&&hitBypassed&&!hitProven) return hit;
     }
     if(chosen){
       if(anim) markAnimePosterVerified(chosen);
-      markPosterVariantChecked(title,year,type);
+      /* seal only a top-authority win; a fallback win (IMDb/AniList
+         transiently down, Wikipedia local art won) stays unsealed
+         and is re-proven within hours, so the famous poster can
+         still replace it — Fjord's Romanian art sealed this way. */
+      const topWin=chosenSrc===0
+        ||(chosenSrc===-1&&!anim&&!wantsEnglishPoster(title,type));
+      if(topWin) markPosterVariantChecked(title,year,type);
+      else markPosterVariantTried(title,year,type);
       posterCache[posterIdentityKey(title,year,type)]=chosen; schedulePosterCacheSave();
       markPosterVerified(title,year,type);
       return chosen; }
@@ -9401,7 +9507,7 @@ window.__mmzPosterRetry=async img=>{
          published later, but every render must not re-run every
          source for a poster whose only art is 0.707. */
       const shapeKey=posterIdentityKey(title,_py,_pt)+"|"+posterCanon(broken);
-      const shapeTriedAt=store.get("poster-shape-v268",{})||{};
+      const shapeTriedAt=store.get("poster-shape-v273",{})||{};
       if(!sharp&&Date.now()-(shapeTriedAt[shapeKey]||0)<7*864e5) return;
       const tried=new Set((img.dataset.shapeTried||"").split("\n").filter(Boolean));
       tried.add(posterCanon(broken));
@@ -9421,7 +9527,7 @@ window.__mmzPosterRetry=async img=>{
       const u=await fetchPoster(title,m?.year||_py,m?.type||_pt,
         {bypass:[...tried],shapeOnly:!sharp}).catch(()=>null);
       if(!sharp){ shapeTriedAt[shapeKey]=Date.now();
-        try{ store.set("poster-shape-v268",shapeTriedAt); }catch{} }
+        try{ store.set("poster-shape-v273",shapeTriedAt); }catch{} }
       if(u&&!tried.has(posterCanon(u))){
         paintPoster(title,u,m?.year||_py,m?.type||_pt);
         if(m){ m.poster=u; save(); }
@@ -9580,7 +9686,8 @@ async function enrichPoster(m){
   const _vk=posterIdentityKey(m.title,m.year,m.type);
   const _embedded=m.poster&&POSTERS[m.title]&&posterCanon(m.poster)===posterCanon(POSTERS[m.title]);
   if(m.poster&&posterAllowed(m.title,m.poster,m)&&posterVerified.has(_vk)
-    &&(_embedded||posterVariantChecked.has(_vk))) return;
+    &&(_embedded||posterVariantFresh(m.title,m.year,m.type)
+       ||!posterVariantRetryDue(m.title,m.year,m.type))) return;
   const u=await fetchPoster(m.title,m.year,m.type,{verify:!!m.poster});
   if(u&&posterCanon(u)!==posterCanon(m.poster)){ m.poster=u; save(); paintPoster(m.title,u,m.year,m.type); }
 }
@@ -9768,7 +9875,8 @@ async function loadPosters(){
       const y=Number(img.dataset.posterYear)||null,ty=img.dataset.posterType||"movie";
       const k=posterIdentityKey(t,y,ty);
       if(!t||seen.has(k)) return; seen.add(k);
-      if(posterVerified.has(k)&&posterVariantChecked.has(k)) return;
+      if(posterVerified.has(k)&&(posterVariantFresh(t,y,ty)
+        ||!posterVariantRetryDue(t,y,ty))) return;
       const r=img.getBoundingClientRect(); if(r.bottom<0||r.top>vh+200) return;
       const before=posterFor(t,{year:y,type:ty});
       const embedded=POSTERS[t]&&before&&posterCanon(before)===posterCanon(POSTERS[t]);
@@ -10404,13 +10512,30 @@ async function translateArQ(text){
      context flow, so the WHOLE text goes in one request and only
      the MyMemory last resort chunks. Cached by whole text. */
   let out=null, outQ=1;
-  try{ const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-    const j=await fetchProxyJson(`${base}/translate?q=${enc(t)}`,9000);
-    if(j?.text&&/[\u0600-\u06FF]/.test(j.text)){ out=j.text; outQ=j.source==="bing-llm"?2:1; } }catch{}
-  if(!out){ try{ const r=await fetchT(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=${enc(t)}`,{},4000);
+  /* 2026-12-27 root (Ahmad, Ramayana story stayed English): the
+     engines ran strictly in sequence — proxy hosts one after
+     another (9s each) THEN direct Google THEN MyMemory chunks —
+     while the story caller raced the whole thing against 9s and
+     threw the eventual Arabic away. Now the proxy races its hosts
+     in one attempt, direct Google (phone IP, fresh quota) hedges
+     in after a 3.5s grace if the proxy is still silent, and the
+     first Arabic answer wins; a hedged q1 is only a stopgap (6h
+     cache, story refetches for Bing q2 next open). */
+  const proxyP=(async()=>{ try{ const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+      const j=await fetchProxyJson(`${base}/translate?q=${enc(t)}`,12000,{attempts:1,race:true});
+      if(j?.text&&/[\u0600-\u06FF]/.test(j.text)) return {text:j.text,q:j.source==="bing-llm"?2:1};
+    }catch{} return null; })();
+  const googleP=(async()=>{ try{ const r=await fetchT(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=${enc(t)}`,{},5000);
       if(r.ok){ const j=await r.json().catch(()=>null);
         const g=(Array.isArray(j?.[0])?j[0].map(x=>x?.[0]||"").join(""):"")||null;
-        if(g&&/[\u0600-\u06FF]/.test(g)) out=g; } }catch{} }
+        if(g&&/[\u0600-\u06FF]/.test(g)) return {text:g,q:1}; } }catch{} return null; })();
+  const hedgeP=new Promise(res=>setTimeout(()=>googleP.then(res),3500));
+  let proxyDone=false; proxyP.then(()=>{proxyDone=true;});
+  const first=await Promise.race([proxyP,hedgeP]);
+  /* whichever engine already answered null, wait for the other —
+     racing an already-resolved null would discard it again */
+  const win=first||await (proxyDone?googleP:proxyP);
+  if(win){ out=win.text; outQ=win.q; }
   if(!out){ /* MyMemory rejects >~500 chars: chunk by sentence */
     const chunks=[]; let cur="";
     for(const sent of t.split(/(?<=[.!؟])\s+/)){
@@ -10418,14 +10543,13 @@ async function translateArQ(text){
       else cur=(cur+" "+sent).trim();
       while(cur.length>420){ chunks.push(cur.slice(0,420)); cur=cur.slice(420); } }
     if(cur.trim()) chunks.push(cur.trim());
-    const parts=[];
-    for(const c of chunks){ let part=null;
+    const parts=await Promise.all(chunks.map(async c=>{
       try{ const r=await fetchT(`https://api.mymemory.translated.net/get?q=${enc(c)}&langpair=en|ar`,{},4000);
         if(r.ok){ const j=await r.json().catch(()=>null);
           const mm=j?.responseData?.translatedText;
-          if(mm&&/[\u0600-\u06FF]/.test(mm)&&!/QUERY LENGTH|INVALID|QUOTA/i.test(mm)) part=mm; } }catch{}
-      if(!part){ parts.length=0; break; } parts.push(part); }
-    if(parts.length) out=parts.join(" "); }
+          if(mm&&/[\u0600-\u06FF]/.test(mm)&&!/QUERY LENGTH|INVALID|QUOTA/i.test(mm)) return mm; } }catch{}
+      return null; }));
+    if(parts.length&&parts.every(Boolean)) out=parts.join(" "); }
   if(!out) return null;
   out=decodeTextEntities(out).trim();
   trCache[t]={t:out,q:outQ,at:Date.now()}; trCache["\0era"]=3;
@@ -10653,7 +10777,11 @@ async function fetchTitleInfoInner(m,opts){
   if(!info.synopsis){ const pp=await capP(proxyPlotP,4000); /* proxy ran in parallel from the start; by now it has had ~5s+ */
     if(pp&&!info.synopsisEn) info.synopsisEn=pp; }
   if(!info.trailerId&&!opts?.noTrailer) fetchTrailerId(m,info,key); // v90: background, never blocks synopsis; v121 card synopses skip it
-  if(!info.synopsis&&info.synopsisEn){ try{ const tr=await Promise.race([translateArQ(info.synopsisEn),new Promise(r=>setTimeout(()=>r(null),9000))]); if(tr?.text){info.synopsis=tr.text;info.synopsisLang="ar";info.synTrV=tr.q===2?2:1; if(tr.q===2) delete info.synopsisEn;} }catch{} }
+  /* no outer race: translateArQ is internally bounded (proxy race
+     12s, Google hedge, parallel MyMemory) — racing it against a
+     shorter timer discarded finished Arabic (Ramayana). The
+     English story already painted with «جارٍ ترجمتها» meanwhile. */
+  if(!info.synopsis&&info.synopsisEn){ try{ const tr=await translateArQ(info.synopsisEn); if(tr?.text){info.synopsis=tr.text;info.synopsisLang="ar";info.synTrV=tr.q===2?2:1; if(tr.q===2) delete info.synopsisEn;} }catch{} }
   if(info.genres?.length){ const lib=state.movies.find(x=>canonTitle(x.title)===m.title&&(!m.year||!x.year||x.year===m.year));
     if(lib&&!(lib.genres&&lib.genres.length)){ lib.genres=genreKeysOf(info.genres); save(); } }
   info.genresTriedAt=Date.now();
@@ -10847,24 +10975,36 @@ async function fillAnimePeoplePhotos(m,info){
     const names=[canonTitle(m.title),...titleAliases(m.title)];
     for(const s of names){
       const r=await fetchT("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({query:"query($s:String){Media(search:$s,type:ANIME){title{english romaji} synonyms seasonYear characters(sort:ROLE,perPage:18){edges{node{name{full}} voiceActors(language:JAPANESE){name{full} image{large}} en:voiceActors(language:ENGLISH){name{full} image{large}}}} staff(sort:RELEVANCE,perPage:25){edges{node{name{full} image{large}}}}}}",variables:{s}})});
+        body:JSON.stringify({query:"query($s:String){Media(search:$s,type:ANIME){title{english romaji} synonyms seasonYear characters(sort:ROLE,perPage:18){edges{node{name{full}} voiceActors(language:JAPANESE){id name{full} image{large}} en:voiceActors(language:ENGLISH){id name{full} image{large}}}} staff(sort:RELEVANCE,perPage:25){edges{node{id name{full} image{large}}}}}}",variables:{s}})});
       const md=(await r.json()).data?.Media; if(!md) continue;
       const titleOk=names.some(n=>exactTitle(md.title?.english||"",n)||exactTitle(md.title?.romaji||"",n)||(md.synonyms||[]).some(sy=>exactTitle(sy,n)));
       if(!titleOk||(m.year&&md.seasonYear&&Math.abs(md.seasonYear-m.year)>1)) continue;
       const photos=new Map(), charByName=new Map();
       const keyOf=n=>normTitle(n).normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+      /* Identity guard: a name alone is not a person. If AniList
+         has two different staff IDs under one normalized name,
+         that name is ambiguous and fills NOTHING — a missing
+         photo is honest, another person's photo is wrong. */
       const addPhoto=p=>{ const u=p?.image?.large;
-        if(p?.name?.full&&u&&!/\/default\.(?:jpg|png)/i.test(u)) photos.set(keyOf(p.name.full),u); };
+        if(!p?.id||!p?.name?.full||!u||/\/default\.(?:jpg|png)/i.test(u)) return;
+        const k=keyOf(p.name.full), prev=photos.get(k);
+        if(prev&&prev.id!==p.id) photos.set(k,{ambiguous:true});
+        else if(!prev?.ambiguous) photos.set(k,{id:p.id,photo:u}); };
+      const addCharacter=(va,character)=>{ if(!va?.id||!va?.name?.full||!character) return;
+        const k=keyOf(va.name.full), prev=charByName.get(k);
+        if(prev&&prev.id!==va.id) charByName.set(k,{ambiguous:true});
+        else if(!prev?.ambiguous) charByName.set(k,{id:va.id,
+          character:[...new Set([...(prev?.character||[]),character])]}); };
       for(const e of md.characters?.edges||[]){
         for(const va of [...(e.voiceActors||[]),...(e.en||[])]){
-          addPhoto(va);
-          if(va?.name?.full&&e.node?.name?.full) charByName.set(keyOf(va.name.full),e.node.name.full); } }
+          addPhoto(va); addCharacter(va,e.node?.name?.full); } }
       for(const e of md.staff?.edges||[]) addPhoto(e.node);
       let changed=false;
       for(const p of people){ if(!p.name) continue;
-        const k=keyOf(p.name);
-        if(!p.photo){ const u=photos.get(k); if(u){ p.photo=u; changed=true; } }
-        if(!p.character&&charByName.has(k)){ p.character=charByName.get(k); changed=true; } }
+        const k=keyOf(p.name), hit=photos.get(k), chars=charByName.get(k);
+        if(!p.photo&&hit?.photo){ p.photo=hit.photo; changed=true; }
+        if(!p.character&&chars?.character?.length){
+          p.character=chars.character.join(" / "); changed=true; } }
       if(changed) info._photosFilled=true;
       return info;
     }
@@ -10873,7 +11013,12 @@ async function fillAnimePeoplePhotos(m,info){
 }
 async function fetchTitlePeople(m){
   const key=infoKey({...m,title:canonTitle(m.title)});
-  const hit=peopleCache[key];
+  const workId=imdbIdOf(m);
+  const rawHit=peopleCache[key];
+  /* Cast identity is the work's IMDb ID, not its title: a cached
+     cast whose imdbId disagrees with this work is another work's
+     cast (same title/year remakes) and must never paint. */
+  const hit=rawHit&&(!workId||!rawHit.data?.imdbId||rawHit.data.imdbId===workId)?rawHit:null;
   if(hit&&Date.now()-(hit.at||0)<7*864e5&&hit.data&&("certificateCountry" in hit.data)&&("countries" in hit.data)&&("stage" in hit.data)&&("boxOffice" in hit.data||hit.data.type==="series")&&(hit.data.directors?.length||hit.data.type==="anime")&&hit.data.castCharactersChecked){ /* 2026-12-25: cached empty directors (Harry Potter) / lost character names must heal, not wait 7 days */
     const healed=await fillAnimePeoplePhotos(m,hit.data);
     if(typeof applyReleaseInfo==="function") applyReleaseInfo(m.title,m.year,healed);
@@ -10884,15 +11029,37 @@ async function fetchTitlePeople(m){
   const id=imdbIdOf(m)||validImdbId(releasesItems().find(x=>normTitle(x.title)===normTitle(m.title))?.imdbId)||"";
   const alt=m.originalTitle&&m.originalTitle!==m.title?m.originalTitle:(titleEn(m.title)!==m.title?titleEn(m.title):"");
   const j=await fetchProxyJson(`${base}/title-info?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}`,15000);
+  if(j?.ok&&id&&j.imdbId&&j.imdbId!==id)
+    return {ok:true,found:false,directors:[],cast:[],identityMismatch:true};
   if(j?.ok){ await fillAnimePeoplePhotos(m,j); delete j._photosFilled;
     peopleCache[key]={at:Date.now(),data:j}; store.set("titlePeople170",peopleCache);
     if(typeof applyReleaseInfo==="function") applyReleaseInfo(m.title,m.year,j); }
   return j;
 }
+/* No tall-photo cover any more: Ahmad's rule is no crop at all —
+   «وميبقاش مثلا وش الممثل نصه مقصوص». contain in a square box
+   alone is NOT enough inside a circle: the source rectangle's
+   corners fall outside the circular mask, shearing a face near an
+   edge. The whole source rectangle is therefore INSCRIBED in the
+   circle: before load it sits in a centred square whose diagonal
+   is 96% of the diameter (safe for every aspect ratio, even if
+   this never runs); on load it grows to the largest rectangle of
+   the photo's own aspect ratio with that same 96% diagonal, so
+   every source pixel — the full face included — stays inside the
+   gold ring, and the blurred same-photo fill covers the rest. */
 window.__mmzPersonFit=img=>{ try{
-  img.classList.toggle("person-photo-tall",
-    !!(img.naturalWidth&&img.naturalHeight&&img.naturalWidth/img.naturalHeight<0.68));
+  img.classList.remove("person-photo-tall");
+  const w=img.naturalWidth,h=img.naturalHeight;
+  if(!w||!h) return;
+  const a=w/h,den=Math.sqrt(a*a+1);
+  img.style.setProperty("--person-fit-w",(96*a/den).toFixed(3)+"%");
+  img.style.setProperty("--person-fit-h",(96/den).toFixed(3)+"%");
 }catch{} };
+function personPhotoHtml(p,fallbackIcon,alt){
+  if(!p?.photo) return `<span class="person-photo person-fall" aria-hidden="true">${fallbackIcon}</span>`;
+  const src=posterSized(p.photo,300);
+  return `<span class="person-photo" style="--person-photo:url(&quot;${esc(src)}&quot;)"><img src="${esc(src)}" alt="${esc(alt||"")}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="window.__mmzPersonFit&&__mmzPersonFit(this)" onerror="this.parentElement.classList.add('person-fall');this.parentElement.textContent='${fallbackIcon}';this.remove()"></span>`;
+}
 function personBtn(p,cls,inner){ return `<button type="button" class="${cls}" data-person-id="${esc(p.id)}" data-person-name="${esc(p.name)}" data-person-photo="${esc(p.photo||"")}" aria-label="صفحة ${esc(p.name)}">${inner}</button>`; }
 function originDetailHtml(info){
   const o=originOfWork(info||{});
@@ -10941,9 +11108,9 @@ function peopleHtml(info){
   if(!makerList.some(p=>p.role==="creator")&&info.writers?.length)
     makerList.push(...info.writers.slice(0,2).map(p=>({...p,role:"writer"})));
   const dirs=makerList.length?`<h3>صنّاع العمل والإخراج 🎬</h3><div class="director-row">${makerList.map(p=>personBtn(p,"director-chip",
-    `${p.photo?`<img src="${esc(posterSized(p.photo,200))}" alt="" loading="lazy" decoding="async" onload="window.__mmzPersonFit&&window.__mmzPersonFit(this)">`:`<span class="person-fall">🎬</span>`}<span class="director-chip-txt"><span dir="ltr">${esc(p.name)}</span><small>${roleAr(p.role)}</small></span>`)).join("")}</div>`:"";
+    `${personPhotoHtml(p,"🎬","")}<span class="director-chip-txt"><span dir="ltr">${esc(p.name)}</span><small>${roleAr(p.role)}</small></span>`)).join("")}</div>`:"";
   const cast=info.cast?.length?`<h3>${info.type==="anime"?"المؤدون الصوتيون 🎙️":"الممثلون المشاركون 🎭"}</h3><ul class="people-row">${info.cast.map(p=>`<li>${personBtn(p,"person-card",
-    `${p.photo?`<img src="${esc(posterSized(p.photo,200))}" alt="صورة ${esc(p.name)}" loading="lazy" decoding="async" onload="window.__mmzPersonFit&&window.__mmzPersonFit(this)">`:`<span class="person-fall">🎭</span>`}<span class="person-name" dir="ltr">${esc(p.name)}</span>${p.character?`<span class="person-char" dir="ltr">${esc(p.character)}</span>`:`<span class="person-char person-char-unknown">الشخصية غير معلنة بعد</span>`}`)}</li>`).join("")}</ul>`:"";
+    `${personPhotoHtml(p,"🎭","صورة "+p.name)}<span class="person-name" dir="ltr">${esc(p.name)}</span>${p.character?`<span class="person-char" dir="ltr">${esc(p.character)}</span>`:`<span class="person-char person-char-unknown">الشخصية غير معلنة بعد</span>`}`)}</li>`).join("")}</ul>`:"";
   return originDetailHtml(data)+family+dirs+cast;
 }
 function wirePersonButtons(root,fromMovie){
@@ -10966,7 +11133,8 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
     detailStack.push({...currentFrame,scroll:outgoingPlace.scroll,place:outgoingPlace});
   currentFrame={kind:"person",id,name,photo:photoHint||null,place:restorePlace};
   d.classList.add("person-mode");
-  const cached=personCache[id]?.data?.ok?personCache[id].data:null;
+  const personIdentityOk=data=>!!data?.ok&&(!/^(?:nm\d+|anilist:\d+)$/.test(String(id||""))||data.id===id);
+  const cached=personIdentityOk(personCache[id]?.data)?personCache[id].data:null;
   const hero=(stateHtml)=>`<button type="button" class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
     <div class="person-hero">${photoHint?`<img src="${esc(posterSized(photoHint,300))}" alt="" onerror="this.remove()" decoding="async" style="border-radius:18px;object-fit:contain;object-position:center;background:linear-gradient(160deg,#1b1630,#0d0b18)">`:`<span class="person-fall">🎭</span>`}
     <h2 dir="ltr">${esc(name||"")}</h2>${stateHtml}</div>`;
@@ -10982,7 +11150,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
   if(!data||Date.now()-(personCache[id]?.at||0)>7*864e5){
     try{ const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
       const fresh=await fetchProxyJson(`${base}/person?id=${enc(id)}&name=${enc(name||"")}`,20000);
-      if(fresh?.ok){ data=fresh; personCache[id]={at:Date.now(),data}; store.set("personPages126",personCache); }
+      if(personIdentityOk(fresh)){ data=fresh; personCache[id]={at:Date.now(),data}; store.set("personPages126",personCache); }
     }catch{ /* keep cached data if any; error state below only if none */ }
   }
   if(!detailIsOpen(d)||currentFrame?.kind!=="person"||currentFrame.id!==id) return;
@@ -11981,7 +12149,7 @@ function openDetail(m,restoring){
       b.innerHTML=c.synopsisEn?`<h3>القصة</h3><p dir="ltr" style="text-align:left">${esc(cleanSynopsis(c.synopsisEn))}</p><p class="dim" style="font-size:12px">القصة بالإنجليزية — جارٍ ترجمتها إلى العربية…</p>`
         :`<h3>القصة</h3><p class="dim">جارٍ جلب القصة…</p>`; } },9000);
   setTimeout(()=>{ const b=$("#dPeople",d);
-    if(b&&detailIsOpen(d)&&d.dataset.detailTitle===m.title&&/جارٍ جلب الطاقم/.test(b.textContent))
+    if(b&&detailIsOpen(d)&&d.dataset.detailTitle===m.title&&d.dataset.detailYear===String(m.year||"")&&d.dataset.detailType===(m.type||"movie")&&/جارٍ جلب الطاقم/.test(b.textContent))
       b.innerHTML=peopleHtml(null)+`<p class="dim">بيانات الطاقم غير متاحة بعد لهذا العنوان.</p>`; },10000);
   fetchTitleInfo(m).then(info=>{
     const boBox=$("#dBoxOffice",d);
@@ -12003,7 +12171,7 @@ function openDetail(m,restoring){
     box.innerHTML=c.synopsisEn?`<h3>القصة</h3><p dir="ltr" style="text-align:left">${esc(cleanSynopsis(c.synopsisEn))}</p><p class="dim" style="font-size:12px">القصة بالإنجليزية — تعذّرت ترجمتها الآن.</p>`
       :`<h3>القصة</h3><p class="dim">القصة غير متاحة بعد لهذا العنوان.</p>`; });
   if(!_unreleased) mmzGuard("detail-availability",()=>loadAvailability("detailAvail",m.title,m.year,m.type));
-  fetchTitlePeople(m).then(info=>{ const box=$("#dPeople",d); if(!box||!detailIsOpen(d)||d.dataset.detailTitle!==m.title) return;
+  fetchTitlePeople(m).then(info=>{ const box=$("#dPeople",d); if(!box||!detailIsOpen(d)||d.dataset.detailTitle!==m.title||d.dataset.detailYear!==String(m.year||"")||d.dataset.detailType!==(m.type||"movie")) return;
     const boBox=$("#dBoxOffice",d);
     if(boBox&&info?.boxOffice) boBox.innerHTML=detailBoxOfficeHtml(m,info.boxOffice);
     const _changed=(info?.year&&!m.year)||(info?.releaseDate&&info.releaseDate!==m.releaseDate)||(info?.stage&&info.stage!==m.stage);
@@ -12014,7 +12182,7 @@ function openDetail(m,restoring){
     box.innerHTML=peopleHtml(info?.found?info:{...(info||{}),countries:m.countries||info?.countries||null,countryNames:m.countryNames||info?.countryNames||null,languages:m.languages||info?.languages||null,languageNames:m.languageNames||info?.languageNames||null});
     wirePersonButtons(box,m);
     if(info?.imdbId&&!m._temp&&m.ext?.imdb!==info.imdbId){ m.ext={...(m.ext||{}),imdb:info.imdbId}; save(); }
-  }).catch(()=>{ const box=$("#dPeople",d); if(box) box.innerHTML=peopleHtml({countries:m.countries||null,countryNames:m.countryNames||null,languages:m.languages||null,languageNames:m.languageNames||null})+`<p class="dim">تعذّر جلب الطاقم الآن.</p>`; });
+  }).catch(()=>{ const box=$("#dPeople",d); if(box&&detailIsOpen(d)&&d.dataset.detailTitle===m.title&&d.dataset.detailYear===String(m.year||"")&&d.dataset.detailType===(m.type||"movie")) box.innerHTML=peopleHtml({countries:m.countries||null,countryNames:m.countryNames||null,languages:m.languages||null,languageNames:m.languageNames||null})+`<p class="dim">تعذّر جلب الطاقم الآن.</p>`; });
   /* Optional sections are isolated: a poisoned cached reviews/
      related/episodes entry must never throw the whole detail
      page away (2026-12-27 search tap -> keyboard, not film). */
@@ -13426,10 +13594,18 @@ function miniCard({title,year,type,imdb,imdbRating,votes,releaseDate,stage,kind,
     actions=`${actBtn(`data-mini-add="${esc(title)}" data-mini-year="${year||""}" data-mini-type="${type}"`,"➕","أضفه","btn-accent")}${hideWatched?"":watchedBtn(title,year,type)}${actBtn(`data-not-for-me="${esc(title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(title)}`)}`;
   }
   if(poster) seedIdentityPoster(title,year,type,poster,imdbId||ext?.imdb||null);
+  /* identity feed art fills an EMPTY identity only (seed rule):
+     when existing art already shows, a re-render must not paint
+     the feed copy over it unseen — Jumanji's barred IMDb art
+     outranked the full showing poster in posterCandidates and
+     the card visibly shrank on the fresh related render. */
+  const existingPoster=posterFor(title,{year,type});
+  const showPoster=existingPoster&&poster&&posterCanon(existingPoster)!==posterCanon(poster)
+    ?existingPoster:(poster||lib?.poster||null);
   return `<li class="mini" data-rec-context="${context||"rec"}" data-card-title="${esc(title)}" data-card-year="${year||""}" data-card-type="${type||"movie"}">
     <button type="button" class="mini-poster" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="${tdir}" style="font-size:14px">${titleHtml(displayTitle(title))}</span>
-      ${posterImg(title,"pimg",{...(lib||{}),year,type,genres:genres?.length?genres:lib?.genres,poster:poster||lib?.poster||null})}${isWatchedTitle(title,year)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
+      ${posterImg(title,"pimg",{...(lib||{}),year,type,genres:genres?.length?genres:lib?.genres,poster:showPoster})}${isWatchedTitle(title,year)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
     </button>
     <button type="button" class="mini-title" dir="${tdir}" data-open-title="${esc(title)}" data-open-year="${year||""}" data-open-type="${type||"movie"}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(displayTitle(title))}</button>
     <span class="mini-meta">${displayTypeAr(title,type,{genres,originalTitle})}${year?` · <span dir="ltr">${year}</span>`:""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
@@ -15105,10 +15281,8 @@ function detailBoxOfficeHtml(m,override){
   if(m.type==="series") return "";
   const x=detailBoxOfficeFacts(m,override);
   if(!x||(x.worldwideGross==null&&x.budget==null)) return "";
-  const mult=x.budget&&x.worldwideGross?x.worldwideGross/x.budget:null;
-  const milestone=x.milestone??(x.worldwideGross>=2e9?2000:x.worldwideGross>=1e9?1000
-    :x.worldwideGross>=750e6?750:x.worldwideGross>=500e6?500
-    :x.worldwideGross>=250e6?250:x.worldwideGross>=100e6?100:null);
+  const mult=moneyMult(x);
+  const milestone=moneyMilestone(x);
   const badge=milestone
     ?`🏆 تجاوز ${milestone>=1000?(milestone/1000)+" مليار":milestone+" مليون"} دولار عالميًا`
     :mult&&mult>=3?`🏆 حقق <bdi dir="ltr">×${mult.toFixed(1)}</bdi> ميزانيته في شباك التذاكر`:"";
@@ -15117,8 +15291,8 @@ function detailBoxOfficeHtml(m,override){
     <div class="box-achievement">
       ${badge?`<span class="box-achievement-badge">${badge}</span>`:""}
       <span class="money-lines">
-        ${x.worldwideGross!=null?`<span class="money-line"><span>الإجمالي العالمي</span><b>${moneyAr(x.worldwideGross)}</b></span>`:""}
-        ${x.budget?`<span class="money-line"><span>الميزانية</span><b>${moneyAr(x.budget)}</b></span>`:""}
+        ${x.worldwideGross!=null?`<span class="money-line"><span>الإجمالي العالمي</span><b>${moneyAr(x.worldwideGross,x.worldwideCurrency)}</b></span>`:""}
+        ${x.budget?`<span class="money-line"><span>الميزانية</span><b>${moneyAr(x.budget,x.budgetCurrency)}</b></span>`:""}
         ${mult&&mult>=1?`<span class="money-line"><span>مقابل الميزانية</span><b dir="ltr">×${mult.toFixed(1)}</b></span>`:""}
         ${x.worldwideRank?`<span class="money-line"><span>ترتيبه في إجمالي الشباك العالمي</span><b dir="ltr">#${x.worldwideRank}</b></span>`:""}
       </span>
@@ -15258,20 +15432,35 @@ async function translateAwardsTitles(){
    first-publication date month/day = today (user's local date),
    fame-ordered, IMDb-enriched; milestone anniversaries first.
    Both self-update (no manual button), view-all, ratings queue. */
-const moneyAr=v=>{
+/* 2026-12-27 (Ahmad, Ramayana): every amount used to be labelled
+   dollars because the currency was dropped in the proxy — a
+   ¥800m budget read «800 مليون دولار». The currency now travels
+   with the amount from IMDb to every surface; an amount whose
+   currency is unknown (pre-fix cache) shows no invented currency,
+   and «مقابل الميزانية»/dollar milestones need matching/USD
+   currencies explicitly. */
+const CUR_AR={USD:"دولار",JPY:"ين ياباني",EUR:"يورو",GBP:"جنيه إسترليني",INR:"روبية هندية",KRW:"وون كوري",CNY:"يوان صيني",HKD:"دولار هونغ كونغ",TWD:"دولار تايواني",AUD:"دولار أسترالي",CAD:"دولار كندي",NZD:"دولار نيوزيلندي",EGP:"جنيه مصري",SAR:"ريال سعودي",AED:"درهم إماراتي",KWD:"دينار كويتي",QAR:"ريال قطري",TRY:"ليرة تركية",RUB:"روبل روسي",BRL:"ريال برازيلي",MXN:"بيزو مكسيكي",SEK:"كرونة سويدية",DKK:"كرونة دنماركية",NOK:"كرونة نرويجية",CHF:"فرنك سويسري",PLN:"زلوتي بولندي",THB:"بات تايلاندي",IDR:"روبية إندونيسية",PHP:"بيسو فلبيني",VND:"دونغ فيتنامي",ZAR:"راند جنوب أفريقي",SGD:"دولار سنغافوري",MYR:"رينغيت ماليزي",ARS:"بيزو أرجنتيني",CLP:"بيزو تشيلي",COP:"بيزو كولومبي",PEN:"سول بيروفي",UAH:"هريفنيا أوكرانية",CZK:"كرونة تشيكية",HUF:"فورنت مجري",ILS:"شيكل",PKR:"روبية باكستانية",BDT:"تاكا بنغلاديشي",LKR:"روبية سريلانكية",NPR:"روبية نيبالية",MMK:"كيات ميانماري",KHR:"ريال كمبودي",ISK:"كرونة آيسلندية",RON:"ليو روماني",BGN:"ليف بلغاري",HRK:"كونا كرواتية",RSD:"دينار صربي",KES:"شلن كيني",NGN:"نايرا نيجيرية",MAD:"درهم مغربي",TND:"دينار تونسي",DZD:"دينار جزائري",IQD:"دينار عراقي",JOD:"دينار أردني",LBP:"ليرة لبنانية"};
+const moneyAr=(v,currency)=>{
   if(v==null||!Number.isFinite(Number(v))) return "—";
-  const n=Number(v);
-  if(n>=1e9) return (n/1e9).toFixed(2).replace(/\.?0+$/,"")+" مليار دولار";
-  if(n>=1e6) return (n/1e6).toFixed(1).replace(/\.0$/,"")+" مليون دولار";
-  if(n>=1e3) return Math.round(n/1e3)+" ألف دولار";
-  return n+" دولار";
+  const n=Number(v), cur=currency?(CUR_AR[currency]||currency):"";
+  const tail=cur?" "+cur:"";
+  if(n>=1e9) return (n/1e9).toFixed(2).replace(/\.?0+$/,"")+" مليار"+tail;
+  if(n>=1e6) return (n/1e6).toFixed(1).replace(/\.0$/,"")+" مليون"+tail;
+  if(n>=1e3) return Math.round(n/1e3)+" ألف"+tail;
+  return n+tail;
 };
+const moneyMult=x=>(x?.budget&&x?.worldwideGross&&x.budgetCurrency&&x.budgetCurrency===x.worldwideCurrency)
+  ?x.worldwideGross/x.budget:null;
+const moneyMilestone=x=>x?.worldwideCurrency==="USD"
+  ?(x.milestone??(x.worldwideGross>=2e9?2000:x.worldwideGross>=1e9?1000
+    :x.worldwideGross>=750e6?750:x.worldwideGross>=500e6?500
+    :x.worldwideGross>=250e6?250:x.worldwideGross>=100e6?100:null)):null;
 function boxOfficeItems(){ const a=state.boxOfficeCache?.items; return (Array.isArray(a)?a:[]).filter(x=>x&&x.title); }
 function boxOfficeCard(x,displayRank){
   const rank=displayRank||x.rank; /* sequential position in the DISPLAYED list (Ahmad: 1 then 3 is wrong) — weekend rank kept in title */
   const inLib=inLibraryTitle(x.title,x,x.year);
   const watched=isWatchedTitle(x.title,x.year,x);
-  const mult=x.budget&&x.worldwideGross?x.worldwideGross/x.budget:null;
+  const mult=moneyMult(x), milestone=moneyMilestone(x);
   return `<li class="mini box-card" data-rec-context="boxoffice" data-card-title="${esc(x.title)}" data-card-year="${x.year||""}" data-card-type="movie">
     <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${x.year||""}" data-open-type="movie" aria-label="صفحة ${esc(x.title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${titleHtml(x.title)}</span>
@@ -15284,10 +15473,10 @@ function boxOfficeCard(x,displayRank){
     ${genreChips(x.title,x)}
     ${ratingsRow(x.title,x.imdbRating??null,x.year)}
     ${myRatingBox(x.title,x.year)}
-    <span class="box-evidence card-flex-zone"><span class="badge match box-label">🎟️ شباك التذاكر</span>${x.milestone?`<button type="button" class="badge match badge-link" data-view-all="boxoffice-world" data-view-all-title="إنجازات الشباك" aria-label="افتح إنجازات الشباك">🏆 تجاوز ${x.milestone>=1000?(x.milestone/1000)+" مليار":x.milestone+" مليون"} دولار عالميًا</button>`:""}
+    <span class="box-evidence card-flex-zone"><span class="badge match box-label">🎟️ شباك التذاكر</span>${milestone?`<button type="button" class="badge match badge-link" data-view-all="boxoffice-world" data-view-all-title="إنجازات الشباك" aria-label="افتح إنجازات الشباك">🏆 تجاوز ${milestone>=1000?(milestone/1000)+" مليار":milestone+" مليون"} دولار عالميًا</button>`:""}
     <span class="money-lines">
-      <span class="money-line"><span>الإجمالي</span><b>${moneyAr(x.worldwideGross)}</b></span>
-      ${x.budget?`<span class="money-line"><span>الميزانية</span><b>${moneyAr(x.budget)}</b></span>`:""}
+      <span class="money-line"><span>الإجمالي</span><b>${moneyAr(x.worldwideGross,x.worldwideCurrency)}</b></span>
+      ${x.budget?`<span class="money-line"><span>الميزانية</span><b>${moneyAr(x.budget,x.budgetCurrency)}</b></span>`:""}
       ${mult&&mult>=1?`<span class="money-line"><span>مقابل الميزانية</span><b dir="ltr">×${mult.toFixed(1)}</b></span>`:""}
     </span></span>
 
@@ -15307,7 +15496,8 @@ function boxOfficeSection(){
   /* الأعلى عالميًا + إنجازات الشباك merged (Ahmad 2026-12-25:
      they were one thing) — one worldwide-gross list, milestone
      badge on the card itself; legacy "miles" filter = same list. */
-  const byWorld=[...sItems].filter(x=>x.worldwideGross!=null).sort((a,b)=>b.worldwideGross-a.worldwideGross);
+  const byWorld=[...sItems].filter(x=>x.worldwideGross!=null)
+    .sort((a,b)=>((b.worldwideCurrency==="USD")-(a.worldwideCurrency==="USD"))||b.worldwideGross-a.worldwideGross);
   const grp=(key,list,title)=>list.length?`<div class="row-head"><h3 class="row-title">${glueEmoji(title.split(" — ")[0])} (${list.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${list.map((x,i)=>boxOfficeCard(x,i+1)).join("")}</ul>`:"";
   const rows=(f==="all"||f==="race"?grp("boxoffice-race",sItems,"🏁 سباق نهاية الأسبوع"):"")
     +(f==="all"||f==="world"||f==="miles"?grp("boxoffice-world",byWorld,"🌍 إنجازات الشباك"):"");
@@ -15322,7 +15512,8 @@ let boxOfficeRefreshing=false;
 async function refreshBoxOffice(manual){
   if(boxOfficeRefreshing) return;
   const cache=state.boxOfficeCache;
-  if(!manual&&cache?.fetchedAt&&Date.now()-cache.fetchedAt<30*60*1000) return;
+  const cacheNoCurrency=(cache?.items||[]).some(x=>(x.budget&&!x.budgetCurrency)||(x.worldwideGross!=null&&!x.worldwideCurrency));
+  if(!manual&&!cacheNoCurrency&&cache?.fetchedAt&&Date.now()-cache.fetchedAt<30*60*1000) return;
   if(typeof navigator!=="undefined"&&navigator.onLine===false) return;
   boxOfficeRefreshing=true;
   try{
@@ -15846,7 +16037,8 @@ function viewAllData(key){
   if(key.startsWith("boxoffice")){
     const items=boxOfficeItems();
     const list=(key==="boxoffice-world"||key==="boxoffice-miles")
-      ?[...items].filter(x=>x.worldwideGross!=null).sort((a,b)=>b.worldwideGross-a.worldwideGross):items;
+      ?[...items].filter(x=>x.worldwideGross!=null)
+        .sort((a,b)=>((b.worldwideCurrency==="USD")-(a.worldwideCurrency==="USD"))||b.worldwideGross-a.worldwideGross):items;
     return {items:list,kind:"boxoffice",context:null,endless:false,
       note:"الأحمر «شباك #…» مركز الفيلم في هذه القائمة متسلسلًا بلا قفز — «سباق نهاية الأسبوع» بأرباح الويك إند، و«إنجازات الشباك» بالإجمالي العالمي وشارة الإنجاز على الكارت.",empty:"جارٍ رصد شباك التذاكر تلقائيًا… سيظهر الجدول هنا فور وصوله."};
   }

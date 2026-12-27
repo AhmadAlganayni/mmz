@@ -68,7 +68,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=272" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=273" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -4488,7 +4488,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    art edges always end exactly inside the frame. ===== */
 .people-row .person-card img,.people-row .person-card .person-fall{width:78px!important;height:92px!important;flex:0 0 92px!important;border-radius:14px!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border:1px solid var(--gold-edge,rgba(232,179,75,.65))!important;box-sizing:border-box!important}
 .director-chip img,.director-chip .person-fall{width:42px!important;height:52px!important;flex:0 0 42px!important;border-radius:12px!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border:1px solid var(--gold-edge,rgba(232,179,75,.65))!important;box-sizing:border-box!important}
-.person-hero img,.person-hero .person-fall{width:132px!important;height:158px!important;border-radius:18px!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.65))!important;box-sizing:border-box!important;margin-inline:auto!important}
+.person-hero img{padding:7px!important}.person-hero img,.person-hero .person-fall{width:132px!important;height:158px!important;border-radius:18px!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.65))!important;box-sizing:border-box!important;margin-inline:auto!important}
 /* 2026-12-27 person preview (Ahmad screenshot: Francesca Gardiner
    full-body red-carpet photo shrank to a tiny figure inside a red
    frame, face unreadable): a very tall source photo in a small
@@ -4496,7 +4496,30 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    so the person is recognisable and the carpet/background no
    longer dominates; normal/landscape photos stay whole contain,
    and the person page hero always shows the whole photo. */
-.director-chip img.person-photo-tall,.people-row .person-card img.person-photo-tall{object-fit:cover!important;object-position:center 8%!important}
+.director-chip img.person-photo-tall,.people-row .person-card img.person-photo-tall{object-fit:contain!important;object-position:center!important}
+
+/* ===== 2026-12-27 circular cast/creator photos (Ahmad approved
+   the circle, then: «الصور متبقاش مقصوصه ولا في اجزاء سوده
+   فارغه»). A rectangle cannot both fill a circle and stay whole:
+   cover crops the person, contain alone leaves black crescents.
+   Root solution in every cast/creator context: the WHOLE photo is
+   contain-centred in the circle (person never cropped), and a
+   blurred, enlarged copy of that same person's own photo fills
+   the crescents behind it — no black/empty parts, no other
+   person's image, no same-work strip. Missing-photo fallback is
+   the same gold circle. Person-page hero stays whole rectangular. */
+.person-photo{position:relative!important;display:block!important;overflow:hidden!important;border-radius:50%!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.72))!important;box-sizing:border-box!important;background:radial-gradient(circle at 35% 30%,#3a2c12,#171126 72%)!important;isolation:isolate!important;flex:0 0 auto!important}
+.person-photo::before{content:""!important;position:absolute!important;inset:-22%!important;background-image:var(--person-photo)!important;background-size:cover!important;background-position:center!important;filter:blur(13px) saturate(1.18) brightness(.82)!important;transform:scale(1.08)!important;z-index:0!important}
+.person-photo::after{content:""!important;position:absolute!important;inset:0!important;border-radius:50%!important;box-shadow:inset 0 0 0 1px rgba(255,215,106,.22),inset 0 -18px 28px rgba(4,10,28,.28)!important;z-index:2!important;pointer-events:none!important}
+.person-photo>img{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:var(--person-fit-w,67.88%)!important;height:var(--person-fit-h,67.88%)!important;max-width:96%!important;max-height:96%!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;object-fit:contain!important;object-position:center!important;background:transparent!important;z-index:1!important}
+.people-row .person-card .person-photo{width:84px!important;height:84px!important;flex-basis:84px!important}
+.director-chip .person-photo{width:52px!important;height:52px!important;flex-basis:52px!important}
+.director-chip{min-height:64px!important}
+.person-photo.person-fall{display:flex!important;align-items:center!important;justify-content:center!important;color:#ffd76a!important;background:radial-gradient(circle at 35% 30%,#4a3714,#171126 74%)!important}
+.person-photo.person-fall::before{content:none!important}
+.people-row .person-card .person-photo.person-fall{font-size:34px!important}
+.director-chip .person-photo.person-fall{font-size:23px!important}
+.director-chip img.person-photo-tall,.people-row .person-card img.person-photo-tall{object-fit:contain!important;object-position:center!important}
 .mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster,.news-img.is-poster,.poster-full-wrap{position:relative!important;overflow:hidden!important;clip-path:inset(0 round 12px)!important}
 .mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.diary-poster img,.follow-poster img,.condensed-poster img,.top-rated-poster img,.film-card img,.news-img.is-poster img,img.rel-poster,img.sug-poster{display:block!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;border:0!important;box-sizing:border-box!important}
 .detail-hero img.pimg-detail{overflow:hidden!important;clip-path:inset(0 round 16px)!important}
@@ -4693,7 +4716,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=272&retry="+Date.now();
+      s.src="app.js?v=273&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -4714,7 +4737,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
   function loadApp(){
     if(loaded) return; loaded=true;
     var s=document.createElement("script");
-    s.src="app.js?v=272";
+    s.src="app.js?v=273";
     s.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
     document.body.appendChild(s);
   }
