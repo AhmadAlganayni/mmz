@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v273-2026-12-27";
+const VERSION = "v274-2026-12-27";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -2110,6 +2110,8 @@ document.head.appendChild(_cs); }catch{}
    image as it loads; non-frame-ratio art gets poster-full. */
 try{
  const POSTER_SEL="img.pimg,img.libimg,.mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.film-card img,img.pimg-detail,.diary-poster img,.follow-poster img,.condensed-poster img,img.top-rated-img,img.sug-poster,img.rel-poster";
+ const retrySoon=img=>{ const run=()=>{ try{ window.__mmzPosterRetry&&window.__mmzPosterRetry(img); }catch{} };
+   if(window.requestIdleCallback) requestIdleCallback(run,{timeout:2500}); else setTimeout(run,900); };
  const fitPoster=img=>{
   try{
    if(!img||!img.naturalWidth||!img.naturalHeight) return;
@@ -2121,6 +2123,12 @@ try{
       detail included — no natural-ratio detail, no 16/9 backdrop. */
    const frame=2/3;
    const ratio=img.naturalWidth/img.naturalHeight;
+   /* 2026-12-27 (Violent Night 2 full-frame poster expanded to
+      barred art + page lag): the showing poster's ratio is known
+      HERE from the loaded img — seed the measure cache so the
+      no-downgrade guard never waits on (or times out) a second
+      download of art already on screen. */
+   try{ window.__mmzSeedPosterMeasure&&window.__mmzSeedPosterMeasure(_src0,ratio,img.naturalWidth,img.naturalHeight); }catch{}
    /* v180 (Ertugrul): landscape art in a portrait card is a backdrop/
       title-card, never a poster — replace it via the bypass chain
       once instead of showing huge blur bars. Detail keeps its banner. */
@@ -2136,7 +2144,7 @@ try{
    const band=1-Math.min(ratio,frame)/Math.max(ratio,frame);
    if(band>0.03&&img.dataset.posterTitle&&img.dataset.shapeRetrySrc!==_src0){
      img.dataset.shapeRetrySrc=_src0;
-     setTimeout(()=>{ try{ window.__mmzPosterRetry&&window.__mmzPosterRetry(img); }catch{} },60);
+     retrySoon(img); /* shape upgrade is background: whole art already shows, never compete with first paint/scroll */
    }
    /* 2026-12-26 (Ahmad, Omar detail: «البوستر مش واضح ليه»): the
       IMDb original itself is small, so UX1200 only upscaled blur.
@@ -2147,7 +2155,7 @@ try{
    try{ const need=(img.clientWidth||0)*Math.min(window.devicePixelRatio||1,3)*0.9;
      if(need>300&&img.naturalWidth<need&&img.dataset.posterTitle&&img.dataset.sharpRetrySrc!==_src0){
        img.dataset.sharpRetrySrc=_src0; img.dataset.forceSharp="1";
-       setTimeout(()=>{ try{ window.__mmzPosterRetry&&window.__mmzPosterRetry(img); }catch{} },80);
+       retrySoon(img);
      } }catch{}
    const wrap=img.parentElement;
    /* v177: blur fill belongs ONLY to a dedicated poster frame.
@@ -8554,10 +8562,14 @@ function loadCardSynopses(){
   if(cardSynRequested||!navigator.onLine) return;
   const vh=window.innerHeight||800, vw=window.innerWidth||400;
   const now=Date.now(), seen=new Set();
-  const pending=[...document.querySelectorAll(".card-syn[data-syn-pending]")]
-    .map(el=>({el,r:el.getBoundingClientRect()}))
-    .filter(({el,r})=>r.bottom>-1000&&r.top<vh+1000&&r.right>-300&&r.left<vw+300
+  const _synNear=[];
+  for(const el of document.querySelectorAll(".card-syn[data-syn-pending]")){
+    if(_synNear.length>=32) break; /* rect-read only until enough near cards: whole-page scan every pass was scroll lag */
+    const r=el.getBoundingClientRect();
+    if(r.bottom>-1000&&r.top<vh+1000&&r.right>-300&&r.left<vw+300
       &&now-(cardSynAttempted.get(el.dataset.synTitle+"|"+el.dataset.synYear)||0)>20000)
+      _synNear.push({el,r}); }
+  const pending=_synNear
     .sort((a,b)=>Math.abs(a.r.top-vh/2)-Math.abs(b.r.top-vh/2))
     .filter(({el})=>{ const k=el.dataset.synTitle+"|"+el.dataset.synYear;
       if(seen.has(k)) return false; seen.add(k); return true; })
@@ -9182,9 +9194,12 @@ const posterMeasure=u=>{ const k=posterCanon(u);
     im.onload=()=>{ clearTimeout(t); const ratio=im.naturalWidth/Math.max(1,im.naturalHeight);
       res({ratio,band:posterBand(ratio),width:im.naturalWidth,height:im.naturalHeight}); };
     im.onerror=()=>{ clearTimeout(t); res(null); };
-    im.referrerPolicy="no-referrer"; im.src=posterSized(u,185);
+    im.referrerPolicy="no-referrer"; im.src=posterSized(u,500); /* card size: showing/candidate art is a browser/SW cache hit, and a winning candidate's file is already downloaded for paint — measuring at 185 was a second competing download per candidate */
   }catch{ res(null); } });
   _posterMeasureCache.set(k,job); return job; };
+window.__mmzSeedPosterMeasure=(u,ratio,w,h)=>{ try{ const k=posterCanon(u);
+  if(k&&ratio>0&&!_posterMeasureCache.has(k))
+    _posterMeasureCache.set(k,Promise.resolve({ratio,band:posterBand(ratio),width:w||0,height:h||0})); }catch{} };
 const posterRatioOk=async(u,currentBand=Infinity)=>{
   const m=await posterMeasure(u); if(!m) return false;
   return m.band<=0.035&&m.band<currentBand-0.01; };
@@ -9426,7 +9441,8 @@ async function fetchPoster(title,year,type,opts={}){
        no-downgrade guard below went blind, and IMDb's 1080x1350
        (0.80, 16.7% bands) swapped in — the poster visibly shrank.
        Bypass excludes a candidate, never the comparison baseline. */
-    const hitMeasure=hit?await posterMeasure(hit):null;
+    const hitMeasure=opts.showingBand!=null?{band:opts.showingBand,width:opts.showingWidth||0}
+      :hit?await posterMeasure(hit):null;
     const hitBypassed=!!hit&&bypass.has(posterCanon(hit));
     const hitProven=!!hit&&(posterVerified.has(posterIdentityKey(title,year,type))
       ||(knownPoster&&posterCanon(knownPoster)===posterCanon(hit)));
@@ -9459,6 +9475,15 @@ async function fetchPoster(title,year,type,opts={}){
       if((hitProven||hitBypassed)&&hitMeasure&&hitMeasure.band<=0.035
         &&(!chosenMeasure||chosenMeasure.band>hitMeasure.band+0.01)){ chosen=hit;
         chosenSrc=measured.find(x=>x.u===hit)?.src??null; }
+      /* Proven showing art never visibly shrinks: a barred winner
+         does not replace it when its band is worse — or UNKNOWN
+         (measure timed out on weak network: Violent Night 2's
+         full-frame poster expanded to 0.80 art with bars and the
+         downgrade sealed for 24h). Keep showing art unsealed and
+         retry the proof later; stability beats a guessed swap. */
+      if(hitProven&&chosen&&chosen!==hit&&chosenMeasure&&chosenMeasure.band>0.035
+        &&(!hitMeasure||chosenMeasure.band>hitMeasure.band+0.01)){
+        markPosterVariantTried(title,year,type); return hit; }
       /* keeping bypassed provisional art for its ratio does not
          prove its identity — return it unsealed, re-proof later */
       if(chosen&&chosen===hit&&hitBypassed&&!hitProven) return hit;
@@ -9753,18 +9778,18 @@ function preloadVisiblePosters(){
     const vh=window.innerHeight||800;
     window.__mmzPreloaded=window.__mmzPreloaded||new Set();
     let n=0;
-    document.querySelectorAll("img[data-poster-title]").forEach(img=>{
-      if(n>=8) return; /* perf: cap before rect reads */
-      if(img.classList.contains("loaded")||img.complete&&img.naturalWidth) return;
+    for(const img of document.querySelectorAll("img[data-poster-title]")){
+      if(n>=8) break; /* perf: cap BREAKS — forEach return kept rect-reading every poster on the page */
+      if(img.classList.contains("loaded")||img.complete&&img.naturalWidth) continue;
       const r=img.getBoundingClientRect();
-      if(r.bottom<-200||r.top>vh+500||r.right<-200||r.left>(window.innerWidth||400)+200) return;
+      if(r.bottom<-200||r.top>vh+500||r.right<-200||r.left>(window.innerWidth||400)+200) continue;
       img.loading="eager"; try{ img.fetchPriority="high"; }catch{}
       const href=img.currentSrc||img.src;
       if(href&&n<8&&!window.__mmzPreloaded.has(href)){ window.__mmzPreloaded.add(href); n++;
         const l=document.createElement("link"); l.rel="preload"; l.as="image"; l.href=href;
         if(img.crossOrigin) l.crossOrigin=img.crossOrigin;
         document.head.appendChild(l); }
-    });
+    }
   }catch{}
 }
 async function loadPosters(){
@@ -9780,13 +9805,13 @@ async function loadPosters(){
   try{
     const vh2=window.innerHeight||800;
     let promoted=0;
-    document.querySelectorAll("img[data-poster-title]:not(.loaded)").forEach(img=>{
-      if(promoted>=6) return; /* perf+v164: cap before any rect read */
+    for(const img of document.querySelectorAll("img[data-poster-title]:not(.loaded)")){
+      if(promoted>=6) break; /* perf: break, not forEach-return (rect-read the whole page) */
       const r=img.getBoundingClientRect();
-      if(r.bottom<0||r.top>vh2+200) return;
+      if(r.bottom<0||r.top>vh2+200) continue;
       promoted++;
-      if(img.complete&&img.naturalWidth>0){ img.classList.add("loaded"); return; }
-      if(img.complete&&img.naturalWidth===0){ window.__mmzPosterRetry&&window.__mmzPosterRetry(img); return; }
+      if(img.complete&&img.naturalWidth>0){ img.classList.add("loaded"); continue; }
+      if(img.complete&&img.naturalWidth===0){ window.__mmzPosterRetry&&window.__mmzPosterRetry(img); continue; }
       img.loading="eager"; try{ img.fetchPriority="high"; }catch{}
       if(!img.dataset.watchdog){ img.dataset.watchdog="1";
         /* v164: 5s condemned slow-but-valid loads on weak 4G and
@@ -9794,7 +9819,7 @@ async function loadPosters(){
            image retries; an incomplete one is still arriving. */
         setTimeout(()=>{ if(img.isConnected&&img.complete&&img.naturalWidth===0)
           window.__mmzPosterRetry&&window.__mmzPosterRetry(img); },12000); }
-    });
+    }
   }catch{}
   if(postersRequested||!navigator.onLine) return;
   if(userBusy()){ setTimeout(loadPosters,1500); return; } /* v140: never vs scroll */
@@ -9870,14 +9895,20 @@ async function loadPosters(){
      global title is the famous poster — it stays, marked verified
      with zero network. Blank/unloaded visible art verifies first
      (Grave of the Fireflies: AniList cover swaps in fast). */
-  try{ if(!window.__mmzPosterVerify){ const seen=new Set(),queue=[];
-    document.querySelectorAll("img[data-poster-title]").forEach(img=>{ const t=img.dataset.posterTitle;
+  /* Visible missing posters first: background identity re-proof
+     (up to 6 works x every source + measures) must never compete
+     with the posters Ahmad is waiting to see — defer one idle pass. */
+  if(domMissing.size) scheduleIdleWork("poster-verify",()=>loadPosters(),{delay:1500,gap:500});
+  try{ if(!domMissing.size&&!window.__mmzPosterVerify){ const seen=new Set(),queue=[]; let verifyTruncated=false;
+    for(const img of document.querySelectorAll("img[data-poster-title]")){
+      if(queue.length>=6){ verifyTruncated=true; break; } /* cap breaks: no rect scan of the whole page */
+      const t=img.dataset.posterTitle;
       const y=Number(img.dataset.posterYear)||null,ty=img.dataset.posterType||"movie";
       const k=posterIdentityKey(t,y,ty);
-      if(!t||seen.has(k)) return; seen.add(k);
+      if(!t||seen.has(k)) continue; seen.add(k);
       if(posterVerified.has(k)&&(posterVariantFresh(t,y,ty)
-        ||!posterVariantRetryDue(t,y,ty))) return;
-      const r=img.getBoundingClientRect(); if(r.bottom<0||r.top>vh+200) return;
+        ||!posterVariantRetryDue(t,y,ty))) continue;
+      const r=img.getBoundingClientRect(); if(r.bottom<0||r.top>vh+200) continue;
       const before=posterFor(t,{year:y,type:ty});
       const embedded=POSTERS[t]&&before&&posterCanon(before)===posterCanon(POSTERS[t]);
       const landscape=img.naturalWidth&&img.naturalHeight&&img.naturalWidth/img.naturalHeight>1.05
@@ -9888,12 +9919,12 @@ async function loadPosters(){
         /* famous embedded art of an unambiguous work: verified
            with zero network — re-proving it competed with the
            poster downloads Ahmad is waiting for (2026-12-27). */
-        markPosterVerified(t,y,ty); markPosterVariantChecked(t,y,ty); return; }
+        markPosterVerified(t,y,ty); markPosterVariantChecked(t,y,ty); continue; }
       const suspect=ty==="anime"||wantsEnglishPoster(t,ty)||!embedded||landscape
         ||posterWikiUnproven(before)||posterPrintCover(before)
         ||/:/.test(t)||canonTitle(t).length<=9;
-      if(!suspect){ markPosterVerified(t,y,ty); return; }
-      queue.push([t,y,ty,img.classList.contains("loaded")?1:0,landscape?before:null]); });
+      if(!suspect){ markPosterVerified(t,y,ty); continue; }
+      queue.push([t,y,ty,img.classList.contains("loaded")?1:0,landscape?before:null]); }
     queue.sort((a,b)=>a[3]-b[3]);
     if(queue.length){ window.__mmzPosterVerify=true;
       (async()=>{ let _vi=0; const _vw=async()=>{ while(_vi<Math.min(queue.length,6)){ const [t,y,ty,,landArt]=queue[_vi++];
@@ -9902,12 +9933,16 @@ async function loadPosters(){
              not re-proven as itself — bypass the showing URL so the
              guarded chain returns different (portrait) art or fails
              honestly and retries later, never marks it verified. */
-          const u=await fetchPoster(t,y,ty,{verify:true,bypass:landArt||undefined}).catch(()=>null);
+          const _img=[...document.querySelectorAll(`img[data-poster-title="${CSS.escape(t)}"]`)]
+            .find(i=>i.naturalWidth&&before&&posterCanon(i.currentSrc||i.src)===posterCanon(before));
+          const u=await fetchPoster(t,y,ty,{verify:true,bypass:landArt||undefined,
+            showingBand:_img?posterBand(_img.naturalWidth/_img.naturalHeight):undefined,
+            showingWidth:_img?.naturalWidth||undefined}).catch(()=>null);
           if(u&&posterCanon(u)!==posterCanon(before)){ paintPoster(t,u,y,ty);
             const m=libByTitle(t,y); if(m&&posterCanon(m.poster)!==posterCanon(u)){ m.poster=u; save(); } } } };
         await Promise.all([_vw(),_vw()]);
         window.__mmzPosterVerify=false;
-        if(queue.length>6) setTimeout(loadPosters,900); })(); } } }catch{}
+        if(verifyTruncated) setTimeout(loadPosters,900); })(); } } }catch{}
   const missing=[...universe].filter(([k,[t,y,ty]])=>(domMissing.has(k)||!posterFor(t,{year:y,type:ty}))&&now-(posterAttempted.get(k)||0)>(domMissing.has(k)?10000:30000));
   if(!missing.length){ postersRequested=false; return; }
   const batch=missing.slice(0,domMissing.size?24:8); /* v164: visible missing first, bigger visible batch */
