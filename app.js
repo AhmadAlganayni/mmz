@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v276-2026-12-27";
+const VERSION = "v277-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -1982,6 +1982,19 @@ img.pimg.loaded{opacity:1!important;transition:none!important}
 .cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster{border-width:var(--gold-w-thumb,1.5px)!important}
 .poster-full-wrap::before,.poster-full-wrap::after{content:none!important;background:none!important;border:0!important;box-shadow:none!important}
 .mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.diary-poster img,.follow-poster img,.condensed-poster img,.top-rated-poster img,.film-card img,.news-img.is-poster img,img.rel-poster,img.sug-poster{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;transform:none!important}
+/* Specificity root (Ahmad 2026-12-27 23:25 screenshots: Bad Day /
+   Violent Night 2 posters filled the frame cropped, then visibly
+   shrank into barred contain art a minute later): older cover
+   rules outranked the unified contain rule above — .mini-poster
+   .pimg and .cal-poster .pimg (0,2,0), .condensed-row
+   .condensed-poster img (0,2,1) and .suggest .sug-poster (0,2,0)
+   all beat .mini-poster img (0,1,1), so every fresh/re-rendered
+   poster first painted cover-cropped full-frame and only shrank
+   when fitPoster later added .poster-full + inline contain.
+   Poster art is contain from the FIRST paint in every context:
+   these selectors carry the full context so no older cover rule
+   can ever win, and fitPoster timing can no longer resize art. */
+.mini-poster img.pimg,.pwrap img.pimg,.lib-poster img.libimg,.cal-poster img.pimg,.diary-poster img.pimg,.follow-poster img.follow-img,.condensed-row .condensed-poster img,.condensed-poster img.pimg,.top-rated-poster img.top-rated-img,.film-card .mini-poster img.pimg,.news-img.is-poster img,.suggest img.sug-poster,img.rel-poster{object-fit:contain!important;object-position:center!important}
 img.rel-poster{width:64px!important;height:96px!important;aspect-ratio:2/3!important;border:var(--gold-w-thumb,1.5px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:10px!important;box-sizing:border-box!important}
 img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!important;border:var(--gold-w-thumb,1.5px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:10px!important;box-sizing:border-box!important}
 .detail-hero img.pimg-detail,.detail-hero img.pimg-detail.poster-backdrop,.detail-hero img.pimg-detail.poster-full{width:min(100%,420px)!important;aspect-ratio:2/3!important;height:auto!important;max-height:none!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border:var(--gold-w-poster,2px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:16px!important;box-sizing:border-box!important}
@@ -2037,13 +2050,34 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    person-page hero still shows the whole rectangular photo. */
 .person-photo{position:relative!important;display:block!important;overflow:hidden!important;border-radius:50%!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.72))!important;box-sizing:border-box!important;background:radial-gradient(circle at 35% 30%,#3a2c12,#171126 72%)!important;isolation:isolate!important;flex:0 0 auto!important}
 .person-photo::after{content:""!important;position:absolute!important;inset:0!important;border-radius:50%!important;box-shadow:inset 0 0 0 1px rgba(255,215,106,.22),inset 0 -18px 28px rgba(4,10,28,.28)!important;z-index:2!important;pointer-events:none!important}
-.person-photo>img{position:absolute!important;left:var(--person-left,-9%)!important;top:var(--person-top,-16%)!important;width:var(--person-w,118%)!important;height:var(--person-h,118%)!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;object-fit:cover!important;object-position:50% 24%!important;background:transparent!important;z-index:1!important}
+/* Specificity root (Ahmad 2026-12-27 23:23 screenshots: every
+   cast photo skewed, black crescent, vertical seam): the older
+   .people-row .person-card img rule (0,2,1) outranked a plain
+   .person-photo>img (0,1,1), so the img kept its fixed 78x92
+   contain box and navy background, merely offset by the crop
+   vars — the rectangle edge showed inside the circle and
+   landscape photos shrank to a left sliver. The crop rule now
+   carries the full context selectors so it always wins. */
+.people-row .person-card .person-photo>img,.director-chip .person-photo>img,.person-photo.person-photo>img{position:absolute!important;left:var(--person-left,-9%)!important;top:var(--person-top,-16%)!important;width:var(--person-w,118%)!important;height:var(--person-h,118%)!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;object-fit:cover!important;object-position:50% 24%!important;background:transparent!important;z-index:1!important}
 .people-row .person-card .person-photo{width:84px!important;height:84px!important;flex-basis:84px!important}
 .director-chip .person-photo{width:52px!important;height:52px!important;flex-basis:52px!important}
 .director-chip{min-height:64px!important}
 .person-photo.person-fall{display:flex!important;align-items:center!important;justify-content:center!important;color:#ffd76a!important;background:radial-gradient(circle at 35% 30%,#4a3714,#171126 74%)!important}
 .people-row .person-card .person-photo.person-fall{font-size:34px!important}
 .director-chip .person-photo.person-fall{font-size:23px!important}
+/* ===== 2026-12-28 screenshot audit (God's Crooked Lines / Oriol
+   Paulo): a maker who both directed and wrote appeared as two
+   cards and left the next writer alone beside dead space; the
+   person hero's fixed 132x158 box left navy bands around a
+   squarer complete photo. Makers are merged by identity in JS
+   (one card, combined roles); an odd last maker card spans the
+   row instead of leaving an empty half; and the hero frame now
+   hugs the complete photo's own aspect ratio — no crop, no
+   navy bands, fallback keeps its equal gold frame. ===== */
+.director-row-odd>.director-chip:last-child{grid-column:1/-1!important}
+@media(max-width:340px){.director-row-odd>.director-chip:last-child{grid-column:auto!important}}
+.person-hero img{width:auto!important;height:auto!important;max-width:min(184px,56vw)!important;max-height:212px!important;padding:0!important;background:transparent!important;display:block!important}
+.person-hero .person-fall{display:grid!important;place-items:center!important;width:132px!important;height:158px!important;margin-inline:auto!important}
 .mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster,.news-img.is-poster,.poster-full-wrap{position:relative!important;overflow:hidden!important;clip-path:inset(0 round 12px)!important}
 .mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.diary-poster img,.follow-poster img,.condensed-poster img,.top-rated-poster img,.film-card img,.news-img.is-poster img,img.rel-poster,img.sug-poster{display:block!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;border:0!important;box-sizing:border-box!important}
 .detail-hero img.pimg-detail{overflow:hidden!important;clip-path:inset(0 round 16px)!important}
@@ -11326,14 +11360,31 @@ function peopleHtml(info){
     ${verdict?`<p class="family-verdict" style="margin:10px 0 2px">${verdict[0]}</p><p class="dim" style="margin:0">${verdict[1]}</p>`:`<p class="dim" style="margin:10px 0 2px">لا حكم عائلي بعد — التصنيف أو دليل الوالدين غير متاحين لهذا العنوان بعد.</p>`}
     <div class="sev-list" aria-label="شدة المحتوى في خمسة أنواع">${Object.keys(PG_CAT_AR).map(cat=>{ const x=(data.parentsGuide||[]).find(y=>y.category===cat); const s=x?SEV_AR[x.severity]:null;
       return `<div class="sev-row"><span>${esc(PG_CAT_AR[cat])}</span><span class="sev-bar" role="img" aria-label="${esc(PG_CAT_AR[cat])}: ${s?s[0]:"غير مقيّم"}"><span class="sev-fill" style="display:block;width:${s?Math.max(12,s[1]/3*100):0}%;background:${s?s[2]:"transparent"}"></span></span><span class="sev-label" style="color:${s?s[2]:"var(--dim)"}">${s?s[0]:"غير مقيّم"}</span></div>`; }).join("")}</div>
-    <p class="dim family-source">${data.source==="anilist-title-info"?"المصدر: AniList.":"المصدر: شهادات التصنيف ودليل الوالدين في IMDb. الأشرطة توضح شدة كل نوع فقط، دون وصف المشاهد."}</p></div>`;
+    <p class="dim family-source">${data.source==="anilist-title-info"?`المصدر: <bdi dir="ltr">AniList</bdi>.`:`المصدر: شهادات التصنيف ودليل الوالدين في <bdi dir="ltr">IMDb</bdi>. الأشرطة توضح شدة كل نوع فقط، دون وصف المشاهد.`}</p></div>`;
   info=data;
   const roleAr=r=>r==="creator"?"صانع العمل":r==="director"?"المخرج":r==="writer"?"الكاتب":"";
-  const makerList=[...(info.directors||[])];
-  if(!makerList.some(p=>p.role==="creator")&&info.writers?.length)
-    makerList.push(...info.writers.slice(0,2).map(p=>({...p,role:"writer"})));
-  const dirs=makerList.length?`<h3>صنّاع العمل والإخراج 🎬</h3><div class="director-row">${makerList.map(p=>personBtn(p,"director-chip",
-    `${personPhotoHtml(p,"🎬","")}<span class="director-chip-txt"><span dir="ltr">${esc(p.name)}</span><small>${roleAr(p.role)}</small></span>`)).join("")}</div>`:"";
+  /* One card per maker identity (2026-12-28 screenshot audit:
+     Oriol Paulo directed AND wrote God's Crooked Lines, so he
+     appeared twice — «المخرج» and «الكاتب» — and Guillem Clua sat
+     alone beside an empty half-row). Roles merge onto the first
+     occurrence by person id (name only when no id), photo/id fill
+     from any copy, and the combined label keeps role priority. */
+  const makerRaw=[...(info.directors||[])];
+  if(!makerRaw.some(p=>p.role==="creator")&&info.writers?.length)
+    makerRaw.push(...info.writers.slice(0,2).map(p=>({...p,role:"writer"})));
+  const makerByKey=new Map(), makerList=[];
+  for(const p of makerRaw){
+    if(!p?.name) continue;
+    const key=p.id?`id:${p.id}`:`name:${String(p.name).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()}`;
+    let maker=makerByKey.get(key);
+    if(!maker){ maker={...p,roles:[]}; makerByKey.set(key,maker); makerList.push(maker); }
+    if(p.role&&!maker.roles.includes(p.role)) maker.roles.push(p.role);
+    if(!maker.photo&&p.photo) maker.photo=p.photo;
+    if(!maker.id&&p.id) maker.id=p.id;
+  }
+  const makerRoleAr=maker=>["creator","director","writer"].filter(r=>maker.roles.includes(r)).map(roleAr).join(" و")||roleAr(maker.role);
+  const dirs=makerList.length?`<h3>صنّاع العمل والإخراج 🎬</h3><div class="director-row${makerList.length%2?" director-row-odd":""}">${makerList.map(p=>personBtn(p,"director-chip",
+    `${personPhotoHtml(p,"🎬","")}<span class="director-chip-txt"><span dir="ltr">${esc(p.name)}</span><small>${makerRoleAr(p)}</small></span>`)).join("")}</div>`:"";
   const cast=info.cast?.length?`<h3>${info.type==="anime"?"المؤدون الصوتيون 🎙️":"الممثلون المشاركون 🎭"}</h3><ul class="people-row">${info.cast.map(p=>`<li>${personBtn(p,"person-card",
     `${personPhotoHtml(p,"🎭","صورة "+p.name)}<span class="person-name" dir="ltr">${esc(p.name)}</span>${p.character?`<span class="person-char" dir="ltr">${esc(p.character)}</span>`:`<span class="person-char person-char-unknown">الشخصية غير معلنة بعد</span>`}`)}</li>`).join("")}</ul>`:"";
   return originDetailHtml(data)+family+dirs+cast;
@@ -11438,7 +11489,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
     ${data.birthDate?`<p class="dim person-fact">${personGender(data)==="f"?"وُلدت":personGender(data)==="m"?"وُلد":"تاريخ الميلاد:"} ${esc(personDateAr(data.birthDate))}</p>`:""}
     ${data.birthLocation?`<p class="dim person-fact">مكان الميلاد: <bdi dir="ltr">${esc(data.birthLocation)}</bdi></p>`:""}
     ${data.deathDate?`<p class="dim person-fact">${personGender(data)==="f"?"توفيت":personGender(data)==="m"?"توفي":"تاريخ الوفاة:"} ${esc(personDateAr(data.deathDate))}</p>`:""}</div>
-    ${bioAr?`<h3>${personGender(data)==="f"?"نبذة عنها":personGender(data)==="m"?"نبذة عنه":"نبذة"}</h3><p style="margin-top:6px">${esc(decodeTextEntities(bioAr))}</p>`:""}
+    ${bioAr?`<h3>${personGender(data)==="f"?"نبذة عنها":"نبذة عنه"}</h3><p style="margin-top:6px">${esc(decodeTextEntities(bioAr))}</p>`:""}
     ${knownReleased.length?`<h3>${personGender(data)==="f"?"أشهر أعمالها":personGender(data)==="m"?"أشهر أعماله":"أشهر الأعمال"} ⭐</h3><div class="filmography">${knownReleased.map(filmCard).join("")}</div>`:""}
     ${rest.length?`<h3>${personGender(data)==="f"?"أعمالها":personGender(data)==="m"?"أعماله":"الأعمال"} 🎬</h3><div class="filmography">${rest.map(filmCard).join("")}</div>`:""}
     ${upcoming.length?`<h3>قادم ولم يصدر بعد ⏳</h3><div class="filmography">${upcoming.map(filmCard).join("")}</div>`:""}
@@ -11784,16 +11835,16 @@ function paintReviews(box,data){
   const critics=data?.critics||[],audience=data?.audience||[];
   if(!critics.length&&!audience.length){
     box.innerHTML=`<div class="reviews-head"><h3>آراء النقاد والجمهور</h3></div>
-    <p class="reviews-note">لا آراء منشورة بعد لهذا العنوان في IMDb وRotten Tomatoes وMetacritic وLetterboxd.</p>`; return; }
+    <p class="reviews-note">لا آراء منشورة بعد لهذا العنوان في <bdi dir="ltr">IMDb</bdi> و<bdi dir="ltr">Rotten Tomatoes</bdi> و<bdi dir="ltr">Metacritic</bdi> و<bdi dir="ltr">Letterboxd</bdi>.</p>`; return; }
   const first=critics.length?"critics":"audience";
   const panel=(kind,list)=>`<div class="reviews-list" data-review-panel="${kind}"${kind===first?"":" hidden"}>${
-    list.length?list.map(reviewCardHtml).join(""):`<p class="reviews-note">${kind==="critics"?"لا آراء نقاد منشورة بعد في Rotten Tomatoes وMetacritic لهذا العنوان.":"لا آراء جمهور منشورة بعد في مصادر الجمهور لهذا العنوان."}</p>`}</div>`;
+    list.length?list.map(reviewCardHtml).join(""):`<p class="reviews-note">${kind==="critics"?`لا آراء نقاد منشورة بعد في <bdi dir="ltr">Rotten Tomatoes</bdi> و<bdi dir="ltr">Metacritic</bdi> لهذا العنوان.`:"لا آراء جمهور منشورة بعد في مصادر الجمهور لهذا العنوان."}</p>`}</div>`;
   box.innerHTML=`<div class="reviews-head"><h3>آراء النقاد والجمهور</h3>
     <div class="reviews-tabs" role="tablist" aria-label="نوع الآراء">
       <button type="button" class="reviews-tab${first==="critics"?" on":""}" data-review-tab="critics" role="tab" aria-selected="${first==="critics"}">النقاد (${critics.length})</button>
       <button type="button" class="reviews-tab${first==="audience"?" on":""}" data-review-tab="audience" role="tab" aria-selected="${first==="audience"}">الجمهور (${audience.length})</button>
     </div></div>
-    <p class="reviews-note">${data.metascore!=null?`<span class="review-rate" dir="ltr">Metascore ${esc(data.metascore)}/100</span>${data.metascoreCount?` من ${esc(data.metascoreCount)} ناقدًا على Metacritic`:""} · `:""}مقتطفات قصيرة مترجمة، كل رأي منسوب لمصدره — النقاد من Rotten Tomatoes وMetacritic، والجمهور من IMDb وRotten Tomatoes وLetterboxd، وآراء الحرق مستبعدة.</p>
+    <p class="reviews-note">${data.metascore!=null?`<span class="review-rate" dir="ltr">Metascore ${esc(data.metascore)}/100</span>${data.metascoreCount?` من ${esc(data.metascoreCount)} ناقدًا على <bdi dir="ltr">Metacritic</bdi>`:""} · `:""}مقتطفات قصيرة مترجمة، وكل رأي منسوب لمصدره. النقاد من <bdi dir="ltr">Rotten Tomatoes</bdi> و<bdi dir="ltr">Metacritic</bdi>، والجمهور من <bdi dir="ltr">IMDb</bdi> و<bdi dir="ltr">Rotten Tomatoes</bdi> و<bdi dir="ltr">Letterboxd</bdi>. آراء الحرق مستبعدة.</p>
     ${panel("critics",critics)}${panel("audience",audience)}`;
   box.querySelectorAll("[data-review-tab]").forEach(b=>b.onclick=()=>{
     box.querySelectorAll("[data-review-tab]").forEach(x=>{ const on=x===b;
@@ -12128,7 +12179,7 @@ function openDetail(m,restoring){
     <p class="detail-rate-hint">${stars?"اضغط نجمة أخرى لتغيير تقييمك، أو نفس النجمة لإزالته — يُحفظ فورًا.":"اضغط نجمة لتقييمه — يُحفظ تقييمك هنا فورًا."}</p>
   </section>`}
   <div id="dPeople"><p class="dim" role="status">جارٍ جلب الطاقم والتصنيف العمري…</p></div>
-  ${_unreleased?"":`<section class="reviews-sec" id="dReviews" aria-label="آراء النقاد والجمهور"><div class="reviews-head"><h3>آراء النقاد والجمهور</h3></div><p class="reviews-note" role="status">تُجلب الآراء من IMDb وRotten Tomatoes وMetacritic وLetterboxd عند الوصول إلى هذا القسم…</p></section>`}
+  ${_unreleased?"":`<section class="reviews-sec" id="dReviews" aria-label="آراء النقاد والجمهور"><div class="reviews-head"><h3>آراء النقاد والجمهور</h3></div><p class="reviews-note" role="status">تُجلب الآراء من <bdi dir="ltr">IMDb</bdi> و<bdi dir="ltr">Rotten Tomatoes</bdi> و<bdi dir="ltr">Metacritic</bdi> و<bdi dir="ltr">Letterboxd</bdi> عند الوصول إلى هذا القسم…</p></section>`}
   ${(m.type==="series"||m.type==="anime")?`<h3 class="ep-head">المواسم والحلقات 📺<span class="ep-season-count" id="dSeasonCount" hidden></span></h3><div id="dEpisodes"><p class="dim" role="status">جارٍ جلب المواسم والحلقات…</p></div>`:""}
   <h3>الإعلان 🎬</h3>
   <div id="dTrailer" style="position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000">
