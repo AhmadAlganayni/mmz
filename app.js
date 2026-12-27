@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v268-2026-12-27";
+const VERSION = "v269-2026-12-27";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -2649,18 +2649,27 @@ function normalizeSearchHistory(raw){
     const key=foldSearchQuery(q);
     if(q.length<2||!key||seen.has(key)) continue;
     seen.add(key);
-    out.push({q,at:Number(item?.at)>0?Number(item.at):0});
+    out.push({q,at:Number(item?.at)>0?Number(item.at):0,...(item?.result?{result:true}:{}),...(item?.year?{year:Number(item.year)||null}:{}),...(item?.type?{type:item.type}:{})});
   }
   return out;
 }
 const readSearchHistory=()=>normalizeSearchHistory(store.get("search-history",[]));
 const writeSearchHistory=items=>store.set("search-history",normalizeSearchHistory(items));
-function recordSearchHistory(query){
+function recordSearchHistory(query,opts){
   const q=cleanSearchQuery(query), key=foldSearchQuery(q);
   if(q.length<2||!key) return readSearchHistory();
-  const items=[{q,at:Date.now()},
-    ...readSearchHistory().filter(x=>foldSearchQuery(x.q)!==key)]
-;
+  const isResult=!!opts?.result;
+  /* 2026-12-27 (Ahmad screenshot: history showed «The gen»): a
+     committed search records the RESULT title chosen, never the
+     partial text typed to reach it. Legacy entries recorded from
+     typed text (no result mark) that are a prefix of the chosen
+     title were that same search mid-typing — the title replaces
+     them; a title recorded as a result is never pruned this way. */
+  const items=[{q,at:Date.now(),...(isResult?{result:true}:{}),...(opts?.year?{year:Number(opts.year)||null}:{}),...(opts?.type?{type:opts.type}:{})},
+    ...readSearchHistory().filter(x=>{ const xk=foldSearchQuery(x.q);
+      if(xk===key) return false;
+      if(isResult&&!x.result&&xk.length>=4&&key.startsWith(xk)) return false;
+      return true; })];
   writeSearchHistory(items);
   return items;
 }
@@ -6409,7 +6418,11 @@ function restoreNav(){
     if(snap.animationFilter) state.animationFilter=snap.animationFilter;
     if(snap.arabAsianFilter) state.arabAsianFilter=snap.arabAsianFilter;
     const inp=$("#titleInput");
-    if(inp&&snap.search){ inp.value=snap.search; const sc=$("#searchClear"); if(sc) sc.hidden=false; }
+    if(inp&&snap.search){ inp.value=snap.search; const sc=$("#searchClear"); if(sc) sc.hidden=false;
+      /* restored query owns its Back layer (below any view/drawer/
+         detail restored next), so first Back exits search one step
+         instead of falling through to the home guard/exit */ 
+      if(window.__mmzArmSearchBack) window.__mmzArmSearchBack(); }
     if(snap.view&&SIDE_VIEWS[snap.view]) openView(snap.view,snap.view);
     if(snap.drawer&&typeof openDrawer==="function") openDrawer(snap.drawerTab||"settings",snap.drawerTab||"settings");
     armAppPlaceRestore(snap.place||{homeY:snap.homeScroll||0,anchor:null,rows:[],
@@ -7022,23 +7035,37 @@ function closeMoreShortcuts(fromPop){
   if(!fromPop){ window.__mmzMorePopping=true; history.back(); }
 }
 window.addEventListener("popstate",()=>{
-  if(window.__mmzMorePopping){ window.__mmzMorePopping=false; return; }
-  if(window.__mmzNewsPopping){ window.__mmzNewsPopping=false; return; }
-  if(window.__mmzSearchPopping){ window.__mmzSearchPopping=false; return; }
-  if(window.__mmzRatePopping){ window.__mmzRatePopping=false; return; }
+  /* 2026-12-27 (Ahmad: Back right after returning to the app exited
+     from home): a programmatic close sets a popping flag, then
+     history.back(). If the app was backgrounded before that
+     traversal landed — or the layer owned no entry and consumed
+     the sentinel — the flag outlived its pop and swallowed the
+     first REAL Back after return, or the deferred pop itself was
+     read as a home press and started the exit countdown. The
+     landing entry tells the truth: a programmatic close lands on
+     an internal entry (sentinel/parent layer) and is swallowed;
+     landing on the launch/plain entry means the sentinel itself
+     was consumed — fall through, but never as an exit press. */
+  const _st=history.state;
+  const _internal=!!(_st&&Object.keys(_st).some(k=>k.startsWith("mmz")));
+  let _programmatic=false;
+  if(window.__mmzMorePopping||window.__mmzNewsPopping||window.__mmzSearchPopping
+    ||window.__mmzRatePopping||detailPopping||viewPopping||acctPopping||drawerPopping){
+    window.__mmzMorePopping=window.__mmzNewsPopping=window.__mmzSearchPopping
+      =window.__mmzRatePopping=false;
+    detailPopping=viewPopping=acctPopping=drawerPopping=false;
+    if(_internal) return;
+    _programmatic=true;
+  }
   if(window.__mmzRatePop){ closeRatePopup(true); return; }
-  if(detailPopping){ detailPopping=false; return; }
-  if(viewPopping){ viewPopping=false; return; }
-  if(acctPopping){ acctPopping=false; return; }
-  if(drawerPopping){ drawerPopping=false; return; }
-  /* News detail is a layer of its own (it may sit above a side
-     page): Back closes it only, never the page underneath. */
-  const newsOv=document.querySelector("#newsDetail");
-  if(newsOv&&!newsOv.hidden){ newsOv.hidden=true; return; }
-  /* v183: sheet above detail closes first, one layer per Back. */
+  /* v183: sheet above detail closes first, one layer per Back.
+     News sits above home/side page but UNDER a detail opened from
+     it, so it closes after detail, never before it. */
   if(state.show){ closeShow(true); return; }
   if(state.where){ closeWhere(true); return; }
   const det=$("#detail"); if(detailIsOpen(det)){ detailBackInternal(); return; }
+  const newsOv=document.querySelector("#newsDetail");
+  if(newsOv&&!newsOv.hidden){ newsOv.hidden=true; return; }
   if(state.editingAccount){ closeAcctCard(true); return; }
   if(state.view==="stats"){ closeView(true); return; } /* v107: stats list sits above settings */
   if(state.drawer){ closeDrawer(true); return; }
@@ -7053,6 +7080,10 @@ window.addEventListener("popstate",()=>{
   /* Back deep in home (e.g. at the library, Ahmad 2026-12-25
      «عملت باك من هنا خرجني») returns to the top — it is not an
      exit press and must never start the exit countdown. */
+  if(_programmatic){ /* sentinel consumed by a programmatic close:
+       heal it silently — this was not Ahmad pressing Back, so no
+       toast and no exit countdown for his next press to trip on */
+    _homeBackAt=0; _homeGuardArmed=false; armBackGuard(); return; }
   if((window.scrollY||0)>600){ _homeBackAt=0; _homeGuardArmed=false;
     armBackGuard(); window.scrollTo({top:0,behavior:"smooth"}); return; }
   const now=Date.now();
@@ -7088,16 +7119,71 @@ function armBackGuard(){
    after EVERY popstate, if no layer is open and the current entry
    is not the sentinel, the sentinel is restored. The deliberate
    double-Back exit is the one exception (_homeExiting). */
+function _reconcileStaleLayers(){
+  /* A layer flag whose surface is gone (closed while backgrounded,
+     render race, restored state without its node) must not block
+     the guard forever — visually closed means closed. */
+  try{
+    if(state.where&&!document.querySelector(".where-sheet:not(.show-sheet)")) state.where=null;
+    if(state.show&&!document.querySelector(".show-sheet")) state.show=null;
+    if(window.__mmzRatePop&&!document.querySelector(".rate-pop-wrap")) window.__mmzRatePop=false;
+    const more=document.querySelector("#moreShortcuts");
+    if(window.__mmzMoreOpen&&(!more||more.hidden)) window.__mmzMoreOpen=false;
+    if(state.view&&!document.querySelector("#sideView")){ state.view=null; state.viewOpener=null; }
+    const dr=document.querySelector("#drawer");
+    if(state.drawer&&(!dr||dr.hidden)){ state.drawer=false; state.drawerTarget=null; state.editingAccount=null; }
+    if(window.__mmzSearchArmed){
+      const inp=document.querySelector("#titleInput"), list=document.querySelector("#suggestList");
+      if(inp&&!inp.value&&document.activeElement!==inp&&(!list||list.hidden))
+        window.__mmzSearchArmed=false;
+    }
+  }catch{}
+}
 function ensureBackGuard(){
   if(_homeExiting) return;
+  _reconcileStaleLayers();
   const newsOv=document.querySelector("#newsDetail");
-  if(window.__mmzRatePop||state.drawer||state.view||state.where||state.show
+  const layerOpen=!!(window.__mmzRatePop||state.drawer||state.view||state.where||state.show
     ||state.editingAccount||window.__mmzSearchArmed||window.__mmzMoreOpen
-    ||(newsOv&&!newsOv.hidden)||detailIsOpen(document.querySelector("#detail"))) return;
-  if(history.state&&history.state.mmzBackGuard){ _homeGuardArmed=true; return; }
+    ||(newsOv&&!newsOv.hidden)||detailIsOpen(document.querySelector("#detail")));
+  const st=history.state;
+  const internal=!!(st&&Object.keys(st).some(k=>k.startsWith("mmz")));
+  if(layerOpen){
+    /* Layer open but current entry is launch/plain/sentinel: the
+       layer owns no entry (restored, or its entry was consumed),
+       so Back would leave the app instead of closing it. Give it
+       one generic entry; the popstate handler closes the top
+       layer whatever it is. */
+    if(!internal||st.mmzBackGuard){
+      try{ history.pushState({mmzLayer:true},""); }catch{}
+    }
+    return;
+  }
+  if(st&&st.mmzBackGuard){ _homeGuardArmed=true; return; }
+  if(internal){
+    /* Leftover layer entry on top with nothing open: it IS the
+       sentinel position — convert it instead of stacking another,
+       so one Back = one home press, never a double toast. */
+    try{ history.replaceState({mmzBackGuard:true},""); _homeGuardArmed=true; return; }catch{}
+  }
   _homeGuardArmed=false; armBackGuard();
 }
 window.addEventListener("popstate",()=>ensureBackGuard());
+/* Return-to-app constant (2026-12-27): leaving the app cancels any
+   exit countdown, and returning heals the guard before the first
+   Back can land — a press right after return is always a first
+   press (close one layer / home notice), never the deliberate
+   second press and never an exit from home. */
+function _backGuardOnReturn(){
+  _homeBackAt=0; _homeExiting=false; ensureBackGuard();
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden) _homeBackAt=0;
+  else _backGuardOnReturn();
+});
+window.addEventListener("pagehide",()=>{ _homeBackAt=0; });
+window.addEventListener("pageshow",_backGuardOnReturn);
+window.addEventListener("focus",_backGuardOnReturn);
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&window.__mmzRatePop){ e.preventDefault(); closeRatePopup(false); }
   else if(e.key==="Escape"&&state.show) closeShow(false);
@@ -14477,7 +14563,7 @@ if(!window.__mmzNewsWire){ window.__mmzNewsWire=true;
     const b=e.target.closest("[data-news-open]"); if(!b) return;
     const x=window.__mmzNewsByKey[b.dataset.newsOpen]; if(x){ e.preventDefault(); openNewsDetail(x); }
   });
-  window.addEventListener("popstate",()=>{ const ov=document.querySelector("#newsDetail"); if(ov) ov.hidden=true; });
+  /* no extra popstate hide: the one back handler closes news in layer order */
 }
 /* Frame follows the image kind (see CSS): stage news carries the
    work's portrait poster -> 2/3 frame; publisher art is landscape
@@ -18336,15 +18422,51 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     list.hidden=false; titleInput.setAttribute("aria-expanded","true");
     list.querySelectorAll("[data-history],[data-history-del],[data-history-clear]")
       .forEach(b=>b.addEventListener("mousedown",e=>e.preventDefault()));
-    list.querySelectorAll("[data-history]").forEach(b=>b.addEventListener("click",e=>{
+    list.querySelectorAll("[data-history]").forEach(b=>b.addEventListener("click",async e=>{
       e.preventDefault();
       const item=historyItems[+b.dataset.history]; if(!item) return;
-      recordSearchHistory(item.q); /* rerun counts as most recent */
-      titleInput.value=item.q; picked=null;
-      const sc=$("#searchClear"); if(sc) sc.hidden=false;
-      titleInput.focus();
-      try{ titleInput.setSelectionRange(item.q.length,item.q.length); }catch{}
-      titleInput.dispatchEvent(new Event("input",{bubbles:true}));
+      /* 2026-12-27 (Ahmad): tapping history ENTERS the work — every
+         entry, not only new result-marked ones. Legacy entries on
+         his phone were recorded from typed text («The gen», full
+         titles typed by hand) with no result mark, so they reran
+         the search and never entered. Now a legacy entry resolves
+         to its best-matching work first (exact local title, else
+         the same IMDb search the suggestions use), is rewritten
+         as that result title, and opens it directly. Only if
+         resolution truly fails does it fall back to rerunning the
+         search, so the tap is never dead. */
+      const enter=sg=>{ recordSearchHistory(sg.title,{result:true,year:sg.year||null,type:sg.type||null});
+        clearSearchForDetail();
+        openTitleDetail(sg.title,sg.year||null,sg.type||"movie",sg); };
+      if(item.result){ enter({title:item.q,year:item.year||null,type:item.type||"movie"}); return; }
+      const q=item.q, ql=foldSearchQuery(q);
+      const localPool=[...state.movies.map(m=>({title:m.title,year:m.year,type:m.type})),
+        ...(state.knownTitles||[]).map(k=>({title:k.title,year:k.year,type:k.type||"movie"})),
+        ...releasesItems().map(x=>({title:x.title,year:x.year,type:x.type})),
+        ...CATALOG.map(([t,y,ty])=>({title:canonTitle(t),year:y,type:ty}))];
+      const exact=localPool.find(v=>foldSearchQuery(v.title)===ql);
+      if(exact){ enter(exact); return; }
+      try{ notify(`جارٍ فتح «${q}»…`); }catch{}
+      try{
+        const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+        const j=await fetchProxyJson(`${base}/search?q=${enc(TITLE_EN[q]||q)}`,7000,
+          {attempts:1,race:true,cacheBust:false});
+        const remote=(j.items||[]).map(x=>({...x,title:canonTitle(x.title)}));
+        const best=remote.find(v=>foldSearchQuery(v.title)===ql)
+          ||remote.find(v=>foldSearchQuery(v.title).startsWith(ql))
+          ||remote[0];
+        if(best){ enter(best); return; }
+        throw new Error("no hits");
+      }catch{
+        const prefix=localPool.find(v=>foldSearchQuery(v.title).startsWith(ql));
+        if(prefix){ enter(prefix); return; }
+        recordSearchHistory(item.q,{result:false});
+        titleInput.value=item.q; picked=null;
+        const sc=$("#searchClear"); if(sc) sc.hidden=false;
+        titleInput.focus();
+        try{ titleInput.setSelectionRange(item.q.length,item.q.length); }catch{}
+        titleInput.dispatchEvent(new Event("input",{bubbles:true}));
+      }
     }));
     list.querySelectorAll("[data-history-del]").forEach(b=>b.addEventListener("click",e=>{
       e.preventDefault(); e.stopPropagation();
@@ -18393,6 +18515,14 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     }); });
     list.hidden=false; titleInput.setAttribute("aria-expanded","true");
     fitSuggestMeta();
+    /* 2026-12-27 (Ahmad: tapping a search result does not enter):
+       suggestion buttons had no mousedown guard, unlike history
+       rows — the tap blurred the input, the keyboard closed, the
+       page shifted under the finger, and the click never landed
+       on the result. Preventing mousedown keeps focus/keyboard
+       and layout still; the click then fires on the result. */
+    list.querySelectorAll("[data-sug],[data-sug-add]")
+      .forEach(b=>b.addEventListener("mousedown",e=>e.preventDefault()));
     list.querySelectorAll("[data-sug]").forEach(b=>{
       /* v79: tapping a search card opens the title page (Ahmad);
          the + button adds it to the watchlist without leaving. */
@@ -18402,14 +18532,14 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
            back, «Glad» was still sitting in the bar with its ×.
            Entering a title exits search cleanly — return stands
            before an empty bar. */
-        recordSearchHistory(titleInput.value);
+        recordSearchHistory(sg.title,{result:true,year:sg.year||null,type:sg.type||null});
         clearSearchForDetail();
         openTitleDetail(sg.title,sg.year||null,sg.type||"movie",sg); });
     });
     list.querySelectorAll("[data-sug-add]").forEach(b=>{
       b.addEventListener("click",e=>{ e.preventDefault(); e.stopPropagation();
         const sg=suggestions[+b.dataset.sugAdd]; if(!sg) return;
-        recordSearchHistory(titleInput.value);
+        recordSearchHistory(sg.title,{result:true,year:sg.year||null,type:sg.type||null});
         const created=addMovie(sg.title,sg.year||null,sg.type||"movie","want",null,
           posterAllowed(sg.title,sg.poster,sg)?sg.poster:posterFor(sg.title,{year:sg.year,type:sg.type}),sg);
         if(created&&!releaseState(sg.title,sg.year,sg).released)
@@ -18618,7 +18748,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const sg=(picked&&picked.title.toLowerCase()===title.toLowerCase())?picked:suggestions[0];
     if(!sg){ err.hidden=false; err.textContent="اختر عنوانًا من الاقتراحات، أو تحقق من الاسم."; return; }
     err.hidden=true;
-    recordSearchHistory(title);
+    recordSearchHistory(sg.title,{result:true,year:sg.year||null,type:sg.type||null});
     clearSearchForDetail();
     openTitleDetail(sg.title,sg.year||null,sg.type||"movie",sg);
   });
