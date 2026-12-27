@@ -68,7 +68,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=266" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=267" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -4489,9 +4489,112 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 .people-row .person-card img,.people-row .person-card .person-fall{width:78px!important;height:92px!important;flex:0 0 92px!important;border-radius:14px!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border:1px solid var(--gold-edge,rgba(232,179,75,.65))!important;box-sizing:border-box!important}
 .director-chip img,.director-chip .person-fall{width:42px!important;height:52px!important;flex:0 0 42px!important;border-radius:12px!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border:1px solid var(--gold-edge,rgba(232,179,75,.65))!important;box-sizing:border-box!important}
 .person-hero img,.person-hero .person-fall{width:132px!important;height:158px!important;border-radius:18px!important;object-fit:contain!important;object-position:center!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.65))!important;box-sizing:border-box!important;margin-inline:auto!important}
+/* 2026-12-27 person preview (Ahmad screenshot: Francesca Gardiner
+   full-body red-carpet photo shrank to a tiny figure inside a red
+   frame, face unreadable): a very tall source photo in a small
+   preview becomes a head-and-shoulders preview (cover, top-focused)
+   so the person is recognisable and the carpet/background no
+   longer dominates; normal/landscape photos stay whole contain,
+   and the person page hero always shows the whole photo. */
+.director-chip img.person-photo-tall,.people-row .person-card img.person-photo-tall{object-fit:cover!important;object-position:center 8%!important}
 .mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster,.news-img.is-poster,.poster-full-wrap{position:relative!important;overflow:hidden!important;clip-path:inset(0 round 12px)!important}
 .mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.diary-poster img,.follow-poster img,.condensed-poster img,.top-rated-poster img,.film-card img,.news-img.is-poster img,img.rel-poster,img.sug-poster{display:block!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;border:0!important;box-sizing:border-box!important}
 .detail-hero img.pimg-detail{overflow:hidden!important;clip-path:inset(0 round 16px)!important}
+/* ===== 2026-12-27 placeholder fits its frame (Ahmad calendar
+   screenshots: Ringleader cover title clipped at the frame bottom,
+   icon sheared at top): a long title in an 88px thumb overflowed
+   the centred flex column and overflow:hidden cut both ends.
+   Small frames (calendar/diary/compact/follow/top-rated — the
+   title sits beside the thumb) show icon + «لم يُنشر ملصق رسمي
+   بعد» only, sized to fit whole; large cards keep the title at a
+   size that fits, never clipped. ===== */
+.cal-poster .mini-noposter-cover,.diary-poster .mini-noposter-cover,.condensed-poster .mini-noposter-cover,.follow-poster .mini-noposter-cover,.top-rated-poster .mini-noposter-cover{gap:4px!important;padding:8px 6px!important;font-size:11px!important;line-height:1.4!important}
+.cal-poster .mini-noposter-cover>span:first-child,.diary-poster .mini-noposter-cover>span:first-child,.condensed-poster .mini-noposter-cover>span:first-child,.follow-poster .mini-noposter-cover>span:first-child,.top-rated-poster .mini-noposter-cover>span:first-child{font-size:22px!important}
+.cal-poster .mini-noposter-cover .noposter-title,.diary-poster .mini-noposter-cover .noposter-title,.condensed-poster .mini-noposter-cover .noposter-title,.follow-poster .mini-noposter-cover .noposter-title,.top-rated-poster .mini-noposter-cover .noposter-title{display:none!important}
+.mini-noposter-cover .noposter-title{display:-webkit-box!important;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden!important;max-height:100%!important}
+/* ===== 2026-12-27 horizontal rows never move vertically (Ahmad
+   cast screenshots: «ليه صف الكاست ده بيطلع وينزل» — the cast
+   cards shifted up inside their row, top border clipped, while
+   everything above/below stayed put). Root: overflow-x:auto with
+   no overflow-y makes the computed overflow-y auto, so every
+   horizontal row (.hrow/.list2/.people-row) is ALSO a vertical
+   scroller — a diagonal/vertical drag starting on the row, or
+   focus scrolling, slides its contents up/down inside the row
+   instead of scrolling the page. Fix generally for every
+   horizontal row: overflow-y hidden (contents can never slide
+   vertically; the row height is exactly its content), and
+   touch-action pan-x pan-y so the browser picks the axis by
+   gesture direction — horizontal drag scrolls the row, vertical
+   drag scrolls the page/dialog as intended. ===== */
+.hrow,.list2,.people-row{overflow-y:hidden!important;touch-action:pan-x pan-y!important}
+/* ===== 2026-12-27 card titles never overlap the meta/year line
+   (Ahmad similar screenshot: «ليه اسم الفيلم داخل في التاريخ» —
+   The Day the Earth Blew Up: A Looney Tunes Movie, 3 lines, its
+   third line painted over «فيلم · 2024»). Root: the 2026-12-26
+   un-clamp layer above freed height/overflow/clamp but left the
+   old fixed-row flex basis behind (v118 grid: flex:0 0 40px +
+   min-height:40px in index base, #coming 42px, watched 42px,
+   calendar 40px), so the title BOX stayed 2 lines tall while its
+   text, now overflow:visible, spilled a third line over the meta.
+   Fix generally for every card title (mini/lib/pcard/calendar/
+   diary/compact/top-rated, releases + watched included): natural
+   flex basis and height, full title wraps and pushes the meta
+   down — never clipped, never overlapping; a 2-line minimum keeps
+   1–2 line neighbours on one meta baseline. ===== */
+.mini-title,.lib-title,.pcard .ptitle,.pcard .ptitle .font-display,.cal-title,.diary-title,.condensed-title,.top-rated-title,#coming .mini-title,.watched-card .ptitle{flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;-webkit-line-clamp:unset!important;line-clamp:unset!important;white-space:normal!important}
+.mini-title,.lib-title,.pcard .ptitle,#coming .mini-title,.watched-card .ptitle{min-height:calc(2.9em + 4px)!important}
+
+/* ===== 2026-12-27 search history (Ahmad: «نعمل هيستوري في
+   السيرش بار اول ما ادوس على خانة الكتابه يظهرلي الهيستوري
+   بتاع البحث بتاعي»): recent searches on focus with an empty
+   query, same navy/gold suggestion panel, equal rows, one-tap
+   rerun, per-entry delete and clear-all. Local device only. ===== */
+.suggest li.sug-history-head{height:auto!important;min-height:52px!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;padding:8px 10px!important;border-bottom:1px solid var(--gold-edge-soft,rgba(232,179,75,.22))!important}
+.sug-history-head-text{min-width:0!important;display:flex!important;flex-direction:column!important;gap:1px!important}
+.sug-history-head-text b{font-size:14.5px!important;line-height:1.35!important;color:var(--text,#f5efe0)!important}
+.sug-history-head-text span{font-size:11.5px!important;line-height:1.4!important;color:var(--dim,#a79fb5)!important}
+.sug-history-clear{flex:0 0 auto!important;width:auto!important;min-width:0!important;min-height:36px!important;height:36px!important;padding:0 13px!important;border-radius:999px!important;border:1px solid rgba(232,179,75,.45)!important;background:rgba(232,179,75,.10)!important;color:var(--accent,#e8b34b)!important;font-size:12.5px!important;font-weight:800!important;white-space:nowrap!important}
+.suggest li.sug-history-row{height:54px!important;min-height:54px!important}
+.suggest li.sug-history-row>button:first-child{height:54px!important;min-height:54px!important;grid-template-columns:34px minmax(0,1fr)!important;gap:10px!important;padding:6px 10px!important}
+.sug-history-icon{width:34px!important;height:34px!important;border-radius:50%!important;display:grid!important;place-items:center!important;background:rgba(232,179,75,.12)!important;border:1px solid rgba(232,179,75,.35)!important;color:var(--accent,#e8b34b)!important}
+.sug-history-icon svg{width:17px!important;height:17px!important;fill:none!important;stroke:currentColor!important;stroke-width:2.1!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.sug-history-q{display:block!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:15.5px!important;line-height:1.35!important;font-weight:800!important;text-align:start!important;unicode-bidi:plaintext!important}
+.suggest .sug-history-del{flex:0 0 38px!important;width:38px!important;height:38px!important;min-height:38px!important;border-radius:50%!important;display:grid!important;place-items:center!important;background:transparent!important;color:var(--dim,#a79fb5)!important}
+.suggest .sug-history-del svg{width:16px!important;height:16px!important;fill:none!important;stroke:currentColor!important;stroke-width:2.2!important;stroke-linecap:round!important}
+.suggest .sug-history-del:hover,.suggest .sug-history-del:focus-visible{background:rgba(200,30,43,.16)!important;color:#ff8f98!important}
+.suggest li.sug-history-row>button:first-child.active,.suggest li.sug-history-row>button:first-child:hover{background:rgba(232,179,75,.10)!important}
+@media(max-width:360px){.sug-history-q{font-size:14.5px!important}.sug-history-clear{padding:0 10px!important}}
+/* ===== 2026-12-27 person works (Ahmad screenshots: Brave/Jurassic
+   landscape art in tall empty frames, Simpsons/Incredibles/1906
+   frames far taller than 2/3, «أعماله» heading over Brave's year,
+   Simpsons 1989 under «قادم ولم يصدر بعد»). Roots: film-card was
+   the one poster context with a BARE img (no frame wrapper), so the
+   unified height:100% rule stretched the img box to the grid row;
+   grid-auto-rows:1fr equalised EVERY row to the tallest, and the
+   overflowing card painted over the next heading. Now person works
+   use the same mini-poster 2/3 frame + poster pipeline as every
+   card, rows size to their own content, titles flow whole. ===== */
+.filmography{grid-auto-rows:auto!important;align-items:stretch!important}
+.film-card .mini-poster{width:100%!important;height:auto!important;aspect-ratio:2/3!important;flex:0 0 auto!important;align-self:stretch!important}
+.film-card .film-title{height:auto!important;min-height:calc(2.9em + 4px)!important;max-height:none!important;flex:0 0 auto!important;overflow:visible!important;-webkit-line-clamp:unset!important;line-clamp:unset!important;line-height:1.45!important;padding:2px 3px!important;box-sizing:border-box!important}
+.film-card .film-meta{height:auto!important;min-height:18px!important;flex:0 0 auto!important;line-height:1.45!important}
+/* ===== 2026-12-27 detail badge alignment (Ahmad Ray Gunn
+   screenshot: فيلم/شاهدته badges and «سنة الإنتاج» sat on different
+   baselines). Root: badges were inline-flex inside a text paragraph,
+   so badge boxes and the year text aligned by baseline, not centre.
+   The meta row is now one centred flex row — every badge and the
+   year/seasons text share one centre line and one gap, wrapping
+   whole. ===== */
+.detail-hero .detail-meta{display:flex!important;align-items:center!important;justify-content:center!important;flex-wrap:wrap!important;gap:6px!important;text-align:center!important}
+.detail-hero .detail-meta .badge{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:30px!important;line-height:1.25!important;vertical-align:middle!important}
+.detail-meta-text{display:inline-flex!important;align-items:center!important;min-height:30px!important;line-height:1.45!important}
+/* 2026-12-27 app-wide audit of the same three roots: sec/lib grids
+   also equalised EVERY row to the tallest (one long synopsis stretched
+   the whole library with dead space) — rows size to their own content,
+   neighbours in a row still stretch equal. */
+.sec-grid,.lib-grid,.grid{grid-auto-rows:auto!important;align-items:stretch!important}
+
+
 
 
 
@@ -4536,7 +4639,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
     var ls="?",sw="?";
     try{ var n=0,b=0; for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i);
       if(k&&k.indexOf("mmz-")===0){ n++; b+=(localStorage.getItem(k)||"").length; } }
-      ls=n+" مفتاحًا، "+Math.round(b/1024)+"KB"; }catch(e){ ls="تعذّرت القراءة"; }
+      ls=n+" علامة محلية، "+Math.round(b/1024)+"KB + IndexedDB"; }catch(e){ ls="تعذّرت القراءة"; }
     try{ sw=("serviceWorker" in navigator)?(navigator.serviceWorker.controller?"يعمل":"غير مسيطر"):"غير مدعوم"; }catch(e){}
     return "المرحلة: "+(window.__mmzStage||"قبل بدء app.js")+
       " · الاتصال: "+(navigator.onLine?"متصل":"غير متصل")+
@@ -4590,7 +4693,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=266&retry="+Date.now();
+      s.src="app.js?v=267&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -4598,6 +4701,60 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
-<script src="app.js?v=266" onerror="window.__mmzBootFail&&window.__mmzBootFail()"></script>
+<script>
+/* No storage limits (2026-12-27): preload every non-derived key
+   (primary user data + backup + search history + nav) from
+   IndexedDB BEFORE app.js executes, so state initialises from the
+   real data — never defaults that could overwrite it. Derived
+   caches hydrate behind boot as before. app.js downloads in
+   parallel via the preload link; only its execution waits. */
+(function(){
+  window.__mmzStage="storage-preload";
+  var loaded=false;
+  function loadApp(){
+    if(loaded) return; loaded=true;
+    var s=document.createElement("script");
+    s.src="app.js?v=267";
+    s.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
+    document.body.appendChild(s);
+  }
+  var REBUILDABLE=/^(posters|avail-cache|ratings-cache|titleInfo|releases-cache|news-cache|trending-cache|awards-cache|boxoffice-cache|onthisday-cache|tr-cache|reviews-cache-v\d+|personPages\d*|titlePeople\d*|episodes\d*|proxy-health|poster-(?:verified-v\d+|anime-verified|variant-v\d+|en-checked)|related-cache-v\d+|genre-feed)$/;
+  try{
+    if(!window.indexedDB) throw new Error("no indexedDB");
+    var rq=indexedDB.open("mmz-cache",1);
+    rq.onupgradeneeded=function(){ try{rq.result.createObjectStore("kv");}catch(e){} };
+    rq.onerror=function(){
+      window.__mmzIdbPreload={ok:false,unavailable:true,values:{}};
+      loadApp(); };
+    rq.onsuccess=function(){
+      var db=rq.result;
+      try{
+        var tx=db.transaction("kv","readonly"), os=tx.objectStore("kv");
+        var kr=os.getAllKeys(), values={};
+        kr.onsuccess=function(){
+          var keys=(kr.result||[]).filter(function(k){
+            return typeof k==="string"&&!REBUILDABLE.test(k); });
+          keys.forEach(function(k){
+            var gr=os.get(k);
+            gr.onsuccess=function(){
+              if(typeof gr.result==="string") values[k]=gr.result; };
+          });
+        };
+        tx.oncomplete=function(){
+          window.__mmzIdbPreload={ok:true,db:db,values:values};
+          loadApp(); };
+        tx.onerror=tx.onabort=function(){
+          window.__mmzIdbPreload={ok:false,unavailable:true,values:{}};
+          loadApp(); };
+      }catch(e){
+        window.__mmzIdbPreload={ok:false,unavailable:true,values:{}};
+        loadApp(); }
+    };
+  }catch(e){
+    window.__mmzIdbPreload={ok:false,unavailable:true,values:{}};
+    loadApp();
+  }
+})();
+</script>
 </body>
 </html>
