@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v269-2026-12-27";
+const VERSION = "v270-2026-12-27";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -18376,6 +18376,171 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
   /* Add form + autocomplete */
   let picked=null, active=-1, suggestions=[], historyMode=false, historyItems=[];
   const titleInput=$("#titleInput"), list=$("#suggestList");
+  /* 2026-12-27 (Ahmad: tapping a search result makes it disappear
+     and never opens): a result was an ephemeral button inside a
+     panel that async remote results, a background render, or the
+     input blur can replace/hide between finger-down and the
+     synthetic click — the click then lands on a detached/hidden
+     node and is lost. Root fix for the whole panel (result, +,
+     history, delete, clear-all): identity is snapshotted on
+     pointerdown and activated on pointerup if it was a tap, so
+     DOM replacement under the finger cannot eat it; panel
+     repaints are deferred while a finger is on the panel; the
+     later synthetic click is deduped; keyboard/programmatic
+     clicks (detail 0) still work through the click handlers. */
+  const panelKey=(kind,x)=>kind+"|"+(x?.title||x?.q||"")+"|"+(x?.year||"")+"|"+(x?.type||"");
+  const panelClickSuppressed=(e,kind,x)=>!!(e.detail>0
+    &&window.__mmzSearchPanelLastPointer
+    &&window.__mmzSearchPanelLastPointer.key===panelKey(kind,x)
+    &&Date.now()-window.__mmzSearchPanelLastPointer.at<1000);
+  const openSuggestionPanel=sg=>{
+    if(!sg?.title) return;
+    const query=titleInput.value;
+    try{ recordSearchHistory(sg.title,{result:true,year:sg.year||null,type:sg.type||null}); }catch{}
+    try{ clearSearchForDetail(); }catch{}
+    try{ openTitleDetail(sg.title,sg.year||null,sg.type||"movie",sg); }
+    catch(err){ /* never vanish silently: restore the search */
+      try{ titleInput.value=query||sg.title;
+        const sc=$("#searchClear"); if(sc) sc.hidden=false;
+        titleInput.focus();
+        titleInput.dispatchEvent(new Event("input",{bubbles:true}));
+        notify("تعذّر فتح صفحة العمل الآن — بحثك كما هو، جرّب الضغط مجددًا.");
+      }catch{}
+      try{ mmzDiag("search-open",err); }catch{} }
+  };
+  const addSuggestionPanel=(sg,btn)=>{
+    if(!sg?.title) return;
+    try{ recordSearchHistory(sg.title,{result:true,year:sg.year||null,type:sg.type||null}); }catch{}
+    const created=addMovie(sg.title,sg.year||null,sg.type||"movie","want",null,
+      posterAllowed(sg.title,sg.poster,sg)?sg.poster:posterFor(sg.title,{year:sg.year,type:sg.type}),sg);
+    if(created&&!releaseState(sg.title,sg.year,sg).released)
+      setReminder(sg.title,sg.year,sg.type||"movie",
+        sg.releaseDate||RELEASE_ISO[sg.title]||null,
+        sg.releaseDate||RELEASE_ISO[sg.title]?dateLabelAr(sg.releaseDate||RELEASE_ISO[sg.title]):"موعد غير معلن بعد",
+        sg.stage||null);
+    if(created) commitActionSave();
+    const liveBtn=(btn&&btn.isConnected)?btn
+      :[...list.querySelectorAll("[data-sug-add][data-sug-title]")]
+        .find(b=>b.dataset.sugTitle===sg.title);
+    if(liveBtn){
+      if(created&&created._persistOk!==false){ liveBtn.textContent="✓"; liveBtn.disabled=true;
+        liveBtn.setAttribute("aria-label",`«${sg.title}» في قائمتك`); }
+      else { liveBtn.textContent="!"; liveBtn.disabled=false;
+        liveBtn.setAttribute("aria-label",`تعذّر حفظ «${sg.title}» — اضغط للمحاولة مجددًا`); } }
+  };
+  const activateHistoryPanel=async item=>{
+    if(!item?.q) return;
+    const enter=sg=>openSuggestionPanel(sg);
+    if(item.result){ enter({title:item.q,year:item.year||null,type:item.type||"movie"}); return; }
+    const q=item.q, ql=foldSearchQuery(q);
+    const localPool=[...state.movies.map(m=>({title:m.title,year:m.year,type:m.type})),
+      ...(state.knownTitles||[]).map(k=>({title:k.title,year:k.year,type:k.type||"movie"})),
+      ...releasesItems().map(x=>({title:x.title,year:x.year,type:x.type})),
+      ...CATALOG.map(([t,y,ty])=>({title:canonTitle(t),year:y,type:ty}))];
+    const exact=localPool.find(v=>foldSearchQuery(v.title)===ql);
+    if(exact){ enter(exact); return; }
+    try{ notify(`جارٍ فتح «${q}»…`); }catch{}
+    try{
+      const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+      const j=await fetchProxyJson(`${base}/search?q=${enc(TITLE_EN[q]||q)}`,7000,
+        {attempts:1,race:true,cacheBust:false});
+      const remote=(j.items||[]).map(x=>({...x,title:canonTitle(x.title)}));
+      const best=remote.find(v=>foldSearchQuery(v.title)===ql)
+        ||remote.find(v=>foldSearchQuery(v.title).startsWith(ql))
+        ||remote[0];
+      if(best){ enter(best); return; }
+      throw new Error("no hits");
+    }catch{
+      const prefix=localPool.find(v=>foldSearchQuery(v.title).startsWith(ql));
+      if(prefix){ enter(prefix); return; }
+      try{ recordSearchHistory(item.q,{result:false}); }catch{}
+      titleInput.value=item.q; picked=null;
+      const sc=$("#searchClear"); if(sc) sc.hidden=false;
+      titleInput.focus();
+      try{ titleInput.setSelectionRange(item.q.length,item.q.length); }catch{}
+      titleInput.dispatchEvent(new Event("input",{bubbles:true}));
+    }
+  };
+  const deleteHistoryPanel=item=>{
+    if(!item?.q) return;
+    removeSearchHistory(item.q);
+    titleInput.focus();
+    showSearchHistory(titleInput.value.trim());
+  };
+  const clearHistoryPanel=()=>{
+    clearSearchHistory();
+    historyMode=false; historyItems=[];
+    list.hidden=true; titleInput.setAttribute("aria-expanded","false");
+    list.setAttribute("aria-label","اقتراحات");
+    titleInput.focus();
+    notify("مُسح سجلّ البحث من هذا الجهاز ✓");
+  };
+  const registerSearchPanel=()=>{
+    window.__mmzSearchPanelActions={
+      snapshot:(kind,btn)=>{
+        if(kind==="sug"||kind==="add"){
+          const sg=suggestions[+(kind==="sug"?btn.dataset.sug:btn.dataset.sugAdd)];
+          return sg?{...sg}:null; }
+        if(kind==="history"||kind==="history-del"){
+          const item=historyItems[+(kind==="history"?btn.dataset.history:btn.dataset.historyDel)];
+          return item?{...item}:null; }
+        return kind==="history-clear"?{q:"__clear__"}:null;
+      },
+      activate:(kind,x,btn)=>{
+        try{
+          if(kind==="sug") openSuggestionPanel(x);
+          else if(kind==="add") addSuggestionPanel(x,btn);
+          else if(kind==="history") activateHistoryPanel(x);
+          else if(kind==="history-del") deleteHistoryPanel(x);
+          else if(kind==="history-clear") clearHistoryPanel();
+        }catch(err){
+          try{ mmzDiag("search-panel-activate",err); }catch{}
+          try{ notify("تعذّر تنفيذ الضغطة الآن — جرّب مجددًا."); }catch{} }
+      }
+    };
+  };
+  if(!window.__mmzSearchPanelWire){ window.__mmzSearchPanelWire=true;
+    const applyPendingPanelPaint=()=>{
+      const pending=window.__mmzSearchPanelPendingPaint;
+      window.__mmzSearchPanelPendingPaint=null;
+      if(pending) try{ pending(); }catch{} };
+    document.addEventListener("pointerdown",e=>{
+      if(e.button!==undefined&&e.button>0) return;
+      const btn=e.target.closest?.("#suggestList [data-sug],#suggestList [data-sug-add],#suggestList [data-history],#suggestList [data-history-del],#suggestList [data-history-clear]");
+      if(!btn||btn.disabled) return;
+      const kind=btn.hasAttribute("data-sug")?"sug"
+        :btn.hasAttribute("data-sug-add")?"add"
+        :btn.hasAttribute("data-history")?"history"
+        :btn.hasAttribute("data-history-del")?"history-del":"history-clear";
+      const actions=window.__mmzSearchPanelActions;
+      const snapshot=actions?.snapshot(kind,btn);
+      if(!snapshot) return;
+      window.__mmzSearchPanelPointer={pointerId:e.pointerId,x:e.clientX,y:e.clientY,
+        kind,key:panelKey(kind,snapshot),snapshot,actions,btn,cancelled:false};
+    },{capture:true,passive:true});
+    document.addEventListener("pointermove",e=>{
+      const rec=window.__mmzSearchPanelPointer;
+      if(rec&&e.pointerId===rec.pointerId
+        &&Math.hypot(e.clientX-rec.x,e.clientY-rec.y)>12) rec.cancelled=true;
+    },{capture:true,passive:true});
+    document.addEventListener("pointercancel",e=>{
+      const rec=window.__mmzSearchPanelPointer;
+      if(!rec||e.pointerId!==rec.pointerId) return;
+      window.__mmzSearchPanelPointer=null;
+      applyPendingPanelPaint();
+    },{capture:true,passive:true});
+    document.addEventListener("pointerup",e=>{
+      const rec=window.__mmzSearchPanelPointer;
+      if(!rec||e.pointerId!==rec.pointerId) return;
+      window.__mmzSearchPanelPointer=null;
+      if(rec.cancelled||Math.hypot(e.clientX-rec.x,e.clientY-rec.y)>12){
+        applyPendingPanelPaint(); return; }
+      window.__mmzSearchPanelPendingPaint=null;
+      window.__mmzSearchPanelLastPointer={key:rec.key,at:Date.now()};
+      try{ rec.actions.activate(rec.kind,rec.snapshot,rec.btn); }
+      catch(err){ try{ mmzDiag("search-panel-tap",err); }catch{} }
+    },{capture:true,passive:true});
+  }
   const sugMark=t=>{ const q=(titleInput.value||"").trim();
     if(!q) return esc(t);
     const toks=q.split(/\s+/).filter(Boolean).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
@@ -18406,6 +18571,11 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
      One panel with suggestions — same list, same Back layer,
      same keyboard; typing 2+ chars hands over to suggestions. */
   function showSearchHistory(filter=""){
+    if(!list.isConnected) return false; /* stale closure after render */
+    if(window.__mmzSearchPanelPointer){
+      window.__mmzSearchPanelPendingPaint=()=>showSearchHistory(filter);
+      return true; }
+    registerSearchPanel();
     const f=foldSearchQuery(filter);
     historyItems=readSearchHistory()
       .filter(x=>!f||foldSearchQuery(x.q).includes(f));
@@ -18418,76 +18588,36 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const clock=`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 5.5A9 9 0 1 1 3 12"/><path d="M3 4v5h5"/><path d="M12 7v5l3.5 2"/></svg>`;
     const cross=`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>`;
     list.innerHTML=`<li class="sug-history-head"><span class="sug-history-head-text"><b>عمليات بحث حديثة</b><span>محفوظة على هذا الجهاز فقط</span></span><button type="button" class="sug-history-clear" data-history-clear>مسح الكل</button></li>`
-      +historyItems.map((x,i)=>`<li class="sug-history-row" role="option" aria-selected="false"><button type="button" data-history="${i}" aria-label="ابحث مجددًا عن ${esc(x.q)}"><span class="sug-history-icon" aria-hidden="true">${clock}</span><span class="sug-history-q" dir="auto" title="${esc(x.q)}">${esc(x.q)}</span></button><button type="button" class="sug-history-del" data-history-del="${i}" aria-label="احذف «${esc(x.q)}» من سجلّ البحث">${cross}</button></li>`).join("");
+      +historyItems.map((x,i)=>`<li class="sug-history-row" role="option" aria-selected="false"><button type="button" data-history="${i}" data-history-q="${esc(x.q)}" data-history-year="${x.year||""}" data-history-type="${esc(x.type||"")}" aria-label="افتح ${esc(x.q)}"><span class="sug-history-icon" aria-hidden="true">${clock}</span><span class="sug-history-q" dir="auto" title="${esc(x.q)}">${esc(x.q)}</span></button><button type="button" class="sug-history-del" data-history-del="${i}" data-history-q="${esc(x.q)}" aria-label="احذف «${esc(x.q)}» من سجلّ البحث">${cross}</button></li>`).join("");
     list.hidden=false; titleInput.setAttribute("aria-expanded","true");
     list.querySelectorAll("[data-history],[data-history-del],[data-history-clear]")
       .forEach(b=>b.addEventListener("mousedown",e=>e.preventDefault()));
-    list.querySelectorAll("[data-history]").forEach(b=>b.addEventListener("click",async e=>{
+    list.querySelectorAll("[data-history]").forEach(b=>b.addEventListener("click",e=>{
       e.preventDefault();
       const item=historyItems[+b.dataset.history]; if(!item) return;
-      /* 2026-12-27 (Ahmad): tapping history ENTERS the work — every
-         entry, not only new result-marked ones. Legacy entries on
-         his phone were recorded from typed text («The gen», full
-         titles typed by hand) with no result mark, so they reran
-         the search and never entered. Now a legacy entry resolves
-         to its best-matching work first (exact local title, else
-         the same IMDb search the suggestions use), is rewritten
-         as that result title, and opens it directly. Only if
-         resolution truly fails does it fall back to rerunning the
-         search, so the tap is never dead. */
-      const enter=sg=>{ recordSearchHistory(sg.title,{result:true,year:sg.year||null,type:sg.type||null});
-        clearSearchForDetail();
-        openTitleDetail(sg.title,sg.year||null,sg.type||"movie",sg); };
-      if(item.result){ enter({title:item.q,year:item.year||null,type:item.type||"movie"}); return; }
-      const q=item.q, ql=foldSearchQuery(q);
-      const localPool=[...state.movies.map(m=>({title:m.title,year:m.year,type:m.type})),
-        ...(state.knownTitles||[]).map(k=>({title:k.title,year:k.year,type:k.type||"movie"})),
-        ...releasesItems().map(x=>({title:x.title,year:x.year,type:x.type})),
-        ...CATALOG.map(([t,y,ty])=>({title:canonTitle(t),year:y,type:ty}))];
-      const exact=localPool.find(v=>foldSearchQuery(v.title)===ql);
-      if(exact){ enter(exact); return; }
-      try{ notify(`جارٍ فتح «${q}»…`); }catch{}
-      try{
-        const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-        const j=await fetchProxyJson(`${base}/search?q=${enc(TITLE_EN[q]||q)}`,7000,
-          {attempts:1,race:true,cacheBust:false});
-        const remote=(j.items||[]).map(x=>({...x,title:canonTitle(x.title)}));
-        const best=remote.find(v=>foldSearchQuery(v.title)===ql)
-          ||remote.find(v=>foldSearchQuery(v.title).startsWith(ql))
-          ||remote[0];
-        if(best){ enter(best); return; }
-        throw new Error("no hits");
-      }catch{
-        const prefix=localPool.find(v=>foldSearchQuery(v.title).startsWith(ql));
-        if(prefix){ enter(prefix); return; }
-        recordSearchHistory(item.q,{result:false});
-        titleInput.value=item.q; picked=null;
-        const sc=$("#searchClear"); if(sc) sc.hidden=false;
-        titleInput.focus();
-        try{ titleInput.setSelectionRange(item.q.length,item.q.length); }catch{}
-        titleInput.dispatchEvent(new Event("input",{bubbles:true}));
-      }
+      if(panelClickSuppressed(e,"history",item)) return;
+      window.__mmzSearchPanelActions.activate("history",{...item},b);
     }));
     list.querySelectorAll("[data-history-del]").forEach(b=>b.addEventListener("click",e=>{
       e.preventDefault(); e.stopPropagation();
       const item=historyItems[+b.dataset.historyDel]; if(!item) return;
-      removeSearchHistory(item.q);
-      titleInput.focus();
-      showSearchHistory(titleInput.value.trim());
+      if(panelClickSuppressed(e,"history-del",item)) return;
+      window.__mmzSearchPanelActions.activate("history-del",{...item},b);
     }));
     const clearBtn=list.querySelector("[data-history-clear]");
     if(clearBtn) clearBtn.addEventListener("click",e=>{
       e.preventDefault(); e.stopPropagation();
-      clearSearchHistory();
-      historyMode=false; historyItems=[];
-      list.hidden=true; titleInput.setAttribute("aria-expanded","false");
-      list.setAttribute("aria-label","اقتراحات");
-      titleInput.focus();
-      notify("مُسح سجلّ البحث من هذا الجهاز ✓");
+      if(panelClickSuppressed(e,"history-clear",{q:"__clear__"})) return;
+      window.__mmzSearchPanelActions.activate("history-clear",{q:"__clear__"},clearBtn);
     });
     return true;
   }
   function showSuggestions(items,emptyMsg){
+    if(!list.isConnected) return; /* stale closure after render */
+    if(window.__mmzSearchPanelPointer){
+      window.__mmzSearchPanelPendingPaint=()=>showSuggestions(items,emptyMsg);
+      return; }
+    registerSearchPanel();
     historyMode=false; historyItems=[];
     list.setAttribute("aria-label","اقتراحات");
     suggestions=items; active=-1;
@@ -18502,10 +18632,10 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
          starving the genre chips into clipping. */
       const inLib=s.sub==="في مكتبتك";
       const sugSub=s.sub||(s.originalTitle&&normTitle(s.originalTitle)!==normTitle(s.title)?s.originalTitle:"");
-      return `<li role="option" aria-selected="false"><button type="button" data-sug="${i}">
+      return `<li role="option" aria-selected="false"><button type="button" data-sug="${i}" data-sug-title="${esc(s.title)}" data-sug-year="${s.year||""}" data-sug-type="${esc(s.type||"movie")}">
       ${pu?`<img class="sug-poster" src="${esc(posterSized(pu,185))}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" data-sug-poster="${esc(s.title)}" data-sug-year="${s.year||""}" data-sug-type="${esc(s.type||"movie")}" onerror="window.__mmzSugPosterRetry&&window.__mmzSugPosterRetry(this)">`:`<span class="tile-letter" dir="ltr" data-sug-letter="${esc(s.title)}" style="background:linear-gradient(160deg,${hue(s.title)},#120e1a 140%)">${esc(s.title[0]||"?")}</span>`}
       <span class="sug-text"><span class="sug-title-row"><b class="sug-title" dir="auto" title="${esc(s.title)}">${sugMark(s.title)}</b>${s.year?`<span class="sug-year">(${s.year})</span>`:""}</span>
-      <span class="sug-meta"><span class="badge sug-type">${TYPE_AR[s.type]||"فيلم"}</span>${genreChips(s.title,s,true)}${sugSub&&!inLib?`<span class="sug-sub">${esc(sugSub)}</span>`:""}</span></span></button><button type="button" class="sug-add" data-sug-add="${i}" data-sug-title="${esc(s.title)}" data-sug-year="${s.year||""}" ${inLib?`disabled aria-label="«${esc(s.title)}» في مكتبتك"`:`aria-label="أضف ${esc(s.title)} إلى قائمتي"`}>${inLib?"✓":"+"}</button></li>`;}).join("");
+      <span class="sug-meta"><span class="badge sug-type">${TYPE_AR[s.type]||"فيلم"}</span>${genreChips(s.title,s,true)}${sugSub&&!inLib?`<span class="sug-sub">${esc(sugSub)}</span>`:""}</span></span></button><button type="button" class="sug-add" data-sug-add="${i}" data-sug-title="${esc(s.title)}" data-sug-year="${s.year||""}" data-sug-type="${esc(s.type||"movie")}" ${inLib?`disabled aria-label="«${esc(s.title)}» في مكتبتك"`:`aria-label="أضف ${esc(s.title)} إلى قائمتي"`}>${inLib?"✓":"+"}</button></li>`;}).join("");
     /* Poster thumb for every suggestion: fetch missing art and swap
        the letter tile for the real poster as soon as it arrives. */
     items.forEach(sg=>{ if(!(posterAllowed(sg.title,sg.poster,sg)||posterFor(sg.title,{year:sg.year,type:sg.type}))) fetchPoster(sg.title,sg.year,sg.type).then(u=>{
@@ -18515,41 +18645,24 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     }); });
     list.hidden=false; titleInput.setAttribute("aria-expanded","true");
     fitSuggestMeta();
-    /* 2026-12-27 (Ahmad: tapping a search result does not enter):
-       suggestion buttons had no mousedown guard, unlike history
-       rows — the tap blurred the input, the keyboard closed, the
-       page shifted under the finger, and the click never landed
-       on the result. Preventing mousedown keeps focus/keyboard
-       and layout still; the click then fires on the result. */
+    /* Tap activation is identity-based (pointerdown snapshot ->
+       pointerup) at the panel root above; mousedown prevention
+       only keeps focus/keyboard/layout still, and these click
+       handlers are the keyboard/no-pointer fallback, deduped
+       against the pointer activation. */
     list.querySelectorAll("[data-sug],[data-sug-add]")
       .forEach(b=>b.addEventListener("mousedown",e=>e.preventDefault()));
     list.querySelectorAll("[data-sug]").forEach(b=>{
-      /* v79: tapping a search card opens the title page (Ahmad);
-         the + button adds it to the watchlist without leaving. */
       b.addEventListener("click",e=>{ e.preventDefault();
         const sg=suggestions[+b.dataset.sug]; if(!sg) return;
-        /* v99 (Ahmad 21:27): after entering Gladiator and coming
-           back, «Glad» was still sitting in the bar with its ×.
-           Entering a title exits search cleanly — return stands
-           before an empty bar. */
-        recordSearchHistory(sg.title,{result:true,year:sg.year||null,type:sg.type||null});
-        clearSearchForDetail();
-        openTitleDetail(sg.title,sg.year||null,sg.type||"movie",sg); });
+        if(panelClickSuppressed(e,"sug",sg)) return;
+        window.__mmzSearchPanelActions.activate("sug",{...sg},b); });
     });
     list.querySelectorAll("[data-sug-add]").forEach(b=>{
       b.addEventListener("click",e=>{ e.preventDefault(); e.stopPropagation();
         const sg=suggestions[+b.dataset.sugAdd]; if(!sg) return;
-        recordSearchHistory(sg.title,{result:true,year:sg.year||null,type:sg.type||null});
-        const created=addMovie(sg.title,sg.year||null,sg.type||"movie","want",null,
-          posterAllowed(sg.title,sg.poster,sg)?sg.poster:posterFor(sg.title,{year:sg.year,type:sg.type}),sg);
-        if(created&&!releaseState(sg.title,sg.year,sg).released)
-          setReminder(sg.title,sg.year,sg.type||"movie",
-            sg.releaseDate||RELEASE_ISO[sg.title]||null,
-            sg.releaseDate||RELEASE_ISO[sg.title]?dateLabelAr(sg.releaseDate||RELEASE_ISO[sg.title]):"موعد غير معلن بعد",
-            sg.stage||null);
-        if(created) commitActionSave();
-        if(created&&created._persistOk!==false){ b.textContent="✓"; b.disabled=true; b.setAttribute("aria-label",`«${sg.title}» في قائمتك`); }
-        else { b.textContent="!"; b.setAttribute("aria-label",`تعذّر حفظ «${sg.title}» — اضغط للمحاولة مجددًا`); } });
+        if(panelClickSuppressed(e,"add",sg)) return;
+        window.__mmzSearchPanelActions.activate("add",{...sg},b); });
     });
   }
   function choose(s){
@@ -18731,7 +18844,9 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       list.querySelectorAll("[data-sug]").forEach((b,i)=>b.classList.toggle("active",i===active));
     }else if(e.key==="Enter"&&active>=0){ e.preventDefault(); choose(suggestions[active]); }
   });
-  wireOnce(titleInput,"blur",()=>setTimeout(()=>{ if(!window.__mmzSearchArmed||!titleInput.value) list.hidden=true; },120));
+  wireOnce(titleInput,"blur",()=>setTimeout(()=>{
+    if(window.__mmzSearchPanelPointer) return; /* finger on panel: blur must not hide it mid-tap */
+    if(!window.__mmzSearchArmed||!titleInput.value) list.hidden=true; },120));
   wireOnce(titleInput,"focus",()=>{ armSearchBack();
     if(titleInput.value.trim().length>=2) titleInput.dispatchEvent(new Event("input",{bubbles:true}));
     else showSearchHistory(titleInput.value.trim()); }); /* v151 restored query reopens suggestions; empty query shows recent searches */
@@ -18748,9 +18863,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const sg=(picked&&picked.title.toLowerCase()===title.toLowerCase())?picked:suggestions[0];
     if(!sg){ err.hidden=false; err.textContent="اختر عنوانًا من الاقتراحات، أو تحقق من الاسم."; return; }
     err.hidden=true;
-    recordSearchHistory(sg.title,{result:true,year:sg.year||null,type:sg.type||null});
-    clearSearchForDetail();
-    openTitleDetail(sg.title,sg.year||null,sg.type||"movie",sg);
+    openSuggestionPanel({...sg});
   });
   /* Sync — v70: manual apply from the drawer only. */
   const openFirstReady=()=>{
