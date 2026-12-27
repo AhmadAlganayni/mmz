@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v270-2026-12-27";
+const VERSION = "v271-2026-12-27";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -10720,7 +10720,19 @@ function titleEvidenceFor(title,year,id){
     &&(!id||!v.imdbId||v.imdbId===id));
   return matches.find(v=>String(v.year||"")===String(year||""))||matches[0]||null;
 }
+/* Every surface (search, cards, similar, person works, news)
+   opens through here: one throw inside the detail build must
+   never make the tap dead or bounce back to the keyboard.
+   Retry once with a clean identity-only work object. */
 function openTitleDetail(title,year,type,extra){
+  try{ return openTitleDetailInner(title,year,type,extra); }
+  catch(err){ try{ mmzDiag("open-title",err); }catch{}
+    return openDetail({id:"temp-"+title,title:canonTitle(title),year:year||extra?.year||null,
+      type:type||extra?.type||"movie",status:null,rating:null,fav:false,note:"",
+      genres:extra?.genres||null,originalTitle:extra?.originalTitle||null,
+      ext:extra?.imdbId?{imdb:extra.imdbId}:(extra?.ext||null),_temp:true}); }
+}
+function openTitleDetailInner(title,year,type,extra){
   title=canonTitle(title);
   extra={...(titleEvidenceFor(title,year,extra?.imdbId||extra?.ext?.imdb)||{}),...(extra||{})};
   if(extra.title) rememberTitleEvidence({...extra,title,year:year||extra.year,type:type||extra.type});
@@ -11696,8 +11708,8 @@ function openDetail(m,restoring){
     <button type="button" class="rate-tile" data-rate-service="letterboxd" data-ratings-state="${_tL.state}" title="صفحة العنوان على Letterboxd" aria-label="افتح صفحة ${esc(m.title)} على Letterboxd"><span class="rate-logo">${brandIcon("letterboxd")}</span><span class="rate-line"><span class="rate-star-ic" aria-hidden="true">${STAR_SVG}</span><b dir="ltr" data-rate-value>${_tL.val}</b></span><span class="rate-name" dir="ltr">Letterboxd</span><span class="rate-votes">${_tL.votes}</span></button>
     <button type="button" class="rate-tile rate-mine" title="تقييمك — اضغط للذهاب إلى النجوم" aria-label="تقييمي ${stars?stars+" من 10 — اضغط لتعديله":"— اضغط لتقييمه"}: ${esc(m.title)}"><span class="rate-logo"><span class="rate-star-ic rate-star-big" aria-hidden="true">${STAR_SVG}</span></span><span class="rate-line"><b dir="ltr">${stars?stars+"/10":"—"}</b></span><span class="rate-name">تقييمي</span><span class="rate-votes">${stars?"&nbsp;":"غير مقيّم بعد"}</span></button>
   </div>
-  ${detailAwardsHtml(m)}
-  <div id="dBoxOffice">${detailBoxOfficeHtml(m)}</div>
+  ${mmzGuard("detail-awards",()=>detailAwardsHtml(m),"")}
+  <div id="dBoxOffice">${mmzGuard("detail-boxoffice",()=>detailBoxOfficeHtml(m),"")}</div>
   <div id="dInfo">${cardSynopsisText(m.title,m.year,m.type)?`<h3>القصة</h3><p>${bidiHtml(cardSynopsisText(m.title,m.year,m.type))}</p>`:(titleInfoCache[infoKey(m)]?.synopsisEn?`<h3>القصة</h3><p dir="ltr" style="text-align:left">${esc(cleanSynopsis(titleInfoCache[infoKey(m)].synopsisEn))}</p><p class="dim" style="font-size:12px">القصة بالإنجليزية — جارٍ ترجمتها إلى العربية…</p>`:`<p class="dim">جارٍ جلب القصة والتفاصيل…</p>`)}</div>
   ${_unreleased?`<p class="dim detail-rate-note">التقييم يفتح بعد الصدور — أضفه لقائمتك وفعّل التذكير الآن.</p>`:`<section class="detail-rate-card" aria-label="تقييمك من 10 نجوم">
     <div class="detail-rate-head"><h3>تقييمك <span class="dim">من 10 نجوم</span></h3><span class="detail-rate-value${stars?" on":""}">${stars?`<span dir="ltr">★ ${stars}/10</span>`:"لم تقيّمه بعد"}</span></div>
@@ -11745,14 +11757,16 @@ function openDetail(m,restoring){
   </div>
   <div class="filters">${ANI_STATUSES.map(([k,l])=>`<button type="button" class="chip${m.aniStatus===k?" on":""}" data-ani-status="${k}" aria-pressed="${m.aniStatus===k}">${l}</button>`).join("")}</div>`:""}
   <div id="dFranchise"></div>
-  <div id="dSimilar">${similarTitles(m).length?`<h3>عناوين مشابهة له</h3><ul class="hrow">${similarTitles(m).map(x=>miniCard({...x,imdb:metaFor(x.title).imdb,why:x.why||""})).join("")}</ul>`:""}</div>
+  <div id="dSimilar">${(()=>{const _sim=mmzGuard("detail-similar",()=>similarTitles(m),[])||[];
+    return _sim.length?`<h3>عناوين مشابهة له</h3><ul class="hrow">${_sim.map(x=>miniCard({...x,imdb:metaFor(x.title).imdb,why:x.why||""})).join("")}</ul>`:"";})()}</div>
   ${m._temp?"":`  <label style="display:block;margin-top:16px;font-weight:700;font-size:14px">ملاحظاتك
     <textarea id="dNote" rows="3" placeholder="ما الذي أعجبك أو لم يعجبك؟" style="margin-top:6px">${esc(m.note||"")}</textarea></label>
   <button type="button" class="btn" id="dSaveNote" style="width:100%;margin-top:8px">احفظ الملاحظة</button>`}
   ${m._temp?"":`<div style="border-top:1px solid var(--border);margin-top:20px;padding-top:16px" id="dDeleteZone">
     <button type="button" class="btn" id="dDelete" style="color:var(--crimson);background:none">أزل العنوان من مكتبتي نهائيًا</button>
   </div>`}`;
-  state.detailMovie=m._temp?null:m; window._mmzDetailMovie=m; enrichPoster(m);
+  state.detailMovie=m._temp?null:m; window._mmzDetailMovie=m;
+  mmzGuard("detail-enrich-poster",()=>enrichPoster(m));
   /* v153 + stability: fetch missing/stale ratings in the
      background. Loading tiles (no cache at open) paint final
      once when it lands; cached tiles are frozen for this open
@@ -11974,7 +11988,7 @@ function openDetail(m,restoring){
     const c=titleInfoCache[infoKey(m)]||{};
     box.innerHTML=c.synopsisEn?`<h3>القصة</h3><p dir="ltr" style="text-align:left">${esc(cleanSynopsis(c.synopsisEn))}</p><p class="dim" style="font-size:12px">القصة بالإنجليزية — تعذّرت ترجمتها الآن.</p>`
       :`<h3>القصة</h3><p class="dim">القصة غير متاحة بعد لهذا العنوان.</p>`; });
-  if(!_unreleased) loadAvailability("detailAvail",m.title,m.year,m.type);
+  if(!_unreleased) mmzGuard("detail-availability",()=>loadAvailability("detailAvail",m.title,m.year,m.type));
   fetchTitlePeople(m).then(info=>{ const box=$("#dPeople",d); if(!box||!detailIsOpen(d)||d.dataset.detailTitle!==m.title) return;
     const boBox=$("#dBoxOffice",d);
     if(boBox&&info?.boxOffice) boBox.innerHTML=detailBoxOfficeHtml(m,info.boxOffice);
@@ -11987,9 +12001,12 @@ function openDetail(m,restoring){
     wirePersonButtons(box,m);
     if(info?.imdbId&&!m._temp&&m.ext?.imdb!==info.imdbId){ m.ext={...(m.ext||{}),imdb:info.imdbId}; save(); }
   }).catch(()=>{ const box=$("#dPeople",d); if(box) box.innerHTML=peopleHtml({countries:m.countries||null,countryNames:m.countryNames||null,languages:m.languages||null,languageNames:m.languageNames||null})+`<p class="dim">تعذّر جلب الطاقم الآن.</p>`; });
-  if(!_unreleased) wireReviews(d,m);
-  wireRelated(d,m);
-  if(m.type!=="movie") wireEpisodes(d,m,ensureLib);
+  /* Optional sections are isolated: a poisoned cached reviews/
+     related/episodes entry must never throw the whole detail
+     page away (2026-12-27 search tap -> keyboard, not film). */
+  if(!_unreleased) mmzGuard("detail-reviews",()=>wireReviews(d,m));
+  mmzGuard("detail-related",()=>wireRelated(d,m));
+  if(m.type!=="movie") mmzGuard("detail-episodes",()=>wireEpisodes(d,m,ensureLib));
   d.querySelectorAll("[data-open-title]").forEach(b=>b.onclick=()=>openTitleDetail(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie"));
   d.querySelectorAll("[data-mini-add]").forEach(b=>b.onclick=()=>{ const card=b.closest("[data-card-title]");
     const st=d.scrollTop;
@@ -18399,14 +18416,25 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     try{ recordSearchHistory(sg.title,{result:true,year:sg.year||null,type:sg.type||null}); }catch{}
     try{ clearSearchForDetail(); }catch{}
     try{ openTitleDetail(sg.title,sg.year||null,sg.type||"movie",sg); }
-    catch(err){ /* never vanish silently: restore the search */
+    catch(err){ /* 2026-12-27 (Ahmad): a throw anywhere inside the
+       detail build (a poisoned cached section, a malformed library
+       row) killed the whole page, and the restore below refocused
+       the search box — so tapping a result opened the KEYBOARD,
+       not the film. Root: retry once with a clean minimal work
+       object (identity only); if even that fails, restore the
+       suggestions WITHOUT focus so the keyboard never opens. */
+      try{ mmzDiag("search-open",err); }catch{}
+      try{ openDetail({id:"temp-"+sg.title,title:sg.title,year:sg.year||null,
+        type:sg.type||"movie",status:null,rating:null,fav:false,note:"",
+        genres:sg.genres||null,originalTitle:sg.originalTitle||null,
+        ext:sg.imdbId?{imdb:sg.imdbId}:null,_temp:true}); return; }
+      catch(err2){ try{ mmzDiag("search-open-fallback",err2); }catch{} }
       try{ titleInput.value=query||sg.title;
         const sc=$("#searchClear"); if(sc) sc.hidden=false;
-        titleInput.focus();
         titleInput.dispatchEvent(new Event("input",{bubbles:true}));
+        titleInput.blur();
         notify("تعذّر فتح صفحة العمل الآن — بحثك كما هو، جرّب الضغط مجددًا.");
-      }catch{}
-      try{ mmzDiag("search-open",err); }catch{} }
+      }catch{} }
   };
   const addSuggestionPanel=(sg,btn)=>{
     if(!sg?.title) return;
