@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v274-2026-12-27";
+const VERSION = "v275-2026-12-27";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -1980,28 +1980,27 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    and the person page hero always shows the whole photo. */
 .director-chip img.person-photo-tall,.people-row .person-card img.person-photo-tall{object-fit:contain!important;object-position:center!important}
 
-/* ===== 2026-12-27 circular cast/creator photos (Ahmad approved
-   the circle, then: «الصور متبقاش مقصوصه ولا في اجزاء سوده
-   فارغه»). A rectangle cannot both fill a circle and stay whole:
-   cover crops the person, contain alone leaves black crescents.
-   Root solution in every cast/creator context: the WHOLE photo is
-   contain-centred in the circle (person never cropped), and a
-   blurred, enlarged copy of that same person's own photo fills
-   the crescents behind it — no black/empty parts, no other
-   person's image, no same-work strip. Missing-photo fallback is
-   the same gold circle. Person-page hero stays whole rectangular. */
+/* ===== 2026-12-27 profile faces in circular cast/creator photos
+   (Ahmad 22:38: distant full-body photos shrank inside the circle
+   and the face was unreadable; the picture must be the actor's /
+   director's / writer's PROFILE). The small circle is therefore a
+   head-and-shoulders profile crop, not the whole source rectangle:
+   the rendered photo always covers the circle (no black/empty
+   crescents), is centred on the face when the browser can detect
+   it, and otherwise uses a conservative top-centre profile crop by
+   aspect ratio. Zoom is capped and the crop rectangle is clamped
+   inside the source, so the face is enlarged without being cut in
+   half. Missing-photo fallback is the same gold circle; the
+   person-page hero still shows the whole rectangular photo. */
 .person-photo{position:relative!important;display:block!important;overflow:hidden!important;border-radius:50%!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.72))!important;box-sizing:border-box!important;background:radial-gradient(circle at 35% 30%,#3a2c12,#171126 72%)!important;isolation:isolate!important;flex:0 0 auto!important}
-.person-photo::before{content:""!important;position:absolute!important;inset:-22%!important;background-image:var(--person-photo)!important;background-size:cover!important;background-position:center!important;filter:blur(13px) saturate(1.18) brightness(.82)!important;transform:scale(1.08)!important;z-index:0!important}
 .person-photo::after{content:""!important;position:absolute!important;inset:0!important;border-radius:50%!important;box-shadow:inset 0 0 0 1px rgba(255,215,106,.22),inset 0 -18px 28px rgba(4,10,28,.28)!important;z-index:2!important;pointer-events:none!important}
-.person-photo>img{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:var(--person-fit-w,67.88%)!important;height:var(--person-fit-h,67.88%)!important;max-width:96%!important;max-height:96%!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;object-fit:contain!important;object-position:center!important;background:transparent!important;z-index:1!important}
+.person-photo>img{position:absolute!important;left:var(--person-left,-9%)!important;top:var(--person-top,-16%)!important;width:var(--person-w,118%)!important;height:var(--person-h,118%)!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;object-fit:cover!important;object-position:50% 24%!important;background:transparent!important;z-index:1!important}
 .people-row .person-card .person-photo{width:84px!important;height:84px!important;flex-basis:84px!important}
 .director-chip .person-photo{width:52px!important;height:52px!important;flex-basis:52px!important}
 .director-chip{min-height:64px!important}
 .person-photo.person-fall{display:flex!important;align-items:center!important;justify-content:center!important;color:#ffd76a!important;background:radial-gradient(circle at 35% 30%,#4a3714,#171126 74%)!important}
-.person-photo.person-fall::before{content:none!important}
 .people-row .person-card .person-photo.person-fall{font-size:34px!important}
 .director-chip .person-photo.person-fall{font-size:23px!important}
-.director-chip img.person-photo-tall,.people-row .person-card img.person-photo-tall{object-fit:contain!important;object-position:center!important}
 .mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster,.news-img.is-poster,.poster-full-wrap{position:relative!important;overflow:hidden!important;clip-path:inset(0 round 12px)!important}
 .mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.diary-poster img,.follow-poster img,.condensed-poster img,.top-rated-poster img,.film-card img,.news-img.is-poster img,img.rel-poster,img.sug-poster{display:block!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;border:0!important;box-sizing:border-box!important}
 .detail-hero img.pimg-detail{overflow:hidden!important;clip-path:inset(0 round 16px)!important}
@@ -8754,7 +8753,15 @@ const posterCanon=u=>{ let v=String(u||"").replace(/[?&]mmzv=\d+$/,""); /* displ
   try{ const m=v.match(/\/poster-img\?u=([^&]+)/); if(m) v=decodeURIComponent(m[1]); }catch{}
   return v.replace(/@\._V1_[^/]*\.jpg$/,"@._V1_.jpg")
     .replace(/\/t\/p\/(w\d+|original)\//,"/t/p/original/")
-    .replace(/\/cover\/(?:extraLarge|large|medium)\//,"/cover/large/"); };
+    .replace(/\/cover\/(?:extraLarge|large|medium)\//,"/cover/large/")
+    /* 2026-12-27 ROOT (Violent Night 2 poster vanished to the drawn
+       cover): Letterboxd/iTunes sizes were NOT collapsed, so a
+       failed 600px variant condemned only that string — retry
+       re-served the same poster at 1000px, failed again, and the
+       card blanked although the embedded Amazon poster existed.
+       Every size of one poster is one identity, every host. */
+    .replace(/-0-\d+-0-\d+-crop\.jpg/i,"-0-600-0-900-crop.jpg")
+    .replace(/\/\d+x\d+bb\.(jpg|png)/i,"/600x900bb.$1"); };
 /* v170 verified 2026-12-23: Heat 2 has NO official film poster yet;
    the image in circulation is the Michael Mann/Meg Gardiner NOVEL
    cover («A NOVEL» on it). Presenting a book cover as a film poster
@@ -8812,6 +8819,19 @@ const posterIdentityKey=(title,year,type)=>normTitle(canonTitle(title))+"|"+(yea
 const posterVerified=new Set(store.get("poster-verified-v179",[])||[]);
 const markPosterVerified=(title,year,type)=>{ posterVerified.add(posterIdentityKey(title,year,type));
   try{ store.set("poster-verified-v179",[...posterVerified]); }catch{} };
+/* 2026-12-27 heal (Ahmad: Bad Day swapped to the cartoon BAD DAY!
+   poster, Violent Night 2 blank): Letterboxd rescue art cached
+   since v273 was proven by title+year only — two works share both.
+   Drop every ltrbxd cache/library poster once; embedded/feed art
+   shows meanwhile and the ambiguity-guarded chain refetches. */
+try{ if(!store.get("poster-v275-lb-ambiguity",false)){ let changed=false;
+  for(const k of Object.keys(posterCache)) if(/a\.ltrbxd\.com/.test(posterCache[k]||"")){
+    delete posterCache[k]; posterVerified.delete(k); changed=true; }
+  state.movies.forEach(m=>{ if(m.poster&&/a\.ltrbxd\.com/.test(m.poster)){ m.poster=null; changed=true; } });
+  if(changed){ store.set("posters",posterCache);
+    store.set("poster-verified-v179",[...posterVerified]); save(); }
+  store.set("poster-v275-lb-ambiguity",true);
+} }catch{}
 /* 2026-12-24 Fjord root: a poster verified ONCE was trusted forever,
    so an old localized variant (Romanian premiere art, blurry) stayed
    even after IMDb's primaryImage became the sharp NEON poster.
@@ -9348,7 +9368,20 @@ async function fetchPoster(title,year,type,opts={}){
            every order, so it only runs when no earlier candidate
            is frame-true (raceStage remaining-sources rule). */
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-        const rs=await Promise.all(names.slice(0,4).map(v=>fetchProxyJson(`${base}/poster?title=${enc(v)}&year=${year||""}&type=${type||"movie"}&source=letterboxd`,9000).catch(()=>null)));
+        /* stronger identity than title+year when the device knows
+           it (library/feed IMDb id, director, runtime) — same-name
+           same-year works are decided by it, never by slug order */
+        const _idn=(()=>{ try{ const lib=libByTitle(title,year);
+          const pools=[...(typeof releasesItems==="function"?releasesItems():[]),
+            ...(()=>{ try{ const t=trendingItems(); return [...t.movies,...t.series,...t.anime]; }catch{ return []; } })()];
+          const x=pools.find(x=>normTitle(canonTitle(x.title))===normTitle(canonTitle(title))
+            &&(!year||!x.year||Math.abs(x.year-year)<=1));
+          return {id:lib?.ext?.imdb||x?.ext?.imdb||x?.imdbId||opts.imdbId||"",
+            director:lib?.director||x?.director||opts.director||"",
+            runtime:lib?.runtimeMin||x?.runtimeMin||(x?.runtimeSec?Math.round(x.runtimeSec/60):0)||opts.runtime||""};
+        }catch{ return {id:"",director:"",runtime:""}; } })();
+        const _idq=`&id=${enc(_idn.id)}&director=${enc(_idn.director)}&runtime=${enc(_idn.runtime)}`;
+        const rs=await Promise.all(names.slice(0,4).map(v=>fetchProxyJson(`${base}/poster?title=${enc(v)}&year=${year||""}&type=${type||"movie"}&source=letterboxd${_idq}`,9000).catch(()=>null)));
         for(const j of rs) if(j?.poster&&!bypass.has(posterCanon(j.poster))) return j.poster;
         return null; },
     ];
@@ -9532,7 +9565,7 @@ window.__mmzPosterRetry=async img=>{
          published later, but every render must not re-run every
          source for a poster whose only art is 0.707. */
       const shapeKey=posterIdentityKey(title,_py,_pt)+"|"+posterCanon(broken);
-      const shapeTriedAt=store.get("poster-shape-v273",{})||{};
+      const shapeTriedAt=store.get("poster-shape-v275",{})||{};
       if(!sharp&&Date.now()-(shapeTriedAt[shapeKey]||0)<7*864e5) return;
       const tried=new Set((img.dataset.shapeTried||"").split("\n").filter(Boolean));
       tried.add(posterCanon(broken));
@@ -9552,7 +9585,7 @@ window.__mmzPosterRetry=async img=>{
       const u=await fetchPoster(title,m?.year||_py,m?.type||_pt,
         {bypass:[...tried],shapeOnly:!sharp}).catch(()=>null);
       if(!sharp){ shapeTriedAt[shapeKey]=Date.now();
-        try{ store.set("poster-shape-v273",shapeTriedAt); }catch{} }
+        try{ store.set("poster-shape-v275",shapeTriedAt); }catch{} }
       if(u&&!tried.has(posterCanon(u))){
         paintPoster(title,u,m?.year||_py,m?.type||_pt);
         if(m){ m.poster=u; save(); }
@@ -11071,29 +11104,109 @@ async function fetchTitlePeople(m){
     if(typeof applyReleaseInfo==="function") applyReleaseInfo(m.title,m.year,j); }
   return j;
 }
-/* No tall-photo cover any more: Ahmad's rule is no crop at all —
-   «وميبقاش مثلا وش الممثل نصه مقصوص». contain in a square box
-   alone is NOT enough inside a circle: the source rectangle's
-   corners fall outside the circular mask, shearing a face near an
-   edge. The whole source rectangle is therefore INSCRIBED in the
-   circle: before load it sits in a centred square whose diagonal
-   is 96% of the diameter (safe for every aspect ratio, even if
-   this never runs); on load it grows to the largest rectangle of
-   the photo's own aspect ratio with that same 96% diagonal, so
-   every source pixel — the full face included — stays inside the
-   gold ring, and the blurred same-photo fill covers the rest. */
+/* Profile-face crop for the small cast/creator circles (Ahmad
+   2026-12-27 22:38): IMDb/AniList primary photos are often distant
+   full-body or landscape event shots. Showing the WHOLE rectangle
+   inside an 84px/52px circle made the face unreadable, so the
+   circle now shows a head-and-shoulders PROFILE: the source
+   rectangle is scaled to cover the circle and positioned on the
+   face. When the browser exposes FaceDetector, its face box sets
+   the exact centre and a capped zoom (face about 44% of the
+   diameter, never wider than 62%, so it is not cut in half);
+   otherwise a conservative aspect-ratio fallback focuses the
+   upper-centre where a profile subject's face sits. Left/top are
+   clamped so the rendered rectangle always covers the whole
+   circle — no black/empty crescents — and the person-page hero
+   still shows the whole photo. */
+const personProfileCrop=(w,h,face=null)=>{
+  if(!(w>0&&h>0)) return null;
+  const a=w/h, clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+  let cx=.5, cy=a<.82?.22:a>1.22?.32:.28;
+  let zoom=a<.68?1.28:a<.82?1.18:a>1.55?1.32:a>1.22?1.2:1.1;
+  let faceBox=null;
+  if(face&&face.width>0&&face.height>0){
+    const fx=face.x/w, fy=face.y/h, fw=face.width/w, fh=face.height/h;
+    if([fx,fy,fw,fh].every(Number.isFinite)&&fw<.95&&fh<.95){
+      cx=clamp(fx+fw/2,0,1); cy=clamp(fy+fh/2,0,1);
+      const baseFaceW=a>=1?fw*a:fw, baseFaceH=a>=1?fh:fh/a;
+      zoom=clamp(Math.min(.44/Math.max(baseFaceH,.01),.62/Math.max(baseFaceW,.01)),1,2.45);
+      if(face.ambiguous) zoom=Math.min(zoom,1.35);
+      faceBox={x:fx,y:fy,width:fw,height:fh};
+    }
+  }
+  const geometry=z=>{
+    const rw=Math.max(1,a)*z, rh=Math.max(1,1/a)*z;
+    return {left:clamp(.5-cx*rw,1-rw,0),top:clamp(.46-cy*rh,1-rh,0),width:rw,height:rh,zoom:z,cx,cy,face:faceBox};
+  };
+  let crop=geometry(zoom);
+  if(faceBox&&!face.ambiguous){
+    /* A face near a source edge cannot be centred by translation
+       alone without revealing empty space; a little more zoom
+       moves it inward from that edge. Search only upward from the
+       profile zoom, capped by a still-readable face size, for the
+       first crop whose whole face box lies inside the circle. */
+    const baseFaceW=a>=1?faceBox.width*a:faceBox.width;
+    const baseFaceH=a>=1?faceBox.height:faceBox.height/a;
+    const cap=clamp(Math.min(.60/Math.max(baseFaceH,.01),.74/Math.max(baseFaceW,.01)),zoom,3.2);
+    const cornerR=c=>{
+      const fx=c.left+faceBox.x*c.width, fy=c.top+faceBox.y*c.height;
+      const fw=faceBox.width*c.width, fh=faceBox.height*c.height;
+      return Math.max(...[[fx,fy],[fx+fw,fy],[fx,fy+fh],[fx+fw,fy+fh]]
+        .map(([x,y])=>Math.hypot(x-.5,y-.5)));
+    };
+    let best=crop,bestR=cornerR(crop);
+    for(let z=zoom;z<=cap+.001&&bestR>.49;z+=.05){
+      const c=geometry(Math.min(z,cap)), r=cornerR(c);
+      if(r<bestR){ best=c; bestR=r; }
+    }
+    crop=best;
+  }
+  return crop;
+};
+window.__mmzPersonProfileCrop=personProfileCrop;
+const personFaceCache=new Map();
+let personFaceDetector=null, personFaceDetectorTried=false, personFaceQueue=Promise.resolve();
+function applyPersonProfileCrop(img,face){
+  const crop=personProfileCrop(img.naturalWidth,img.naturalHeight,face);
+  if(!crop) return;
+  img.style.setProperty("--person-left",(crop.left*100).toFixed(3)+"%");
+  img.style.setProperty("--person-top",(crop.top*100).toFixed(3)+"%");
+  img.style.setProperty("--person-w",(crop.width*100).toFixed(3)+"%");
+  img.style.setProperty("--person-h",(crop.height*100).toFixed(3)+"%");
+}
+function refinePersonProfileFace(img){
+  const src=img.currentSrc||img.src;
+  if(!src||!("FaceDetector" in window)) return;
+  if(personFaceCache.has(src)){ applyPersonProfileCrop(img,personFaceCache.get(src)); return; }
+  const run=()=>{ personFaceQueue=personFaceQueue.then(async()=>{
+    if(!img.isConnected||(img.currentSrc||img.src)!==src) return;
+    if(personFaceCache.has(src)){ applyPersonProfileCrop(img,personFaceCache.get(src)); return; }
+    try{
+      if(!personFaceDetectorTried){ personFaceDetectorTried=true;
+        try{ personFaceDetector=new FaceDetector({fastMode:true,maxDetectedFaces:5}); }catch{ personFaceDetector=null; } }
+      if(!personFaceDetector) return;
+      const faces=await personFaceDetector.detect(img);
+      const boxes=(faces||[]).map(f=>f?.boundingBox).filter(b=>b&&b.width>0&&b.height>0)
+        .map(b=>({x:b.x,y:b.y,width:b.width,height:b.height}))
+        .sort((x,y)=>(y.width*y.height)-(x.width*x.height));
+      let face=boxes[0]||null;
+      if(face&&boxes[1]&&boxes[1].width*boxes[1].height>.7*face.width*face.height)
+        face={...face,ambiguous:true};
+      personFaceCache.set(src,face);
+      if(img.isConnected&&(img.currentSrc||img.src)===src) applyPersonProfileCrop(img,face);
+    }catch{ personFaceCache.set(src,null); }
+  }).catch(()=>{}); };
+  if(window.requestIdleCallback) requestIdleCallback(run,{timeout:1200});
+  else setTimeout(run,0);
+}
 window.__mmzPersonFit=img=>{ try{
-  img.classList.remove("person-photo-tall");
-  const w=img.naturalWidth,h=img.naturalHeight;
-  if(!w||!h) return;
-  const a=w/h,den=Math.sqrt(a*a+1);
-  img.style.setProperty("--person-fit-w",(96*a/den).toFixed(3)+"%");
-  img.style.setProperty("--person-fit-h",(96/den).toFixed(3)+"%");
+  applyPersonProfileCrop(img,null);
+  refinePersonProfileFace(img);
 }catch{} };
 function personPhotoHtml(p,fallbackIcon,alt){
   if(!p?.photo) return `<span class="person-photo person-fall" aria-hidden="true">${fallbackIcon}</span>`;
-  const src=posterSized(p.photo,300);
-  return `<span class="person-photo" style="--person-photo:url(&quot;${esc(src)}&quot;)"><img src="${esc(src)}" alt="${esc(alt||"")}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="window.__mmzPersonFit&&__mmzPersonFit(this)" onerror="this.parentElement.classList.add('person-fall');this.parentElement.textContent='${fallbackIcon}';this.remove()"></span>`;
+  const src=posterSized(p.photo,600);
+  return `<span class="person-photo"><img src="${esc(src)}" alt="${esc(alt||"")}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${posterCors(src)} onload="window.__mmzPersonFit&&__mmzPersonFit(this)" onerror="this.parentElement.classList.add('person-fall');this.parentElement.textContent='${fallbackIcon}';this.remove()"></span>`;
 }
 function personBtn(p,cls,inner){ return `<button type="button" class="${cls}" data-person-id="${esc(p.id)}" data-person-name="${esc(p.name)}" data-person-photo="${esc(p.photo||"")}" aria-label="صفحة ${esc(p.name)}">${inner}</button>`; }
 function originDetailHtml(info){
