@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v271-2026-12-27";
+const VERSION = "v272-2026-12-27";
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -4144,11 +4144,16 @@ function mergeStoredBeforeSave(force){
   try{
     harvestKnown();
     const storedMovies=store.get("movies",null);
+    /* isRem is used by the diary union below too — it must live
+       in the merge scope, not inside the storedMovies branch,
+       or a copy with no stored movie list throws ReferenceError
+       and the whole merge silently aborts (no-undef audit
+       2026-12-27, same sweep as the titleInfoCache root). */
+    const removed=store.get("removed-titles",[])||[];
+    const allRemoved=[...(state.removedTitles||[]),...removed];
+    const isRem=(t,y)=>allRemoved.some(x=>x?.title&&identityKeys(x.title).some(k=>identityKeys(t).includes(k))
+      &&(!y||!x.year||Math.abs(x.year-Number(y))<=1));
     if(Array.isArray(storedMovies)){
-      const removed=store.get("removed-titles",[])||[];
-      const allRemoved=[...(state.removedTitles||[]),...removed];
-      const isRem=(t,y)=>allRemoved.some(x=>identityKeys(x.title).some(k=>identityKeys(t).includes(k))
-        &&(!y||!x.year||Math.abs(x.year-Number(y))<=1));
       for(const sm of storedMovies){
         if(!sm?.title) continue;
         const mine=(state.movies||[]).find(m=>
@@ -10329,7 +10334,16 @@ function tasteSection(){
 }
 
 
-/* Title info cache is uncapped in IndexedDB. */
+/* Title info cache is uncapped in IndexedDB. 2026-12-27 root
+   (Ahmad: tapping The Gentlemen in search still showed
+   «تعذّر فتح صفحة العمل» after v271): this declaration was lost
+   in the storage migration, so every detail page whose story was
+   not already on the card threw ReferenceError at the dInfo
+   template — and the clean-object retry hit the same line, so
+   the tap could never open. Declared here, after the per-version
+   derived-cache purge above, like every other cache. */
+const titleInfoCache=(()=>{ const v=store.get("titleInfo",{});
+  return v&&typeof v==="object"&&!Array.isArray(v)?v:{}; })();
 function persistTitleInfo(){
   return store.set("titleInfo",titleInfoCache); }
 /* v170 one-time: un-poison negative stamps (6h synopsis / 24h
