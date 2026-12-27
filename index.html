@@ -64,11 +64,13 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://m.media-amazon.com" crossorigin>
+<link rel="preconnect" href="https://a.ltrbxd.com" crossorigin>
+<link rel="preconnect" href="https://mmz-proxy.midoooooboss.workers.dev" crossorigin>
 <link rel="dns-prefetch" href="https://upload.wikimedia.org">
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=277" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=278" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -4664,6 +4666,27 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 
 
 
+/* 2026-12-28 (Ahmad, Tomorrowland screenshot «Tomorrowlan/d»):
+   a long ONE-word title must never split mid-word. Words wrap
+   whole; fitCardTitles() shrinks the title font just enough for
+   its longest word to fit the card, in every title context. Only
+   an extreme word still overflowing at the minimum size may break
+   (.title-break-ok), so nothing ever clips or overflows the card. */
+.mini-title,.lib-title,.ptitle .font-display,.detail-title,.film-title,.diary-title,.condensed-title,.cal-title,.top-rated-title,.rate-pop-title,.news-title,.people-row .person-name,.people-row .person-char,.director-chip-txt>span{overflow-wrap:normal!important;word-break:normal!important;hyphens:none!important}
+.mini-title.title-break-ok,.lib-title.title-break-ok,.ptitle .font-display.title-break-ok,.detail-title.title-break-ok,.film-title.title-break-ok,.diary-title.title-break-ok,.condensed-title.title-break-ok,.cal-title.title-break-ok,.top-rated-title.title-break-ok,.rate-pop-title.title-break-ok,.news-title.title-break-ok,.people-row .person-name.title-break-ok,.people-row .person-char.title-break-ok{overflow-wrap:break-word!important}
+/* audit: 44px touch targets (hit area grows, geometry kept),
+   selectable reading text, person-hero no-CLS reserve, iOS search
+   font >=16px (no auto-zoom; Ahmad no-pinch rule untouched) */
+#titleInput{font-size:16px!important}
+.filters .chip,.season-chip,.qchip,.view-all-btn,.card-act,.nav button,.nav a{min-height:44px!important}
+.search-clear,.sug-history-del{position:relative}
+.search-clear::after,.sug-history-del::after{content:"";position:absolute;inset:-6px}
+.rate-pop-star{min-width:44px!important;min-height:44px!important}
+#detail p,#detail li,.review-text,.ep-syn,.sideview-body p,.news-copy p{user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important}
+.person-hero img{width:min(184px,56vw)!important;height:212px!important;object-fit:contain!important;object-position:center!important}
+.person-hero .person-fall{width:min(184px,56vw)!important;height:212px!important}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
+
 </style>
 
 
@@ -4708,7 +4731,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
     return "المرحلة: "+(window.__mmzStage||"قبل بدء app.js")+
       " · الاتصال: "+(navigator.onLine?"متصل":"غير متصل")+
       " · عامل الخدمة: "+sw+" · التخزين: "+ls+
-      ((window.__mmzErrors||[]).length?"<br>آخر خطأ: "+String(window.__mmzErrors[window.__mmzErrors.length-1]).slice(0,180):"");
+      ((window.__mmzErrors||[]).length?" · آخر خطأ: "+String(window.__mmzErrors[window.__mmzErrors.length-1]).slice(0,180):"");
   }
   function clearCaches(all){
     var jobs=[];
@@ -4735,10 +4758,18 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
       m.style.cssText="position:fixed;inset:0;z-index:99999;background:#0b0a12;color:#f5efe0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:sans-serif;line-height:1.8";
       document.body.appendChild(m);
     }
-    m.innerHTML="تعذّر بدء التطبيق. بياناتك محفوظة على جهازك كما هي.<br>"+
-      '<span style="font-size:12px;color:#a79fb5">'+diag()+"</span><br>"+
-      '<button type="button" id="mmzRepair" style="margin-top:14px;padding:12px 22px;border:0;border-radius:999px;background:#e8b34b;color:#241a05;font-weight:800;font-size:15px">إصلاح وإعادة المحاولة</button>'+
-      '<button type="button" id="mmzNoSw" style="margin-top:10px;padding:10px 18px;border:1px solid #a79fb5;border-radius:999px;background:transparent;color:#f5efe0;font-weight:700;font-size:14px">فتح دون ذاكرة التطبيق</button>';
+    m.innerHTML="";
+    var msg=document.createElement("div");
+    msg.textContent="تعذّر بدء التطبيق. بياناتك محفوظة على جهازك كما هي.";
+    var dg=document.createElement("span");
+    dg.style.cssText="font-size:12px;color:#a79fb5"; dg.textContent=diag();
+    var rb=document.createElement("button"); rb.type="button"; rb.id="mmzRepair";
+    rb.style.cssText="margin-top:14px;padding:12px 22px;border:0;border-radius:999px;background:#e8b34b;color:#241a05;font-weight:800;font-size:15px";
+    rb.textContent="إصلاح وإعادة المحاولة";
+    var nb=document.createElement("button"); nb.type="button"; nb.id="mmzNoSw";
+    nb.style.cssText="margin-top:10px;padding:10px 18px;border:1px solid #a79fb5;border-radius:999px;background:transparent;color:#f5efe0;font-weight:700;font-size:14px";
+    nb.textContent="فتح دون ذاكرة التطبيق";
+    m.append(msg,dg,document.createElement("br"),rb,document.createElement("br"),nb);
     var b=document.getElementById("mmzRepair");
     if(b) b.addEventListener("click",function(){
       b.disabled=true; b.textContent="جارٍ الإصلاح…";
@@ -4757,7 +4788,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=277&retry="+Date.now();
+      s.src="app.js?v=278&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -4778,19 +4809,30 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
   function loadApp(){
     if(loaded) return; loaded=true;
     var s=document.createElement("script");
-    s.src="app.js?v=277";
+    s.src="app.js?v=278";
     s.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
     document.body.appendChild(s);
   }
-  var REBUILDABLE=/^(posters|avail-cache|ratings-cache|titleInfo|releases-cache|news-cache|trending-cache|awards-cache|boxoffice-cache|onthisday-cache|tr-cache|reviews-cache-v\d+|personPages\d*|titlePeople\d*|episodes\d*|proxy-health|poster-(?:verified-v\d+|anime-verified|variant-v\d+|en-checked)|related-cache-v\d+|genre-feed)$/;
+  /* identical to app.js MMZ_REBUILDABLE; poster-canon seals preload deliberately */
+  var REBUILDABLE=/^(posters|avail-cache|ratings-cache|titleInfo|releases-cache|news-cache|news-article-cache|trending-cache|awards-cache|boxoffice-cache|onthisday-cache|tr-cache|reviews-cache-v\d+|personPages\d*|titlePeople\d*|episodes\d*|proxy-health|poster-(?:verified-v\d+|anime-verified|variant-v\d+|variant-try|en-checked|shape-v\d+)|related-cache-v\d+|genre-feed)$/;
   try{
     if(!window.indexedDB) throw new Error("no indexedDB");
     var rq=indexedDB.open("mmz-cache",1);
+    var preloadTimer=setTimeout(function(){
+      if(loaded) return;
+      window.__mmzIdbPreload={ok:false,blocked:true,values:{}};
+      loadApp(); },4000);
     rq.onupgradeneeded=function(){ try{rq.result.createObjectStore("kv");}catch(e){} };
+    rq.onblocked=function(){
+      clearTimeout(preloadTimer);
+      window.__mmzIdbPreload={ok:false,blocked:true,values:{}};
+      loadApp(); };
     rq.onerror=function(){
+      clearTimeout(preloadTimer);
       window.__mmzIdbPreload={ok:false,unavailable:true,values:{}};
       loadApp(); };
     rq.onsuccess=function(){
+      clearTimeout(preloadTimer);
       var db=rq.result;
       try{
         var tx=db.transaction("kv","readonly"), os=tx.objectStore("kv");
