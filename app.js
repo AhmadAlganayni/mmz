@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v289-2026-12-28";
+const VERSION = "v290-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -9467,7 +9467,37 @@ const markPosterBlurDecision=(title,year,type,url,band)=>{
 const clearPosterBlurDecision=(title,year,type)=>{
   if(delete posterBlurDecisions[posterIdentityKey(title,year,type)])
     try{ store.set("poster-blur-v288",posterBlurDecisions); }catch{} };
-try{ window.__mmzPosterBlurDecision=(t,y,ty,u)=>!!posterBlurDecision(t,y,ty,u); }catch{}
+try{ window.__mmzPosterBlurDecision=(t,y,ty,u)=>!!posterBlurDecision(t,y,ty,u)
+  ||(window.__mmzPosterBand.get(posterCanon(u))>0.012); }catch{}
+/* Persist measured bands across refresh: first paint already knows
+   frame-true vs barred, so blur/full presentation is stable and no
+   placeholder/barred stage repeats after refresh or epoch bump. */
+try{ const _bands=store.get("poster-bands-v289",{});
+  if(_bands&&typeof _bands==="object") for(const [k,v] of Object.entries(_bands))
+    if(typeof v==="number") window.__mmzPosterBand.set(k,v);
+  const _origSet=window.__mmzPosterBand.set.bind(window.__mmzPosterBand);
+  let _bandTimer=null;
+  window.__mmzPosterBand.set=(k,v)=>{ const r=_origSet(k,v);
+    clearTimeout(_bandTimer); _bandTimer=setTimeout(()=>{ try{
+      store.set("poster-bands-v289",Object.fromEntries(window.__mmzPosterBand)); }catch{} },800);
+    return r; };
+}catch{}
+/* Background/process-kill return (Ahmad: every return posters are
+   placeholders, then appear): the decoded-art registry was
+   session-only, so a killed process re-rendered every poster
+   unloaded over its placeholder until decode. Persist exact
+   decoded files; on boot they render .loaded from SW/memory cache
+   instantly, same file, no placeholder stage. Ratings/scroll
+   already restore from IndexedDB/snapshot. */
+try{ const _exact=store.get("poster-exact-v289",{});
+  if(_exact&&typeof _exact==="object") for(const [k,v] of Object.entries(_exact))
+    if(v&&v.url){ window.__mmzPosterLoaded.add(k);
+      window.__mmzPosterExact.set(k,{url:v.url,w:v.w||0}); }
+  const _origReg=window.__mmzPosterRegister; let _exactTimer=null;
+  window.__mmzPosterRegister=(url,w)=>{ _origReg(url,w);
+    clearTimeout(_exactTimer); _exactTimer=setTimeout(()=>{ try{
+      store.set("poster-exact-v289",Object.fromEntries(window.__mmzPosterExact)); }catch{} },800); };
+}catch{}
 const animePosterTrusted=u=>!!u&&!posterPrintCover(u)
   &&(/s4\.anilist\.co/i.test(u)||animePosterVerified.has(posterCanon(u)));
 /* v178 (Ahmad 20:23): «English poster» means the TITLE IS WRITTEN
@@ -9555,23 +9585,14 @@ const posterFor=(title,movie)=>{
      failed this session; loadPosters runs it for the visible
      card and paintPoster paints the one chosen art. Offline or
      decision-failed paints the known art — never disappearance. */
-  try{ const _band=window.__mmzPosterBand?.get(posterCanon(u));
-    /* 2026-12-28 two-stage paint (Ahmad: barred first, then
-       complete): the gate only held art already MEASURED barred,
-       so unmeasured feed/library art (IMDb 0.80) painted first
-       and the canonical full art swapped over it in front of
-       him. Unproven art (band unknown or >0.4%) now holds
-       behind the honest placeholder while a decision is due;
-       only measured frame-true art, a sealed decision, offline,
-       a failed decision, or retry-not-due paints known art.
-       visibleDirect runs the decision for placeholder frames
-       and the chosen art paints once, atomically. */
-    if((_band==null||_band>0.004)&&typeof navigator!=="undefined"&&navigator.onLine!==false
-       &&!posterBlurDecision(title,movie?.year,movie?.type,u)
-       &&!posterVariantFresh(title,movie?.year,movie?.type)
-       &&!_posterDecisionFailed.has(posterIdentityKey(title,movie?.year,movie?.type))
-       &&posterVariantRetryDue(title,movie?.year,movie?.type))
-      return null; }catch{}
+  /* 2026-12-28 placeholder-then-appear (Ahmad refresh screenshots:
+     every known poster became a title placeholder, then appeared):
+     gating known art behind a fresh canonical decision on every
+     refresh/epoch bump is the root. Known art ALWAYS paints
+     immediately; measured-barred art paints with blur fill so no
+     navy bars show, and the one decision may atomically swap only
+     to measured frame-true art. Placeholder only when no known
+     art exists at all. */
   return u; };
 /* v178 one-time heal: title-only cache entries for ambiguous
    titles and any version cache/library poster that is actually
