@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v321-2026-12-28";
+const VERSION = "v322-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -8981,7 +8981,8 @@ async function fetchRatingsForOnce(title,year,type,imdbId){
   applyRatingsPayload(c,j);
   /* partial/failed-source answers never seal as complete */
   c.checked=proxyPartial(j)?Math.min(c.checked||0,Date.now()-25*60e3):Date.now();
-  c.partial=proxyPartial(j); c.v=222; ratingsCache[k]=c;
+  c.partial=proxyPartial(j); if(c.partial)c.partialAt=Date.now(); else delete c.partialAt;
+  c.v=222; ratingsCache[k]=c; aliasRatingsEntry(title,year,type,c);
   const lib=libByTitle(title,year);
   if(lib){ if(j.imdb!=null)lib.imdb=j.imdb;
     if(j.rt!=null){lib.rt=j.rt;lib.rtKind=j.rtKind||"critics";} if(j.lb!=null)lib.lb=j.lb;
@@ -9019,6 +9020,24 @@ const ratingsCacheEntry=(title,year,type,src)=>{
     ||ratingsCache[normTitle(canonTitle(title))+"|"+(year||"")]
     ||(versionIdentity(title,year)?null:ratingsCache[normTitle(canonTitle(title))+"|"])
     ||null; };
+/* ROOT (Ahmad 2026-12-28 22:07, Porco Rosso all «—»): a lookup
+   that knew the IMDb id stored its entry ONLY under id:tt…, while
+   paintRatings/mergedRatings read by title|year|type for a work
+   not in the library — the fetched 7.7/4.0 landed in cache and
+   the tiles still painted final «غير مقيّم بعد». seedFeedCard
+   learned this alias; every ratings writer now aliases the same
+   entry under the title key, so every surface reads one value. */
+const aliasRatingsEntry=(title,year,type,c)=>{
+  const aliasK=normTitle(canonTitle(title))+"|"+(year||"")+"|"+(mmzWorkType(type)||"movie");
+  if(ratingsCache[aliasK]!==c) ratingsCache[aliasK]=c; };
+/* A partial entry (some source honestly missing, e.g. RT for
+   Porco Rosso) is not a checked-final answer: detail/episode
+   tiles for the missing values stay «جارٍ الجلب» and the lookup
+   runs on open, throttled by the last partial attempt — never
+   sealed «غير مقيّم بعد» by a seed stamp. */
+const ratingsFetchDue=c=>c?.partial
+  ?Date.now()-(c.partialAt||0)>30*60e3
+  :!c?.checked||Date.now()-c.checked>30*60e3;
 function applyRatingsPayload(c,j){
   /* AniList score is NEVER an IMDb score: separate fields only. */
   const imdbOk=j.imdb!=null&&j.imdbSource!=="anilist"&&j.source!=="anilist";
@@ -10144,7 +10163,16 @@ const seedFeedCard=x=>{
   if(!x?.title) return false;
   const year=x.year||(x.releaseDate?Number(String(x.releaseDate).slice(0,4)):null)||null;
   const type=x.type||"movie"; let did=false;
+  /* A decided payload never overwrites a different already-known
+     frame-true poster in cache: that only moved the visible swap
+     to the next open (Ahmad 2026-12-28). Barred/unknown cached art
+     still heals to the decided pick. */
+  const _cachedPoster=posterCache[posterIdentityKey(x.title,year,type)];
+  const _cachedBand=_cachedPoster
+    ?window.__mmzPosterBand?.get(posterCanon(_cachedPoster)):null;
   if(x.poster&&x.posterBand!=null&&(x.posterBand<=0.012||x.posterBlur)
+     &&!(_cachedPoster&&posterCanon(_cachedPoster)!==posterCanon(x.poster)
+       &&_cachedBand!=null&&_cachedBand<=0.012)
      &&!(posterVariantFresh(x.title,year,type)
        &&posterCache[posterIdentityKey(x.title,year,type)]===x.poster)){
     posterCache[posterIdentityKey(x.title,year,type)]=x.poster;
@@ -10169,8 +10197,7 @@ const seedFeedCard=x=>{
        card paint reads title|year|type for non-library works.
        Alias the same entry under the title key so every surface
        reads the one decided value. */
-    const aliasK=normTitle(canonTitle(x.title))+"|"+(year||"")+"|"+(mmzWorkType(type)||"movie");
-    if(aliasK!==k) ratingsCache[aliasK]=c;
+    aliasRatingsEntry(x.title,year,type,c);
     persistRatingsCache(); did=true; }
   return did; };
 /* Snapshot forensic 2026-12-28 (v298 screenshots still barred):
@@ -10489,6 +10516,22 @@ const swapPosterSrc=(img,url,width)=>{
   const want=posterSized(url,width||500);
   if(posterCanon(img.currentSrc||img.src)===posterCanon(url)){
     if(img.naturalWidth) img.classList.add("loaded"); return; }
+  /* 2026-12-28 poster-swap root (Ahmad 22:04: «ليه فيه بوسترات
+     بتظهر بعدين تتبدل ببوستر تاني — هل في مصدرين؟»): yes, two
+     stages painted — the payload/cache poster instantly, then the
+     server decision (/cards TMDB-first, verify queue) swapped in
+     its own pick even when the showing poster was already whole
+     and frame-true. One visible poster rule, enforced here at the
+     single swap choke point for every surface: a LOADED frame-true
+     poster (measured content band, else file ratio) NEVER swaps
+     to different art in front of Ahmad. The decision still seals
+     in cache for the next render; only barred/thin/broken/
+     placeholder art may visibly change, and only to the decided
+     full/blur-proven art. */
+  if(img.naturalWidth&&img.naturalHeight){
+    const _sb=window.__mmzPosterBand?.get(posterCanon(img.currentSrc||img.src))
+      ??posterBand(img.naturalWidth/img.naturalHeight);
+    if(_sb!=null&&_sb<=0.012) return; }
   const title0=img.dataset.posterTitle,year0=img.dataset.posterYear||"",type0=img.dataset.posterType||"";
   /* Monotonic generation per img: a slower preload from an older
      decision must never apply after a newer swap and flip the
@@ -10873,6 +10916,13 @@ function visibleDirect(){
     if(!inForegroundCards(img)||img.classList.contains("pimg-detail")) continue;
     const r=img.getBoundingClientRect(); if(r.bottom<0||r.top>vh) continue;
     const t=img.dataset.posterTitle,y=Number(img.dataset.posterYear)||null,ty=img.dataset.posterType||"movie";
+    /* A poster still loading has unknown band because it has not
+       arrived, not because it is barred: entering the decision now
+       raced its own load and swapped a whole poster for the server
+       pick in front of Ahmad (2026-12-28). Judge it once loaded;
+       scroll/idle passes re-run this. Broken files keep their
+       onerror retry chain. */
+    if(!img.naturalWidth&&(img.currentSrc||img.src)) continue;
     const fileBand=(img.naturalWidth&&img.naturalHeight)?posterBand(img.naturalWidth/img.naturalHeight):null;
     const band=window.__mmzPosterBand?.get(posterCanon(img.currentSrc||img.src))??fileBand;
     const blurSealed=!!posterBlurDecision(t,y,ty,img.currentSrc||img.src);
@@ -11055,8 +11105,15 @@ async function loadPosters(){
       if(!t||seen.has(k)) continue;
       const r=img.getBoundingClientRect(); if(r.bottom<0||r.top>vh+200) continue;
       seen.add(k);
-      const _band=(img.naturalWidth&&img.naturalHeight)
-        ?posterBand(img.naturalWidth/img.naturalHeight):null;
+      const _band=window.__mmzPosterBand?.get(posterCanon(img.currentSrc||img.src))
+        ??((img.naturalWidth&&img.naturalHeight)
+        ?posterBand(img.naturalWidth/img.naturalHeight):null);
+      /* Loaded frame-true art is the visible poster, final for this
+         session (swapPosterSrc refuses full→different swaps):
+         re-proving it only burned weak-network budget and sealed a
+         different pick that swapped on the next open. Only barred/
+         thin/landscape/unloaded art enters the decision. */
+      if(_band!=null&&_band<=0.012) continue;
       const barred=_band!=null&&_band>0.012;
       /* Barred art re-enters once per policy epoch / retry window,
          never every pass: the same first barred cards used to refill
@@ -12795,7 +12852,13 @@ function wireEpisodes(d,m,ensureLib){
     const sc=$("#dSeasonCount",d);
     if(sc&&data?.seasons?.length){ sc.hidden=false;
       sc.textContent=data.seasons.length===1?"موسم واحد":data.seasons.length===2?"موسمان":data.seasons.length+" مواسم"; }
-    if(!data?.seasons?.length){ box.innerHTML=episodesHtml(m,data); box._epData=data; return; }
+    if(!data?.seasons?.length){
+      if(episodicForm(m)==null&&data&&!proxyPartial(data)){
+        const _h=$(".ep-head",d); if(_h) _h.hidden=true; box.hidden=true;
+        const _ps=$("#dProgressSec",d); if(_ps) _ps.hidden=true; }
+      box.innerHTML=episodesHtml(m,data); box._epData=data; return; }
+    { const _h=$(".ep-head",d); if(_h) _h.hidden=false; box.hidden=false;
+      const _ps=$("#dProgressSec",d); if(_ps) _ps.hidden=false; }
     const sig=data.seasons.map(sn=>sn.season+":"+sn.episodes.length+":"+sn.episodes.reduce((a,e)=>a+(e.imdbRating||0),0).toFixed(1)+":"+sn.episodes.filter(e=>e.synopsis).length+":"+sn.episodes.map(e=>e.title||"").join("/")).join(",")+"|"+(data.totalEpisodes||"");
     if(box._epData&&box._epSig===sig&&box.querySelector("[data-ep-toggle]")){ box._epData=data; return; }
     box._epData=data; box._epSig=sig;
@@ -13016,9 +13079,12 @@ function openEpisodePage(m,data,season,episode,opts={}){
      episode. No season-average / series-IMDb / rank tiles. */
   const seriesRatings=mergedRatings(m.title,m.year,m);
   const seriesReleased=releaseState(m.title,m.year,m).released;
-  const ratingsChecked=!!ratingsCacheEntry(m.title,m.year,m.type,m)?.checked;
-  const epTileState=(v,votes)=>!seriesReleased||ratingsChecked||(v!=null&&votes!=null)
-    ?"final":"loading";
+  const epRatingsFetch=seriesReleased
+    &&(seriesRatings.rt==null||seriesRatings.lb==null
+      ||seriesRatings.rtVotes==null||seriesRatings.lbVotes==null)
+    &&ratingsFetchDue(ratingsCacheEntry(m.title,m.year,m.type,m));
+  const epTileState=(v,votes)=>epRatingsFetch&&(v==null||votes==null)
+    ?"loading":"final";
   const epTileVal=(v,fmt,state)=>v!=null?fmt(v):state==="loading"?"…":"—";
   const epTileVotes=(v,votes,state)=>votes?votesAr(votes)+" مقيّم"
     :state==="loading"?"جارٍ الجلب…":v!=null?"&nbsp;":"غير مقيّم بعد";
@@ -13107,13 +13173,9 @@ function openEpisodePage(m,data,season,episode,opts={}){
      value shows the same-size loading tile and paints once when
      the fetch lands (paintRatings, RT/LB only), and a failure
      settles honestly instead of loading forever. */
-  if(seriesReleased&&(seriesRatings.rt==null||seriesRatings.lb==null
-    ||seriesRatings.rtVotes==null||seriesRatings.lbVotes==null)){
-    const rc=ratingsCacheEntry(m.title,m.year,m.type,m);
-    if(!rc?.checked||Date.now()-rc.checked>30*60e3)
-      fetchRatingsFor(m.title,m.year,m.type,null,true)
-        .catch(()=>finalizeDetailRatings(m.title,m.year));
-  }
+  if(epRatingsFetch)
+    fetchRatingsFor(m.title,m.year,m.type,null,true)
+      .catch(()=>finalizeDetailRatings(m.title,m.year));
   /* «تقييمي» للحلقة (Ahmad 2026-12-28 20:01): same gold star card
      as the work page, directly under the rating tiles, saved per
      episode on the series entry — never the series rating itself.
@@ -13580,9 +13642,12 @@ function openDetail(m,restoring){
      72px tile), which paints its final value once when the fetch
      lands (paintRatings/finalizeDetailRatings). */
   const _rc0=ratingsCacheEntry(m.title,m.year,m.type,m);
-  const _rChecked=!!_rc0?.checked;
+  const _rFetch=!_unreleased
+    &&(_mr.imdb==null||_mr.rt==null||_mr.lb==null
+      ||_mr.imdbVotes==null||_mr.rtVotes==null||_mr.lbVotes==null)
+    &&ratingsFetchDue(_rc0);
   const _rtile=(v,votes,fmt)=>{
-    const load=!_unreleased&&!_rChecked&&(v==null||votes==null);
+    const load=_rFetch&&(v==null||votes==null);
     return {state:load?"loading":"final",
       val:v!=null?fmt(v):load?"…":"—",
       votes:votes?votesAr(votes)+" مقيّم":load?"جارٍ الجلب…":v!=null?"&nbsp;":"غير مقيّم بعد"};
@@ -13633,7 +13698,7 @@ function openDetail(m,restoring){
   </section>`}
   <div id="dPeople">${_people0?mmzGuard("detail-people-cache",()=>peopleHtml(_people0),'<p class="dim" role="status">جارٍ جلب الطاقم والتصنيف العمري…</p>'):'<p class="dim" role="status">جارٍ جلب الطاقم والتصنيف العمري…</p>'}</div>
   ${_unreleased?"":`<section class="reviews-sec" id="dReviews" aria-label="آراء النقاد والجمهور"><div class="reviews-head"><h3>آراء النقاد والجمهور</h3></div><p class="reviews-note" role="status">تُجلب الآراء من <bdi dir="ltr">IMDb</bdi> و<bdi dir="ltr">Rotten Tomatoes</bdi> و<bdi dir="ltr">Metacritic</bdi> و<bdi dir="ltr">Letterboxd</bdi> عند الوصول إلى هذا القسم…</p></section>`}
-  ${(m.type==="series"||m.type==="anime")?`<h3 class="ep-head">المواسم والحلقات 📺<span class="ep-season-count" id="dSeasonCount" hidden></span></h3><div id="dEpisodes"><p class="dim" role="status">جارٍ جلب المواسم والحلقات…</p></div>`:""}
+  ${(isEpisodicWork(m)||(m.type==="anime"&&!episodicForm(m)))?`<h3 class="ep-head">المواسم والحلقات 📺<span class="ep-season-count" id="dSeasonCount" hidden></span></h3><div id="dEpisodes"><p class="dim" role="status">جارٍ جلب المواسم والحلقات…</p></div>`:""}
   <h3>الإعلان 🎬</h3>
   <div id="dTrailer" style="position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000">
     <button type="button" id="dTrailerPlay" aria-label="تشغيل الإعلان داخل الصفحة" style="position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;cursor:pointer;background:linear-gradient(160deg,${hue(m.title)},#000 140%)">
@@ -13662,13 +13727,13 @@ function openDetail(m,restoring){
     <button type="button" class="btn${m.fav?" fav-on":""}" id="dFav" aria-pressed="${m.fav}">${setIcon(m.fav?"heartFill":"heart")}مفضل</button>
     <button type="button" class="btn" id="dRemoveList" style="color:var(--crimson)"${m.status==="want"?"":" hidden"}>🗑 إزالة من قائمة المشاهدة</button>
   </div>
-  ${m.type!=="movie"?`<h3>تقدّمي 📺</h3>
+  ${(isEpisodicWork(m)||(m.type==="anime"&&!episodicForm(m)))?`<div id="dProgressSec"${isEpisodicWork(m)?"":" hidden"}><h3>تقدّمي 📺</h3>
   <div class="row" style="align-items:center">
     <span class="badge progress-badge" id="dProgressBadge">موسم ${esc(m.progress?.season||1)} · حلقة ${esc(m.progress?.episode||0)}</span>
     <button type="button" class="btn btn-accent" id="dNextEp">+ حلقة ✓</button>
     <button type="button" class="btn" id="dNextSeason">موسم جديد</button>
   </div>
-  <div class="filters">${ANI_STATUSES.map(([k,l])=>`<button type="button" class="chip${m.aniStatus===k?" on":""}" data-ani-status="${k}" aria-pressed="${m.aniStatus===k}">${l}</button>`).join("")}</div>`:""}
+  <div class="filters">${ANI_STATUSES.map(([k,l])=>`<button type="button" class="chip${m.aniStatus===k?" on":""}" data-ani-status="${k}" aria-pressed="${m.aniStatus===k}">${l}</button>`).join("")}</div></div>`:""}
   <div id="dFranchise"></div>
   <div id="dSimilar">${(()=>{const _sim=navigator.onLine?[]:(mmzGuard("detail-similar",()=>similarTitles(m),[])||[]);
     return _sim.length?`<h3>عناوين مشابهة له</h3><ul class="hrow">${_sim.map(x=>miniCard({...x,imdb:metaFor(x.title).imdb,why:x.why||""})).join("")}</ul>`
@@ -13686,11 +13751,9 @@ function openDetail(m,restoring){
      once when it lands; cached tiles are frozen for this open
      and the refresh shows instantly on reopen. Failure settles
      loading tiles to the honest unknown, never stuck loading. */
-  if(!_unreleased&&(_mr.imdb==null||_mr.rt==null||_mr.lb==null
-    ||_mr.imdbVotes==null||_mr.rtVotes==null||_mr.lbVotes==null)){
-    if(!_rc0?.checked||Date.now()-_rc0.checked>30*60e3)
-      fetchRatingsFor(m.title,m.year,m.type,null,true)
-        .catch(()=>finalizeDetailRatings(m.title,m.year)); }
+  if(_rFetch)
+    fetchRatingsFor(m.title,m.year,m.type,null,true)
+      .catch(()=>finalizeDetailRatings(m.title,m.year));
   /* v138: detail poster/trailer thumb paint when they land, not
      only if cached at open (Jeungin showed an empty box + bare
      gradient trailer). */
@@ -13953,7 +14016,7 @@ function openDetail(m,restoring){
      page away (2026-12-27 search tap -> keyboard, not film). */
   if(!_unreleased) mmzGuard("detail-reviews",()=>wireReviews(d,m));
   mmzGuard("detail-related",()=>wireRelated(d,m));
-  if(m.type!=="movie") mmzGuard("detail-episodes",()=>wireEpisodes(d,m,ensureLib));
+  if(m.type!=="movie"&&episodicForm(m)!=="movie") mmzGuard("detail-episodes",()=>wireEpisodes(d,m,ensureLib));
   d.querySelectorAll("[data-open-title]").forEach(b=>b.onclick=()=>openTitleDetail(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie"));
   d.querySelectorAll("[data-mini-add]").forEach(b=>b.onclick=()=>{ const card=b.closest("[data-card-title]");
     const st=d.scrollTop;
@@ -15452,6 +15515,22 @@ function workKind(x,contextKind){
   }
   return null;
 }
+/* Ahmad 2026-12-28: «+ حلقة» و«أتابع» ظهرا في فيلم Spirited Away.
+   Root: type "anime" is a MEDIUM, not a form — progress/episodes
+   gated on type!=="movie", so every anime FILM got season/episode
+   progress. Form comes from workKind (explicit kind/format, pool
+   kind, season/episode counts); stale progress/aniStatus left by
+   this very bug must never prove a film is a series. Unknown anime
+   (no kind/format/pool/counts) is undiscovered: no progress until
+   episode data itself proves seasons exist. */
+function episodicForm(x){
+  if(!x) return null;
+  if(x.type==="series") return "series";
+  if(x.type==="movie") return "movie";
+  return workKind({...x,progress:null,watchedEpisodes:[]});
+}
+const isEpisodicWork=x=>episodicForm(x)==="series";
+try{ window.__mmzEpisodicForm=episodicForm; }catch{}
 function categoryPass(x,category,contextKind){
   const cat=category||"all";
   if(cat==="all") return true;
@@ -15798,7 +15877,7 @@ async function checkNewInstallments(){
     if(!lib.length) return;
     /* refresh episode data for a few followed series (24h cache
        inside fetchEpisodes keeps this cheap) */
-    const followed=lib.filter(m=>m.type!=="movie").slice(0,5);
+    const followed=lib.filter(m=>m.type!=="movie"&&episodicForm(m)!=="movie").slice(0,5);
     if(followed.length&&typeof fetchEpisodes==="function")
       await Promise.allSettled(followed.map(m=>fetchEpisodes(m)));
     const seen=new Set(store.get("installment-alerts",[]));
@@ -15811,7 +15890,7 @@ async function checkNewInstallments(){
         const base=baseOf(m.title);
         const sequel=!same&&m.type==="movie"&&base.length>=4&&(normTitle(x.title).startsWith(base+" ")||normTitle(x.title).startsWith(base+":"));
         if(!same&&!sequel) continue;
-        if(same&&m.type==="movie") continue;
+        if(same&&episodicForm(m)==="movie") continue;
         if(sequel&&isWatchedTitle(x.title,x.year,x)) continue;
         const kind=sequel?"جزء جديد":(x.type==="anime"?"موسم جديد من أنمي تتابعه":"موسم جديد");
         const key=normTitle(x.title)+"|"+(x.iso||x.year||"")+"|"+kind;
@@ -15823,7 +15902,7 @@ async function checkNewInstallments(){
       }
     }
     const today=localIsoDay();
-    for(const m of lib.filter(m=>m.type!=="movie")){
+    for(const m of lib.filter(m=>m.type!=="movie"&&episodicForm(m)!=="movie")){
       const data=episodesCache[infoKey({...m,title:canonTitle(m.title)})]?.data;
       if(!data?.seasons) continue;
       const watched=watchedEpSet(m,data);
@@ -18249,6 +18328,7 @@ function arabAsianSection(){ return laneSection("arabAsian"); }
 function animationSection(){ return laneSection("animation"); }
 
 function bumpEpisode(m){
+  if(episodicForm(m)==="movie"){ notify(`«${m.title}» فيلم — لا حلقات له، علّمه «شاهدته» بدلًا من ذلك.`); return; }
   if(typeof releaseState==="function"&&!releaseState(m.title,m.year,m).released
     &&!(m.watchedEpisodes||[]).length&&!(m.progress?.episode>0)){
     setReminder(m.title,m.year,m.type,m.releaseDate||null,
@@ -18265,7 +18345,7 @@ function bumpEpisode(m){
    evidence (a marked episode or progress past episode 0); a
    watching flag with no progress heals back to «أخطط له». */
 const watchingItems=()=>state.movies.filter(m=>{
-  if(m.type==="movie") return false;
+  if(m.type==="movie"||episodicForm(m)==="movie") return false;
   const hasProgress=(m.watchedEpisodes||[]).length>0
     ||(m.progress&&(m.progress.episode>0||m.progress.season>1));
   if(!hasProgress&&(m.aniStatus==="watching"||m.aniStatus==="rewatching")) m.aniStatus="planning";
@@ -19136,7 +19216,8 @@ async function fillRtLb(){
     applyRatingsPayload(c,j);
     c.checked=proxyPartial(j)?now-(6*3600e3-30*60e3)
       :(j.imdb==null&&j.rt==null&&j.lb==null)?now-(6*3600e3-30*60e3):now;
-    c.partial=proxyPartial(j); c.v=222; ratingsCache[k]=c;
+    c.partial=proxyPartial(j); if(c.partial)c.partialAt=now; else delete c.partialAt;
+    c.v=222; ratingsCache[k]=c; aliasRatingsEntry(x.title,x.year,x.type,c);
     const lib=libByTitle(x.title,x.year);
     if(lib){ if(j.imdb!=null)lib.imdb=j.imdb;
       if(j.rt!=null){lib.rt=j.rt;lib.rtKind=j.rtKind||"critics";} if(j.lb!=null)lib.lb=j.lb;
