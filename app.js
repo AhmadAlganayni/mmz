@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v303-2026-12-28";
+const VERSION = "v304-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -7324,6 +7324,10 @@ function render(){
     else if(el.value!==v&&document.activeElement!==el) el.value=v; });
   if(bootSectionsPending) fillBootSections();
   else scheduleIdleWork("render-posters",()=>loadPosters(),{delay:300,gap:500});
+  /* client paint 2026-12-28: visible decided-payload batch must
+     not wait behind the whole idle queue (feeds/sync/reminders);
+     what Ahmad is looking at decides first, 80ms after paint. */
+  setTimeout(()=>{ try{ visibleDirect(); }catch{} },80);
   if(focusSave){ const n=document.getElementById(focusSave.id);
     if(n){ if(n.value!==focusSave.value) n.value=focusSave.value;
       n.focus({preventScroll:true});
@@ -8855,6 +8859,7 @@ const ratingsKey=(title,year,type,src)=>{ const iid=imdbIdOf(src);
 const ratingsCacheEntry=(title,year,type,src)=>{
   const lib=src||(typeof libByTitle==="function"?libByTitle(title,year):null);
   return ratingsCache[ratingsKey(title,year,type,lib)]
+    ||ratingsCache[normTitle(canonTitle(title))+"|"+(year||"")+"|"+(mmzWorkType(type)||"movie")]
     ||ratingsCache[normTitle(canonTitle(title))+"|"+(year||"")]
     ||(versionIdentity(title,year)?null:ratingsCache[normTitle(canonTitle(title))+"|"])
     ||null; };
@@ -9954,6 +9959,13 @@ const seedFeedCard=x=>{
     const complete=c.imdb!=null&&c.rt!=null&&(type==="series"||type==="anime"||c.lb!=null);
     c.checked=complete?Date.now():Math.max(c.checked||0,Date.now()-25*60e3);
     c.partial=!complete; c.v=222;
+    /* client-paint root 2026-12-28 above v303 (Chef/Ted ratings «—»
+       despite decided payload): seed stored under id:tt… while
+       card paint reads title|year|type for non-library works.
+       Alias the same entry under the title key so every surface
+       reads the one decided value. */
+    const aliasK=normTitle(canonTitle(x.title))+"|"+(year||"")+"|"+(mmzWorkType(type)||"movie");
+    if(aliasK!==k) ratingsCache[aliasK]=c;
     persistRatingsCache(); did=true; }
   return did; };
 /* Snapshot forensic 2026-12-28 (v298 screenshots still barred):
@@ -10277,7 +10289,7 @@ const swapPosterSrc=(img,url,width)=>{
      decision must never apply after a newer swap and flip the
      poster back in front of Ahmad. */
   const gen=(img._mmzSwapGen=(img._mmzSwapGen||0)+1);
-  const pre=new Image(); pre.referrerPolicy="no-referrer";
+  const pre=new Image(); pre.referrerPolicy="no-referrer"; try{ pre.fetchPriority="high"; }catch{}
   if(posterCors(url)) pre.crossOrigin="anonymous";
   const still=()=>img.isConnected&&img._mmzSwapGen===gen
     &&img.dataset.posterTitle===title0&&(img.dataset.posterYear||"")===year0
@@ -10694,6 +10706,7 @@ function visibleDirect(){
     for(const x of j?.items||[]){ if(!x?.title) continue;
       seedFeedCard(x);
       if(x.poster&&x.posterBand!=null) paintPoster(x.title,x.poster,x.year,x.type);
+      else _visibleDirectAt.set("c|"+posterIdentityKey(x.title,x.year,x.type),Date.now()-4*60e3); /* undecided: retry ~1 min */
       paintRatings(x.title,x.year); }
   }catch{ batch.forEach(({t,y,ty})=>_visibleDirectAt.set("c|"+posterIdentityKey(t,y,ty),Date.now()-4*60e3)); /* failed batch retries in ~1 min, never locked 5 */ }
   finally{ _visibleDirectBusy.delete(bk);
@@ -10882,7 +10895,7 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden) schedule
    any scroll settles; loadPosters itself is busy-guarded + capped. */
 let _lpScrollT=null;
 document.addEventListener("scroll",()=>{ clearTimeout(_lpScrollT);
-  _lpScrollT=setTimeout(()=>{ try{ loadPosters(); }catch{} },450); },{passive:true,capture:true});
+  _lpScrollT=setTimeout(()=>{ try{ visibleDirect(); loadPosters(); }catch{} },250); },{passive:true,capture:true});
 /* Local-midnight rollover: if the app stays open across midnight,
    release status/countdowns/calendar flip then — not on next launch.
    Detail reopens in place (scroll preserved by openDetail) unless a
@@ -18267,7 +18280,7 @@ function startDetailBundle(m,unreleased){
   const primary=titleEn(m.title);
   const alt=m.originalTitle&&m.originalTitle!==primary?m.originalTitle:(primary!==m.title?m.title:"");
   const country=(state.location?.country||"EG").toUpperCase();
-  const pr=fetchProxyJson(`${base}/detail?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}&country=${country}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}&released=${unreleased?0:1}`,25000,{attempts:1,cacheBust:false})
+  const pr=fetchProxyJson(`${base}/detail?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}&country=${country}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}&released=${unreleased?0:1}`,45000,{attempts:1,cacheBust:false}) /* live payload 12.6s on fast link; 25s died on Ahmad weak network -> every section تعذّر */
     .catch(()=>null);
   _detailBundles.set(k,pr);
   pr.then(()=>setTimeout(()=>{ if(_detailBundles.get(k)===pr) _detailBundles.delete(k); },60000));
