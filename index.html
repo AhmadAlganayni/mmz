@@ -70,7 +70,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=287" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=288" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -4687,7 +4687,8 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 .search-clear::after,.sug-history-del::after{content:"";position:absolute;inset:-6px}
 .rate-pop-star{min-width:44px!important;min-height:44px!important}
 #detail p,#detail li,.review-text,.ep-syn,.sideview-body p,.news-copy p{user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important}
-.person-hero img{width:min(184px,56vw)!important;height:212px!important;object-fit:contain!important;object-position:center!important}
+.people-row .person-card .person-photo.person-fall,.director-chip .person-photo.person-fall{border-radius:50%!important;background:radial-gradient(circle at 35% 30%,#2a2140,#14101f)!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.65))!important;color:#e8b34b!important;display:flex!important;align-items:center!important;justify-content:center!important}
+.person-hero img{width:auto!important;height:auto!important;max-width:min(184px,56vw)!important;max-height:212px!important;object-fit:contain!important;object-position:center!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:18px!important;box-sizing:border-box!important;margin-inline:auto!important;background:transparent!important}
 .person-hero .person-fall{width:min(184px,56vw)!important;height:212px!important}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
 
@@ -4806,7 +4807,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=287&retry="+Date.now();
+      s.src="app.js?v=288&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -4827,7 +4828,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
   function loadApp(){
     if(loaded) return; loaded=true;
     var s=document.createElement("script");
-    s.src="app.js?v=287";
+    s.src="app.js?v=288";
     s.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
     document.body.appendChild(s);
   }

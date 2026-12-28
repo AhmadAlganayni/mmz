@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v287-2026-12-28";
+const VERSION = "v288-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2314,7 +2314,8 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 .search-clear::after,.sug-history-del::after{content:"";position:absolute;inset:-6px}
 .rate-pop-star{min-width:44px!important;min-height:44px!important}
 #detail p,#detail li,.review-text,.ep-syn,.sideview-body p,.news-copy p{user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important}
-.person-hero img{width:min(184px,56vw)!important;height:212px!important;object-fit:contain!important;object-position:center!important}
+.people-row .person-card .person-photo.person-fall,.director-chip .person-photo.person-fall{border-radius:50%!important;background:radial-gradient(circle at 35% 30%,#2a2140,#14101f)!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.65))!important;color:#e8b34b!important;display:flex!important;align-items:center!important;justify-content:center!important}
+.person-hero img{width:auto!important;height:auto!important;max-width:min(184px,56vw)!important;max-height:212px!important;object-fit:contain!important;object-position:center!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:18px!important;box-sizing:border-box!important;margin-inline:auto!important;background:transparent!important}
 .person-hero .person-fall{width:min(184px,56vw)!important;height:212px!important}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
 
@@ -2357,8 +2358,13 @@ try{
       HERE from the loaded img — seed the measure cache so the
       no-downgrade guard never waits on (or times out) a second
       download of art already on screen. */
-   try{ window.__mmzSeedPosterMeasure&&window.__mmzSeedPosterMeasure(_src0,ratio,img.naturalWidth,img.naturalHeight);
-     window.__mmzPosterBand.set(window.__mmzPosterCanon(_src0),1-Math.min(ratio,frame)/Math.max(ratio,frame)); }catch{}
+   /* Content band is measured from pixels (posterMeasure); the file
+      ratio must never overwrite it — a 2:3 file with baked padding
+      measured frame-true that way (باب الحديد thin line). Only a
+      clearly barred FILE ratio is recorded, provisionally, so the
+      pre-paint gate can hold it for the canonical decision. */
+   try{ const _fb=1-Math.min(ratio,frame)/Math.max(ratio,frame),_ck=window.__mmzPosterCanon(_src0);
+     if(_fb>0.012&&!window.__mmzPosterBand.has(_ck)) window.__mmzPosterBand.set(_ck,_fb); }catch{}
    /* v180 (Ertugrul): landscape art in a portrait card is a backdrop/
       title-card, never a poster — replace it via the bypass chain
       once instead of showing huge blur bars. Detail keeps its banner. */
@@ -2396,13 +2402,8 @@ try{
       cover-cropped banner; it shape-retries for true 2/3 art and
       meanwhile sits whole/contain in the same equal 2/3 frame. */
    img.classList.remove("poster-backdrop");
-   if(Math.abs(ratio-frame)/frame<=0.003){ /* v181: even ~1% crop can cut title letters at poster edges */
-     img.classList.remove("poster-full");
-     img.style.removeProperty("object-fit"); img.style.removeProperty("object-position");
-     img.style.removeProperty("--poster-bg");
-     if(frameWrap){ frameWrap.classList.remove("poster-full-wrap"); frameWrap.style.removeProperty("--poster-w"); frameWrap.style.removeProperty("--poster-h"); }
-     return;
-   }
+   /* Always contain, even at exact 2:3: removing it let older cover
+      rules crop the first paint, then shrink when fitPoster ran. */
    img.classList.add("poster-full");
    /* v175: inline !important — blanket cover rules can never win */
    img.style.setProperty("object-fit","contain","important");
@@ -6488,7 +6489,7 @@ const validAvatar=a=>!!normalizeAvatar(a);
 function avatarHtml(a,name,size){
   a=normalizeAvatar(a);
   const px=size||44, ini=esc(String(name||"؟").trim().charAt(0).toUpperCase()||"؟");
-  if(validAvatar(a)&&a.kind==="photo") return `<img class="avatar-img" src="${esc(a.src)}" alt="" width="${px}" height="${px}" style="width:${px}px;height:${px}px" draggable="false">`;
+  if(validAvatar(a)&&a.kind==="photo") return `<img class="avatar-img" src="${esc(a.src)}" alt="" width="${px}" height="${px}" style="width:${px}px;height:${px}px" draggable="false" onerror="this.outerHTML='<span class=avatar-img style=width:${px}px;height:${px}px>👤</span>'">`;
   if(validAvatar(a)&&a.kind==="preset"){ const bg=(AVATAR_PRESETS.find(([e])=>e===a.emoji)||[])[1]||"#333";
     return `<span class="avatar-img avatar-preset" style="width:${px}px;height:${px}px;background:${bg};font-size:${Math.round(px*.52)}px" aria-hidden="true">${a.emoji}</span>`; }
   return `<span class="avatar-img avatar-initial" style="width:${px}px;height:${px}px;font-size:${Math.round(px*.44)}px" aria-hidden="true">${ini}</span>`;
@@ -8691,20 +8692,26 @@ function persistRatingsCache(){
     return store.set("ratings-cache",ratingsCache);
 }
 const _ratingsInflight=new Map();
-async function fetchRatingsFor(title,year,type){
-  const _ik=ratingsKey(title,year,type);
+async function fetchRatingsFor(title,year,type,imdbId){
+  const _ik=ratingsKey(title,year,type,imdbId?{ext:{imdb:imdbId}}:null);
   if(_ratingsInflight.has(_ik)) return _ratingsInflight.get(_ik);
-  const _pr=fetchRatingsForOnce(title,year,type);
+  const _pr=fetchRatingsForOnce(title,year,type,imdbId);
   _ratingsInflight.set(_ik,_pr);
   try{ return await _pr; } finally{ _ratingsInflight.delete(_ik); }
 }
-async function fetchRatingsForOnce(title,year,type){
+async function fetchRatingsForOnce(title,year,type,imdbId){
   const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
   const lib0=libByTitle(title,year);
+  /* Card evidence identity (Chef/Ted Lasso ratings stayed «—»):
+     a work not in the library still carries its IMDb id on the
+     card; without it the lookup guessed by title alone. */
+  const ev=typeof titleEvidenceFor==="function"?titleEvidenceFor(title,year,imdbId||null):null;
+  const wantId=(/^tt\d+$/.test(String(imdbId||""))?imdbId:"")||ev?.imdbId||imdbIdOf(lib0)||"";
+  const src0=wantId?{...(lib0||{}),ext:{...(lib0?.ext||{}),imdb:wantId}}:lib0;
   const primary=titleAliases(title)[1]||title;
-  const altName=lib0?.originalTitle||(primary!==title?title:null); const altQ=altName&&altName!==primary?`&alt=${enc(altName)}`:"";
-  const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(primary)}&year=${year||""}&type=${type||"movie"}${altQ}&id=${enc(imdbIdOf(lib0)||"")}`,12000);
-  const k=ratingsKey(title,year,type,lib0), c=ratingsCacheEntry(title,year,type,lib0)||{};
+  const altName=lib0?.originalTitle||ev?.originalTitle||(primary!==title?title:null); const altQ=altName&&altName!==primary?`&alt=${enc(altName)}`:"";
+  const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(primary)}&year=${year||""}&type=${type||"movie"}${altQ}&id=${enc(wantId)}`,12000);
+  const k=ratingsKey(title,year,type,src0), c=ratingsCacheEntry(title,year,type,src0)||{};
   applyRatingsPayload(c,j);
   /* partial/failed-source answers never seal as complete */
   c.checked=proxyPartial(j)?Math.min(c.checked||0,Date.now()-25*60e3):Date.now();
@@ -9367,16 +9374,17 @@ const posterVariantTriedAt=(()=>{ const v=store.get("poster-variant-try",{});
    re-proof, no shape/sharpness swap after paint. Only a broken
    file or a fallback win (authority transiently down, retried
    after 30 days) can ever change it. */
-const posterVariantFresh=(title,year,type)=>
-  !!posterVariantCheckedAt[posterIdentityKey(title,year,type)];
-const POSTER_POLICY_EPOCH="2026-12-28-identity-retry"; /* attempts recorded while the TMDB secret was still invalid must not block barred-art healing */
+const posterVariantFresh=(title,year,type)=>{
+  const v=posterVariantCheckedAt[posterIdentityKey(title,year,type)];
+  return !!v&&typeof v==="object"&&v.epoch===POSTER_POLICY_EPOCH; };
+const POSTER_POLICY_EPOCH="2026-12-28-content-bounds-audit"; /* seals/attempts from before content-bounds measuring never protect padded/barred art */
 const posterVariantRetryDue=(title,year,type)=>{
   const v=posterVariantTriedAt[posterIdentityKey(title,year,type)];
   if(!v||v.epoch!==POSTER_POLICY_EPOCH) return true; /* tries recorded before TMDB went live never block healing */
   const at=v.at||0, ms=v.ms||7*864e5;
   return Date.now()-at>=ms; };
-const markPosterVariantChecked=(title,year,type)=>{
-  posterVariantCheckedAt[posterIdentityKey(title,year,type)]=Date.now();
+const markPosterVariantChecked=(title,year,type,band,width)=>{
+  posterVariantCheckedAt[posterIdentityKey(title,year,type)]={at:Date.now(),epoch:POSTER_POLICY_EPOCH,band:band??null,width:width||0};
   delete posterVariantTriedAt[posterIdentityKey(title,year,type)];
   try{ store.set("poster-canon-v278",posterVariantCheckedAt);
        store.set("poster-variant-try",posterVariantTriedAt); }catch{} };
@@ -9430,8 +9438,9 @@ const posterCandidates=(title,movie)=>{
      marked the title "checked" before fetching). */
   const idCached=posterVerified.has(posterIdentityKey(title,movie?.year,movie?.type))
     ?posterCache[posterIdentityKey(title,movie?.year,movie?.type)]:null;
-  const legacy=posterCache[metaFor(title).wiki]||posterCache[title];
-  return [idCached,embedded,movie?.poster,legacy]
+  /* No legacy title-only cache candidate: same-name works shared
+     that slot and the wrong poster painted before any decision. */
+  return [idCached,embedded,movie?.poster]
     .filter((u,i)=>i===0?!!u&&!posterPrintCover(u):posterAllowed(title,u,movie)); };
 const rawPosterFor=(title,movie)=>posterCandidates(title,movie).find(u=>!brokenPosterUrls.has(posterCanon(u)))||null;
 /* Canonical authority host per kind: art from it IS the decision
@@ -9470,8 +9479,19 @@ const posterFor=(title,movie)=>{
      card and paintPoster paints the one chosen art. Offline or
      decision-failed paints the known art — never disappearance. */
   try{ const _band=window.__mmzPosterBand?.get(posterCanon(u));
-    if(_band!=null&&_band>0.012&&typeof navigator!=="undefined"&&navigator.onLine!==false
+    /* 2026-12-28 two-stage paint (Ahmad: barred first, then
+       complete): the gate only held art already MEASURED barred,
+       so unmeasured feed/library art (IMDb 0.80) painted first
+       and the canonical full art swapped over it in front of
+       him. Unproven art (band unknown or >0.4%) now holds
+       behind the honest placeholder while a decision is due;
+       only measured frame-true art, a sealed decision, offline,
+       a failed decision, or retry-not-due paints known art.
+       visibleDirect runs the decision for placeholder frames
+       and the chosen art paints once, atomically. */
+    if((_band==null||_band>0.004)&&typeof navigator!=="undefined"&&navigator.onLine!==false
        &&!posterVariantFresh(title,movie?.year,movie?.type)
+       &&!_posterDecisionFailed.has(posterIdentityKey(title,movie?.year,movie?.type))
        &&posterVariantRetryDue(title,movie?.year,movie?.type))
       return null; }catch{}
   return u; };
@@ -9646,7 +9666,7 @@ const titleAliases=t=>[...new Set([canonTitle(t),...(LOOKUP_ALIASES[canonTitle(t
    carries a cache version; bumping it forces one fresh fetch of the
    right-sized file, then cache-first speed resumes. Stored/canonical
    URLs stay clean (posterCanon strips the bust). */
-const POSTER_CACHE_BUST="mmzv=4";
+const POSTER_CACHE_BUST="mmzv=5"; /* audit 2026-12-28: purge blurry/wrong cached variants once */
 const bustPoster=u=>!u||/^data:/.test(u)||u.includes("mmzv=")?u:u+(u.includes("?")?"&":"?")+POSTER_CACHE_BUST;
 const posterSizedRaw=(u,w)=>{ if(!u) return u;
   if(/image\.tmdb\.org|media\.themoviedb\.org/.test(u)){ const tw=w<=185?185:w<=342?342:w<=500?500:w<=780?780:0;
@@ -9684,11 +9704,11 @@ const posterDetailSrcset=u=>{
 };
 const posterSrcset=u=>{
   if(/a\.ltrbxd\.com/.test(u||""))
-    return ` srcset="${esc(posterSized(u,600))} 600w" sizes="(max-width:640px) 40vw, 180px"`;
-  if(!/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.com/.test(u||"")) return "";
-  return ` srcset="${esc(posterSized(u,342))} 342w, ${esc(posterSized(u,500))} 500w" sizes="(max-width:640px) 40vw, 180px"`; /* cards are ~170 CSS px: 500w covers DPR~3 (~510 device px) with no visible upscale; the old 780w candidate only made every card download slower on weak 4G */
+    return ` srcset="${esc(posterSized(u,600))} 600w" sizes="(max-width:640px) 45vw, 180px"`;
+  if(!/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.com|images-na\.ssl-images-amazon\.com|ia\.media-imdb\.com|mzstatic\.com/.test(u||"")) return "";
+  return ` srcset="${esc(posterSized(u,342))} 342w, ${esc(posterSized(u,500))} 500w, ${esc(posterSized(u,780))} 780w" sizes="(max-width:640px) 45vw, 180px"`; /* DPR3 cards need ~510 device px; 780w candidate only downloads when the frame/DPR truly needs it */
 };
-const posterCors=u=>/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.com|upload\.wikimedia\.org|thumb\.wikimedia\.org/.test(u||"")?' crossorigin="anonymous"':"";
+const posterCors=u=>/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.com|upload\.wikimedia\.org|thumb\.wikimedia\.org|\/poster-img\?/.test(u||"")?' crossorigin="anonymous"':"";
 let posterEagerBudget=4;
 const posterImg=(title,cls,movie)=>{
   /* identity-proven art paints in EVERY context, not only miniCard */
@@ -9697,7 +9717,8 @@ const posterImg=(title,cls,movie)=>{
   const exact=window.__mmzPosterBest(u,500); /* exact decoded file >= card width: memory-cache instant */
   const known=!!exact;
   const eager=posterEagerBudget-->0; /* first viewport only; IO promotes near posters */
-  return `<img class="${cls}${known?" loaded":""}" src="${esc(exact||posterSized(u,500))}"${exact?"":posterSrcset(u)} alt="ملصق ${esc(title)}" loading="${eager?"eager":"lazy"}" ${eager?'fetchpriority="high"':""} decoding="async" referrerpolicy="no-referrer"${posterCors(u)} data-poster-title="${esc(title)}" data-poster-year="${esc(movie?.year||"")}" data-poster-type="${esc(movie?.type||"")}" onload="this.classList.add('loaded')" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`;};
+  const _imdb=movie?.imdbId||movie?.ext?.imdb||"";
+  return `<img class="${cls}${known?" loaded":""}" style="object-fit:contain;object-position:center" src="${esc(exact||posterSized(u,500))}"${exact?"":posterSrcset(u)} alt="ملصق ${esc(title)}" loading="${eager?"eager":"lazy"}" ${eager?'fetchpriority="high"':""} decoding="async" referrerpolicy="no-referrer"${posterCors(u)} data-poster-title="${esc(title)}" data-poster-year="${esc(movie?.year||"")}" data-poster-type="${esc(movie?.type||"")}" data-poster-imdb="${esc(_imdb)}" data-poster-original="${esc(movie?.originalTitle||"")}" onload="this.classList.add('loaded')" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`;};
 try{ if(!store.get("poster-en-v170",false)){ let ch=false;
   NON_ENGLISH_ORIGINALS.forEach(t=>{ if(posterCache[t]){ delete posterCache[t]; ch=true; } });
   if(ch) store.set("posters",posterCache); store.set("poster-en-v170",true); } }catch{}
@@ -9719,7 +9740,7 @@ function schedulePosterCacheSave(){ clearTimeout(posterCacheTimer);
    Unknown-provenance animation art stays rejected as before. */
 const SCREEN_POSTER_HOST_RE=/m\.media-amazon\.com|images-na\.ssl-images-amazon\.com|ia\.media-imdb\.com|image\.tmdb\.org|media\.themoviedb\.org|mzstatic\.com|static\.tvmaze\.com|s4\.anilist\.co|a\.ltrbxd\.com/i;
 const seedIdentityPoster=(title,year,type,url,imdbId)=>{
-  if(!title||!url||!imdbId||posterPrintCover(url)||posterWikiUnproven(url)
+  if(!title||!url||!/^tt\d+$/.test(String(imdbId||""))||posterPrintCover(url)||posterWikiUnproven(url)
      ||!SCREEN_POSTER_HOST_RE.test(url)||brokenPosterUrls.has(posterCanon(url))) return false;
   /* 2026-12-27 Possible Love: feed art seeded over the showing
      exact-ratio poster and the card visibly changed to square-ish
@@ -9728,6 +9749,14 @@ const seedIdentityPoster=(title,year,type,url,imdbId)=>{
      guarded fetch compares ratio before any swap. */
   const existing=rawPosterFor(title,{year,type});
   if(existing&&posterCanon(existing)!==posterCanon(url)) return false;
+  /* A caller object carrying poster+id is not proof by itself: if
+     evidence already known for this title/year names a DIFFERENT
+     IMDb id, this art belongs to another work — never seed it. */
+  try{ const ev=typeof titleEvidenceFor==="function"?titleEvidenceFor(title,year,null):null;
+    if(ev?.imdbId&&ev.imdbId!==imdbId) return false;
+    const lib=typeof libByTitle==="function"?libByTitle(title,year):null;
+    const libId=lib?.imdbId||lib?.ext?.imdb;
+    if(libId&&/^tt\d+$/.test(libId)&&libId!==imdbId) return false; }catch{}
   /* Feed art seals ONLY when it comes from the canonical
      authority for this kind (film Letterboxd / anime AniList /
      series IMDb). IMDb feed art for a FILM is provisional: it
@@ -9776,39 +9805,80 @@ const _posterMeasureCache=new Map();
 const posterMeasure=u=>{ const k=posterCanon(u);
   if(_posterMeasureCache.has(k)) return _posterMeasureCache.get(k);
   const job=new Promise(res=>{ try{
-    const im=new Image(); const t=setTimeout(()=>res(null),4000);
-    im.onload=()=>{ clearTimeout(t); try{ window.__mmzPosterRegister(posterSized(u,500),im.naturalWidth); }catch{}
+    const im=new Image(); let done=false;
+    const finish=v=>{ if(done) return; done=true; clearTimeout(t);
+      if(!v||v.band==null) _posterMeasureCache.delete(k); /* unknown is never cached as frame-true; retry later */
+      res(v); };
+    const t=setTimeout(()=>finish(null),6000);
+    /* Measure through a CORS-readable route for every host: direct
+       only where the host sends CORS, otherwise the proxy
+       /poster-img allowlist. Canvas-tainted art used to keep its
+       file band silently, so baked padding sealed as frame-true. */
+    const sized=posterSized(u,500);
+    const corsHost=/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.com|upload\.wikimedia\.org|thumb\.wikimedia\.org/.test(u);
+    let src=sized, viaProxy=false;
+    if(!corsHost&&!/\/poster-img\?u=/.test(sized)){
+      try{ const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+        src=base+"/poster-img?u="+encodeURIComponent(posterSizedRaw(u,500)); viaProxy=true; }catch{} }
+    im.onload=()=>{ try{
+      if(!viaProxy) window.__mmzPosterRegister(sized,im.naturalWidth);
       const ratio=im.naturalWidth/Math.max(1,im.naturalHeight);
-      /* Content bounds, not file bounds (Ahmad 2026-12-28: باب الحديد
-         thin black line top/bottom): a 2:3 file can carry baked
-         uniform padding, and a near-2:3 file still shows a line.
-         Sample the decoded art; uniform top/bottom rows are padding
-         and count into the visible band. CORS-tainted art simply
-         keeps its file band. */
-      let pad=0; try{ const c=document.createElement("canvas"); c.width=60; c.height=90;
-        const g=c.getContext("2d",{willReadFrequently:true}); g.drawImage(im,0,0,60,90);
-        const d=g.getImageData(0,0,60,90).data;
-        const uniform=y=>{ let mn=255,mx=0,sum=0; for(let x=0;x<60;x++){ const i=(y*60+x)*4;
-          const v=(d[i]+d[i+1]+d[i+2])/3; mn=Math.min(mn,v); mx=Math.max(mx,v); sum+=v; }
-          return mx-mn<14&&(sum/60<42||sum/60>218); };
-        let top=0; while(top<20&&uniform(top)) top++;
-        let bot=0; while(bot<20&&uniform(89-bot)) bot++;
-        pad=(top+bot)/90; }catch{}
-      const band=Math.max(posterBand(ratio),pad);
-      try{ window.__mmzPosterBand.set(k,band); }catch{}
-      res({ratio,band,pad,width:im.naturalWidth,height:im.naturalHeight}); };
-    im.onerror=()=>{ clearTimeout(t); res(null); };
-    im.referrerPolicy="no-referrer"; if(/image\.tmdb\.org|m\.media-amazon\.com|upload\.wikimedia\.org/.test(u)) im.crossOrigin="anonymous"; im.src=posterSized(u,500); /* card size: showing/candidate art is a browser/SW cache hit, and a winning candidate's file is already downloaded for paint — measuring at 185 was a second competing download per candidate */
+      /* Actual content bounds, not file/frame bounds (Ahmad
+         2026-12-28: «كل ده بسبب انك بتفحص مقاس المحال من غير
+         الصوره»): aspect-preserving sample, all four edges, any
+         uniform padding colour, abrupt transition required so a
+         gradual sky/gradient is not mistaken for baked padding. */
+      let band=null,pad=null,contentRatio=ratio;
+      try{
+        const W=ratio>=1?160:Math.max(40,Math.round(160*ratio));
+        const H=ratio>=1?Math.max(40,Math.round(160/ratio)):160;
+        const c=document.createElement("canvas"); c.width=W; c.height=H;
+        const g=c.getContext("2d",{willReadFrequently:true});
+        g.drawImage(im,0,0,W,H);
+        const d=g.getImageData(0,0,W,H).data;
+        const px=(x,y)=>{ const i=(y*W+x)*4; return [d[i],d[i+1],d[i+2]]; };
+        const lineStats=(fixed,horiz)=>{ let mn=[255,255,255],mx=[0,0,0],sum=[0,0,0],n=0;
+          const len=horiz?W:H, step=Math.max(1,Math.floor(len/60));
+          for(let s=0;s<len;s+=step){ const p=horiz?px(s,fixed):px(fixed,s); n++;
+            for(let ch=0;ch<3;ch++){ mn[ch]=Math.min(mn[ch],p[ch]); mx[ch]=Math.max(mx[ch],p[ch]); sum[ch]+=p[ch]; } }
+          return {mean:sum.map(v=>v/n),range:Math.max(...mx.map((v,ch)=>v-mn[ch]))}; };
+        const dist=(a,b)=>Math.max(...a.map((v,ch)=>Math.abs(v-b[ch])));
+        const edgeRun=(horiz,fromStart)=>{
+          const len=horiz?H:W, cap=Math.floor(len*0.25);
+          const first=lineStats(fromStart?0:len-1,horiz);
+          if(first.range>20) return 0;
+          let run=1;
+          while(run<cap){ const st=lineStats(fromStart?run:len-1-run,horiz);
+            if(st.range>20||dist(st.mean,first.mean)>24) break; run++; }
+          if(run>=cap) return 0; /* a quarter-frame uniform field is art, not padding */
+          const next=lineStats(fromStart?run:len-1-run,horiz);
+          /* abrupt step into content; a slow gradient (sky) whose
+             next line is still near the edge colour is not padding */
+          if(next.range<=20&&dist(next.mean,first.mean)<=36) return 0;
+          return run; };
+        const top=edgeRun(true,true), bot=edgeRun(true,false);
+        const left=edgeRun(false,true), right=edgeRun(false,false);
+        const cwFrac=Math.max(0.05,(W-left-right)/W), chFrac=Math.max(0.05,(H-top-bot)/H);
+        contentRatio=ratio*cwFrac/chFrac;
+        pad=1-Math.min(cwFrac,chFrac);
+        const imgW=ratio>2/3?1:ratio/(2/3), imgH=ratio>2/3?(2/3)/ratio:1;
+        band=1-Math.min(imgW*cwFrac,imgH*chFrac);
+      }catch{ band=null; }
+      if(band!=null){ try{ window.__mmzPosterBand.set(k,band); }catch{} }
+      finish({ratio,contentRatio,band,pad,width:im.naturalWidth,height:im.naturalHeight,unknown:band==null});
+    }catch{ finish(null); } };
+    im.onerror=()=>finish(null);
+    im.referrerPolicy="no-referrer"; im.crossOrigin="anonymous"; im.src=src;
   }catch{ res(null); } });
   _posterMeasureCache.set(k,job); return job; };
-window.__mmzSeedPosterMeasure=(u,ratio,w,h)=>{ try{ const k=posterCanon(u);
-  if(k&&ratio>0){ window.__mmzPosterLoaded.add(k);
-    try{ window.__mmzPosterBand.set(k,posterBand(ratio)); }catch{} }
-  if(k&&ratio>0&&!_posterMeasureCache.has(k))
-    _posterMeasureCache.set(k,Promise.resolve({ratio,band:posterBand(ratio),width:w||0,height:h||0})); }catch{} };
+/* Metadata ratio is NOT a content measurement. Seeding it used to
+   overwrite the measured band and block pixel measuring entirely
+   (TMDB/Letterboxd art sealed with baked padding unseen). It now
+   records nothing; the decision measures the actual art. */
+window.__mmzSeedPosterMeasure=()=>{};
 const posterRatioOk=async(u,currentBand=Infinity)=>{
   const m=await posterMeasure(u); if(!m) return false;
-  return m.band<=0.012&&m.band<currentBand-0.01; };
+  return m.band!=null&&m.band<=0.012&&m.band<currentBand-0.01; };
 async function fetchPoster(title,year,type,opts={}){
   if(hasVersionIdentity(title)&&!year) return null; /* v178: which version? never guess */
   /* 2026-12-25 missing posters (Ripley/WW84/Jackie Brown drawn
@@ -9830,10 +9900,17 @@ async function fetchPoster(title,year,type,opts={}){
       ...(()=>{ try{ const t=trendingItems(); return [...t.movies,...t.series,...t.anime]; }catch{ return []; } })(),
       ...(typeof boxOfficeItems==="function"?boxOfficeItems():[]),
       ...(typeof onThisDayItems==="function"?onThisDayItems():[])];
-    const x=pools.find(x=>x?.poster&&normTitle(canonTitle(x.title))===normTitle(canonTitle(title))
-      &&(!year||!x.year||Math.abs(x.year-year)<=1)
-      &&(!type||!x.type||x.type===type||(type==="anime"&&x.type==="series")||(type==="series"&&x.type==="anime")));
-    return x?.poster||null; }catch{ return null; } })();
+    /* Identity, not resemblance: a feed neighbour with the same
+       title and a missing/±1 year used to seal the wrong poster.
+       Known IMDb id must match exactly; without one, exact year +
+       exact type and a UNIQUE pool candidate are required. */
+    const wantId=opts.imdbId||opts.movie?.imdbId||opts.movie?.ext?.imdb
+      ||libByTitle(title,year)?.ext?.imdb||libByTitle(title,year)?.imdbId||null;
+    const cands=pools.filter(x=>x?.poster&&normTitle(canonTitle(x.title))===normTitle(canonTitle(title))
+      &&(wantId?(x.imdbId||x.ext?.imdb)===wantId
+              :(year&&x.year&&Number(x.year)===Number(year)&&type&&x.type===type)));
+    const posters=[...new Set(cands.map(x=>posterCanon(x.poster)))];
+    return posters.length===1?cands[0].poster:null; }catch{ return null; } })();
   if(knownPoster&&posterAuthorityHost(knownPoster,title,{year,type})
      &&!bypass.has(posterCanon(knownPoster))&&posterAllowed(title,knownPoster,{year,type})
      &&(!hit||posterCanon(knownPoster)===posterCanon(hit))){
@@ -9842,10 +9919,11 @@ async function fetchPoster(title,year,type,opts={}){
        feed art short-circuits; barred art enters the decision as a
        candidate so TMDB all-variants can replace it. */
     const km=await posterMeasure(knownPoster);
-    if(km&&km.band<=0.012){
+    if(km&&km.band!=null&&km.band<=0.012){
       posterCache[posterIdentityKey(title,year,type)]=knownPoster; schedulePosterCacheSave();
       markPosterVerified(title,year,type);
-      if(!posterVariantFresh(title,year,type)) markPosterVariantChecked(title,year,type);
+      if(km.band<=0.004&&km.width>=420&&!posterVariantFresh(title,year,type))
+        markPosterVariantChecked(title,year,type,km.band,km.width);
       return knownPoster; } }
   /* non-authority feed art stays a measured fallback candidate
      below; it never short-circuits the canonical decision */
@@ -9858,10 +9936,10 @@ async function fetchPoster(title,year,type,opts={}){
     /* a seal never protects barred art: Bad Day's IMDb 0.80 poster
        stayed sealed while TMDB held the full 2:3 variant */
     const hm=await posterMeasure(hit);
-    if(!hm||hm.band<=0.012) return hit; }
+    if(hm&&hm.band!=null&&hm.band<=0.012) return hit; }
   /* provisional non-authority art does not end the lookup: the
      canonical authority decides, once, before first paint */
-  const fetchKey=posterIdentityKey(title,year,type)+(opts.verify||opts.recheck?"|verify":"");
+  const fetchKey=posterIdentityKey(title,year,type)+"|"+[...bypass].sort().join(",")+(opts.shapeOnly?"|shape":""); /* one decision owner per work+bypass set: verify/plain must never race to different winners */
   if(posterFetching.has(fetchKey)) return posterFetching.get(fetchKey);
   const job=(async()=>{
     /* v179 identity: animation-ness from genres/pool, not the type
@@ -9905,10 +9983,11 @@ async function fetchPoster(title,year,type,opts={}){
       try{ const k=infoKey({title,year,type:type||"movie"});
         info=titleInfoCache[k]||null; people=peopleCache[k]?.data||null; }catch{}
       const lib=libByTitle(title,year);
-      const sources=[opts.movie,opts.src,...feedPools,
+      let evidence=null; try{ evidence=typeof titleEvidenceFor==="function"
+        ?titleEvidenceFor(title,year,opts.imdbId||opts.movie?.imdbId||opts.movie?.ext?.imdb||null):null; }catch{}
+      const sources=[opts.movie,opts.src,evidence,...feedPools,
           ...(lib&&titleOk(lib)&&yearOk2(lib)&&typeOk(lib)?[lib]:[]),info,people]
         .filter(x=>x&&typeof x==="object");
-      const firstOf=fn=>{ for(const x of sources){ const v=fn(x); if(v) return v; } return ""; };
       const idOf=x=>{ const v=x?.ext?.imdb||x?.imdbId||x?.imdb_id||x?.imdbID;
         return /^tt\d+$/.test(String(v||""))?String(v):""; };
       const directorsOf=x=>[...(Array.isArray(x?.directors)?x.directors:[]),
@@ -9920,13 +9999,18 @@ async function fetchPoster(title,year,type,opts={}){
         return Number.isFinite(v)&&v>0&&v<10000?Math.round(v):0; };
       const dateOf=x=>{ const v=x?.releaseDate||x?.iso||x?.date;
         return /^\d{4}-\d{2}-\d{2}$/.test(String(v||""))?String(v):""; };
-      const genres=[...new Set(sources.flatMap(x=>Array.isArray(x?.genres)?x.genres:[])
+      /* One best record, never field-by-field merging across
+         copies: id from one neighbour + director from another +
+         runtime from a third built a contradictory identity that
+         matched the wrong same-name work. */
+      const best=sources.find(x=>idOf(x))||sources[0]||{};
+      const genres=[...new Set((Array.isArray(best.genres)?best.genres:[])
         .map(g=>String(typeof g==="string"?g:g?.name||g?.text||"").toLowerCase()).filter(Boolean))];
-      const directors=[...new Set(sources.flatMap(directorsOf))];
-      return {id:(/^tt\d+$/.test(String(opts.imdbId||""))?opts.imdbId:"")||firstOf(idOf),
+      const directors=[...new Set(directorsOf(best))];
+      return {id:(/^tt\d+$/.test(String(opts.imdbId||""))?opts.imdbId:"")||idOf(best),
         director:opts.director||directors.join("|"),
-        runtime:opts.runtime||firstOf(runtimeOf)||"",
-        date:opts.date||opts.releaseDate||firstOf(dateOf),
+        runtime:opts.runtime||runtimeOf(best)||"",
+        date:opts.date||opts.releaseDate||dateOf(best),
         anim:anim?1:(genres.length&&!genres.some(g=>/anime|animation/.test(g))?0:"")};
     }catch{ return {id:"",director:"",runtime:"",date:"",anim:""}; } })();
     const posterIdQuery=`&id=${enc(posterIdentity.id)}&director=${enc(posterIdentity.director)}&runtime=${enc(posterIdentity.runtime)}&date=${enc(posterIdentity.date)}&anim=${enc(posterIdentity.anim)}`;
@@ -9935,7 +10019,7 @@ async function fetchPoster(title,year,type,opts={}){
     const tries=[
       async()=>{ // IMDb official poster via MMZ proxy, exact title+year+type(+Animation)
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-        const rs=await Promise.all(names.slice(0,4).map(v=>fetchProxyJson(`${base}/poster?title=${enc(v)}&year=${year||""}&type=${anim?"anime":(type||"movie")}`,7000).catch(()=>null))); /* v192: original-title aliases included — English name alone returns null for Cidade de Deus */
+        const rs=await Promise.all(names.slice(0,4).map(v=>fetchProxyJson(`${base}/poster?title=${enc(v)}&year=${year||""}&type=${anim?"anime":(type||"movie")}${posterIdQuery}`,7000).catch(()=>null))); /* identity clues on EVERY try: title-only default was search-page luck (King/Bad Day) */ /* v192: original-title aliases included — English name alone returns null for Cidade de Deus */
         for(const j of rs) if(j?.poster&&!bypass.has(posterCanon(j.poster))) return j.poster;
         return null; },
       async()=>{ // AniList cover (animation authority)
@@ -10120,10 +10204,11 @@ async function fetchPoster(title,year,type,opts={}){
       const check=()=>{ const hit=out.findIndex(x=>x);
         if(hit>=0&&out.slice(0,hit).every(x=>x!==undefined)) return finish();
         if(settled>=stage.length) return finish(); };
-      /* no grace timer: a lower source winning on speed is what
-         swapped posters later when the authority answered */
-      stage.forEach((t,i)=>t().catch(()=>null).then(u=>{ out[i]=u||null; settled++; check(); }));
-      setTimeout(finish,6500); });
+      /* No partial-timeout winner at all: a slow authority counted
+         as null let a lower source win one pass and the authority
+         the next — the visible swap. Every source has its own
+         bounded timeout, so the stage always settles. */
+      stage.forEach((t,i)=>t().catch(()=>null).then(u=>{ out[i]=u||null; settled++; check(); })); });
     let results=await raceStage(ordered.slice(0,2));
     const provenList=()=>{ const seen=new Set(),out=[];
       /* src = index into the priority order; knownPoster (feed IMDb
@@ -10170,16 +10255,16 @@ async function fetchPoster(title,year,type,opts={}){
         .sort((a,b)=>a.m.band-b.m.band||a.i-b.i)[0];
       chosen=pick?.u||null; chosenSrc=pick?.src??null;
     }else if(measured.length){
-      const frameTrue=measured.filter(x=>x.m&&x.m.band<=0.012);
+      const frameTrue=measured.filter(x=>x.m&&x.m.band!=null&&x.m.band<=0.012);
       /* Frame-true but tiny art (Wikipedia 260px theatrical file)
          yields to a later frame-true trusted copy at card-sharp
          width (Letterboxd 1000x1500) — same full frame, no blur,
          and no later sharpness swap in front of the user. An
          adequate-width top-authority poster keeps priority. */
-      const sharpRescue=frameTrue.length&&frameTrue[0].m.width<500
-        ?frameTrue.find(x=>x.m.width>=600&&x.m.band<=frameTrue[0].m.band+0.01):null;
+      const sharpRescue=frameTrue.length&&frameTrue[0].m.width<420
+        ?frameTrue.find(x=>x.m.width>=500&&x.m.band<=frameTrue[0].m.band+0.01):null;
       const pick=frameTrue.length?(sharpRescue||frameTrue[0])
-        :measured.slice().sort((a,b)=>(a.m?.band??1)-(b.m?.band??1)||a.i-b.i)[0];
+        :measured.slice().sort((a,b)=>(a.m?.band??9)-(b.m?.band??9)||a.i-b.i)[0]; /* unknown band sorts last, never as 0 */
       chosen=pick?.u||null; chosenSrc=pick?.src??null;
       /* Never visibly downgrade showing frame-true art: an
          English-written square poster does not replace an exact
@@ -10189,8 +10274,8 @@ async function fetchPoster(title,year,type,opts={}){
          and sharper exists. Provisional suspect art that was NOT
          bypassed still yields to the guarded chain. */
       const chosenMeasure=measured.find(x=>x.u===chosen)?.m;
-      if((hitProven||hitBypassed)&&hitMeasure&&hitMeasure.band<=0.012
-        &&(!chosenMeasure||chosenMeasure.band>hitMeasure.band+0.01)){ chosen=hit;
+      if((hitProven||hitBypassed)&&hitMeasure&&hitMeasure.band!=null&&hitMeasure.band<=0.012
+        &&(!chosenMeasure||chosenMeasure.band==null||chosenMeasure.band>hitMeasure.band+0.01)){ chosen=hit;
         chosenSrc=measured.find(x=>x.u===hit)?.src??null; }
       /* Proven showing art never visibly shrinks: a barred winner
          does not replace it when its band is worse — or UNKNOWN
@@ -10198,8 +10283,8 @@ async function fetchPoster(title,year,type,opts={}){
          full-frame poster expanded to 0.80 art with bars and the
          downgrade sealed for 24h). Keep showing art unsealed and
          retry the proof later; stability beats a guessed swap. */
-      if(hitProven&&chosen&&chosen!==hit&&chosenMeasure&&chosenMeasure.band>0.012
-        &&(!hitMeasure||chosenMeasure.band>hitMeasure.band+0.01)){
+      if(hitProven&&chosen&&chosen!==hit&&chosenMeasure&&chosenMeasure.band!=null&&chosenMeasure.band>0.012
+        &&(!hitMeasure||hitMeasure.band==null||chosenMeasure.band>hitMeasure.band+0.01)){
         markPosterVariantTried(title,year,type,(tmdbUntried||tmdbFailed)?3e5:864e5); return hit; }
       /* keeping bypassed provisional art for its ratio does not
          prove its identity — return it unsealed, re-proof later */
@@ -10216,9 +10301,10 @@ async function fetchPoster(title,year,type,opts={}){
          actually tried (key present). Barred art never seals;
          while the key is missing re-proof is due in a day, not
          30 days, so adding the secret heals posters by itself. */
-      const chosenBand=measured.find(x=>x.u===chosen)?.m?.band;
-      const sealWin=chosenBand!=null&&chosenBand<=0.012&&chosenSrc!=null&&chosenSrc<=1&&!tmdbUntried;
-      if(sealWin) markPosterVariantChecked(title,year,type);
+      const chosenM=measured.find(x=>x.u===chosen)?.m;
+      const chosenBand=chosenM?.band;
+      const sealWin=chosenBand!=null&&chosenBand<=0.004&&(chosenM?.width||0)>=420&&chosenSrc!=null&&chosenSrc<=1&&!tmdbUntried;
+      if(sealWin) markPosterVariantChecked(title,year,type,chosenBand,chosenM.width);
       else markPosterVariantTried(title,year,type,(tmdbUntried||tmdbFailed||chosenBand==null)?3e5:(chosenBand>0.012?864e5:7*864e5));
       posterCache[posterIdentityKey(title,year,type)]=chosen; schedulePosterCacheSave();
       markPosterVerified(title,year,type);
@@ -10243,15 +10329,26 @@ const swapPosterSrc=(img,url,width)=>{
   const want=posterSized(url,width||500);
   if(posterCanon(img.currentSrc||img.src)===posterCanon(url)){
     if(img.naturalWidth) img.classList.add("loaded"); return; }
-  const title0=img.dataset.posterTitle;
+  const title0=img.dataset.posterTitle,year0=img.dataset.posterYear||"",type0=img.dataset.posterType||"";
+  /* Monotonic generation per img: a slower preload from an older
+     decision must never apply after a newer swap and flip the
+     poster back in front of Ahmad. */
+  const gen=(img._mmzSwapGen=(img._mmzSwapGen||0)+1);
   const pre=new Image(); pre.referrerPolicy="no-referrer";
   if(posterCors(url)) pre.crossOrigin="anonymous";
-  const apply=()=>{ if(!img.isConnected||img.dataset.posterTitle!==title0) return;
+  const still=()=>img.isConnected&&img._mmzSwapGen===gen
+    &&img.dataset.posterTitle===title0&&(img.dataset.posterYear||"")===year0
+    &&(img.dataset.posterType||"")===type0;
+  const apply=()=>{ if(!still()) return;
     if(posterCanon(img.currentSrc||img.src)===posterCanon(url)) return;
     window.__mmzPosterRegister(want,pre.naturalWidth);
-    img.removeAttribute("srcset"); img.src=want; img.classList.add("loaded"); };
+    const ss=(width||500)>=1000?posterDetailSrcset(url):posterSrcset(url);
+    const m=ss.match(/srcset="([^"]*)" sizes="([^"]*)"/);
+    if(m){ img.srcset=m[1]; img.sizes=m[2]; } else { img.removeAttribute("srcset"); img.removeAttribute("sizes"); }
+    img.style.objectFit="contain"; img.style.objectPosition="center";
+    img.src=want; img.classList.add("loaded"); };
   pre.onload=()=>{ if(pre.decode) pre.decode().then(apply).catch(apply); else apply(); };
-  pre.onerror=()=>{ if(img.isConnected&&!img.naturalWidth&&img.dataset.posterTitle===title0){
+  pre.onerror=()=>{ if(still()&&!img.naturalWidth){
     img.removeAttribute("srcset"); img.src=want; } };
   pre.src=want; };
 /* Broken image -> fetch a replacement and swap it in, never blank. */
@@ -10350,10 +10447,11 @@ window.__mmzPosterRetry=async img=>{
     img.src=broken+(broken.includes("?")?"&":"?")+"r=1"; return; }
   if(broken) brokenPosterUrls.add(posterCanon(broken));
   const _py=Number(img.dataset.posterYear)||null;
-  const _ck=posterIdentityKey(title,_py,img.dataset.posterType||null);
-  if(posterCache[_ck]&&posterCanon(posterCache[_ck])===posterCanon(broken)){ delete posterCache[_ck]; posterVerified.delete(_ck); }
+  /* Transient failure (429/5xx/weak network) is not a verified
+     404: condemn this file for the session only. Cache, verified
+     identity and the library poster survive for the next session
+     instead of being permanently deleted on one bad load. */
   const m=libByTitle(title,_py); /* v178: same version only */
-  if(m&&m.poster&&posterCanon(m.poster)===posterCanon(broken)) delete m.poster;
   /* v103: a sized variant failed (e.g. old cached Wikimedia thumb) —
      try the next known candidate/original in place before any fetch. */
   const next=rawPosterFor(title,m);
@@ -10371,7 +10469,7 @@ window.__mmzPosterRetry=async img=>{
   const u=await fetchPoster(title,m?.year||Number(img.dataset.posterYear)||null,m?.type||img.dataset.posterType||null,{bypass:[...brokenPosterUrls]});
   if(u&&img.isConnected){ swapPosterSrc(img,u,img.classList.contains("pimg-detail")?1200:500); }
   else { if(img.classList.contains("pimg-detail"))
-      img.outerHTML=`<span class="pimg-detail detail-noposter" role="img" aria-label="جارٍ جلب ملصق ${esc(title)}"><span aria-hidden="true">🎬</span><small>لا ملصق رسمي متاح بعد</small></span>`;
+      img.outerHTML=`<span class="pimg-detail detail-noposter" role="img" aria-label="جارٍ جلب ملصق ${esc(title)}"><span aria-hidden="true">🎬</span><small>${navigator.onLine===false?"تعذّر جلب الملصق الآن — تحقق من الاتصال":"لا ملصق رسمي متاح بعد"}</small></span>`;
     else img.remove();
     posterAttempted.set(posterIdentityKey(title,Number(img.dataset.posterYear)||null,img.dataset.posterType||null),Date.now()-45000);
     setTimeout(loadPosters,300); }
@@ -10393,10 +10491,14 @@ window.__mmzSugPosterRetry=async img=>{
   letter.className="tile-letter"; letter.dir="ltr"; letter.dataset.sugLetter=title;
   letter.style.background=`linear-gradient(160deg,${hue(title)},#120e1a 140%)`;
   letter.textContent=title[0]||"?"; img.replaceWith(letter);
-  const u=await fetchPoster(title,Number(img.dataset.sugYear)||null,img.dataset.sugType||null,{bypass:broken}).catch(()=>null);
+  const _sy=Number(img.dataset.sugYear)||null,_st=img.dataset.sugType||null,_si=img.dataset.sugImdb||"";
+  const u=await fetchPoster(title,_sy,_st,{bypass:broken,imdbId:_si||undefined}).catch(()=>null);
   if(u&&letter.isConnected){ const n=document.createElement("img");
-    n.className="sug-poster"; n.src=window.__mmzPosterBest(u,185)||posterSized(u,185); n.alt=""; n.loading="eager";
+    n.className="sug-poster"; n.style.objectFit="contain"; n.style.objectPosition="center";
+    n.src=window.__mmzPosterBest(u,185)||posterSized(u,185); n.alt=""; n.loading="eager";
     n.decoding="async"; n.referrerPolicy="no-referrer"; n.dataset.sugPoster=title;
+    n.dataset.sugYear=_sy||""; n.dataset.sugType=_st||""; n.dataset.sugImdb=_si;
+    n.dataset.posterTitle=title; n.dataset.posterYear=_sy||""; n.dataset.posterType=_st||"";
     n.onerror=()=>window.__mmzSugPosterRetry(n); letter.replaceWith(n); }
 };
 /* v83: a fetched poster swaps into its card in place — background
@@ -10408,7 +10510,10 @@ function paintPoster(title,url,year,type){
   const idOk=(y,t)=>{ const yy=Number(y)||null;
     if(hasVersionIdentity(title)&&yy!==Number(year)) return false;
     if(year&&yy&&Math.abs(yy-year)>1) return false;
-    if(type&&t&&((type==="anime")!==(t==="anime"))) return false;
+    /* movie vs series same title+year must never paint each other;
+       anime/series are the one interchangeable pair (same work,
+       two labels) */
+    if(type&&t&&type!==t&&!((type==="anime"||type==="series")&&(t==="anime"||t==="series"))) return false;
     return true; };
   document.querySelectorAll("img[data-poster-title]").forEach(img=>{
     if(img.dataset.posterTitle===title&&idOk(img.dataset.posterYear,img.dataset.posterType)){
@@ -10444,6 +10549,14 @@ function paintPoster(title,url,year,type){
     addImg(card.querySelector(".lib-poster"),"libimg");
     addImg(card.querySelector(".cal-poster,.diary-poster,.condensed-poster,.film-card .mini-poster"),"pimg");
   });
+  /* Generic poster frames (following person rows, news related):
+     surfaces without data-open/data-card wrappers could never
+     receive fetched art and stayed placeholder forever. */
+  document.querySelectorAll("[data-poster-frame-title]").forEach(frame=>{
+    if(frame.dataset.posterFrameTitle!==title
+      ||!idOk(frame.dataset.posterFrameYear,frame.dataset.posterFrameType)) return;
+    frame.querySelector(".rel-noposter,.mini-noposter-cover")?.remove();
+    addImg(frame,frame.dataset.posterFrameClass||"pimg"); });
   const d=document.querySelector("#detail");
   if(detailShowing({title,year:year||null,type:type||null})){
     const slot=d.querySelector(".detail-noposter");
@@ -10473,11 +10586,12 @@ async function enrichPoster(m){
     &&(posterVariantFresh(m.title,m.year,m.type)
        ||!posterVariantRetryDue(m.title,m.year,m.type))){
     const _pm=await posterMeasure(m.poster);
-    if(!_pm||_pm.band<=0.012) return; /* barred detail art always re-enters the decision */ }
+    if(_pm&&_pm.band!=null&&_pm.band<=0.012) return; /* barred/unknown detail art always re-enters the decision */ }
   /* embedded batch art is provisional too: the canonical
      authority decides it once, then it is sealed forever */
   const u=await fetchPoster(m.title,m.year,m.type,{verify:!!m.poster,movie:m});
-  if(u&&posterCanon(u)!==posterCanon(m.poster)){ m.poster=u; save(); paintPoster(m.title,u,m.year,m.type); }
+  if(u){ if(posterCanon(u)!==posterCanon(m.poster)){ m.poster=u; save(); }
+    paintPoster(m.title,u,m.year,m.type); /* same URL still paints a placeholder slot */ }
 }
 let postersRequested=false;
 const posterAttempted=new Map(); // title -> last fail time (retry after 60s)
@@ -10565,21 +10679,46 @@ function preloadVisiblePosters(){
    Session-throttled per work (5 min), capped, parallel. Background
    queues remain only for off-screen warming. */
 const _visibleDirectAt=new Map();
+const _visibleDirectBusy=new Set();
 function visibleDirect(){
   if(!navigator.onLine) return;
   const vh=window.innerHeight||800, now=Date.now(), jobs=[];
-  const due=k=>now-(_visibleDirectAt.get(k)||0)>5*60e3;
+  const due=k=>!_visibleDirectBusy.has(k)&&now-(_visibleDirectAt.get(k)||0)>(k.startsWith("r|")?30*60e3:5*60e3); /* honest-null rating (no RT) must not refetch every 5 min */
+  const run=(k,fn)=>{ _visibleDirectBusy.add(k);
+    jobs.push(Promise.resolve().then(fn).catch(()=>{})
+      .finally(()=>{ _visibleDirectBusy.delete(k); _visibleDirectAt.set(k,Date.now()); })); };
+  /* Visible work items: barred/unknown imgs AND placeholder frames
+     with no img at all (gated cards, following rows, news related,
+     detail) — the placeholder itself is the trigger, or exactly
+     those cards never enter the decision. Nearest first, capped. */
+  const items=[];
   for(const img of document.querySelectorAll("img[data-poster-title]")){
-    if(jobs.length>=8) break;
     const r=img.getBoundingClientRect(); if(r.bottom<0||r.top>vh) continue;
     const t=img.dataset.posterTitle,y=Number(img.dataset.posterYear)||null,ty=img.dataset.posterType||"movie";
     const fileBand=(img.naturalWidth&&img.naturalHeight)?posterBand(img.naturalWidth/img.naturalHeight):null;
-    const band=Math.max(fileBand||0,window.__mmzPosterBand?.get(posterCanon(img.currentSrc||img.src))||0)||null; /* content bounds count: baked padding in a 2:3 file is still a visible line */
-    if(band!=null&&band<=0.012) continue; /* frame-true: leave it */
-    const k="p|"+posterIdentityKey(t,y,ty); if(!due(k)) continue;
-    _visibleDirectAt.set(k,now);
-    jobs.push(fetchPoster(t,y,ty,{verify:true}).then(u=>{ if(u) paintPoster(t,u,y,ty); }).catch(()=>{}));
-  }
+    const band=window.__mmzPosterBand?.get(posterCanon(img.currentSrc||img.src))??fileBand;
+    const barred=band!=null&&band>0.012&&posterVariantRetryDue(t,y,ty)&&!posterVariantFresh(t,y,ty); /* decided-barred stays stable until retry due: no 5-min re-decision oscillation */
+    const thin=band!=null&&band>0.004&&posterVariantRetryDue(t,y,ty)&&!posterVariantFresh(t,y,ty);
+    if(!barred&&!thin&&band!=null) continue; /* frame-true: leave it */
+    if(band==null&&img.naturalWidth) continue; /* loaded, measure pending in decision queue */
+    items.push({t,y,ty,imdb:img.dataset.posterImdb||null,dist:Math.abs((r.top+r.bottom)/2-vh/2)}); }
+  for(const frame of document.querySelectorAll("[data-open-title],[data-card-title],[data-poster-frame-title]")){
+    if(frame.classList?.contains("news-card")) continue;
+    if(frame.querySelector("img[data-poster-title],img.pimg,img.libimg,img.follow-img,img.rel-poster")) continue;
+    if(!/pwrap|mini-poster|cal-poster|diary-poster|condensed-poster|follow-poster|top-rated-chip/.test(frame.className||"")
+      &&!frame.dataset.posterFrameTitle&&!frame.querySelector(".mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.condensed-poster,.follow-poster,.top-rated-poster")) continue;
+    const r=frame.getBoundingClientRect(); if(r.bottom<0||r.top>vh) continue;
+    const t=frame.dataset.openTitle||frame.dataset.cardTitle||frame.dataset.posterFrameTitle;
+    const y=Number(frame.dataset.openYear||frame.dataset.cardYear||frame.dataset.posterFrameYear)||null;
+    const ty=frame.dataset.openType||frame.dataset.cardType||frame.dataset.posterFrameType||"movie";
+    if(t) items.push({t,y,ty,imdb:frame.dataset.cardImdb||frame.dataset.posterFrameImdb||null,
+      dist:Math.abs((r.top+r.bottom)/2-vh/2)}); }
+  const seenP=new Set();
+  items.sort((a,b)=>a.dist-b.dist).forEach(({t,y,ty,imdb})=>{
+    if(jobs.length>=8) return;
+    const k="p|"+posterIdentityKey(t,y,ty); if(seenP.has(k)||!due(k)) return; seenP.add(k);
+    run(k,async()=>{ const u=await fetchPoster(t,y,ty,{verify:true,imdbId:imdb||undefined});
+      if(u) paintPoster(t,u,y,ty); }); });
   const seen=new Set();
   for(const card of document.querySelectorAll("[data-card-title]")){
     if(jobs.length>=16) break;
@@ -10588,9 +10727,7 @@ function visibleDirect(){
     const k="r|"+posterIdentityKey(t,y,ty); if(seen.has(k)||!due(k)) continue; seen.add(k);
     let m; try{ m=mergedRatings(t,y); }catch{ continue; }
     if(m.imdb!=null&&m.rt!=null&&m.lb!=null) continue;
-    _visibleDirectAt.set(k,now);
-    jobs.push(fetchRatingsFor(t,y,ty).catch(()=>{}));
-  }
+    run(k,()=>fetchRatingsFor(t,y,ty,card.dataset.cardImdb||null)); }
   return Promise.all(jobs);
 }
 async function loadPosters(){
@@ -10623,7 +10760,9 @@ async function loadPosters(){
           window.__mmzPosterRetry&&window.__mmzPosterRetry(img); },12000); }
     }
   }catch{}
-  if(postersRequested||!navigator.onLine) return;
+  if(postersRequested){ clearTimeout(window.__mmzLpAgainT);
+    window.__mmzLpAgainT=setTimeout(loadPosters,1500); return; }
+  if(!navigator.onLine) return;
   if(userBusy()){ setTimeout(loadPosters,1500); return; } /* v140: never vs scroll */
   postersRequested=true;
   /* v178: poster universe is keyed by WORK identity (title+year+
@@ -10796,12 +10935,12 @@ window.addEventListener("online",()=>{ postersRequested=false; scheduleResumeWor
 
 /* Elegant poster card shared by recommendations + updates (RTL:
    poster at inline-start = right). */
-function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,strong,genres,poster}){
+function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,strong,genres,poster,imdbId,originalTitle,releaseDate}){
   if(isExcludedTitle(title,year,type)) return ""; /* v138 gate */
-  return `<li class="pcard" data-rec-context="rec" data-card-title="${esc(title)}" data-card-year="${esc(year||"")}" data-card-type="${esc(type||"movie")}">
+  return `<li class="pcard" data-rec-context="rec" data-card-title="${esc(title)}" data-card-year="${esc(year||"")}" data-card-type="${esc(type||"movie")}" data-card-imdb="${esc(imdbId||ext?.imdb||"")}">
     <button type="button" class="pwrap" data-open-title="${esc(title)}" data-open-year="${esc(year||"")}" data-open-type="${esc(type||"movie")}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer">
       <span class="pfall" style="background:linear-gradient(165deg,${hue(title)},#120e1a 135%)"><span class="font-display" dir="ltr" style="font-size:${title.length>22?12:title.length>15?14:title.length>10?16:19}px">${titleHtml(title)}</span></span>
-      ${posterImg(title,"pimg",{year,type,genres,poster:poster||null})}${isWatchedTitle(title,year)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
+      ${posterImg(title,"pimg",{year,type,genres,poster:poster||null,imdbId:imdbId||ext?.imdb||null,ext:ext||null,originalTitle:originalTitle||null,releaseDate:releaseDate||null})}${isWatchedTitle(title,year)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
     </button>
     <div class="pbody">
       <div class="ptitle"><button type="button" class="font-display" dir="${displayDir(title)}" data-open-title="${esc(title)}" data-open-year="${esc(year||"")}" data-open-type="${esc(type||"movie")}" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:left">${titleHtml(displayTitle(title))}</button></div>
@@ -11867,7 +12006,10 @@ async function fillAnimePeoplePhotos(m,info){
           addPhoto(va); addCharacter(va,e.node?.name?.full); } }
       for(const e of md.staff?.edges||[]) addPhoto(e.node);
       let changed=false;
+      const nameCounts=new Map();
+      for(const p of people) if(p.name) nameCounts.set(keyOf(p.name),(nameCounts.get(keyOf(p.name))||0)+1);
       for(const p of people){ if(!p.name) continue;
+        if(nameCounts.get(keyOf(p.name))>1) continue; /* same name twice in IMDb credits: name fill cannot prove which */
         const k=keyOf(p.name), hit=photos.get(k), chars=charByName.get(k);
         if(!p.photo&&hit?.photo){ p.photo=hit.photo; changed=true; }
         if(!p.character&&chars?.character?.length){
@@ -11902,7 +12044,10 @@ async function fetchTitlePeople(m){
     return {ok:true,found:false,directors:[],cast:[],identityMismatch:true};
   if(j?.ok){ await fillAnimePeoplePhotos(m,j); delete j._photosFilled;
     if(!runtimeMinutesOf(j)) j.runtimeTriedAt=Date.now();
-    peopleCache[key]={at:Date.now(),data:j}; store.set("titlePeople170",peopleCache);
+    /* a partial/not-found answer never overwrites a good cast
+       already on device; it is returned for this paint only */
+    if(j.found&&!j.partial||!hit?.data?.found){
+      peopleCache[key]={at:Date.now(),data:j}; store.set("titlePeople170",peopleCache); }
     const _rt=runtimeMinutesOf(j);
     if(_rt&&titleInfoCache[key]&&!titleInfoCache[key].runtimeMin){ titleInfoCache[key].runtimeMin=_rt; persistTitleInfo(); }
     if(typeof applyReleaseInfo==="function") applyReleaseInfo(m.title,m.year,j); }
@@ -12012,15 +12157,18 @@ function personPhotoHtml(p,fallbackIcon,alt){
   const src=posterSized(p.photo,600);
   return `<span class="person-photo"><img src="${esc(src)}" alt="${esc(alt||"")}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${posterCors(src)} onload="window.__mmzPersonFit&&__mmzPersonFit(this)" onerror="this.parentElement.classList.add('person-fall');this.parentElement.textContent='${fallbackIcon}';this.remove()"></span>`;
 }
-function personBtn(p,cls,inner){ return `<button type="button" class="${cls}" data-person-id="${esc(p.id)}" data-person-name="${esc(p.name)}" data-person-photo="${esc(p.photo||"")}" aria-label="صفحة ${esc(p.name)}">${inner}</button>`; }
+function personBtn(p,cls,inner){ return `<button type="button" class="${cls}" data-person-id="${esc(p.id||"")}" data-person-name="${esc(p.name)}" data-person-photo="${esc(p.photo||"")}" aria-label="صفحة ${esc(p.name)}">${inner}</button>`; }
 function originDetailHtml(info){
   const o=originOfWork(info||{});
+  /* a failed fetch is not "unannounced": never present a network
+     failure as a fact about the work (2026-12-28 screenshot) */
+  const unknown=info?._fetchFailed?"تعذّر الجلب الآن":"غير معلن بعد";
   const countryLabel=o.countries.length
     ?o.countries.map((c,i)=>COUNTRY_AR[c]||o.countryNames[i]||c).join(" · ")
-    :"غير معلن بعد";
+    :unknown;
   const languageLabel=o.languages.length
     ?o.languages.map((l,i)=>LANGUAGE_AR[l]||o.languageNames[i]||l).join(" · ")
-    :"غير معلن بعد";
+    :unknown;
   return `<h3>بلد الإنتاج واللغة 🌍</h3><div class="family-card origin-card">
     <p style="margin:0"><b>بلد الإنتاج:</b> ${esc(countryLabel)}</p>
     <p style="margin:6px 0 0"><b>اللغة:</b> ${esc(languageLabel)}</p></div>`;
@@ -12033,7 +12181,8 @@ function peopleHtml(info){
      of production / language show separately above it. */
   const data=info?.found?info:{found:false,title:info?.title||null,certificate:null,parentsGuide:[],directors:[],cast:[],
     countries:info?.countries||null,countryNames:info?.countryNames||null,
-    languages:info?.languages||null,languageNames:info?.languageNames||null};
+    languages:info?.languages||null,languageNames:info?.languageNames||null,
+    _fetchFailed:!!info?._fetchFailed};
   const verdict=familyVerdict(data);
   const cert=data.certificate&&!/^(not rated|unrated)$/i.test(data.certificate)?data.certificate:null;
   const certCountry=data.certificateCountry
@@ -12047,10 +12196,10 @@ function peopleHtml(info){
       :`تصنيف ${certCountry}${data.certificateSystem&&data.certificateSystem!=="TV"?` (${data.certificateSystem})`:""}`)
     :"";
   const family=`<h3>التصنيف العمري وملاءمته للعائلة 👨‍👩‍👧</h3><div class="family-card">
-    <div class="family-head">${cert?`<span class="cert-chip">${esc(cert)}</span><span>${esc(certDesc)}</span>`:`<span class="cert-chip">غير مصنف بعد</span>`}</div>
+    <div class="family-head">${cert?`<span class="cert-chip">${esc(cert)}</span><span>${esc(certDesc)}</span>`:`<span class="cert-chip">${data._fetchFailed?"تعذّر الجلب الآن":"غير مصنف بعد"}</span>`}</div>
     ${certLabel?`<p class="dim" style="margin:6px 0 0">${esc(certLabel)}.</p>`:""}
     ${data.certificateReason?`<p class="dim" style="margin:6px 0 0">سبب التصنيف الرسمي: ${esc(certificateReasonAr(data.certificateReason))} <span dir="ltr">(${esc(data.certificateReason)})</span></p>`:""}
-    ${verdict?`<p class="family-verdict" style="margin:10px 0 2px">${verdict[0]}</p><p class="dim" style="margin:0">${verdict[1]}</p>`:`<p class="dim" style="margin:10px 0 2px">لا حكم عائلي بعد — التصنيف أو دليل الوالدين غير متاحين لهذا العنوان بعد.</p>`}
+    ${verdict?`<p class="family-verdict" style="margin:10px 0 2px">${verdict[0]}</p><p class="dim" style="margin:0">${verdict[1]}</p>` :`<p class="dim" style="margin:10px 0 2px">${data._fetchFailed?"تعذّر جلب التصنيف ودليل الوالدين الآن — أعد المحاولة.":"لا حكم عائلي بعد — التصنيف أو دليل الوالدين غير متاحين لهذا العنوان بعد."}</p>`}
     <div class="sev-list" aria-label="شدة المحتوى في خمسة أنواع">${Object.keys(PG_CAT_AR).map(cat=>{ const x=(data.parentsGuide||[]).find(y=>y.category===cat); const s=x?SEV_AR[x.severity]:null;
       return `<div class="sev-row"><span>${esc(PG_CAT_AR[cat])}</span><span class="sev-bar" role="img" aria-label="${esc(PG_CAT_AR[cat])}: ${s?s[0]:"غير مقيّم"}"><span class="sev-fill" style="display:block;width:${s?Math.max(12,s[1]/3*100):0}%;background:${s?s[2]:"transparent"}"></span></span><span class="sev-label" style="color:${s?s[2]:"var(--dim)"}">${s?s[0]:"غير مقيّم"}</span></div>`; }).join("")}</div>
     <p class="dim family-source">${data.source==="anilist-title-info"?`المصدر: <bdi dir="ltr">AniList</bdi>.`:`المصدر: شهادات التصنيف ودليل الوالدين في <bdi dir="ltr">IMDb</bdi>. الأشرطة توضح شدة كل نوع فقط، دون وصف المشاهد.`}</p></div>`;
@@ -12063,29 +12212,36 @@ function peopleHtml(info){
      occurrence by person id (name only when no id), photo/id fill
      from any copy, and the combined label keeps role priority. */
   const makerRaw=[...(info.directors||[])];
-  if(!makerRaw.some(p=>p.role==="creator")&&info.writers?.length)
-    makerRaw.push(...info.writers.slice(0,2).map(p=>({...p,role:"writer"})));
+  /* writers always join (merged by id below): hiding them when a
+     creator exists, or slicing to 2, silently dropped credited
+     writers (God's Crooked Lines: Lara/Torcuato vanished) */
+  if(info.writers?.length)
+    makerRaw.push(...info.writers.slice(0,4).map(p=>({...p,role:"writer"})));
   const makerByKey=new Map(), makerList=[];
   for(const p of makerRaw){
     if(!p?.name) continue;
-    const key=p.id?`id:${p.id}`:`name:${String(p.name).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()}`;
+    /* merge by identity only: same-name makers without ids are
+       different people until proven otherwise */
+    const key=p.id?`id:${p.id}`:`row:${makerList.length}:${String(p.name).toLowerCase().trim()}`;
     let maker=makerByKey.get(key);
     if(!maker){ maker={...p,roles:[]}; makerByKey.set(key,maker); makerList.push(maker); }
-    if(p.role&&!maker.roles.includes(p.role)) maker.roles.push(p.role);
+    for(const r of (p.roles?.length?p.roles:[p.role])) if(r&&!maker.roles.includes(r)) maker.roles.push(r);
     if(!maker.photo&&p.photo) maker.photo=p.photo;
     if(!maker.id&&p.id) maker.id=p.id;
   }
   const makerRoleAr=maker=>["creator","director","writer"].filter(r=>maker.roles.includes(r)).map(roleAr).join(" و")||roleAr(maker.role);
-  const dirs=makerList.length?`<h3>صنّاع العمل والإخراج 🎬</h3><div class="director-row${makerList.length%2?" director-row-odd":""}">${makerList.map(p=>personBtn(p,"director-chip",
-    `${personPhotoHtml(p,"🎬","")}<span class="director-chip-txt"><span dir="ltr">${esc(p.name)}</span><small>${makerRoleAr(p)}</small></span>`)).join("")}</div>`:"";
+  const makerShown=makerList.slice(0,8);
+  const dirs=makerList.length?`<h3>صنّاع العمل والإخراج 🎬</h3><div class="director-row${makerShown.length%2?" director-row-odd":""}">${makerShown.map(p=>personBtn(p,"director-chip",
+    `${personPhotoHtml(p,"🎬","")}<span class="director-chip-txt"><span dir="ltr">${esc(p.name)}</span><small>${makerRoleAr(p)}</small></span>`)).join("")}</div>${makerList.length>makerShown.length?`<p class="dim" style="font-size:12px">يُعرض ${makerShown.length} من ${makerList.length} من الصنّاع والمخرجين.</p>`:""}`:"";
   const cast=info.cast?.length?`<h3>${info.type==="anime"?"المؤدون الصوتيون 🎙️":"الممثلون المشاركون 🎭"}</h3><ul class="people-row">${info.cast.map(p=>`<li>${personBtn(p,"person-card",
-    `${personPhotoHtml(p,"🎭","صورة "+p.name)}<span class="person-name" dir="ltr">${esc(p.name)}</span>${p.character?`<span class="person-char" dir="ltr">${esc(p.character)}</span>`:`<span class="person-char person-char-unknown">الشخصية غير معلنة بعد</span>`}`)}</li>`).join("")}</ul>`:"";
-  return originDetailHtml(data)+family+dirs+cast;
+    `${personPhotoHtml(p,"🎭","صورة "+p.name)}<span class="person-name" dir="ltr">${esc(p.name)}</span>${p.character&&!/^(?:self|himself|herself|themselves|unknown|uncredited|additional voices?)$/i.test(String(p.character).trim())?`<span class="person-char" dir="ltr">${esc(p.character)}</span>`:`<span class="person-char person-char-unknown">الشخصية غير معلنة بعد</span>`}`)}</li>`).join("")}</ul>`:"";
+  const castNote=info.castTruncated?`<p class="dim" style="font-size:12px">يُعرض ${esc(info.castReturned||(info.cast||[]).length)} من ${esc(info.castTotal||"")} من الطاقم.</p>`:"";
+  return originDetailHtml(data)+family+dirs+cast+castNote;
 }
 function wirePersonButtons(root,fromMovie){
   root.querySelectorAll("[data-person-id]").forEach(b=>b.onclick=()=>openPerson(b.dataset.personId,b.dataset.personName,fromMovie,0,false,b.dataset.personPhoto));
 }
-const PROF_AR={Director:"مخرج",Actor:"ممثل",Actress:"ممثلة",Writer:"كاتب",Producer:"منتج",Composer:"ملحن",Cinematographer:"مدير تصوير",Editor:"مونتير","Voice Actor":"مؤدي صوتي",Creator:"صانع العمل",Mangaka:"مؤلف مانغا","Original Creator":"المؤلف الأصلي","Additional Crew":"طاقم إضافي","Animation Department":"قسم الرسوم المتحركة",Animator:"رسّام رسوم متحركة","Art Department":"قسم الفن","Art Director":"مدير فني","Assistant Director":"مساعد مخرج","Camera Department":"قسم الكاميرا","Casting Director":"مدير اختيار الممثلين","Costume Designer":"مصمم أزياء","Editorial Department":"قسم المونتاج","Location Management":"إدارة مواقع التصوير","Makeup Artist":"فنان مكياج","Music Department":"قسم الموسيقى","Production Designer":"مصمم إنتاج","Script Department":"قسم السيناريو","Sound Department":"قسم الصوت","Stunts":"مشاهد خطرة","Transportation Department":"قسم النقل","Visual Effects":"مؤثرات بصرية","Executive Producer":"منتج منفذ","Series Director":"مخرج مسلسل","Showrunner":"مشرف عام على العمل",Host:"مقدم",Presenter:"مقدم",Self:"بشخصه",Guest:"ضيف","Soundtrack":"موسيقى تصويرية",Thanks:"شكر خاص"};
+const PROF_AR={Director:"مخرج",Actor:"ممثل",Actress:"ممثلة",Writer:"كاتب",Producer:"منتج",Composer:"ملحن",Cinematographer:"مدير تصوير",Editor:"مونتير","Voice Actor":"مؤدي صوتي",Creator:"صانع العمل",Mangaka:"مؤلف مانغا","Original Creator":"المؤلف الأصلي","Additional Crew":"طاقم إضافي","Animation Department":"قسم الرسوم المتحركة",Animator:"رسّام رسوم متحركة","Art Department":"قسم الفن","Art Director":"مدير فني","Assistant Director":"مساعد مخرج","Camera Department":"قسم الكاميرا","Casting Director":"مدير اختيار الممثلين","Costume Designer":"مصمم أزياء","Editorial Department":"قسم المونتاج","Location Management":"إدارة مواقع التصوير","Makeup Artist":"فنان مكياج","Music Department":"قسم الموسيقى","Production Designer":"مصمم إنتاج","Script Department":"قسم السيناريو","Sound Department":"قسم الصوت","Stunts":"مشاهد خطرة","Transportation Department":"قسم النقل","Visual Effects":"مؤثرات بصرية","Executive Producer":"منتج منفذ","Series Director":"مخرج مسلسل","Showrunner":"مشرف عام على العمل",Host:"مقدم",Presenter:"مقدم",Self:"بشخصه",Guest:"ضيف","Soundtrack":"موسيقى تصويرية",Thanks:"شكر خاص","Animation Director":"مخرج رسوم متحركة","Character Design":"تصميم شخصيات",Music:"موسيقى","Theme Song Performance":"أداء أغنية الشارة","Original Character Design":"تصميم الشخصيات الأصلي","Storyboard":"لوحات قصصية","Key Animation":"رسوم مفتاحية","In-Between Animation":"رسوم وسيطة","Background Art":"فن الخلفيات","Color Design":"تصميم ألوان","Sound Director":"مخرج صوت","Script":"سيناريو","Series Composition":"تكوين المسلسل","Episode Director":"مخرج حلقة","Chief Animation Director":"مشرف الرسوم المتحركة الرئيسي","Mechanical Design":"تصميم ميكانيكي","Art Setting":"إعداد فني"};
 const profAr=p=>PROF_AR[p]||PROF_AR[String(p||"").trim()]||"طاقم العمل";
 const MONTHS_PERSON_AR=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 function personDateAr(v){ const m=String(v||"").match(/^(\d{4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?/); if(!m) return v||"";
@@ -12104,10 +12260,13 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
     detailStack.push({...currentFrame,scroll:outgoingPlace.scroll,place:outgoingPlace});
   currentFrame={kind:"person",id,name,photo:photoHint||null,place:restorePlace};
   d.classList.add("person-mode");
-  const personIdentityOk=data=>!!data?.ok&&(!/^(?:nm\d+|anilist:\d+)$/.test(String(id||""))||data.id===id);
-  const cached=personIdentityOk(personCache[id]?.data)?personCache[id].data:null;
+  const cacheKey=/^(?:nm\d+|anilist:\d+)$/.test(String(id||""))?id:`name:${String(name||"").toLowerCase().trim()}`;
+  const personIdentityOk=data=>!!data?.ok&&(/^(?:nm\d+|anilist:\d+)$/.test(String(id||""))
+    ?data.id===id
+    :String(data.name||"").toLowerCase().trim()===String(name||"").toLowerCase().trim());
+  const cached=personIdentityOk(personCache[cacheKey]?.data)?personCache[cacheKey].data:null;
   const hero=(stateHtml)=>`<button type="button" class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
-    <div class="person-hero">${photoHint?`<img src="${esc(posterSized(photoHint,600))}" alt="" onerror="this.remove()" decoding="async" style="border-radius:18px;object-fit:contain;object-position:center;background:linear-gradient(160deg,#1b1630,#0d0b18)">`:`<span class="person-fall">🎭</span>`}
+    <div class="person-hero">${photoHint?`<img src="${esc(posterSized(photoHint,600))}" alt="" onerror="this.outerHTML='<span class=person-fall>🎭</span>'" decoding="async" style="border-radius:18px;object-fit:contain;object-position:center">`:`<span class="person-fall">🎭</span>`}
     <h2 dir="ltr">${esc(name||"")}</h2>${stateHtml}</div>`;
   /* v127: ONE state at a time — loading OR error+retry, never both
      (Ozu showed «جارٍ الجلب» above the error, empty and floating).
@@ -12118,10 +12277,10 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
   d.scrollTop=restorePlace.scroll||0; armDetailPlaceRestore(d,restorePlace);
   const closeBtn=$("#pClose",d); if(closeBtn) closeBtn.onclick=()=>closeDetailUser(d);
   let data=cached;
-  if(!data||Date.now()-(personCache[id]?.at||0)>7*864e5){
+  if(!data||Date.now()-(personCache[cacheKey]?.at||0)>7*864e5){
     try{ const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
       const fresh=await fetchProxyJson(`${base}/person?id=${enc(id)}&name=${enc(name||"")}`,20000);
-      if(personIdentityOk(fresh)){ data=fresh; personCache[id]={at:Date.now(),data}; store.set("personPages126",personCache); }
+      if(personIdentityOk(fresh)){ data=fresh; personCache[cacheKey]={at:Date.now(),data}; store.set("personPages126",personCache); }
     }catch{ /* keep cached data if any; error state below only if none */ }
   }
   if(!detailIsOpen(d)||currentFrame?.kind!=="person"||currentFrame.id!==id) return;
@@ -12135,7 +12294,9 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
   }
   /* whole first paragraph, never sliced mid-sentence (Brad Bird
      bio ended «مرشدًا» at the old 800-char cap) */
-  const bioAr=data.bio?await translateAr(data.bio.split(/\n\n/)[0].trim()).catch(()=>null):null;
+  const bioAr=data.bio?await (typeof translateArLong==="function"
+    ?translateArLong(data.bio.split(/\n\n/)[0].trim()).catch(()=>null)
+    :translateAr(data.bio.split(/\n\n/)[0].trim()).catch(()=>null)):null;
   if(!detailIsOpen(d)||currentFrame?.kind!=="person"||currentFrame.id!==id) return;
   /* v146 (Ahmad 12:38, Rajkumar Hirani): verified live IMDb
      nm0386246 really lists Untitled/no-year director credits
@@ -12163,10 +12324,10 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
     return true; };
   const isUntitledWork=t=>/^untitled\b/i.test(String(t.title||"").trim());
   const isUpcomingWork=t=>isUntitledWork(t)||!releaseState(t.title,t.year,t).released;
-  const filmCard=t=>`<button type="button" class="film-card" data-card-title="${esc(t.title)}" data-card-year="${esc(t.year||"")}" data-card-type="${esc(t.type||"movie")}" data-film-title="${esc(t.title)}" data-film-year="${esc(t.year||"")}" data-film-type="${esc(t.type||"movie")}" data-film-release="${esc(t.releaseDate||"")}" data-film-stage="${esc(t.stage||"")}" data-film-imdb="${esc(t.imdbId||"")}" aria-label="صفحة ${esc(t.title)}">
+  const filmCard=t=>`<button type="button" class="film-card" data-card-title="${esc(t.title)}" data-card-year="${esc(t.year||"")}" data-card-type="${esc(t.type||"movie")}" data-film-title="${esc(t.title)}" data-film-year="${esc(t.year||"")}" data-film-type="${esc(t.type||"movie")}" data-film-release="${esc(t.releaseDate||"")}" data-film-stage="${esc(t.stage||"")}" data-film-imdb="${esc(t.imdbId||"")}" data-card-imdb="${esc(t.imdbId||"")}" aria-label="صفحة ${esc(t.title)}">
     <span class="mini-poster">${posterImg(t.title,"pimg",t)||`<span class="mini-noposter-cover"><span aria-hidden="true">🎬</span><span>لم يُنشر ملصق رسمي بعد</span><span class="noposter-title" dir="auto">${titleHtml(t.title)}</span></span>`}</span>
     <span class="film-title" dir="auto">${titleHtml(t.title)}</span>
-    <span class="film-meta">${TYPE_AR[t.type]||""}${t.year?` · <span dir="ltr">${t.year}</span>`:""}</span>
+    <span class="film-meta">${TYPE_AR[t.type]||""}${t.year?` · <span dir="ltr">${t.year}</span>`:""}${t.role==="director"?" · إخراج":t.role==="writer"?" · كتابة":t.role==="creator"?" · صانع العمل":t.role==="voice"?" · أداء صوتي":""}</span>
     ${t.imdbRating?`<span class="film-rate" dir="ltr" title="تقييم IMDb" aria-label="تقييم IMDb ${Number(t.imdbRating).toFixed(1)} من 10">${brandIcon("imdb")}<b>★ ${Number(t.imdbRating).toFixed(1)}/10</b></span>`
       :isUpcomingWork(t)?`<span class="film-upcoming">${isUntitledWork(t)?"بلا عنوان رسمي بعد":t.year?"لم يصدر بعد":"السنة غير معلنة"}</span>`
       :`<span class="film-rate film-rate-empty" aria-hidden="true"></span>`}</button>`;
@@ -12178,22 +12339,26 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
     .forEach(t=>{ if(!upcomingById.has(t.imdbId||t.title)) upcomingById.set(t.imdbId||t.title,t); });
   const upcoming=[...upcomingById.values()].sort((x,y)=>(x.year||9999)-(y.year||9999));
   d.innerHTML=`<button type="button" class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
-    <div class="person-hero">${data.photo?`<img src="${esc(posterSized(data.photo,600))}" alt="" onerror="this.remove()" decoding="async" style="border-radius:18px;object-fit:contain;object-position:center;background:linear-gradient(160deg,#1b1630,#0d0b18)">`:`<span class="person-fall">🎭</span>`}
+    <div class="person-hero">${data.photo?`<img src="${esc(posterSized(data.photo,600))}" alt="" onerror="this.outerHTML='<span class=person-fall>🎭</span>'" decoding="async" style="border-radius:18px;object-fit:contain;object-position:center">`:`<span class="person-fall">🎭</span>`}
     <h2 dir="ltr">${esc(data.name)}</h2>
     <p class="dim" style="margin:0">${[...new Set((data.professions||[]).map(profAr))].join(" · ")}</p>
     ${data.birthDate?`<p class="dim person-fact">${personGender(data)==="f"?"وُلدت":personGender(data)==="m"?"وُلد":"تاريخ الميلاد:"} ${esc(personDateAr(data.birthDate))}</p>`:""}
     ${data.birthLocation?`<p class="dim person-fact">مكان الميلاد: <bdi dir="ltr">${esc(data.birthLocation)}</bdi></p>`:""}
     ${data.deathDate?`<p class="dim person-fact">${personGender(data)==="f"?"توفيت":personGender(data)==="m"?"توفي":"تاريخ الوفاة:"} ${esc(personDateAr(data.deathDate))}</p>`:""}</div>
-    ${bioAr?`<h3>${personGender(data)==="f"?"نبذة عنها":"نبذة عنه"}</h3><p style="margin-top:6px">${esc(decodeTextEntities(bioAr))}</p>`:""}
+    ${bioAr?`<h3>${personGender(data)==="f"?"نبذة عنها":personGender(data)==="m"?"نبذة عنه":"نبذة"}</h3><p style="margin-top:6px">${esc(decodeTextEntities(bioAr))}</p>`
+      :data.bio?`<h3>${personGender(data)==="f"?"نبذة عنها":personGender(data)==="m"?"نبذة عنه":"نبذة"}</h3><p dir="ltr" style="margin-top:6px;text-align:left">${esc(decodeTextEntities(data.bio.split(/\n\n/)[0].trim()))}</p><p class="dim" style="font-size:12px">النبذة بالإنجليزية — تعذّرت ترجمتها الآن.</p>`:""}
     ${knownReleased.length?`<h3>${personGender(data)==="f"?"أشهر أعمالها":personGender(data)==="m"?"أشهر أعماله":"أشهر الأعمال"} ⭐</h3><div class="filmography">${knownReleased.map(filmCard).join("")}</div>`:""}
     ${rest.length?`<h3>${personGender(data)==="f"?"أعمالها":personGender(data)==="m"?"أعماله":"الأعمال"} 🎬</h3><div class="filmography">${rest.map(filmCard).join("")}</div>`:""}
     ${upcoming.length?`<h3>قادم ولم يصدر بعد ⏳</h3><div class="filmography">${upcoming.map(filmCard).join("")}</div>`:""}
+    ${data.filmographyTruncated?`<p class="dim" style="font-size:12px">تُعرض ${esc(data.filmographyReturned||(data.filmography||[]).length)} من ${esc(data.filmographyTotal||"")} عملًا — القائمة الكاملة أطول.</p>`:""}
     <div class="detail-bottom-pad" aria-hidden="true"></div>`;
   d.scrollTop=restorePlace.scroll||0; armDetailPlaceRestore(d,restorePlace);
   try{ ensurePostersIn(d); preloadVisiblePosters(); }catch{}
   $("#pClose",d).onclick=()=>closeDetailUser(d);
   d.querySelectorAll("[data-film-title]").forEach(b=>b.onclick=()=>{
-    const t=[...(data.knownFor||[]),...(data.filmography||[])].find(x=>x.title===b.dataset.filmTitle&&String(x.year||"")===String(b.dataset.filmYear||""));
+    const pool=[...(data.knownFor||[]),...(data.filmography||[])];
+    const t=(b.dataset.filmImdb?pool.find(x=>x.imdbId===b.dataset.filmImdb):null)
+      ||pool.find(x=>x.title===b.dataset.filmTitle&&String(x.year||"")===String(b.dataset.filmYear||""));
     openTitleDetail(b.dataset.filmTitle,b.dataset.filmYear?Number(b.dataset.filmYear):null,b.dataset.filmType||"movie",
       t||{releaseDate:b.dataset.filmRelease||null,stage:b.dataset.filmStage||null,imdbId:b.dataset.filmImdb||null}); });
 }
@@ -12636,6 +12801,8 @@ function wireReviews(d,m){
       window.addEventListener("online",()=>{
         if(detailShowing(m)&&box.isConnected){ started=false; load(); }
       },{once:true});
+      setTimeout(()=>{ if(detailShowing(m)&&box.isConnected
+        &&box.querySelector("#dReviewsRetry")){ started=false; load(); } },8000);
     }); };
   if(typeof IntersectionObserver==="function"){
     const io=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)){ io.disconnect(); load(); } },
@@ -12752,11 +12919,13 @@ function ensurePostersIn(root){
   if(!root||!navigator.onLine) return;
   const jobs=[...root.querySelectorAll("[data-card-title]")]
     .filter(c=>!c.querySelector("img[data-poster-title],img.pimg,img.libimg"))
-    .map(c=>[c.dataset.cardTitle,Number(c.dataset.cardYear)||null,c.dataset.cardType||"movie"])
-    .filter(([t],i,a)=>a.findIndex(x=>x[0]===t)===i).slice(0,18);
+    .map(c=>[c.dataset.cardTitle,Number(c.dataset.cardYear)||null,c.dataset.cardType||"movie",
+      c.dataset.cardImdb||c.dataset.filmImdb||null])
+    .filter(([t,y,ty,im],i,a)=>a.findIndex(x=>im?x[3]===im:(x[0]===t&&x[1]===y&&x[2]===ty))===i).slice(0,24);
   if(!jobs.length) return;
-  let i=0; const worker=async()=>{ while(i<jobs.length){ const [t,y,ty]=jobs[i++];
-    const u=await fetchPoster(t,y,ty).catch(()=>null);
+  let i=0; const worker=async()=>{ while(i<jobs.length){ const [t,y,ty,imdb]=jobs[i++];
+    const ev=typeof titleEvidenceFor==="function"?titleEvidenceFor(t,y,imdb):null;
+    const u=await fetchPoster(t,y,ty,{imdbId:imdb||ev?.imdbId||undefined,movie:ev||undefined}).catch(()=>null);
     if(u) paintPoster(t,u,y,ty); } };
   Promise.all([worker(),worker(),worker(),worker()]).catch(()=>{});
 }
@@ -12868,7 +13037,7 @@ function openDetail(m,restoring){
   d.innerHTML=`
   <div class="hero detail-hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
     <button type="button" class="btn detail-close" id="dClose" aria-label="أغلق التفاصيل">×</button>
-    ${_dPoster?`<img src="${esc(_dExact||posterSized(_dPoster,1200))}"${_dExact?"":posterDetailSrcset(_dPoster)} loading="eager" decoding="${_dExact?"sync":"async"}" fetchpriority="high" onload="this.classList.add('loaded')" class="pimg-detail${_dExact?" loaded":""}" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" data-poster-year="${esc(m.year||"")}" data-poster-type="${esc(m.type||"")}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:`<span class="pimg-detail detail-noposter" role="img" aria-label="جارٍ جلب ملصق ${esc(m.title)}"><span aria-hidden="true">🎬</span><small>جارٍ جلب الملصق…</small></span>`}
+    ${_dPoster?`<img src="${esc(_dExact||posterSized(_dPoster,1200))}"${_dExact?"":posterDetailSrcset(_dPoster)} loading="eager" decoding="${_dExact?"sync":"async"}" fetchpriority="high" onload="this.classList.add('loaded')" class="pimg-detail${_dExact?" loaded":""}" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" data-poster-year="${esc(m.year||"")}" data-poster-type="${esc(m.type||"")}" data-poster-imdb="${esc(m.imdbId||m.ext?.imdb||"")}" style="object-fit:contain;object-position:center" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:`<span class="pimg-detail detail-noposter" role="img" aria-label="جارٍ جلب ملصق ${esc(m.title)}"><span aria-hidden="true">🎬</span><small>جارٍ جلب الملصق…</small></span>`}
     <span class="font-display detail-title" dir="${displayDir(m.title)}">${titleHtml(displayTitle(m.title))}</span>
     ${displayTitle(m.title)!==m.title?`<span class="detail-orig" dir="ltr">${esc(m.title)}</span>`:m.originalTitle&&m.originalTitle!==m.title?`<span class="detail-orig" dir="ltr">${esc(m.originalTitle)}</span>`:""}
     ${genreChips(m.title,m)}
@@ -12906,7 +13075,7 @@ function openDetail(m,restoring){
   <h3>الإعلان 🎬</h3>
   <div id="dTrailer" style="position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000">
     <button type="button" id="dTrailerPlay" aria-label="تشغيل الإعلان داخل الصفحة" style="position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;cursor:pointer;background:linear-gradient(160deg,${hue(m.title)},#000 140%)">
-      ${titleInfoCache[infoKey(m)]?.trailerThumb?`<img src="${esc(titleInfoCache[infoKey(m)].trailerThumb)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85">`:(posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),500))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:.55">`:"")}
+      ${titleInfoCache[infoKey(m)]?.trailerThumb?`<img src="${esc(titleInfoCache[infoKey(m)].trailerThumb)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85">`:(posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),500))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;opacity:.55">`:"")}
       <span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><span style="width:68px;height:68px;border-radius:50%;background:var(--crimson);color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 8px 24px rgba(0,0,0,.5)">▶</span></span>
     </button>
   </div>
@@ -12965,18 +13134,19 @@ function openDetail(m,restoring){
      gradient trailer). */
   if(!posterFor(m.title,m)){ const _posterDeadline=setTimeout(()=>{
       const h=d.querySelector(".detail-hero .detail-noposter small");
-      if(h&&detailShowing(m,_gen)) h.textContent="لا ملصق رسمي متاح بعد";
+      if(h&&detailShowing(m,_gen)&&!rawPosterFor(m.title,m))
+        h.textContent=navigator.onLine===false?"تعذّر جلب الملصق الآن — تحقق من الاتصال":"لا ملصق رسمي متاح بعد";
     },8000);
     fetchPoster(m.title,m.year,m.type,{movie:m}).then(u=>{ clearTimeout(_posterDeadline);
     if(!u){ const h=d.querySelector(".detail-hero .detail-noposter small");
-      if(h&&detailShowing(m,_gen)) h.textContent="لا ملصق رسمي متاح بعد"; return; }
+      if(h&&detailShowing(m,_gen)) h.textContent=navigator.onLine===false?"تعذّر جلب الملصق الآن — تحقق من الاتصال":"لا ملصق رسمي متاح بعد"; return; }
     if(!detailShowing(m)) return;
     const hero=d.querySelector(".detail-hero .detail-noposter");
     if(hero){ const _ex=window.__mmzPosterBest(u,1000);
       hero.outerHTML=`<img src="${esc(_ex||posterSized(u,1200))}" loading="eager" decoding="${_ex?"sync":"async"}" fetchpriority="high" onload="this.classList.add('loaded')" class="pimg-detail${_ex?" loaded":""}" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" data-poster-year="${esc(m.year||"")}" data-poster-type="${esc(m.type||"")}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`; }
     const pb=$("#dTrailerPlay",d);
-    if(pb&&!pb.querySelector("img")) pb.insertAdjacentHTML("afterbegin",`<img src="${esc(posterSized(u,500))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:.55">`);
-  }).catch(()=>{ const h=d.querySelector(".detail-hero .detail-noposter small"); if(h) h.textContent="لا ملصق رسمي متاح بعد"; }); }
+    if(pb&&!pb.querySelector("img")) pb.insertAdjacentHTML("afterbegin",`<img src="${esc(posterSized(u,500))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;opacity:.55">`);
+  }).catch(()=>{ const h=d.querySelector(".detail-hero .detail-noposter small"); if(h) h.textContent=navigator.onLine===false?"تعذّر جلب الملصق الآن — تحقق من الاتصال":"لا ملصق رسمي متاح بعد"; }); }
   { const _info0=titleInfoCache[infoKey(m)]||{};
     if(!_info0.trailerThumb) fetchTrailerId(m,_info0,infoKey(m)).then(id=>{
       if(!id||!detailShowing(m,_gen)) return;
@@ -13157,9 +13327,9 @@ function openDetail(m,restoring){
       const c=titleInfoCache[infoKey(m)]||{};
       b.innerHTML=c.synopsisEn?`<h3>القصة</h3><p dir="ltr" style="text-align:left">${esc(cleanSynopsis(c.synopsisEn))}</p><p class="dim" style="font-size:12px">القصة بالإنجليزية — جارٍ ترجمتها إلى العربية…</p>`
         :`<h3>القصة</h3><p class="dim">جارٍ جلب القصة…</p>`; } },9000);
-  setTimeout(()=>{ const b=$("#dPeople",d);
-    if(b&&detailShowing(m)&&/جارٍ جلب الطاقم/.test(b.textContent))
-      b.innerHTML=peopleHtml(null)+`<p class="dim">بيانات الطاقم غير متاحة بعد لهذا العنوان.</p>`; },10000);
+  /* no 10s definitive-unknown paint: the fetch may still land
+     (15s budget x retries on weak network); loading text stays
+     honest until the answer or the failure state arrives */
   fetchTitleInfo(m).then(info=>{
     paintDetailRuntime(d,m,info);
     const boBox=$("#dBoxOffice",d);
@@ -13198,16 +13368,19 @@ function openDetail(m,restoring){
     const wid=imdbIdOf(m);
     if(stale?.data?.found&&(!wid||!stale.data.imdbId||stale.data.imdbId===wid)){
       box.innerHTML=peopleHtml(stale.data); wirePersonButtons(box,m); return; }
-    box.innerHTML=peopleHtml({countries:m.countries||null,countryNames:m.countryNames||null,languages:m.languages||null,languageNames:m.languageNames||null})
+    box.innerHTML=peopleHtml({countries:m.countries||null,countryNames:m.countryNames||null,languages:m.languages||null,languageNames:m.languageNames||null,_fetchFailed:true})
       +`<p class="dim">تعذّر جلب الطاقم الآن.</p>
         <button type="button" class="btn" id="dPeopleRetry" style="margin-top:8px">أعد المحاولة</button>`;
     const rb=$("#dPeopleRetry",d); if(rb) rb.onclick=()=>{
-      box.innerHTML=peopleHtml({countries:m.countries||null,countryNames:m.countryNames||null,languages:m.languages||null,languageNames:m.languageNames||null})
+      box.innerHTML=peopleHtml({countries:m.countries||null,countryNames:m.countryNames||null,languages:m.languages||null,languageNames:m.languageNames||null,_fetchFailed:true})
         +`<p class="dim">جارٍ جلب الطاقم…</p>`;
       loadPeople(); };
     window.addEventListener("online",()=>{
       if(detailShowing(m)&&box.isConnected) loadPeople();
     },{once:true});
+    /* weak-network failure heals itself once, no tap needed */
+    setTimeout(()=>{ if(detailShowing(m)&&box.isConnected
+      &&box.querySelector("#dPeopleRetry")) loadPeople(); },8000);
   });
   loadPeople();
   /* Optional sections are isolated: a poisoned cached reviews/
@@ -14629,10 +14802,10 @@ function miniCard({title,year,type,imdb,imdbRating,votes,releaseDate,stage,kind,
   const existingPoster=posterFor(title,{year,type});
   const showPoster=existingPoster&&poster&&posterCanon(existingPoster)!==posterCanon(poster)
     ?existingPoster:(poster||lib?.poster||null);
-  return `<li class="mini" data-rec-context="${context||"rec"}" data-card-title="${esc(title)}" data-card-year="${esc(year||"")}" data-card-type="${esc(type||"movie")}">
+  return `<li class="mini" data-rec-context="${context||"rec"}" data-card-title="${esc(title)}" data-card-year="${esc(year||"")}" data-card-type="${esc(type||"movie")}" data-card-imdb="${esc(imdbId||ext?.imdb||lib?.ext?.imdb||"")}">
     <button type="button" class="mini-poster" data-open-title="${esc(title)}" data-open-year="${esc(year||"")}" data-open-type="${esc(type||"movie")}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="${tdir}" style="font-size:14px">${titleHtml(displayTitle(title))}</span>
-      ${posterImg(title,"pimg",{...(lib||{}),year,type,genres:genres?.length?genres:lib?.genres,poster:showPoster})}${isWatchedTitle(title,year)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
+      ${posterImg(title,"pimg",{...(lib||{}),year,type,genres:genres?.length?genres:lib?.genres,poster:showPoster,imdbId:imdbId||ext?.imdb||lib?.ext?.imdb||null,ext:ext||lib?.ext||null,originalTitle:originalTitle||lib?.originalTitle||null,releaseDate:releaseDate||lib?.releaseDate||null})}${isWatchedTitle(title,year)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
     </button>
     <button type="button" class="mini-title" dir="${tdir}" data-open-title="${esc(title)}" data-open-year="${esc(year||"")}" data-open-type="${esc(type||"movie")}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(displayTitle(title))}</button>
     <span class="mini-meta">${displayTypeAr(title,type,{genres,originalTitle})}${year?` · <span dir="ltr">${year}</span>`:""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
@@ -15191,9 +15364,9 @@ async function refreshReleases(manual){
     /* posters/genres from the source paint instantly on next build */
     [...j.recent,...j.upcoming].forEach(x=>{ const y=x.year||(x.releaseDate?Number(x.releaseDate.slice(0,4)):null);
       if(seedIdentityPoster(x.title,y,x.type,x.poster,x.imdbId||x.ext?.imdb)) return;
-      if(x.poster&&posterAllowed(x.title,x.poster,x)){
-      posterCache[posterIdentityKey(x.title,y,x.type)]=x.poster;
-      if(!posterCache[x.title]) posterCache[x.title]=x.poster; } });
+      if(x.poster&&posterAllowed(x.title,x.poster,x)
+        &&!posterCache[posterIdentityKey(x.title,y,x.type)])
+      posterCache[posterIdentityKey(x.title,y,x.type)]=x.poster; });
     schedulePosterCacheSave();
     const ae=document.activeElement;
     if(!state.drawer&&!state.view&&!detailIsOpen(document.querySelector("#detail"))
@@ -15694,7 +15867,7 @@ function openNewsDetail(x){
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
       <button type="button" class="btn" data-news-close aria-label="رجوع">رجوع</button>
       <span class="badge match">${cat}</span></div>
-    ${x.image?`<img src="${esc(posterSized(x.image,780))}" alt="" style="display:block;width:auto;max-width:100%;max-height:42vh;object-fit:contain;border-radius:16px;margin:14px auto 4px" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
+    ${x.image?`<figure class="news-detail-img" style="width:fit-content;max-width:100%;margin:14px auto 4px;border:1.5px solid var(--gold-edge,rgba(232,179,75,.65));border-radius:16px;overflow:hidden;background:linear-gradient(160deg,#1b1630,#0d0b18)"><img src="${esc(posterSized(x.image,780))}" alt="" style="display:block;width:auto;max-width:100%;max-height:42vh;object-fit:contain;object-position:center" referrerpolicy="no-referrer" onerror="window.__mmzNewsDetailFail&&window.__mmzNewsDetailFail(this)"></figure>`:""}
     <h2 dir="auto" style="line-height:1.5;margin:12px 0 6px">${esc(headline)}</h2>
     ${headlineAr&&headlineAr!==x.title?`<p class="dim" dir="ltr" style="margin:0 0 8px">${esc(x.title)}</p>`:""}
     <p class="dim" style="margin:0 0 16px"><bdi dir="ltr">${esc(x.source==="/Film"?"SlashFilm":(x.source||""))}</bdi> · ${x.stageStatus?"حالة إنتاج مؤكدة من IMDb":esc(newsDateLabel(x.publishedAt))}</p>
@@ -15703,7 +15876,7 @@ function openNewsDetail(x){
     ${rel?`<section aria-label="العمل المرتبط بالخبر" style="border:1px solid var(--line,#ffffff22);border-radius:16px;padding:14px;margin:18px 0">
       <h3 style="margin:0 0 10px">العمل المرتبط بالخبر</h3>
       <div style="display:flex;gap:12px;align-items:center">
-        ${posterImg(rel.title,"rel-poster",{year:rel.year,type:rel.type,poster:rel.poster||null,imdbId:rel.imdbId||null})||`<span class="rel-noposter" aria-hidden="true">🎬</span>`}
+        <span data-poster-frame-title="${esc(rel.title)}" data-poster-frame-year="${esc(rel.year||"")}" data-poster-frame-type="${esc(rel.type||"movie")}" data-poster-frame-imdb="${esc(rel.imdbId||"")}" data-poster-frame-class="rel-poster" style="display:block;flex:0 0 auto">${posterImg(rel.title,"rel-poster",{year:rel.year,type:rel.type,poster:rel.poster||null,imdbId:rel.imdbId||null,genres:rel.genres||null})||`<span class="rel-noposter" aria-hidden="true">🎬</span>`}</span>
         <div style="min-width:0">
           <div dir="ltr" style="font-weight:700;text-align:right">${esc(rel.title)}</div>
           <div class="dim">${esc(displayTypeAr(rel.title,rel.type,rel)||"")}${rel.year?` · ${rel.year}`:""}${relGenres.length?` · ${esc(relGenres.join(" · "))}`:""}</div>
@@ -15805,12 +15978,17 @@ if(!window.__mmzNewsWire){ window.__mmzNewsWire=true;
 window.__mmzNewsFit=img=>{
   try{
     const frame=img.closest(".news-img"); if(!frame||!img.naturalWidth) return;
-    const poster=img.naturalWidth/img.naturalHeight<1.2;
-    frame.classList.toggle("is-poster",poster);
-    frame.classList.toggle("is-wide",!poster);
+    /* Frame kind is decided before paint and never flips on load:
+       a 2:3<->16:9 toggle after decode was a layout shift in
+       front of the reader. Art is contain in either frame. */
+    img.classList.add("loaded");
     frame.style.setProperty("--news-bg",`url("${img.currentSrc||img.src}")`);
   }catch{}
 };
+window.__mmzNewsDetailFail=img=>{
+  try{ const f=img.closest(".news-detail-img"); if(!f) return;
+    f.innerHTML=`<span class="news-fall" aria-hidden="true" style="display:grid;place-items:center;width:min(420px,80vw);aspect-ratio:16/9;font-size:40px">🎬</span>`;
+  }catch{} };
 window.__mmzNewsFail=img=>{
   try{
     const frame=img.closest(".news-img"); if(!frame) return;
@@ -15825,7 +16003,7 @@ function newsCard(x){
   const posterKind=!!x.stageStatus||x.category==="filming"||x.category==="post";
   return `<li class="mini news-card" data-news-open="${esc(key)}" style="cursor:pointer" data-card-title="${esc(x.title)}" data-card-year="${esc(x.year||"")}" data-card-type="${esc(x.type||"movie")}">
     <button type="button" class="news-img ${posterKind?"is-poster":"is-wide"}" data-fall="${x.category==="trailer"?"▶️":"🎬"}" data-news-open="${esc(key)}" aria-label="${esc(headline)} — ${esc(x.source||"")}" style="border:0;padding:0;cursor:pointer">
-      ${x.image?`<img src="${esc(posterSized(x.image,500))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="window.__mmzNewsFit&&window.__mmzNewsFit(this)" onerror="window.__mmzNewsFail&&window.__mmzNewsFail(this)">`:`<span class="news-fall" aria-hidden="true">${x.category==="trailer"?"▶️":"🎬"}</span>`}
+      ${x.image?`<span class="news-fall" aria-hidden="true">${x.category==="trailer"?"▶️":"🎬"}</span><img src="${esc(posterSized(x.image,500))}" alt="" style="object-fit:contain;object-position:center" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="window.__mmzNewsFit&&window.__mmzNewsFit(this)" onerror="window.__mmzNewsFail&&window.__mmzNewsFail(this)">`:`<span class="news-fall" aria-hidden="true">${x.category==="trailer"?"▶️":"🎬"}</span>`}
     </button>
     <button type="button" class="badge match news-badge badge-link" data-news-open="${esc(key)}" aria-label="افتح الخبر: ${esc(headline)}">${cat}</button>
     <span class="news-copy card-flex-zone"><span class="news-title" dir="auto">${esc(headline)}</span>
@@ -16179,7 +16357,7 @@ async function refreshTrending(manual){
     store.set("trending-cache",state.trendingCache);
     [...state.trendingCache.movies,...state.trendingCache.series,...state.trendingCache.anime]
       .forEach(x=>{ if(seedIdentityPoster(x.title,x.year,x.type,x.poster,x.imdbId||x.ext?.imdb)) return;
-      if(x.poster&&posterAllowed(x.title,x.poster,x)&&!posterCache[x.title]) posterCache[x.title]=x.poster; });
+      if(x.poster&&posterAllowed(x.title,x.poster,x)&&!posterCache[posterIdentityKey(x.title,x.year,x.type)]) posterCache[posterIdentityKey(x.title,x.year,x.type)]=x.poster; });
     schedulePosterCacheSave();
     const ae=document.activeElement;
     if(state.view==="viewAll"&&String(state.viewAll?.key||"").startsWith("trending")) openView("viewAll","viewAll");
@@ -16552,7 +16730,7 @@ async function refreshBoxOffice(manual){
       weekendStart:j.weekendStart,weekendEnd:j.weekendEnd,items:j.items};
     store.set("boxoffice-cache",state.boxOfficeCache); repaintTrendingBuzz();
     j.items.forEach(x=>{ if(seedIdentityPoster(x.title,x.year,x.type,x.poster,x.imdbId||x.ext?.imdb)) return;
-      if(x.poster&&posterAllowed(x.title,x.poster,x)&&!posterCache[x.title]) posterCache[x.title]=x.poster; });
+      if(x.poster&&posterAllowed(x.title,x.poster,x)&&!posterCache[posterIdentityKey(x.title,x.year,x.type)]) posterCache[posterIdentityKey(x.title,x.year,x.type)]=x.poster; });
     schedulePosterCacheSave();
     const ae=document.activeElement;
     if(state.view==="viewAll"&&String(state.viewAll?.key||"").startsWith("boxoffice")){
@@ -16633,7 +16811,7 @@ async function refreshOnThisDay(manual){
       month:j.month,day:j.day,items:j.items};
     store.set("onthisday-cache",state.onThisDayCache);
     j.items.forEach(x=>{ if(seedIdentityPoster(x.title,x.year,x.type,x.poster,x.imdbId||x.ext?.imdb)) return;
-      if(x.poster&&posterAllowed(x.title,x.poster,x)&&!posterCache[x.title]) posterCache[x.title]=x.poster; });
+      if(x.poster&&posterAllowed(x.title,x.poster,x)&&!posterCache[posterIdentityKey(x.title,x.year,x.type)]) posterCache[posterIdentityKey(x.title,x.year,x.type)]=x.poster; });
     schedulePosterCacheSave();
     const ae=document.activeElement;
     if(state.view==="viewAll"&&String(state.viewAll?.key||"").startsWith("onday")){
@@ -17528,7 +17706,8 @@ function calendarItems(){
   const today=localIsoDay();
   const fromUpdates=releasesItems().filter(x=>x.iso&&daysUntil(x.iso)>=0) /* release TODAY belongs in the calendar that day, not dropped */
     .map(x=>({title:x.title,originalTitle:x.originalTitle||null,iso:x.iso,venue:x.venue,stage:x.stage||null,
-      year:x.year||Number(x.iso.slice(0,4)),type:x.type||"movie",poster:x.poster||null,genres:x.genres||null}));
+      year:x.year||Number(x.iso.slice(0,4)),type:x.type||"movie",poster:x.poster||null,genres:x.genres||null,
+      imdbId:x.imdbId||x.ext?.imdb||null,ext:x.ext||null,releaseDate:x.releaseDate||x.iso||null}));
   const fromReminders=(state.reminders||[])
     .filter(r=>!r.iso||r.iso>=today)
     .map(r=>({title:r.title,iso:r.iso||null,venue:"",stage:r.stage||null,
@@ -17536,7 +17715,8 @@ function calendarItems(){
   const fromWant=state.movies.filter(m=>m.status==="want")
     .map(m=>{ const rs=releaseState(m.title,m.year,m);
       return rs.released?null:{title:m.title,originalTitle:m.originalTitle||null,iso:rs.iso,venue:"",stage:rs.stage,
-        year:rs.year,type:m.type||"movie",poster:m.poster||null,genres:m.genres||null,fromLibrary:true}; })
+        year:rs.year,type:m.type||"movie",poster:m.poster||null,genres:m.genres||null,fromLibrary:true,
+        imdbId:m.imdbId||m.ext?.imdb||null,ext:m.ext||null,releaseDate:m.releaseDate||rs.iso||null}; })
     .filter(x=>x&&(!x.iso||x.iso>=today));
   /* merge duplicates field-wise: a bare reminder copy used to
      win the dedupe and drop the poster/genres/original title of
@@ -17555,7 +17735,7 @@ function calendarItems(){
       &&((p.iso&&x.iso&&p.iso===x.iso)
         ||(!p.iso||!x.iso)&&(!p.year||!x.year||Math.abs(p.year-x.year)<=1)));
     if(!prev){ merged.push({...x}); continue; }
-    for(const f of ["poster","genres","originalTitle","venue","stage","iso","type"])
+    for(const f of ["poster","genres","originalTitle","venue","stage","iso","type","imdbId","ext","releaseDate"])
       if((prev[f]==null||prev[f]==="")&&x[f]!=null&&x[f]!=="") prev[f]=x[f];
     if(x.fromLibrary&&x.year) prev.year=x.year;
     if(x.reminder) prev.reminder=true;
@@ -17578,10 +17758,10 @@ function calendarSection(){
   const row=x=>{
     const rem=reminderFor(x.title,x.year);
     const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${esc(x.year||"")}" data-rel-type="${esc(x.type||"movie")}" data-rel-iso="${x.iso||""}" data-rel-label="${esc(dateLabelAr(x.iso))}"`;
-    return `<li class="cal-row" data-card-title="${esc(x.title)}" data-card-year="${esc(x.year||"")}" data-card-type="${esc(x.type||"movie")}">
+    return `<li class="cal-row" data-card-title="${esc(x.title)}" data-card-year="${esc(x.year||"")}" data-card-type="${esc(x.type||"movie")}" data-card-imdb="${esc(x.imdbId||"")}">
       <button type="button" class="cal-poster" data-open-title="${esc(x.title)}" data-open-year="${esc(x.year||"")}" data-open-type="${esc(x.type||"movie")}" aria-label="صفحة ${esc(x.title)}" style="background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
-        ${x.poster||posterFor(x.title)?`<span class="mini-fall font-display" dir="ltr">${titleHtml(x.title)}</span>`:`<span class="mini-noposter-cover"><span aria-hidden="true">🎬</span><span>لم يُنشر ملصق رسمي بعد</span><span class="noposter-title" dir="auto">${titleHtml(x.title)}</span></span>`}
-        ${posterImg(x.title,"pimg",{year:x.year,type:x.type,poster:x.poster||null})}
+        ${posterFor(x.title,x)?`<span class="mini-fall font-display" dir="ltr">${titleHtml(x.title)}</span>`:`<span class="mini-noposter-cover"><span aria-hidden="true">🎬</span><span>لم يُنشر ملصق رسمي بعد</span><span class="noposter-title" dir="auto">${titleHtml(x.title)}</span></span>`}
+        ${posterImg(x.title,"pimg",x)}
       </button>
       <div class="cal-main">
         <button type="button" class="cal-title" dir="auto" data-open-title="${esc(x.title)}" data-open-year="${esc(x.year||"")}" data-open-type="${esc(x.type||"movie")}">${esc(x.title)}${x.year?` <span class="dim" dir="ltr">(${x.year})</span>`:""}</button>
@@ -17631,9 +17811,11 @@ function diarySection(){
     return g.rewatch?"إعادة مشاهدة 🔁":"شاهدته 👁";
   };
   const row=g=>{
-    const m=state.movies.find(x=>normTitle(x.title)===normTitle(g.title));
-    const poster=posterFor(g.title,m);
-    return `<li class="diary-row">
+    const m=state.movies.find(x=>normTitle(x.title)===normTitle(g.title)
+      &&(!g.year||!x.year||Math.abs(Number(x.year)-Number(g.year))<=1)
+      &&(!g.type||!x.type||x.type===g.type||((g.type==="anime"||g.type==="series")&&(x.type==="anime"||x.type==="series"))));
+    const poster=posterFor(g.title,{...(m||{}),year:g.year,type:g.type});
+    return `<li class="diary-row" data-card-title="${esc(g.title)}" data-card-year="${esc(g.year||"")}" data-card-type="${esc(g.type||"movie")}" data-card-imdb="${esc(m?.imdbId||m?.ext?.imdb||"")}">
     <button type="button" class="diary-poster" data-open-title="${esc(g.title)}" data-open-year="${esc(g.year||"")}" data-open-type="${esc(g.type||"movie")}" aria-label="صفحة ${esc(g.title)}" style="background:linear-gradient(160deg,${hue(g.title)},#120e1a 130%)">${posterImg(g.title,"pimg",{...(m||{}),poster,year:g.year,type:g.type})||`<span class="mini-noposter-cover"><span aria-hidden="true">🎬</span><span>لم يُنشر ملصق رسمي بعد</span></span>`}</button>
     <span class="diary-meta">
       <button type="button" class="font-display diary-title" dir="auto" data-open-title="${esc(g.title)}" data-open-year="${esc(g.year||"")}" data-open-type="${esc(g.type||"movie")}">${titleHtml(g.title)}</button>
@@ -17867,8 +18049,8 @@ function followTabData(fv,tab){
 }
 function followRows(items,tab,limit){
   if(!items?.length) return `<p class="notice">لا عناوين عامة هنا بعد.</p>`;
-  return `<ul class="follow-list">${items.slice(0,limit).map((m,i)=>`<li class="follow-row">
-    <span class="follow-poster">${posterImg(m.title,"follow-img",m)||`<span class="mini-noposter-cover"><span aria-hidden="true">🎬</span></span>`}</span>
+  return `<ul class="follow-list">${items.slice(0,limit).map((m,i)=>`<li class="follow-row" data-card-title="${esc(m.title)}" data-card-year="${esc(m.year||"")}" data-card-type="${esc(m.type||"movie")}" data-card-imdb="${esc(m.imdbId||m.ext?.imdb||"")}">
+    <span class="follow-poster" data-poster-frame-title="${esc(m.title)}" data-poster-frame-year="${esc(m.year||"")}" data-poster-frame-type="${esc(m.type||"movie")}" data-poster-frame-imdb="${esc(m.imdbId||m.ext?.imdb||"")}" data-poster-frame-class="follow-img">${posterImg(m.title,"follow-img",m)||`<span class="mini-noposter-cover"><span aria-hidden="true">🎬</span></span>`}</span>
     <span class="follow-meta"><button type="button" class="font-display" dir="ltr" data-open-title="${esc(m.title)}" data-open-year="${esc(m.year||"")}" data-open-type="${esc(m.type||"movie")}" style="background:none;border:0;color:inherit;font-size:17px;font-weight:700;cursor:pointer;padding:0;text-align:left">${esc(m.title)}</button>
       <small>${m.year||""}${m.year?" · ":""}${m.type==="series"?"مسلسل":m.type==="anime"?"أنمي":"فيلم"}${m.imdb!=null?` · IMDb ★${Number(m.imdb).toFixed(1)}`:""}${tab!=="watchlist"&&m.userRating!=null?` · تقييمه ${m.userRating}/10`:""}${tab!=="watchlist"&&m.ratedDate?` · ${esc(String(m.ratedDate).slice(0,10))}`:""}</small></span>
     ${inLibraryTitle(m.title,m,m.year)
@@ -18258,7 +18440,7 @@ async function fillRtLb(){
    if(da!=null||db!=null) return (da??1e9)-(db??1e9);
    return a.prio-b.prio; }).slice(0,24);
  rtLbRunning=true; let changed=false,done=0,failed=false;
- rtLbProgress(0,all.length);
+ rtLbProgress(0,todo.length); /* batch progress, not 12/1262 universe flood */
  const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
  let i=0;
  const worker=async()=>{
@@ -18283,7 +18465,7 @@ async function fillRtLb(){
     changed=true;
     paintRatings(x.title,x.year); // v83: in place, per title, as it lands
    }catch{ failed=true; }
-   done++; rtLbProgress(done,all.length);
+   done++; rtLbProgress(done,todo.length);
   }
  };
  await Promise.all([worker(),worker(),worker(),worker()]);
@@ -18293,7 +18475,9 @@ async function fillRtLb(){
     focus, keyboard and open dialogs are untouched. */
  if(changed){ persistRatingsCache(); saveKeys({movies:state.movies}); } /* v138: no full save/merge per batch */
  setTimeout(()=>{if(!rtLbRunning)rtLbProgress(0,0);},2500);
- scheduleRtLb(all.length>todo.length?700:60000);
+ /* background scan yields while visible cards still miss ratings:
+    flooding 1262 titles starved the visible Chef/Ted Lasso fetch */
+ scheduleRtLb(all.length>todo.length?(document.querySelector("[data-card-title]")?15000:700):60000);
 }
 let rtLbTimer=null;
 function scheduleRtLb(ms){ clearTimeout(rtLbTimer);
@@ -20004,7 +20188,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       const inLib=s.sub==="في مكتبتك";
       const sugSub=s.sub||(s.originalTitle&&normTitle(s.originalTitle)!==normTitle(s.title)?s.originalTitle:"");
       return `<li role="option" id="sug-opt-${i}" aria-selected="false"><button type="button" data-sug="${i}" data-sug-title="${esc(s.title)}" data-sug-year="${esc(s.year||"")}" data-sug-type="${esc(s.type||"movie")}">
-      ${pu?`<img class="sug-poster" src="${esc(window.__mmzPosterBest(pu,185)||posterSized(pu,185))}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" data-sug-poster="${esc(s.title)}" data-sug-year="${esc(s.year||"")}" data-sug-type="${esc(s.type||"movie")}" onerror="window.__mmzSugPosterRetry&&window.__mmzSugPosterRetry(this)">`:`<span class="tile-letter" dir="ltr" data-sug-letter="${esc(s.title)}" data-sug-year="${esc(s.year||"")}" data-sug-type="${esc(s.type||"movie")}" style="background:linear-gradient(160deg,${hue(s.title)},#120e1a 140%)">${esc(s.title[0]||"?")}</span>`}
+      ${pu?`<img class="sug-poster" src="${esc(window.__mmzPosterBest(pu,185)||posterSized(pu,185))}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" data-sug-poster="${esc(s.title)}" data-sug-year="${esc(s.year||"")}" data-sug-type="${esc(s.type||"movie")}" data-sug-imdb="${esc(s.imdbId||s.ext?.imdb||"")}" data-poster-title="${esc(s.title)}" data-poster-year="${esc(s.year||"")}" data-poster-type="${esc(s.type||"movie")}" style="object-fit:contain;object-position:center" onerror="window.__mmzSugPosterRetry&&window.__mmzSugPosterRetry(this)">`:`<span class="tile-letter" dir="ltr" data-sug-letter="${esc(s.title)}" data-sug-year="${esc(s.year||"")}" data-sug-type="${esc(s.type||"movie")}" style="background:linear-gradient(160deg,${hue(s.title)},#120e1a 140%)">${esc(s.title[0]||"?")}</span>`}
       <span class="sug-text"><span class="sug-title-row"><b class="sug-title" dir="auto" title="${esc(s.title)}">${sugMark(s.title)}</b>${s.year?`<span class="sug-year">(${s.year})</span>`:""}</span>
       <span class="sug-meta"><span class="badge sug-type">${TYPE_AR[s.type]||"فيلم"}</span>${genreChips(s.title,s,true)}${sugSub&&!inLib?`<span class="sug-sub">${esc(sugSub)}</span>`:""}</span></span></button><button type="button" class="sug-add" data-sug-add="${i}" data-sug-title="${esc(s.title)}" data-sug-year="${esc(s.year||"")}" data-sug-type="${esc(s.type||"movie")}" ${inLib?`disabled aria-label="«${esc(s.title)}» في مكتبتك"`:`aria-label="أضف ${esc(s.title)} إلى قائمتي"`}>${inLib?"✓":"+"}</button></li>`;}).join("");
     /* Poster thumb for every suggestion: fetch missing art and swap
