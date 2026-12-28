@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v294-2026-12-28";
+const VERSION = "v295-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -8801,7 +8801,7 @@ async function fetchRatingsForOnce(title,year,type,imdbId){
   const src0=wantId?{...(lib0||{}),ext:{...(lib0?.ext||{}),imdb:wantId}}:lib0;
   const primary=titleAliases(title)[1]||title;
   const altName=lib0?.originalTitle||ev?.originalTitle||(primary!==title?title:null); const altQ=altName&&altName!==primary?`&alt=${enc(altName)}`:"";
-  const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(primary)}&year=${year||""}&type=${type||"movie"}${altQ}&id=${enc(wantId)}`,12000);
+  const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(primary)}&year=${year||""}&type=${type||"movie"}${altQ}&id=${enc(wantId)}`,12000,{attempts:2});
   const k=ratingsKey(title,year,type,src0), c=ratingsCacheEntry(title,year,type,src0)||{};
   applyRatingsPayload(c,j);
   /* partial/failed-source answers never seal as complete */
@@ -14092,7 +14092,7 @@ function arabEraMix(items){
   };
   for(const x of arab){
     const score=x.rawScore??x.score??85;
-    if(band.length&&score<(band[0].rawScore??band[0].score??85)-8) flush();
+    /* era rotation across the whole list: taste bands segregated classics first (all-old row) */
     band.push(x);
   }
   flush();
