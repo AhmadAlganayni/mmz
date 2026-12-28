@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v292-2026-12-28";
+const VERSION = "v293-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -10128,318 +10128,36 @@ async function fetchPoster(title,year,type,opts={}){
         anim:anim?1:(genres.length&&!genres.some(g=>/anime|animation/.test(g))?0:"")};
     }catch{ return {id:"",director:"",runtime:"",date:"",anim:""}; } })();
     const posterIdQuery=`&id=${enc(posterIdentity.id)}&director=${enc(posterIdentity.director)}&runtime=${enc(posterIdentity.runtime)}&date=${enc(posterIdentity.date)}&anim=${enc(posterIdentity.anim)}`;
-    let tmdbUntried=false; /* no Worker key yet: barred art must not seal */
-    let tmdbFailed=false; /* ambiguous/401/timeout: identity or network, retry in minutes — never a day */
-    let posterSourceFailed=false; /* any source error/timeout: "no full variant anywhere" is unproven, blur must not seal */
-    let posterSourcesSettled=0; /* raceStage may finish early on a hit; blur proof needs EVERY source settled */
-    const tries=[
-      async()=>{ // IMDb official poster via MMZ proxy, exact title+year+type(+Animation)
-        const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-        const rs=await Promise.all(names.slice(0,4).map(v=>fetchProxyJson(`${base}/poster?title=${enc(v)}&year=${year||""}&type=${anim?"anime":(type||"movie")}${posterIdQuery}`,7000).catch(()=>{posterSourceFailed=true;return null;}))); /* identity clues on EVERY try: title-only default was search-page luck (King/Bad Day) */ /* v192: original-title aliases included — English name alone returns null for Cidade de Deus */
-        for(const j of rs) if(j?.poster&&!bypass.has(posterCanon(j.poster))) return j.poster;
-        return null; },
-      async()=>{ // AniList cover (animation authority)
-        if(!anim) return null;
-        /* v165: single Media(search) returns season 1 for a season-3
-           query (Frieren) and exact-check then rejects its poster.
-           Scan the top matches and accept the exact season. */
-        let j=null;
-        for(let attempt=0;attempt<2&&!j;attempt++){
-          try{ const r=await posterFetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},
-            body:JSON.stringify({query:"query($s:String){Page(page:1,perPage:10){media(search:$s,type:ANIME,sort:SEARCH_MATCH){title{english romaji} synonyms seasonYear startDate{year} coverImage{extraLarge large medium}}}}",variables:{s:opts.altName||title}})});
-            if(r.ok) j=await r.json();
-            else if(r.status!==429&&r.status<500) break;
-          }catch{ /* network/timeout: one retry, AniList rate-limits bursts */ }
-          if(!j&&attempt<1) await new Promise(r2=>setTimeout(r2,700)); }
-        const list=j?.data?.Page?.media||[];
-        const md=list.find(x=>names.some(n=>exactTitle(x.title?.english||"",n)||exactTitle(x.title?.romaji||"",n)||(x.synonyms||[]).some(sy=>exactTitle(sy,n)))
-          &&yearOk(x.seasonYear||x.startDate?.year));
-        if(!j) posterSourceFailed=true;
-        if(!md) return null;
-        const c=md.coverImage, cover=c?.extraLarge||c?.large||c?.medium;
-        return cover&&!/\/default\.(?:jpg|png)/i.test(cover)&&!bypass.has(posterCanon(cover))?cover:null; },
-      async()=>{ // TVMaze (series/animation key art), exact name+year+animation-ness
-        if(type==="movie"&&!anim) return null;
-        for(const n of names){
-          const r=await posterFetch(`https://api.tvmaze.com/singlesearch/shows?q=${enc(n)}`);
-          if(!r.ok){ if(r.status!==404) posterSourceFailed=true; continue; } const j=await r.json();
-          if(!names.some(nn=>exactTitle(j.name||"",nn))) continue;
-          const isAnim=(j.genres||[]).some(g=>/anime|animation/i.test(g));
-          if(anim!==isAnim&&(anim||(typeof GENRE_OF!=="undefined"&&GENRE_OF[canonTitle(title)]))) continue;
-          const y=Number(String(j.premiered||"").slice(0,4))||null;
-          if(!yearOk(y)) continue;
-          const _u=j.image?.original||j.image?.medium; if(_u&&!bypass.has(posterCanon(_u))) return _u;
-        }
-        return null; },
-      async()=>{ // iTunes US artwork: title written in English, strict identity
-        const media=type==="movie"?"movie":"tvShow";
-        const variantResults=await Promise.all(variants.slice(0,3).map(async v=>{
-          const r=await posterFetch(`https://itunes.apple.com/search?term=${enc(v)}&media=${media}&country=US&limit=10`);
-          return (await r.json()).results||[]; }).map(p2=>p2.catch(()=>{posterSourceFailed=true;return [];})));
-        for(const res of variantResults){
-          /* v179: kind must match the work (a feature-movie result
-             can never pose as a series — Ethos documentary DVD on
-             the 2020 Turkish series), TV identity is the collection
-             name, film identity the track name, full title only,
-             release year present and within ±1 (a later season's
-             date does not prove the premiere work). */
-          const m=res.find(x=>x.artworkUrl100
-            &&(media==="movie"
-              ?x.kind==="feature-movie"&&names.some(n=>exactTitle(x.trackName||"",n))
-              :/^tv-(episode|season)$/.test(x.kind||"")&&names.some(n=>exactTitle(x.collectionName||"",n)))
-            &&(anim?/anime|animation/i.test(x.primaryGenreName||"")
-                   :!(typeof GENRE_OF!=="undefined"&&GENRE_OF[canonTitle(title)]&&/anime|animation/i.test(x.primaryGenreName||"")))
-            &&yearOk(Number(String(x.releaseDate||"").slice(0,4))||null));
-          const u=m?.artworkUrl100?.replace("100x100","1200x1200");
-          if(u&&!bypass.has(posterCanon(u))) return u;
-        }
-        return null; },
-      async()=>{ // Wikipedia pageimages — strict file+page+year+type
-        const r=await posterFetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc(q)}&gsrlimit=5&prop=pageimages|description&pilicense=any&pithumbsize=780&format=json&origin=*`);
-        const pages=Object.values((await r.json()).query?.pages||{}).sort((a,b)=>(a.index||9)-(b.index||9));
-        const ok=pg=>{const base=String(pg.title||"").replace(/\s*\([^)]*\)\s*$/,"");
-          /* Exact film/series article (title+description+year checks
-             below) IS poster provenance even when the file name lacks
-             the word poster (Talented_mr_ripley.jpg, Jackie_Brown_
-             (1997).png were rejected, leaving no alternate source).
-             Wrong-art files (painting/mosaic/logo/still) and print
-             covers stay rejected. */
-          if(!pg.thumbnail?.source||posterPrintCover(pg.thumbnail.source)
-            ||WRONG_ART_FILE_RE.test(decodeURIComponent(pg.thumbnail.source))) return false;
-          if(!names.some(n=>exactTitle(base,n))) return false;
-          const hint=(String(pg.title)+" "+String(pg.description||"")).toLowerCase();
-          if(/\b(manga|manhwa|manhua|light novel|novel|comic book|graphic novel)\b/.test(hint)) return false;
-          if(anim&&!/anime (television series|tv series|film|feature film)|animated (film|television series|tv series|feature)|japanese animated/.test(hint)) return false;
-          if(type==="movie"&&!/\b(film|movie)\b/.test(hint)) return false;
-          if(type!=="movie"&&!/tv series|television/.test(hint)&&!/\(tv series\)/i.test(pg.title)) return false;
-          /* Year from the DESCRIPTION first: a title carrying its own
-             year (Wonder Woman 1984, released 2020) poisoned the
-             first-match extraction and rejected the exact film page. */
-          const y=Number((String(pg.description||"").match(/\b(19|20)\d{2}\b/)||[])[0])
-            ||Number((hint.match(/\b(19|20)\d{2}\b/)||[])[0])||null;
-          if(!yearOk(y)) return false;
-          return true;};
-        const _w=pages.find(ok)?.thumbnail.source;
-        if(_w&&!bypass.has(posterCanon(_w))) wikiProven.add(_w);
-        return _w&&!bypass.has(posterCanon(_w))?_w:null; },
-      async()=>{ // Letterboxd film poster via proxy: exact 2/3 rescue
-        /* 2026-12-27 (Ramayana): IMDb DVD art and AniList re-release
-           art are both 0.80, leaving large bars; Letterboxd serves
-           the same work's poster at exact 2/3 1000x1500. Last in
-           every order, so it only runs when no earlier candidate
-           is frame-true (raceStage remaining-sources rule). */
-        const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-        const j=await fetchProxyJson(`${base}/poster?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&source=letterboxd${posterIdQuery}`,6000).catch(()=>{posterSourceFailed=true;return null;});
-        if(j?.poster&&!bypass.has(posterCanon(j.poster))){
-          try{ window.__mmzSeedPosterMeasure(j.poster,2/3,1000,1500); }catch{}
-          return j.poster; }
-        return null; },
-      async()=>{ // TMDB all-variants via proxy (key in Worker secret only)
-        /* 2026-12-28 Ahmad chose the TMDB path: the proxy lists
-           every poster variant (aspect/width/language/votes) and
-           returns the true-2:3 official pick, identity by IMDb
-           /find or exact title+year unique pool. First in every
-           order; measured again here from its metadata so the
-           decision needs no extra download. No key yet = honest
-           tmdbUntried, existing sources decide, nothing seals. */
-        const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-        const rs=[await fetchProxyJson(`${base}/poster?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&source=tmdb${posterIdQuery}`,6000).catch(()=>null)];
-        for(const j of rs){ if(!j) tmdbFailed=true;
-          if(j?.needsKey||(j?.failedSources||[]).includes("tmdb-no-key")) tmdbUntried=true;
-          if((j?.failedSources||[]).some(f=>/^tmdb-(ambiguous|http|no-key)/.test(f))) tmdbFailed=true;
-          if(j?.poster&&!bypass.has(posterCanon(j.poster))){
-            if(j.ratio>0) try{ window.__mmzSeedPosterMeasure(j.poster,j.ratio,j.width,j.height); }catch{}
-            return j.poster; } }
-        return null; },
-    ];
-    /* Priority: Japanese anime -> AniList authority first (live-
-       action adaptation can never win). Global/animation-series ->
-       iTunes US (title written in English) first, then IMDb
-       official (original-language art is the honest fallback when
-       no English-written poster exists), TVMaze, strict Wikipedia
-       last. Arabic-display -> official IMDb first. */
-    /* v180 ROOT CAUSE of missing/slow posters (Berserk/Evangelion/
-       Spy x Family/Gravity Falls blank): Promise.all waited for the
-       SLOWEST source (proxy names sequentially, 7s timeouts, iTunes
-       variants sequentially) even when AniList answered in <1s, and
-       the visible batch queued behind it. Now: priority race — a
-       hit wins as soon as every higher-priority source has settled,
-       or after a 1s grace; names/variants fetch in parallel.
-       Order: animation -> AniList authority; non-English original
-       -> English-written iTunes US; everything else -> IMDb famous
-       official poster first, never swapped for storefront art. */
-    /* v180: Japanese anime (type anime) -> AniList authority.
-       Western animation (Adventure Time/Gravity Falls/Avatar) is NOT
-       AniList/TVMaze season art — IMDb famous poster first (proxy
-       still requires Animation genre), TVMaze fallback. Series with
-       non-English original -> TVMaze portrait key art before iTunes
-       (Apple TV artwork is landscape title-card art: Ertugrul). */
-    /* 2026-12-25 (Yellow Letters): IMDb primary was the Turkish
-       local-release poster (SARI ZARFLAR) and, ranked above
-       Wikipedia, won the race before the original-title poster
-       (GELBE BRIEFE, en-Wikipedia infobox) was ever tried. For
-       non-English originals the order is now English-written
-       iTunes US -> proven en-Wikipedia display/original poster ->
-       IMDb primary as local-release fallback. The proxy applies
-       the same rule generally (original != display) for works the
-       client does not know are foreign. */
-    /* ONE canonical authority per kind (2026-12-28): film ->
-       Letterboxd exact-2/3 poster first (the rating-platform
-       poster Ahmad pointed at: clear, frame-true, famous);
-       anime -> AniList; animated film -> AniList then
-       Letterboxd; series -> IMDb primary; non-English series
-       -> TVMaze portrait key art. Fallbacks run in the SAME
-       pass only on a miss/barred art, measured before paint —
-       never as a later visible swap. */
-    /* TMDB (tries[6]) first for every kind, then the per-kind
-       authority/fallbacks in the SAME measured pass: film
-       Letterboxd/iTunes/IMDb/Wikipedia, anime AniList/TVMaze,
-       series IMDb/TVMaze — a frame-true candidate anywhere in
-       the pass beats barred art, before first paint. */
-    const ordered=type==="anime"?[tries[6],tries[1],tries[2],tries[0],tries[3],tries[4],tries[5]]
-      :anim&&type==="movie"?[tries[6],tries[1],tries[5],tries[0],tries[3],tries[4]]
-      :type==="movie"?[tries[6],tries[5],tries[0],tries[3],tries[4]]
-      :wantsEnglishPoster(title,type)?[tries[6],tries[2],tries[4],tries[0],tries[3],tries[5]]
-      :[tries[6],tries[0],tries[2],tries[3],tries[4],tries[5]];
-    /* v180 perf: race only the top-2 priority sources; the rest run
-       only if both miss. Racing every source (proxy+iTunes variants+
-       TVMaze+Wikipedia) for every visible title saturated weak 4G
-       and froze scrolling. */
-    /* 2026-12-26 (Severance balloon vs elevator; Ahmad: poster
-       changed randomly, why?): the 800ms grace let a LOWER-priority
-       source win whenever the higher one was slow that once —
-       TVMaze (whose main image is now season-2 balloon art) beat
-       the IMDb proxy on a slow pass and the swap cached as
-       verified. Grace is only for a BLANK card (speed); when art
-       is already showing (verify/recheck) priority order is
-       deterministic — every higher source settles first, so the
-       same work always resolves to the same canonical poster. */
-    const hit0=hit&&!bypass.has(posterCanon(hit))?hit:null;
-    const raceStage=stage=>new Promise(resolve=>{
-      const out=new Array(stage.length).fill(undefined); let settled=0,grace=null,done=false;
-      const finish=()=>{ if(!done){ done=true; clearTimeout(grace); resolve(out.map(x=>x||null)); } };
-      const check=()=>{ const hit=out.findIndex(x=>x);
-        if(hit>=0&&out.slice(0,hit).every(x=>x!==undefined)) return finish();
-        if(settled>=stage.length) return finish(); };
-      /* No partial-timeout winner at all: a slow authority counted
-         as null let a lower source win one pass and the authority
-         the next — the visible swap. Every source has its own
-         bounded timeout, so the stage always settles. */
-      stage.forEach((t,i)=>t().catch(()=>{posterSourceFailed=true;return null;}).then(u=>{ out[i]=u||null; settled++; posterSourcesSettled++; check(); })); });
-    let results=await raceStage(ordered.slice(0,2));
-    const provenList=()=>{ const seen=new Set(),out=[];
-      /* src = index into the priority order; knownPoster (feed IMDb
-         art) is src -1. Only a top-authority win (src 0, or feed
-         art where IMDb is top) may seal the variant proof. */
-      /* embedded curated / already-verified showing art and feed
-         art are measured candidates too (lowest priority): a
-         frame-true embedded poster must not lose to barred
-         fallback art, and barred embedded art must not seal */
-      [...results.map((u,src)=>({u,src})),{u:knownPoster,src:40},
-       {u:(hit&&((POSTERS[title]&&posterCanon(hit)===posterCanon(POSTERS[title]))
-         ||posterVerified.has(posterIdentityKey(title,year,type))))?hit:null,src:50}]
-      .forEach(({u,src})=>{ if(!u||seen.has(posterCanon(u))) return;
-        seen.add(posterCanon(u));
-        if((posterAllowed(title,u,{year,type})||wikiProven.has(u)
-          ||(anim&&!posterPrintCover(u)&&!posterWikiUnproven(u)))
-          &&!bypass.has(posterCanon(u))&&!brokenPosterUrls.has(posterCanon(u))) out.push({u,src}); });
-      return out; };
-    let proven=provenList();
-    /* A square-ish first hit no longer ends the search: if every
-       proven candidate would leave visible bars, the remaining
-       identity-guarded sources run too and exact 2/3 art can win. */
-    if(ordered.length>2&&(!proven.length
-      ||!(await Promise.all(proven.map(x=>posterMeasure(x.u)))).some(m=>m&&m.band<=0.012)))
-      results=results.concat(await raceStage(ordered.slice(2)));
-    proven=provenList();
-    const measured=await Promise.all(proven.map(async({u,src},i)=>({u,src,i,m:await posterMeasure(u)})));
-    /* 2026-12-27 (Ahmad: Jumanji poster «كان كامل بعدين انكمش»):
-       the showing art is measured even when this pass bypasses it.
-       A sharpness retry bypasses the full frame-true Wikipedia art
-       (260x385) hunting a sharper copy; hit0 went null, the
-       no-downgrade guard below went blind, and IMDb's 1080x1350
-       (0.80, 16.7% bands) swapped in — the poster visibly shrank.
-       Bypass excludes a candidate, never the comparison baseline. */
-    const hitMeasure=opts.showingBand!=null?{band:opts.showingBand,width:opts.showingWidth||0}
-      :hit?await posterMeasure(hit):null;
-    const hitBypassed=!!hit&&bypass.has(posterCanon(hit));
-    const hitProven=!!hit&&(posterVerified.has(posterIdentityKey(title,year,type))
-      ||(knownPoster&&posterCanon(knownPoster)===posterCanon(hit)));
-    let chosen=null, chosenSrc=null;
-    if(opts.shapeOnly){
-      const pick=measured.filter(x=>x.m&&x.m.band<=0.012
-        &&(!hitMeasure||x.m.band<hitMeasure.band-0.01))
-        .sort((a,b)=>a.m.band-b.m.band||a.i-b.i)[0];
-      chosen=pick?.u||null; chosenSrc=pick?.src??null;
-    }else if(measured.length){
-      const frameTrue=measured.filter(x=>x.m&&x.m.band!=null&&x.m.band<=0.012);
-      /* Frame-true but tiny art (Wikipedia 260px theatrical file)
-         yields to a later frame-true trusted copy at card-sharp
-         width (Letterboxd 1000x1500) — same full frame, no blur,
-         and no later sharpness swap in front of the user. An
-         adequate-width top-authority poster keeps priority. */
-      const sharpRescue=frameTrue.length&&frameTrue[0].m.width<420
-        ?frameTrue.find(x=>x.m.width>=500&&x.m.band<=frameTrue[0].m.band+0.01):null;
-      const pick=frameTrue.length?(sharpRescue||frameTrue[0])
-        :measured.slice().sort((a,b)=>(a.m?.band??9)-(b.m?.band??9)||a.i-b.i)[0]; /* unknown band sorts last, never as 0 */
-      chosen=pick?.u||null; chosenSrc=pick?.src??null;
-      /* Never visibly downgrade showing frame-true art: an
-         English-written square poster does not replace an exact
-         Korean/Japanese poster merely for language preference, and
-         a sharpness/shape retry that bypassed the showing art
-         (Jumanji) keeps the whole original when nothing frame-true
-         and sharper exists. Provisional suspect art that was NOT
-         bypassed still yields to the guarded chain. */
-      const chosenMeasure=measured.find(x=>x.u===chosen)?.m;
-      if((hitProven||hitBypassed)&&hitMeasure&&hitMeasure.band!=null&&hitMeasure.band<=0.012
-        &&(!chosenMeasure||chosenMeasure.band==null||chosenMeasure.band>hitMeasure.band+0.01)){ chosen=hit;
-        chosenSrc=measured.find(x=>x.u===hit)?.src??null; }
-      /* Proven showing art never visibly shrinks: a barred winner
-         does not replace it when its band is worse — or UNKNOWN
-         (measure timed out on weak network: Violent Night 2's
-         full-frame poster expanded to 0.80 art with bars and the
-         downgrade sealed for 24h). Keep showing art unsealed and
-         retry the proof later; stability beats a guessed swap. */
-      if(hitProven&&chosen&&chosen!==hit&&chosenMeasure&&chosenMeasure.band!=null&&chosenMeasure.band>0.012
-        &&(!hitMeasure||hitMeasure.band==null||chosenMeasure.band>hitMeasure.band+0.01)){
-        markPosterVariantTried(title,year,type,(tmdbUntried||tmdbFailed)?3e5:864e5); return hit; }
-      /* keeping bypassed provisional art for its ratio does not
-         prove its identity — return it unsealed, re-proof later */
-      if(chosen&&chosen===hit&&hitBypassed&&!hitProven) return hit;
-    }
+    /* 2026-12-28 SIMPLIFY: ONE server decision. Known art paints
+       instantly (caller), this runs in background and swaps
+       atomically once. No client source race, no oscillation. */
+    const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+    const j=await fetchProxyJson(`${base}/poster?title=${enc(title)}&year=${year||""}&type=${anim?"anime":(type||"movie")}${posterIdQuery}`,9000).catch(()=>null);
+    const chosen=j?.poster&&!bypass.has(posterCanon(j.poster))
+      &&(posterAllowed(title,j.poster,{year,type})||anim)?j.poster:null;
     if(chosen){
+      if(j.ratio>0) try{ window.__mmzSeedPosterMeasure(chosen,j.ratio,j.width,j.height); }catch{}
+      const m=await posterMeasure(chosen);
+      const band=m?.band??j.band??null;
+      const hitM=hit?await posterMeasure(hit):null;
+      /* never visibly downgrade showing frame-true art */
+      if(hit&&hit!==chosen&&hitM?.band!=null&&hitM.band<=0.012
+        &&(band==null||band>hitM.band+0.01)) return hit;
       if(anim) markAnimePosterVerified(chosen);
-      /* seal only a top-authority win; a fallback win (IMDb/AniList
-         transiently down, Wikipedia local art won) stays unsealed
-         and is re-proven within hours, so the famous poster can
-         still replace it — Fjord's Romanian art sealed this way. */
-      /* 2026-12-28: seal ONLY a measured frame-true win by TMDB
-         or the per-kind authority, and only once TMDB was
-         actually tried (key present). Barred art never seals;
-         while the key is missing re-proof is due in a day, not
-         30 days, so adding the secret heals posters by itself. */
-      const chosenM=measured.find(x=>x.u===chosen)?.m;
-      const chosenBand=chosenM?.band;
-      const sealWin=chosenBand!=null&&chosenBand<=0.004&&(chosenM?.width||0)>=420&&chosenSrc!=null&&chosenSrc<=1&&!tmdbUntried;
-      /* Blur seals ONLY on proof of absence: every ordered source
-         ran and answered, TMDB was tried and did not fail, every
-         candidate (incl. feed/embedded/showing) was pixel-measured
-         and none was full-content frame-true. Anything unknown or
-         failed keeps the old retry behaviour and quiet navy. */
-      const blurSeal=!opts.shapeOnly&&chosenBand!=null&&chosenBand>0.012
-        &&!tmdbUntried&&!tmdbFailed&&!posterSourceFailed
-        &&results.length>=ordered.length&&posterSourcesSettled>=ordered.length
-        &&measured.length>0&&measured.every(x=>x.m&&x.m.band!=null)
-        &&!measured.some(x=>x.m.band<=0.012)
-        &&(!hit||hitMeasure?.band!=null);
-      if(chosenBand!=null&&chosenBand<=0.012) clearPosterBlurDecision(title,year,type);
-      if(blurSeal){ markPosterBlurDecision(title,year,type,chosen,chosenBand);
-        markPosterVariantChecked(title,year,type,chosenBand,chosenM.width); }
-      else if(sealWin) markPosterVariantChecked(title,year,type,chosenBand,chosenM.width);
-      else markPosterVariantTried(title,year,type,(tmdbUntried||tmdbFailed||chosenBand==null)?3e5:(chosenBand>0.012?864e5:7*864e5));
-      posterCache[posterIdentityKey(title,year,type)]=chosen; schedulePosterCacheSave();
-      markPosterVerified(title,year,type);
-      return chosen; }
+      /* Only a measured frame-true winner, or a proven-blur winner,
+         may seal/cache/verify. Unknown or barred-unproven art never
+         overwrites showing art and never seals (oscillation root). */
+      if(band!=null&&band<=0.012){ clearPosterBlurDecision(title,year,type);
+        markPosterVariantChecked(title,year,type,band,m?.width||j.width||0);
+        posterCache[posterIdentityKey(title,year,type)]=chosen; schedulePosterCacheSave();
+        markPosterVerified(title,year,type); return chosen; }
+      if(j.blur&&band!=null&&band>0.012){
+        markPosterBlurDecision(title,year,type,chosen,band);
+        markPosterVariantChecked(title,year,type,band,m?.width||0);
+        posterCache[posterIdentityKey(title,year,type)]=chosen; schedulePosterCacheSave();
+        markPosterVerified(title,year,type); return chosen; }
+      markPosterVariantTried(title,year,type,3e5);
+      return hit||chosen; }
     if(typeof navigator==="undefined"||navigator.onLine!==false){
       _posterDecisionFailed.add(posterIdentityKey(title,year,type));
       markPosterVariantTried(title,year,type,3e5); /* a failed decision retries in minutes, not days */
@@ -10820,7 +10538,7 @@ const _visibleDirectBusy=new Set();
 function visibleDirect(){
   if(!navigator.onLine) return;
   const vh=window.innerHeight||800, now=Date.now(), jobs=[];
-  const due=k=>!_visibleDirectBusy.has(k)&&now-(_visibleDirectAt.get(k)||0)>(k.startsWith("r|")?30*60e3:5*60e3); /* honest-null rating (no RT) must not refetch every 5 min */
+  const due=k=>!_visibleDirectBusy.has(k)&&now-(_visibleDirectAt.get(k)||0)>5*60e3; /* visible missing rating/poster retries in minutes on weak network, never locked 30 min */
   const run=(k,fn)=>{ _visibleDirectBusy.add(k);
     jobs.push(Promise.resolve().then(fn).catch(()=>{})
       .finally(()=>{ _visibleDirectBusy.delete(k); _visibleDirectAt.set(k,Date.now()); })); };
@@ -10838,7 +10556,8 @@ function visibleDirect(){
     const barred=band!=null&&band>0.012&&!blurSealed; /* visible barred always re-decides (5-min session throttle): a day-long tried-gate left Bad Day/Ted Lasso barred+blurred */
     const thin=band!=null&&band>0.004&&!blurSealed;
     if(!barred&&!thin&&band!=null) continue; /* frame-true: leave it */
-    if(band==null&&img.naturalWidth) continue; /* loaded, measure pending in decision queue */
+    /* unknown band is NOT frame-true: a loaded poster whose content
+       was never measured still enters the one server decision */
     items.push({t,y,ty,imdb:img.dataset.posterImdb||null,dist:Math.abs((r.top+r.bottom)/2-vh/2)}); }
   for(const frame of document.querySelectorAll("[data-open-title],[data-card-title],[data-poster-frame-title]")){
     if(frame.classList?.contains("news-card")) continue;
@@ -18535,12 +18254,12 @@ async function fillRtLb(){
      if(c?.checked&&now-c.checked<30*60e3&&c.v>=222
        &&(!allNull||window.__mmzRatingsBypass.has(k))) return;
      if(allNull) window.__mmzRatingsBypass.add(k);
-     seen0.add(k); vis.push({t,y,ty,d:Math.abs((r.top+r.bottom)/2-vh0/2)}); });
+     seen0.add(k); vis.push({t,y,ty,imdb:el.dataset.cardImdb||null,d:Math.abs((r.top+r.bottom)/2-vh0/2)}); });
    vis.sort((a,b)=>a.d-b.d);
    const lane=vis.slice(0,24);
    if(lane.length){ rtLbRunning=true; let li=0;
      const lw=async()=>{ while(li<lane.length){ const x=lane[li++];
-       await fetchRatingsFor(x.t,x.y,x.ty).catch(()=>null); } };
+       await fetchRatingsFor(x.t,x.y,x.ty,x.imdb).catch(()=>null); } };
      await Promise.all([lw(),lw(),lw(),lw()]); rtLbRunning=false; }
  }catch{ rtLbRunning=false; }
  const need=x=>{
