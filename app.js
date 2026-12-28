@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v315-2026-12-28";
+const VERSION = "v316-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -1872,8 +1872,13 @@ img.poster-full,.poster-full-wrap::before{filter:none!important;background-color
      fills it; photo 72, name/character zones natural height with
      a 2-line minimum (2026-12-28 The Wire: fixed 34/30px boxes
      made a long multi-role character spill over the name and out
-     of the card) — text pushes the card taller, row neighbours
-     stretch equal, character pinned to the shared bottom.
+     of the card) — text pushes the card taller, every card in the
+     row stretches to the SAME unified height (Ahmad 2026-12-28:
+     «مقاس الكرت يرجع زي ما كان وموحد على كله»), and the character
+     zone grows to absorb any extra height with its text centred,
+     so no card keeps a dead gap at its bottom and nothing overlaps.
+     compactCharacter keeps one character to name + one short rank,
+     so the unified height stays compact.
    - audit guards: detail headings wrap, sev rows keep their
      columns at 320, episode summary numbers stay isolated. */
 .director-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-top:8px!important;align-items:stretch!important}
@@ -1888,9 +1893,10 @@ img.poster-full,.poster-full-wrap::before{filter:none!important;background-color
 .people-row .person-card{flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:5px!important;padding:11px 8px 10px!important;border-radius:16px!important;box-sizing:border-box!important;text-align:center!important}
 .people-row .person-card img,.people-row .person-card .person-fall{width:72px!important;height:72px!important;flex:0 0 72px!important;border-radius:50%!important;object-fit:cover!important;object-position:top!important}
 .people-row .person-name{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;height:auto!important;min-height:34px!important;flex:0 0 auto!important;font-size:13px!important;font-weight:800!important;line-height:1.3!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
-.people-row .person-char{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;height:auto!important;min-height:30px!important;flex:0 0 auto!important;margin-top:auto!important;font-size:11.5px!important;line-height:1.3!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
+.people-row .person-char{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;height:auto!important;min-height:30px!important;flex:1 1 auto!important;margin-top:0!important;font-size:11.5px!important;line-height:1.3!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
 @media(max-width:380px){.people-row>li{flex-basis:98px!important;width:98px!important}.people-row .person-card{padding-inline:6px!important}}
 .people-row .person-char-unknown{color:var(--dim,#a79fb5)!important;font-style:normal!important}
+.director-row-odd>.director-chip:last-child{justify-content:center!important}
 #detail h3{overflow-wrap:anywhere!important;text-wrap:balance!important}
 .ep-summary bdi{unicode-bidi:isolate!important;font-variant-numeric:tabular-nums!important}
 @media(max-width:340px){.sev-row{grid-template-columns:minmax(0,1fr) 76px 54px!important;gap:6px!important;font-size:12.5px!important}}
@@ -12198,6 +12204,35 @@ function personPhotoHtml(p,fallbackIcon,alt){
   const src=posterSized(p.photo,600);
   return `<span class="person-photo"><img src="${esc(src)}" alt="${esc(alt||"")}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${posterCors(src)} onload="window.__mmzPersonFit&&__mmzPersonFit(this)" onerror="this.parentElement.classList.add('person-fall');this.parentElement.textContent='${fallbackIcon}';this.remove()"></span>`;
 }
+/* Character variants of ONE person often repeat the same name under
+   changing ranks/titles (Lieutenant X / Major X / Colonel X), which
+   made cast cards several lines tall and left dead space in every
+   neighbour. Compact generally to the character name plus ONE short
+   rank only (Ahmad 2026-12-28: «اسم الشخصيه وخلاص», then «لو هتكتب
+   رتبه واحده ومختصره»): the longest common name suffix, preceded by
+   a single abbreviated rank — never the whole rank history. The
+   full original stays in title. Genuinely different characters
+   share no suffix and stay untouched. */
+const RANK_ABBR={Lieutenant:"Lt.",Detective:"Det.",Colonel:"Col.",Major:"Maj.",Sergeant:"Sgt.",Captain:"Capt.",Officer:"Officer",Inspector:"Insp.",Doctor:"Dr.",Professor:"Prof.",Deputy:"Dep.",Commissioner:"Commissioner",Chief:"Chief",Agent:"Agent",General:"Gen.",Admiral:"Adm.",Private:"Pvt.",Corporal:"Cpl."};
+function compactCharacter(raw){
+  const parts=[...new Set(String(raw||"").split(" / ").map(x=>x.trim()).filter(Boolean))];
+  if(parts.length<2) return parts[0]||"";
+  const words=parts.map(p=>p.split(/\s+/));
+  let suf=0;
+  while(words.every(w=>w.length>suf&&w[w.length-1-suf]===words[0][words[0].length-1-suf])) suf++;
+  if(suf<2) return parts.join(" / ");
+  const name=words[0].slice(words[0].length-suf).join(" ");
+  const prefixes=words.map(w=>w.slice(0,w.length-suf).join(" ")).filter(Boolean);
+  if(!prefixes.length) return name;
+  /* one rank only: the first (canonical) unless it is long, in
+     which case the shortest variant wins */
+  let rank=prefixes[0];
+  if(rank.split(/\s+/).length>2||rank.length>18)
+    rank=[...prefixes].sort((a,b)=>a.length-b.length)[0];
+  rank=rank.split(/\s+/).map(w=>RANK_ABBR[w]||w).join(" ");
+  if(rank.length>22) rank=rank.split(/\s+/).slice(0,2).join(" ");
+  return rank+" "+name;
+}
 function personBtn(p,cls,inner){ return `<button type="button" class="${cls}" data-person-id="${esc(p.id||"")}" data-person-name="${esc(p.name)}" data-person-photo="${esc(p.photo||"")}" aria-label="صفحة ${esc(p.name)}">${inner}</button>`; }
 function originDetailHtml(info){
   const o=originOfWork(info||{});
@@ -12275,7 +12310,7 @@ function peopleHtml(info){
   const dirs=makerList.length?`<h3>صنّاع العمل والإخراج 🎬</h3><div class="director-row${makerShown.length%2?" director-row-odd":""}">${makerShown.map(p=>personBtn(p,"director-chip",
     `${personPhotoHtml(p,"🎬","")}<span class="director-chip-txt"><span dir="ltr">${esc(p.name)}</span><small>${makerRoleAr(p)}</small></span>`)).join("")}</div>${makerList.length>makerShown.length?`<p class="dim" style="font-size:12px">يُعرض ${makerShown.length} من ${makerList.length} من الصنّاع والمخرجين.</p>`:""}`:"";
   const cast=info.cast?.length?`<h3>${info.type==="anime"?"المؤدون الصوتيون 🎙️":"الممثلون المشاركون 🎭"}</h3><ul class="people-row">${info.cast.map(p=>`<li>${personBtn(p,"person-card",
-    `${personPhotoHtml(p,"🎭","صورة "+p.name)}<span class="person-name" dir="ltr">${esc(p.name)}</span>${p.character&&!/^(?:self|himself|herself|themselves|unknown|uncredited|additional voices?)$/i.test(String(p.character).trim())?`<span class="person-char" dir="ltr">${esc(p.character)}</span>`:`<span class="person-char person-char-unknown">الشخصية غير معلنة بعد</span>`}`)}</li>`).join("")}</ul>`:"";
+    `${personPhotoHtml(p,"🎭","صورة "+p.name)}<span class="person-name" dir="ltr">${esc(p.name)}</span>${p.character&&!/^(?:self|himself|herself|themselves|unknown|uncredited|additional voices?)$/i.test(String(p.character).trim())?`<span class="person-char" dir="ltr" title="${esc(p.character)}">${esc(compactCharacter(p.character))}</span>`:`<span class="person-char person-char-unknown">الشخصية غير معلنة بعد</span>`}`)}</li>`).join("")}</ul>`:"";
   const castNote=info.castTruncated?`<p class="dim" style="font-size:12px">يُعرض ${esc(info.castReturned||(info.cast||[]).length)} من ${esc(info.castTotal||"")} من الطاقم.</p>`:"";
   return originDetailHtml(data)+family+dirs+cast+castNote;
 }
