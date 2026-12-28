@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v304-2026-12-28";
+const VERSION = "v305-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2362,19 +2362,34 @@ try{
  const POSTER_SEL="img.pimg,img.libimg,.mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.film-card img,img.pimg-detail,.diary-poster img,.follow-poster img,.condensed-poster img,img.top-rated-img,img.sug-poster,img.rel-poster";
  const retrySoon=img=>{ const run=()=>{ try{ window.__mmzPosterRetry&&window.__mmzPosterRetry(img); }catch{} };
    if(window.requestIdleCallback) requestIdleCallback(run,{timeout:2500}); else setTimeout(run,900); };
- /* Blur fill presentation only: the sealed decision registry
-    (window.__mmzPosterBlurDecision, defined with the canonical
-    poster state below) decides WHETHER; this only paints it.
-    No decision = no blur, ever — barred art awaiting a decision
-    stays behind the honest placeholder / quiet navy, and a
-    frame-true poster never gets a blurred backdrop. */
+ /* Blur fill is the default presentation (root redesign
+    2026-12-28): only proven full-content 2:3 art skips it. */
  const applyPosterBlur=(img,src)=>{
   try{
    if(!img||!src) return;
    const title=img.dataset.posterTitle; if(!title) return;
-   const blur=!!(window.__mmzPosterBlurDecision
-     &&window.__mmzPosterBlurDecision(title,Number(img.dataset.posterYear)||null,
-       img.dataset.posterType||null,src));
+   /* 2026-12-28 ROOT REDESIGN (Ahmad: «عالج المشكله من جذورها...
+      ولو مفيش حل طبق الblur»): blur fill is the DEFAULT
+      presentation for every poster not PROVEN full-content 2:3.
+      The old gate (blur only after a sealed complete-pass proof
+      that no full variant exists) meant barred art awaiting a
+      decision painted navy bands — the exact defect in every
+      screenshot — and its else-branch even removed --poster-bg.
+      Now: measured band (pixel content, overrides file ratio so
+      baked padding still blurs) or loaded file ratio proves full
+      (band<=1.2%) => no blur needed, art fills the frame. Barred,
+      unknown, unmeasured, or sealed => blurred same-poster fill
+      behind the whole sharp contain poster, no repeated borders.
+      A later full variant simply covers/removes it. No navy band
+      can ever paint, whatever the decision state. */
+   let _band=null;
+   try{ const _ck=window.__mmzPosterCanon?window.__mmzPosterCanon(src):src;
+     if(window.__mmzPosterBand&&window.__mmzPosterBand.has(_ck))
+       _band=window.__mmzPosterBand.get(_ck); }catch{}
+   if(_band==null&&img.naturalWidth&&img.naturalHeight){
+     const _r=img.naturalWidth/img.naturalHeight;
+     _band=1-Math.min(_r,2/3)/Math.max(_r,2/3); }
+   const blur=!(_band!=null&&_band<=0.012);
    let wrap=img.parentElement;
    let frameWrap=wrap&&wrap.matches&&wrap.matches(".mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster,.news-img.is-poster,[data-poster-frame-title],.poster-blur-frame")?wrap:null;
    if(blur&&!frameWrap&&img.parentNode){
@@ -2390,8 +2405,9 @@ try{
    }
    if(frameWrap){
      frameWrap.classList.toggle("poster-blur-fill",blur);
-     if(blur) frameWrap.style.setProperty("--poster-bg",`url("${String(src).replace(/"/g,"%22")}")`);
-     else frameWrap.style.removeProperty("--poster-bg");
+     /* --poster-bg is NEVER removed: it is the fill source, and
+        removing it was what left navy bands. Full art covers it. */
+     frameWrap.style.setProperty("--poster-bg",`url("${String(src).replace(/"/g,"%22")}")`);
    }
    img.classList.toggle("poster-blur-main",blur);
   }catch{} };
@@ -9525,9 +9541,10 @@ const clearPosterBlurDecision=(title,year,type)=>{
   if(delete posterBlurDecisions[posterIdentityKey(title,year,type)])
     try{ store.set("poster-blur-v288",posterBlurDecisions); }catch{} };
 try{ window.__mmzPosterBlurDecision=(t,y,ty,u)=>!!posterBlurDecision(t,y,ty,u); }catch{}
-/* Measured-barred alone NEVER means blur (Bad Day/Ted Lasso/
-   Jumanji all have full TMDB variants): blur paints only from a
-   sealed complete-pass proof that no full variant exists. */
+/* Presentation (root redesign 2026-12-28): blur fill is the
+   default for barred/unknown art; the sealed decision now only
+   stops re-deciding, it no longer gates the fill. A full TMDB
+   variant, when it lands, covers the fill and removes it. */
 /* Persist measured bands across refresh: first paint already knows
    frame-true vs barred, so blur/full presentation is stable and no
    placeholder/barred stage repeats after refresh or epoch bump. */
