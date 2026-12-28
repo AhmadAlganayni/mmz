@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v313-2026-12-28";
+const VERSION = "v314-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -1035,6 +1035,10 @@ dialog#detail::backdrop{background:#05040a!important}
 .ep-panel{display:block!important;margin-top:4px!important;padding-top:6px!important;border-top:1px solid rgba(232,179,75,.22)!important}
 .ep-panel[hidden]{display:none!important}
 .ep-row.open{border-color:rgba(232,179,75,.55)!important}
+/* Episode story arrow follows state: down closed, up open (Ahmad 2026-12-28). */
+.ep-story-arrow{display:inline-block;min-width:1em;text-align:center}
+.ep-story-arrow::after{content:"▾"}
+.ep-row.open .ep-story-arrow::after{content:"▴"}
 .ep-heat{padding:10px!important}
 .ep-cell{min-height:30px!important;font-size:11.5px!important}
 @media(max-width:360px){.season-chip{min-height:32px!important;padding:3px 10px!important;font-size:12.5px!important}.ep-title{font-size:13.5px!important}}
@@ -1865,9 +1869,11 @@ img.poster-full,.poster-full-wrap::before{filter:none!important;background-color
      height, photo slot fixed, name/role one column, long names
      wrap inside their own cell, never push neighbours.
    - cast: the <li> owns the fixed basis and stretches; the card
-     fills it; photo 72, name zone exactly 2 lines, character
-     zone exactly 2 lines pinned after it — every card the same
-     height and every baseline aligned at 320/360/412.
+     fills it; photo 72, name/character zones natural height with
+     a 2-line minimum (2026-12-28 The Wire: fixed 34/30px boxes
+     made a long multi-role character spill over the name and out
+     of the card) — text pushes the card taller, row neighbours
+     stretch equal, character pinned to the shared bottom.
    - audit guards: detail headings wrap, sev rows keep their
      columns at 320, episode summary numbers stay isolated. */
 .director-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-top:8px!important;align-items:stretch!important}
@@ -1881,8 +1887,8 @@ img.poster-full,.poster-full-wrap::before{filter:none!important;background-color
 .people-row>li{flex:0 0 106px!important;width:106px!important;display:flex!important;scroll-snap-align:start!important;margin:0!important;padding:0!important}
 .people-row .person-card{flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:5px!important;padding:11px 8px 10px!important;border-radius:16px!important;box-sizing:border-box!important;text-align:center!important}
 .people-row .person-card img,.people-row .person-card .person-fall{width:72px!important;height:72px!important;flex:0 0 72px!important;border-radius:50%!important;object-fit:cover!important;object-position:top!important}
-.people-row .person-name{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;height:34px!important;min-height:34px!important;flex:0 0 34px!important;font-size:13px!important;font-weight:800!important;line-height:1.3!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
-.people-row .person-char{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;height:30px!important;min-height:30px!important;flex:0 0 30px!important;margin-top:auto!important;font-size:11.5px!important;line-height:1.3!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
+.people-row .person-name{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;height:auto!important;min-height:34px!important;flex:0 0 auto!important;font-size:13px!important;font-weight:800!important;line-height:1.3!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
+.people-row .person-char{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;height:auto!important;min-height:30px!important;flex:0 0 auto!important;margin-top:auto!important;font-size:11.5px!important;line-height:1.3!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
 @media(max-width:380px){.people-row>li{flex-basis:98px!important;width:98px!important}.people-row .person-card{padding-inline:6px!important}}
 .people-row .person-char-unknown{color:var(--dim,#a79fb5)!important;font-style:normal!important}
 #detail h3{overflow-wrap:anywhere!important;text-wrap:balance!important}
@@ -12464,7 +12470,7 @@ function episodesHtml(m,data){
       <button type="button" class="ep-check" data-ep-toggle="${esc(sn.season)}-${esc(e.episode)}" aria-pressed="${on}" aria-label="${on?"ألغِ مشاهدة":"علّم بأنني شاهدت"} الحلقة ${esc(e.episode)} من الموسم ${esc(sn.season)}">${on?"✓":"○"}</button>
       <span class="ep-main"><button type="button" class="ep-open" data-ep-open="${esc(sn.season)}-${esc(e.episode)}" aria-expanded="false" aria-label="افتح الحلقة ${esc(e.episode)} من الموسم ${esc(sn.season)}${e.title?": "+esc(e.title):""}">
       <span class="ep-title"><span class="ep-num">الحلقة <bdi dir="ltr">${esc(e.episode)}</bdi></span> · <span class="ep-name">${e.title&&!/^(?:episode\s*#|tba$)/i.test(e.title)?`<bdi dir="ltr">${esc(e.title)}</bdi>`:`<span class="dim">اسم الحلقة غير معلن بعد</span>`}</span>${_up?` <span class="ep-upcoming">لم تُعرض بعد · تُعرض في ${esc(dateLabelAr(e.airDate))}</span>`:""}</span>
-      <span class="ep-meta">${e.airDate?dateLabelAr(e.airDate):"موعد غير معلن"}${e.runtimeMin?` · ${e.runtimeMin} دقيقة`:""} · <span dir="ltr">★ ${e.imdbRating!=null?Number(e.imdbRating).toFixed(1)+"/10":"—"}</span> · قصة الحلقة ▾</span>
+      <span class="ep-meta">${e.airDate?dateLabelAr(e.airDate):"موعد غير معلن"}${e.runtimeMin?` · ${e.runtimeMin} دقيقة`:""} · <span dir="ltr">★ ${e.imdbRating!=null?Number(e.imdbRating).toFixed(1)+"/10":"—"}</span> · قصة الحلقة <span class="ep-story-arrow" aria-hidden="true"></span></span>
       </button><span class="ep-panel" hidden><span class="ep-syn"></span></span>
       </span></li>`; }).join("")}</ul></details>`; }).join("");
 }

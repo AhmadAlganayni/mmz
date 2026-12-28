@@ -70,7 +70,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=313" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=314" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3404,6 +3404,10 @@ dialog#detail::backdrop{background:#05040a!important}
 .ep-panel{display:block!important;margin-top:4px!important;padding-top:6px!important;border-top:1px solid rgba(232,179,75,.22)!important}
 .ep-panel[hidden]{display:none!important}
 .ep-row.open{border-color:rgba(232,179,75,.55)!important}
+/* Episode story arrow follows state: down closed, up open (Ahmad 2026-12-28). */
+.ep-story-arrow{display:inline-block;min-width:1em;text-align:center}
+.ep-story-arrow::after{content:"▾"}
+.ep-row.open .ep-story-arrow::after{content:"▴"}
 .ep-heat{padding:10px!important}
 .ep-cell{min-height:30px!important;font-size:11.5px!important}
 @media(max-width:360px){.season-chip{min-height:32px!important;padding:3px 10px!important;font-size:12.5px!important}.ep-title{font-size:13.5px!important}}
@@ -4237,9 +4241,11 @@ img.poster-full,.poster-full-wrap::before{filter:none!important;background-color
      height, photo slot fixed, name/role one column, long names
      wrap inside their own cell, never push neighbours.
    - cast: the <li> owns the fixed basis and stretches; the card
-     fills it; photo 72, name zone exactly 2 lines, character
-     zone exactly 2 lines pinned after it — every card the same
-     height and every baseline aligned at 320/360/412.
+     fills it; photo 72, name/character zones natural height with
+     a 2-line minimum (2026-12-28 The Wire: fixed 34/30px boxes
+     made a long multi-role character spill over the name and out
+     of the card) — text pushes the card taller, row neighbours
+     stretch equal, character pinned to the shared bottom.
    - audit guards: detail headings wrap, sev rows keep their
      columns at 320, episode summary numbers stay isolated. */
 .director-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-top:8px!important;align-items:stretch!important}
@@ -4253,8 +4259,8 @@ img.poster-full,.poster-full-wrap::before{filter:none!important;background-color
 .people-row>li{flex:0 0 106px!important;width:106px!important;display:flex!important;scroll-snap-align:start!important;margin:0!important;padding:0!important}
 .people-row .person-card{flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:5px!important;padding:11px 8px 10px!important;border-radius:16px!important;box-sizing:border-box!important;text-align:center!important}
 .people-row .person-card img,.people-row .person-card .person-fall{width:72px!important;height:72px!important;flex:0 0 72px!important;border-radius:50%!important;object-fit:cover!important;object-position:top!important}
-.people-row .person-name{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;height:34px!important;min-height:34px!important;flex:0 0 34px!important;font-size:13px!important;font-weight:800!important;line-height:1.3!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
-.people-row .person-char{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;height:30px!important;min-height:30px!important;flex:0 0 30px!important;margin-top:auto!important;font-size:11.5px!important;line-height:1.3!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
+.people-row .person-name{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;height:auto!important;min-height:34px!important;flex:0 0 auto!important;font-size:13px!important;font-weight:800!important;line-height:1.3!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
+.people-row .person-char{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;height:auto!important;min-height:30px!important;flex:0 0 auto!important;margin-top:auto!important;font-size:11.5px!important;line-height:1.3!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
 @media(max-width:380px){.people-row>li{flex-basis:98px!important;width:98px!important}.people-row .person-card{padding-inline:6px!important}}
 .people-row .person-char-unknown{color:var(--dim,#a79fb5)!important;font-style:normal!important}
 #detail h3{overflow-wrap:anywhere!important;text-wrap:balance!important}
@@ -4830,7 +4836,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=313&retry="+Date.now();
+      s.src="app.js?v=314&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -4851,7 +4857,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
   function loadApp(){
     if(loaded) return; loaded=true;
     var s=document.createElement("script");
-    s.src="app.js?v=313";
+    s.src="app.js?v=314";
     s.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
     document.body.appendChild(s);
   }
