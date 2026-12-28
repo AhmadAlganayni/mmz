@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v310-2026-12-28";
+const VERSION = "v311-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -18329,7 +18329,7 @@ async function detailSection(title,year,name){
   if(!["titleInfo","where","episodes"].includes(name)) return null; /* ratings/reviews/related are not in the core bundle: waiting for it only delayed them */
   const pr=_detailBundles.get(detailBundleKey(title,year));
   if(!pr) return null;
-  const j=await pr.catch(()=>null);
+  const j=await Promise.race([pr.catch(()=>null),new Promise(r=>setTimeout(()=>r(null),15000))]); /* bundle must never gate a section: fallback starts if bundle slow */
   return j?.[name]??null;
 }
 const _proxyInflight=new Map();
@@ -18409,19 +18409,14 @@ async function fetchProxyJson(url,timeoutMs=20000,opts={}){
        the network — every non-detail heavy proxy read waits for
        close; detail calls queue by priority, bundle first. */
     if(!opts.detail&&["/cards","/poster","/genre","/releases","/news","/trending","/awards","/boxoffice","/onthisday","/ratings-lookup","/title-info","/episodes","/where","/reviews","/related"].includes(parsed.pathname)){
-      while(detailIsOpen(document.querySelector("#detail"))&&!opts.signal?.aborted)
-        await new Promise(r=>setTimeout(r,1000));
+      const _gate0=Date.now();
+      while(detailIsOpen(document.querySelector("#detail"))&&!opts.signal?.aborted&&Date.now()-_gate0<15000)
+        await new Promise(r=>setTimeout(r,1000)); /* bounded gate: background never starves/deadlocks indefinitely */
     }
-    if(_prio!=null&&opts.detail){
-      /* priority, not FIFO: reviews/related (35s x2) queued first
-         starved cast/where/episodes behind them on weak network
-         (Harry Potter 17:58 every core section تعذّر) */
-      const q=window.__mmzDetailQ||(window.__mmzDetailQ={run:false,items:[]});
-      await new Promise(res=>{ q.items.push({p:_prio,res}); q.items.sort((a,b)=>a.p-b.p);
-        if(!q.run){ q.run=true; (async()=>{ while(q.items.length){ const it=q.items.shift(); it.res();
-          await new Promise(r=>{ q.done=r; }); } q.run=false; })(); } });
-      try{ return await oneHost(host); } finally{ q.done&&q.done(); }
-    }
+    /* Queue removed (Ahmad audit): sequential detail queue let one
+       slow bundle/section starve every later section until تعذّر.
+       Detail sections run parallel, each own Worker budget; bundle
+       is one call, fallbacks race it after 15s (detailSection). */
     try{ return await oneHost(host); }
     catch(e){ if(opts.signal?.aborted) throw e;
       throw new Error("تعذّر من خادم MMZ ["+(e?.message||"error")+"] بعد إعادة المحاولة"); }
