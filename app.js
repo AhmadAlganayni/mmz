@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v283-2026-12-28";
+const VERSION = "v284-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -9367,9 +9367,11 @@ const posterVariantTriedAt=(()=>{ const v=store.get("poster-variant-try",{});
    after 30 days) can ever change it. */
 const posterVariantFresh=(title,year,type)=>
   !!posterVariantCheckedAt[posterIdentityKey(title,year,type)];
+const POSTER_POLICY_EPOCH="2026-12-28-tmdb-live";
 const posterVariantRetryDue=(title,year,type)=>{
   const v=posterVariantTriedAt[posterIdentityKey(title,year,type)];
-  const at=typeof v==="number"?v:(v?.at||0), ms=typeof v==="number"?7*864e5:(v?.ms||7*864e5);
+  if(!v||v.epoch!==POSTER_POLICY_EPOCH) return true; /* tries recorded before TMDB went live never block healing */
+  const at=v.at||0, ms=v.ms||7*864e5;
   return Date.now()-at>=ms; };
 const markPosterVariantChecked=(title,year,type)=>{
   posterVariantCheckedAt[posterIdentityKey(title,year,type)]=Date.now();
@@ -9377,7 +9379,7 @@ const markPosterVariantChecked=(title,year,type)=>{
   try{ store.set("poster-canon-v278",posterVariantCheckedAt);
        store.set("poster-variant-try",posterVariantTriedAt); }catch{} };
 const markPosterVariantTried=(title,year,type,retryMs)=>{
-  posterVariantTriedAt[posterIdentityKey(title,year,type)]={at:Date.now(),ms:retryMs||7*864e5};
+  posterVariantTriedAt[posterIdentityKey(title,year,type)]={at:Date.now(),ms:retryMs||7*864e5,epoch:POSTER_POLICY_EPOCH};
   try{ store.set("poster-variant-try",posterVariantTriedAt); }catch{} };
 const animePosterTrusted=u=>!!u&&!posterPrintCover(u)
   &&(/s4\.anilist\.co/i.test(u)||animePosterVerified.has(posterCanon(u)));
@@ -9802,17 +9804,24 @@ async function fetchPoster(title,year,type,opts={}){
   if(knownPoster&&posterAuthorityHost(knownPoster,title,{year,type})
      &&!bypass.has(posterCanon(knownPoster))&&posterAllowed(title,knownPoster,{year,type})
      &&(!hit||posterCanon(knownPoster)===posterCanon(hit))){
-    posterCache[posterIdentityKey(title,year,type)]=knownPoster; schedulePosterCacheSave();
-    markPosterVerified(title,year,type); /* measured decision seals, not the feed */
-    return knownPoster; }
+    /* Authority HOST is not frame truth: a TMDB feed variant can
+       itself be 0.80 barred art (Bad Day). Only measured frame-true
+       feed art short-circuits; barred art enters the decision as a
+       candidate so TMDB all-variants can replace it. */
+    const km=await posterMeasure(knownPoster);
+    if(km&&km.band<=0.035){
+      posterCache[posterIdentityKey(title,year,type)]=knownPoster; schedulePosterCacheSave();
+      markPosterVerified(title,year,type);
+      if(!posterVariantFresh(title,year,type)) markPosterVariantChecked(title,year,type);
+      return knownPoster; } }
   /* non-authority feed art stays a measured fallback candidate
      below; it never short-circuits the canonical decision */
   /* v179: opts.verify re-proves provisional (embedded/title-cache/
      library) art through the guarded chain even when art is showing;
      a plain fetch returns the showing art. */
   if(hit&&!opts.recheck&&!opts.verify&&!bypass.has(posterCanon(hit))
-     &&(posterVerified.has(posterIdentityKey(title,year,type))
-        ||posterAuthorityHost(hit,title,{year,type}))) return hit;
+     &&posterVerified.has(posterIdentityKey(title,year,type))
+     &&posterVariantFresh(title,year,type)) return hit;
   /* provisional non-authority art does not end the lookup: the
      canonical authority decides, once, before first paint */
   const fetchKey=posterIdentityKey(title,year,type)+(opts.verify||opts.recheck?"|verify":"");
@@ -10170,7 +10179,7 @@ async function fetchPoster(title,year,type,opts={}){
       const chosenBand=measured.find(x=>x.u===chosen)?.m?.band;
       const sealWin=chosenBand!=null&&chosenBand<=0.035&&chosenSrc!=null&&chosenSrc<=1&&!tmdbUntried;
       if(sealWin) markPosterVariantChecked(title,year,type);
-      else markPosterVariantTried(title,year,type,tmdbUntried?864e5:7*864e5);
+      else markPosterVariantTried(title,year,type,(tmdbUntried||chosenBand==null||chosenBand>0.035)?864e5:7*864e5);
       posterCache[posterIdentityKey(title,year,type)]=chosen; schedulePosterCacheSave();
       markPosterVerified(title,year,type);
       return chosen; }
@@ -10617,32 +10626,29 @@ async function loadPosters(){
      always non-empty, so the canonical decision never ran and
      barred legacy art stayed). Visible re-proof runs alongside
      the missing batch, capped at 6 works / 2 workers as before. */
-  try{ if(!window.__mmzPosterVerify){ const seen=new Set(),queue=[]; let verifyTruncated=false;
+  try{ if(!window.__mmzPosterVerify){ const seen=new Set(),cand=[];
     for(const img of document.querySelectorAll("img[data-poster-title]")){
-      if(queue.length>=6){ verifyTruncated=true; break; } /* cap breaks: no rect scan of the whole page */
       const t=img.dataset.posterTitle;
       const y=Number(img.dataset.posterYear)||null,ty=img.dataset.posterType||"movie";
       const k=posterIdentityKey(t,y,ty);
-      if(!t||seen.has(k)) continue; seen.add(k);
-      /* a seal on BARRED art (pre-TMDB epoch) is not a seal:
-         measured from the loaded img itself, it re-enters the
-         canonical decision once and can heal to true 2:3 */
+      if(!t||seen.has(k)) continue;
+      const r=img.getBoundingClientRect(); if(r.bottom<0||r.top>vh+200) continue;
+      seen.add(k);
       const _band=(img.naturalWidth&&img.naturalHeight)
         ?posterBand(img.naturalWidth/img.naturalHeight):null;
-      if(posterVerified.has(k)&&_band!=null&&_band>0.035){ /* queue below */ }
-      else if(posterVerified.has(k)&&(posterVariantFresh(t,y,ty)
-        ||!posterVariantRetryDue(t,y,ty))) continue;
-      const r=img.getBoundingClientRect(); if(r.bottom<0||r.top>vh+200) continue;
+      const barred=_band!=null&&_band>0.035;
+      /* Barred art re-enters once per policy epoch / retry window,
+         never every pass: the same first barred cards used to refill
+         the 6-slot queue forever and starve Bad Day/Ted Lasso. */
+      if(posterVerified.has(k)&&posterVariantFresh(t,y,ty)&&!barred) continue;
+      if(!posterVariantRetryDue(t,y,ty)) continue;
       const before=rawPosterFor(t,{year:y,type:ty});
-      const embedded=POSTERS[t]&&before&&posterCanon(before)===posterCanon(POSTERS[t]);
       const landscape=img.naturalWidth&&img.naturalHeight&&img.naturalWidth/img.naturalHeight>1.05
         &&!img.classList.contains("pimg-detail");
-      /* Every unsealed visible poster gets its ONE canonical
-         decision (embedded batch art included — it is not the
-         authority source); sealed art never re-proves. */
-      const suspect=true;
-      queue.push([t,y,ty,img.classList.contains("loaded")?1:0,landscape?before:null]); }
-    queue.sort((a,b)=>a[3]-b[3]);
+      cand.push([t,y,ty,img.classList.contains("loaded")?1:0,landscape?before:null,
+        Math.abs((r.top+r.bottom)/2-vh/2),barred?0:1]); }
+    cand.sort((a,b)=>a[6]-b[6]||a[5]-b[5]||a[3]-b[3]);
+    const queue=cand.slice(0,6), verifyTruncated=cand.length>6;
     if(queue.length){ window.__mmzPosterVerify=true;
       (async()=>{ let _vi=0; const _vw=async()=>{ while(_vi<Math.min(queue.length,6)){ const [t,y,ty,,landArt]=queue[_vi++];
           const before=rawPosterFor(t,{year:y,type:ty});
@@ -18110,6 +18116,25 @@ function ratingsUniverse(){
 async function fillRtLb(){
  if(rtLbRunning||!navigator.onLine)return;
  const now=Date.now();
+ /* Visible fast lane BEFORE the 1261-title universe scan: Chef /
+    Ted Lasso sat «—» behind the whole pool although their ratings
+    exist. What Ahmad sees fetches first, paints in place. */
+ try{ const vh0=window.innerHeight||800, seen0=new Set(), vis=[];
+   document.querySelectorAll("[data-card-title]").forEach(el=>{
+     const t=el.dataset.cardTitle,y=Number(el.dataset.cardYear)||null,ty=el.dataset.cardType||"movie";
+     const k=ratingsKey(t,y,ty); if(!t||seen0.has(k)) return;
+     const r=el.getBoundingClientRect(); if(r.bottom<0||r.top>vh0+200) return;
+     const m=mergedRatings(t,y); if(m.imdb!=null&&m.rt!=null&&m.lb!=null) return;
+     const c=ratingsCacheEntry(t,y,ty);
+     if(c?.checked&&now-c.checked<30*60e3&&c.v>=222) return;
+     seen0.add(k); vis.push({t,y,ty,d:Math.abs((r.top+r.bottom)/2-vh0/2)}); });
+   vis.sort((a,b)=>a.d-b.d);
+   const lane=vis.slice(0,24);
+   if(lane.length){ rtLbRunning=true; let li=0;
+     const lw=async()=>{ while(li<lane.length){ const x=lane[li++];
+       await fetchRatingsFor(x.t,x.y,x.ty).catch(()=>null); } };
+     await Promise.all([lw(),lw(),lw(),lw()]); rtLbRunning=false; }
+ }catch{ rtLbRunning=false; }
  const need=x=>{
    const r=mergedRatings(x.title,x.year);
    if(r.imdb!=null&&r.rt!=null&&r.lb!=null
@@ -18150,7 +18175,7 @@ async function fillRtLb(){
  const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
  let i=0;
  const worker=async()=>{
-  while(i<todo.length&&!failed){
+  while(i<todo.length){ /* one failure never stops the batch */
    const x=todo[i++];
    try{
     const lib0=libByTitle(x.title,x.year);
