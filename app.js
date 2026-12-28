@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v293-2026-12-28";
+const VERSION = "v294-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -3878,26 +3878,30 @@ function captureScrollAnchor(){
       const r=c.getBoundingClientRect();
       if(r.bottom>72&&r.top<vh) return {title:c.dataset.cardTitle,
         year:c.dataset.cardYear||"",top:r.top,inSide,
+        sec:c.closest("section")?.id||"",
         y:window.scrollY||0,sideY:side?side.scrollTop:0};
     }
     return {title:null,y:window.scrollY||0,sideY:side?side.scrollTop:0,inSide};
   }catch{ return null; }
 }
 function restoreScrollAnchor(a){
-  if(!a) return;
+  if(!a) return false;
   try{
     if(a.title){
       const side=document.querySelector("#sideViewBody");
       const root=(a.inSide&&side)?side:document;
-      for(const c of root.querySelectorAll("[data-card-title]")){
-        if(c.dataset.cardTitle!==a.title) continue;
-        if((c.dataset.cardYear||"")!==a.year) continue;
-        const delta=c.getBoundingClientRect().top-a.top;
+      /* same title can sit in several sections: the section the
+         anchor came from wins, never the first DOM neighbour */
+      const cards=[...root.querySelectorAll("[data-card-title]")]
+        .filter(c=>c.dataset.cardTitle===a.title&&(c.dataset.cardYear||"")===a.year);
+      const card=(a.sec&&cards.find(c=>c.closest("section")?.id===a.sec))||cards[0];
+      if(card){
+        const delta=card.getBoundingClientRect().top-a.top;
         if(Math.abs(delta)>1){
           if(a.inSide&&side) side.scrollTop+=delta;
           else window.scrollBy({top:delta,behavior:"instant"});
         }
-        return;
+        return true;
       }
     }
     /* anchor card left the list (rated out of recommendations):
@@ -3906,7 +3910,8 @@ function restoreScrollAnchor(a){
       if(side&&Math.abs(side.scrollTop-a.sideY)>1) side.scrollTop=a.sideY; }
     else if(Math.abs((window.scrollY||0)-a.y)>1)
       window.scrollTo({top:a.y,behavior:"instant"});
-  }catch{}
+    return true;
+  }catch{ return false; }
 }
 function refreshSectionById(id,htmlFn,opts){
   const el=document.getElementById(id);
@@ -6882,8 +6887,9 @@ function captureAppPlace(){
 function _applyAppPlace(p){
   if(!p) return;
   try{
-    if(p.anchor&&typeof restoreScrollAnchor==="function") restoreScrollAnchor(p.anchor);
-    else if(p.homeY&&Math.abs((window.scrollY||0)-p.homeY)>1)
+    const anchored=p.anchor&&typeof restoreScrollAnchor==="function"
+      &&restoreScrollAnchor(p.anchor);
+    if(!anchored&&p.homeY&&Math.abs((window.scrollY||0)-p.homeY)>1)
       window.scrollTo({top:p.homeY,behavior:"instant"});
     const rowEls=[...document.querySelectorAll("#app .hrow,#app .people-row")];
     for(const saved of p.rows||[]){
@@ -6918,8 +6924,9 @@ function armAppPlaceRestore(p){
       _appPlaceObserver.observe(appEl,{childList:true,subtree:true}); }
   }
   const stop=()=>{ if(token===_appPlaceToken) cancelAppPlaceRestore(); };
-  document.addEventListener("pointerdown",stop,{once:true,passive:true,capture:true});
-  document.addEventListener("touchstart",stop,{once:true,passive:true,capture:true});
+  /* a mere touch on return must not cancel restoration before
+     async sections land; only real scroll intent ends it */
+  document.addEventListener("touchmove",stop,{once:true,passive:true,capture:true});
   document.addEventListener("wheel",stop,{once:true,passive:true,capture:true});
   document.addEventListener("keydown",stop,{once:true,capture:true});
   _appPlaceTimer=setTimeout(stop,15000);
@@ -6943,6 +6950,24 @@ window.addEventListener("pageshow",e=>{
    entries rebuilt so Back still walks one step at a time. */
 const NAV_KEY="nav-v151";
 let _navLast="";
+/* 2026-12-28 (Ahmad: leaving and returning landed at home top):
+   the snapshot lived only in async IndexedDB, and the pagehide
+   flush handler was registered BEFORE the nav save handler, so a
+   process kill could abort the write and the next boot read no
+   (or a stale) snapshot and opened home from the top. The small
+   snapshot also lands synchronously in localStorage; boot reads
+   the newest of the two. User data itself stays in IndexedDB. */
+function readNavSnap(){
+  let a=null,b=null;
+  try{ a=store.get(NAV_KEY,null); }catch{}
+  try{ b=JSON.parse(localStorage.getItem("mmz-nav-rescue")||"null"); }catch{}
+  if(a&&b) return (b.at||0)>(a.at||0)?b:a;
+  return a||b||null;
+}
+function clearNavSnap(){
+  try{ store.remove(NAV_KEY); }catch{}
+  try{ localStorage.removeItem("mmz-nav-rescue"); }catch{}
+}
 function _frameSnap(f,place){
   if(!f) return null;
   const p=place&&typeof place==="object"?place:(f.place||{scroll:typeof place==="number"?place:(f.scroll||0),rows:[],anchor:null});
@@ -6956,7 +6981,7 @@ function saveNavNow(){
     const frames=[...detailStack.map(f=>_frameSnap(f)),...(currentFrame&&detailIsOpen(d)?[_frameSnap(currentFrame,captureDetailPlace(d))]:[])].filter(Boolean);
     const snap={at:Date.now(),backgrounded:document.hidden||!!window.__mmzBackgrounded,
       homeScroll:window.scrollY||0,
-      search:(()=>{ const v=inp?inp.value:""; if(!v) return ""; try{ return readSearchHistory().some(h=>foldSearchQuery(h.q)===foldSearchQuery(v))?v:""; }catch{ return ""; } })(),view:state.view||null,viewScroll:body?body.scrollTop:0,
+      search:inp?inp.value:"",view:state.view||null,viewScroll:body?body.scrollTop:0,
       genreBrowse:state.genreBrowse||null,statsList:state.statsList||null,viewAll:state.viewAll||null,viewAllCategory:state.viewAllCategory||"all",viewAllLimit:state.pageLimits.viewAll||30,
       animationFilter:state.animationFilter||"all",arabAsianFilter:state.arabAsianFilter||"all",
       drawer:!!state.drawer,drawerTab:state.drawerTab||null,drawerScroll:dr?dr.scrollTop:0,
@@ -6965,8 +6990,11 @@ function saveNavNow(){
     const empty=!snap.view&&!snap.drawer&&!frames.length&&!snap.search&&snap.homeScroll<40;
     const key=JSON.stringify({...snap,at:0});
     if(key===_navLast) return; _navLast=key;
-    if(empty) store.remove(NAV_KEY);
-    else store.set(NAV_KEY,snap);
+    if(empty) clearNavSnap();
+    else { store.set(NAV_KEY,snap);
+      try{ localStorage.setItem("mmz-nav-rescue",JSON.stringify(snap)); }catch{}
+      if(document.hidden||window.__mmzBackgrounded)
+        try{ _flushIdbPending(); }catch{} }
   }catch{}
 }
 let _navTimer=null;
@@ -6980,8 +7008,8 @@ document.addEventListener("visibilitychange",()=>{
 window.addEventListener("pagehide",()=>{ window.__mmzBackgrounded=true; saveNavNow(); });
 /* perf: no periodic nav write — click/input/scroll-end/hide/pagehide cover every real change */
 function restoreNav(){
-  let snap=null; try{ snap=store.get(NAV_KEY,null); }catch{}
-  if(!snap||Date.now()-(snap.at||0)>864e5){ try{store.remove(NAV_KEY);}catch{} return false; }
+  const snap=readNavSnap();
+  if(!snap||Date.now()-(snap.at||0)>864e5){ clearNavSnap(); return false; }
   if(/[?&](u|listdata)=/.test(location.search)) return false; /* shared link wins */
   try{
     if(snap.genreBrowse) state.genreBrowse=snap.genreBrowse;
@@ -7540,9 +7568,11 @@ setInterval(()=>{
   if(pendingBackgroundRender&&!modalOpen()&&!overlayPointerDown
     &&Date.now()-lastScrollAt>900){
     pendingBackgroundRender=false; render(); }
-  if(pendingUpdateVersion&&!modalOpen()&&!state.undo
-    &&Date.now()-lastInteractAt>3000&&Date.now()-lastScrollAt>3000
-    &&typeof applyPendingUpdate==="function") applyPendingUpdate();
+  /* 2026-12-28 (Ahmad: return landed on loading screen, then home
+     top): this 1s timer applied a pending update by RELOADING the
+     live session once idle — undoing the resume rule above. A live
+     session is never reloaded automatically; pendingUpdateVersion
+     waits for the next cold open (boot check) or manual check. */
 },1000);
 /* Direct sign-in card, inline under its account card. One open at a
    time; back closes the card first, then the drawer. Scrolling stays
@@ -10132,7 +10162,7 @@ async function fetchPoster(title,year,type,opts={}){
        instantly (caller), this runs in background and swaps
        atomically once. No client source race, no oscillation. */
     const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-    const j=await fetchProxyJson(`${base}/poster?title=${enc(title)}&year=${year||""}&type=${anim?"anime":(type||"movie")}${posterIdQuery}`,9000).catch(()=>null);
+    const j=await fetchProxyJson(`${base}/poster?title=${enc(title)}&year=${year||""}&type=${anim?"anime":(type||"movie")}${posterIdQuery}`,12000,{attempts:2}).catch(()=>null);
     const chosen=j?.poster&&!bypass.has(posterCanon(j.poster))
       &&(posterAllowed(title,j.poster,{year,type})||anim)?j.poster:null;
     if(chosen){
@@ -10157,6 +10187,14 @@ async function fetchPoster(title,year,type,opts={}){
         posterCache[posterIdentityKey(title,year,type)]=chosen; schedulePosterCacheSave();
         markPosterVerified(title,year,type); return chosen; }
       markPosterVariantTried(title,year,type,3e5);
+      /* identity-proven server pick that is no worse than the
+         showing barred art paints now, unsealed: returning the
+         barred hit while a full variant sat unmeasured (measure
+         timeout) or a less-barred pick existed left Bad Day /
+         Violent Night 2 / Jumanji barred on Ahmad's phone. The
+         next decision still seals only measured truth. */
+      if(chosen!==hit&&(band==null||hitM?.band==null||band<=hitM.band+0.01))
+        return chosen;
       return hit||chosen; }
     if(typeof navigator==="undefined"||navigator.onLine!==false){
       _posterDecisionFailed.add(posterIdentityKey(title,year,type));
@@ -20908,11 +20946,11 @@ try{
      restore it (24h expiry inside restoreNav). Only a snapshot
      with no background marker — a deliberate close/reopen — still
      opens home from the top. */
-  const bgSnap=(()=>{ try{ const s=store.get(NAV_KEY,null);
-    return s&&s.backgrounded&&Date.now()-(s.at||0)<=864e5?s:null; }catch{ return null; } })();
+  const bgSnap=(()=>{ const s=readNavSnap();
+    return s&&s.backgrounded&&Date.now()-(s.at||0)<=864e5?s:null; })();
   const restorePlace=updateRestore||!!bgSnap;
   if(!restorePlace){
-    try{ store.remove(NAV_KEY); }catch{}
+    clearNavSnap();
     try{ sessionStorage.removeItem("mmz-restore-overlay"); }catch{}
     state.view=null; state.viewOpener=null; state.drawer=false;
     state.drawerTarget=null; detailStack=[]; currentFrame=null; _navLast="";
