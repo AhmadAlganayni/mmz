@@ -70,7 +70,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=317" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=318" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -3408,6 +3408,22 @@ dialog#detail::backdrop{background:#05040a!important}
 .ep-story-arrow{display:inline-block;min-width:1em;text-align:center}
 .ep-story-arrow::after{content:"▾"}
 .ep-row.open .ep-story-arrow::after{content:"▴"}
+/* Episode page (Ahmad 2026-12-28): same design language as the
+   work detail page — hero, action states, rating tiles, people
+   rows — plus prev/next episode navigation. */
+.ep-page-hero .detail-title{overflow-wrap:anywhere}
+.ep-page-series{font-weight:800;color:#ffd76a}
+.ep-page-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.ep-page-nav button{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:start;min-height:56px;padding:9px 12px;border-radius:14px;border:1px solid rgba(232,179,75,.35);background:linear-gradient(155deg,rgba(232,179,75,.07),rgba(11,30,61,.28));color:inherit;font:inherit;cursor:pointer;min-width:0}
+.ep-page-nav button:disabled{opacity:.38;cursor:default}
+.ep-page-nav small{color:var(--dim,#a79fb5);font-size:11.5px;font-weight:700}
+.ep-page-nav b{font-size:13.5px;line-height:1.3;overflow-wrap:anywhere}
+.ep-page-nav .ep-nav-next{align-items:flex-end;text-align:end}
+.ep-page-facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.ep-page-fact{border:1px solid rgba(232,179,75,.22);border-radius:14px;padding:9px 12px;background:linear-gradient(155deg,rgba(232,179,75,.05),rgba(11,30,61,.24))}
+.ep-page-fact small{display:block;color:var(--dim,#a79fb5);font-size:11.5px;font-weight:700}
+.ep-page-fact b{font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+@media(max-width:340px){.ep-page-nav,.ep-page-facts{grid-template-columns:minmax(0,1fr)}}
 .ep-heat{padding:10px!important}
 .ep-cell{min-height:30px!important;font-size:11.5px!important}
 @media(max-width:360px){.season-chip{min-height:32px!important;padding:3px 10px!important;font-size:12.5px!important}.ep-title{font-size:13.5px!important}}
@@ -4731,6 +4747,16 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 .person-hero p{overflow-wrap:anywhere!important;text-wrap:balance!important;padding-inline:8px!important;box-sizing:border-box!important}
 .filmography .film-card{min-width:0!important}
 .filmography .film-meta,.filmography .film-rate,.filmography .film-upcoming{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;text-align:center!important;overflow-wrap:anywhere!important;line-height:1.45!important}
+/* 2026-12-28 person works year fixed (Ahmad screenshot J.K. Rowling
+   works, 19:16: «نخلي موقع سنة الانتاج ثابت فوق التقييم مش بيتحرك
+   مع موقع العنوان»). Root: margin-top:auto sat on the rating alone,
+   so the year line rode up/down with each title's line count and the
+   gap to the rating varied per card. Now the auto margin sits on
+   .film-meta, pinning year+rating as one unit to the card bottom —
+   same baseline across the row whatever the title length; the rating
+   follows directly under the year. Identical app/index. */
+.filmography .film-meta{margin-top:auto!important}
+.filmography .film-rate,.filmography .film-upcoming{margin-top:0!important}
 
 .search-head p{text-wrap:balance!important}
 .disc-types{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
@@ -4856,7 +4882,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=317&retry="+Date.now();
+      s.src="app.js?v=318&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -4877,7 +4903,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
   function loadApp(){
     if(loaded) return; loaded=true;
     var s=document.createElement("script");
-    s.src="app.js?v=317";
+    s.src="app.js?v=318";
     s.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
     document.body.appendChild(s);
   }

@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v317-2026-12-28";
+const VERSION = "v318-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -1039,6 +1039,22 @@ dialog#detail::backdrop{background:#05040a!important}
 .ep-story-arrow{display:inline-block;min-width:1em;text-align:center}
 .ep-story-arrow::after{content:"▾"}
 .ep-row.open .ep-story-arrow::after{content:"▴"}
+/* Episode page (Ahmad 2026-12-28): same design language as the
+   work detail page — hero, action states, rating tiles, people
+   rows — plus prev/next episode navigation. */
+.ep-page-hero .detail-title{overflow-wrap:anywhere}
+.ep-page-series{font-weight:800;color:#ffd76a}
+.ep-page-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.ep-page-nav button{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:start;min-height:56px;padding:9px 12px;border-radius:14px;border:1px solid rgba(232,179,75,.35);background:linear-gradient(155deg,rgba(232,179,75,.07),rgba(11,30,61,.28));color:inherit;font:inherit;cursor:pointer;min-width:0}
+.ep-page-nav button:disabled{opacity:.38;cursor:default}
+.ep-page-nav small{color:var(--dim,#a79fb5);font-size:11.5px;font-weight:700}
+.ep-page-nav b{font-size:13.5px;line-height:1.3;overflow-wrap:anywhere}
+.ep-page-nav .ep-nav-next{align-items:flex-end;text-align:end}
+.ep-page-facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.ep-page-fact{border:1px solid rgba(232,179,75,.22);border-radius:14px;padding:9px 12px;background:linear-gradient(155deg,rgba(232,179,75,.05),rgba(11,30,61,.24))}
+.ep-page-fact small{display:block;color:var(--dim,#a79fb5);font-size:11.5px;font-weight:700}
+.ep-page-fact b{font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+@media(max-width:340px){.ep-page-nav,.ep-page-facts{grid-template-columns:minmax(0,1fr)}}
 .ep-heat{padding:10px!important}
 .ep-cell{min-height:30px!important;font-size:11.5px!important}
 @media(max-width:360px){.season-chip{min-height:32px!important;padding:3px 10px!important;font-size:12.5px!important}.ep-title{font-size:13.5px!important}}
@@ -2359,6 +2375,16 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 .person-hero p{overflow-wrap:anywhere!important;text-wrap:balance!important;padding-inline:8px!important;box-sizing:border-box!important}
 .filmography .film-card{min-width:0!important}
 .filmography .film-meta,.filmography .film-rate,.filmography .film-upcoming{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;text-align:center!important;overflow-wrap:anywhere!important;line-height:1.45!important}
+/* 2026-12-28 person works year fixed (Ahmad screenshot J.K. Rowling
+   works, 19:16: «نخلي موقع سنة الانتاج ثابت فوق التقييم مش بيتحرك
+   مع موقع العنوان»). Root: margin-top:auto sat on the rating alone,
+   so the year line rode up/down with each title's line count and the
+   gap to the rating varied per card. Now the auto margin sits on
+   .film-meta, pinning year+rating as one unit to the card bottom —
+   same baseline across the row whatever the title length; the rating
+   follows directly under the year. Identical app/index. */
+.filmography .film-meta{margin-top:auto!important}
+.filmography .film-rate,.filmography .film-upcoming{margin-top:0!important}
 
 .search-head p{text-wrap:balance!important}
 .disc-types{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
@@ -6868,9 +6894,9 @@ function captureDetailPlace(d){
   const rowEls=[...d.querySelectorAll(".hrow,.people-row,.filmography,.director-row")];
   const rows=rowEls.map((row,i)=>({key:_detailRowKey(row,i,rowEls),left:row.scrollLeft||0}));
   const active=document.activeElement;
-  let anchorEl=active&&d.contains(active)?active.closest("[data-card-title],[data-film-title],[data-person-id]"):null;
+  let anchorEl=active&&d.contains(active)?active.closest("[data-card-title],[data-film-title],[data-person-id],[data-ep-row]"):null;
   if(!anchorEl){
-    anchorEl=[...d.querySelectorAll("[data-card-title],[data-film-title],[data-person-id]")]
+    anchorEl=[...d.querySelectorAll("[data-card-title],[data-film-title],[data-person-id],[data-ep-row]")]
       .find(el=>{ const r=el.getBoundingClientRect(); return r.bottom>dr.top+8&&r.top<dr.bottom-8; })||null;
   }
   let anchor=null;
@@ -6879,6 +6905,7 @@ function captureDetailPlace(d){
     anchor={title:anchorEl.dataset.cardTitle||anchorEl.dataset.filmTitle||null,
       year:anchorEl.dataset.cardYear||anchorEl.dataset.filmYear||"",
       personId:anchorEl.dataset.personId||null,
+      epRow:anchorEl.dataset.epRow||null,
       section:anchorEl.closest("[id]")?.id||"",
       offset:r.top-dr.top};
   }
@@ -6895,8 +6922,9 @@ function _applyDetailPlace(d,place){
   const a=place.anchor;
   if(a){
     const scope=a.section?d.querySelector("#"+CSS.escape(a.section)):d;
-    const candidates=scope?[...scope.querySelectorAll("[data-card-title],[data-film-title],[data-person-id]")]:[];
-    const el=candidates.find(x=>a.personId?x.dataset.personId===a.personId
+    const candidates=scope?[...scope.querySelectorAll("[data-card-title],[data-film-title],[data-person-id],[data-ep-row]")]:[];
+    const el=candidates.find(x=>a.epRow?x.dataset.epRow===a.epRow
+      :a.personId?x.dataset.personId===a.personId
       :((x.dataset.cardTitle||x.dataset.filmTitle)===a.title
         &&String(x.dataset.cardYear||x.dataset.filmYear||"")===String(a.year||"")));
     if(el){
@@ -7048,7 +7076,11 @@ function _frameSnap(f,place){
   if(!f) return null;
   const p=place&&typeof place==="object"?place:(f.place||{scroll:typeof place==="number"?place:(f.scroll||0),rows:[],anchor:null});
   if(f.kind==="person") return {kind:"person",id:f.id,name:f.name,photo:f.photo||null,scroll:p.scroll||0,place:p};
-  const m=f.movie||{}; return {kind:"movie",title:m.title,year:m.year||null,type:m.type||"movie",
+  const m=f.movie||{};
+  if(f.kind==="episode") return {kind:"episode",title:m.title,year:m.year||null,type:m.type||"series",
+    originalTitle:m.originalTitle||null,imdbId:imdbIdOf(m),anilistId:anilistIdOf(m),
+    season:f.season,episode:f.episode,scroll:p.scroll||0,place:p};
+  return {kind:"movie",title:m.title,year:m.year||null,type:m.type||"movie",
     originalTitle:m.originalTitle||null,imdbId:imdbIdOf(m),anilistId:anilistIdOf(m),scroll:p.scroll||0,place:p};
 }
 function saveNavNow(){
@@ -7105,15 +7137,24 @@ function restoreNav(){
     if(snap.drawer&&typeof openDrawer==="function") openDrawer(snap.drawerTab||"settings",snap.drawerTab||"settings");
     armAppPlaceRestore(snap.place||{homeY:snap.homeScroll||0,anchor:null,rows:[],
       sideY:snap.viewScroll||0,drawerY:snap.drawerScroll||0,suggestY:0,sheetY:0});
-    const frames=(snap.frames||[]).filter(f=>f&&(f.kind==="person"?f.id:f.title));
+    const frames=(snap.frames||[]).filter(f=>f&&(f.kind==="person"?f.id:f.kind==="episode"?(f.title&&f.season&&f.episode):f.title));
     if(frames.length){
+      const toMovie=f=>findMovie(f.title,f.year)||normalizeWorkItem({id:"temp-"+f.title,title:f.title,year:f.year||null,type:f.type||"movie",originalTitle:f.originalTitle||null,imdbId:f.imdbId||null,anilistId:f.anilistId||null,status:null,rating:null,fav:false,note:"",poster:posterFor(f.title,{year:f.year,type:f.type}),_temp:true});
       const toFrame=f=>f.kind==="person"?{kind:"person",id:f.id,name:f.name,photo:f.photo||null,scroll:f.scroll||0,place:f.place||{scroll:f.scroll||0,rows:[],anchor:null}}
-        :{kind:"movie",movie:findMovie(f.title,f.year)||normalizeWorkItem({id:"temp-"+f.title,title:f.title,year:f.year||null,type:f.type||"movie",originalTitle:f.originalTitle||null,imdbId:f.imdbId||null,anilistId:f.anilistId||null,status:null,rating:null,fav:false,note:"",poster:posterFor(f.title,{year:f.year,type:f.type}),_temp:true}),scroll:f.scroll||0,place:f.place||{scroll:f.scroll||0,rows:[],anchor:null}};
+        :f.kind==="episode"?{kind:"episode",movie:toMovie(f),season:f.season,episode:f.episode,data:null,scroll:f.scroll||0,place:f.place||{scroll:f.scroll||0,rows:[],anchor:null}}
+        :{kind:"movie",movie:toMovie(f),scroll:f.scroll||0,place:f.place||{scroll:f.scroll||0,rows:[],anchor:null}};
       detailStack=frames.slice(0,-1).map(toFrame);
       const last=frames[frames.length-1], d=$("#detail");
       frames.forEach(()=>history.pushState({mmzDetail:"restore"},"")); detailPushed=true;
       const lastPlace=last.place||{scroll:last.scroll||0,rows:[],anchor:null};
       if(last.kind==="person") openPerson(last.id,last.name,null,lastPlace,true,last.photo||null);
+      else if(last.kind==="episode"){ const f=toFrame(last);
+        const cachedEp=episodesCache[infoKey({...f.movie,title:canonTitle(f.movie.title)})]?.data;
+        if(cachedEp?.seasons?.length) openEpisodePage(f.movie,cachedEp,f.season,f.episode,{restoring:true,place:lastPlace});
+        else fetchEpisodes(f.movie).then(data=>{
+          if(data?.seasons?.length) openEpisodePage(f.movie,data,f.season,f.episode,{restoring:true,place:lastPlace});
+          else openDetail(f.movie,lastPlace);
+        }).catch(()=>openDetail(f.movie,lastPlace)); }
       else { const f=toFrame(last); openDetail(f.movie,lastPlace); }
     }
     _navLast=""; saveNavSoon();
@@ -7134,6 +7175,12 @@ function detailBackInternal(){
   if(!prev){ currentFrame=null; detailPushed=false; cancelDetailPlaceRestore(); closeDetailDialog(d); saveNavSoon(); return; }
   const place=prev.place||{scroll:prev.scroll||0,rows:[],anchor:null};
   if(prev.kind==="person"){ openPerson(prev.id,prev.name,null,place,true,prev.photo||null); }
+  else if(prev.kind==="episode"){
+    if(prev.data?.seasons?.length) openEpisodePage(prev.movie,prev.data,prev.season,prev.episode,{restoring:true,place});
+    else fetchEpisodes(prev.movie).then(data=>{
+      if(data?.seasons?.length) openEpisodePage(prev.movie,data,prev.season,prev.episode,{restoring:true,place});
+      else openDetail(prev.movie,place);
+    }).catch(()=>openDetail(prev.movie,place)); }
   else { openDetail(prev.movie,place); }
   saveNavSoon();
 }
@@ -12326,7 +12373,17 @@ function wirePersonButtons(root,fromMovie){
   root.querySelectorAll("[data-person-id]").forEach(b=>b.onclick=()=>openPerson(b.dataset.personId,b.dataset.personName,fromMovie,0,false,b.dataset.personPhoto));
 }
 const PROF_AR={Director:"مخرج",Actor:"ممثل",Actress:"ممثلة",Writer:"كاتب",Producer:"منتج",Composer:"ملحن",Cinematographer:"مدير تصوير",Editor:"مونتير","Voice Actor":"مؤدي صوتي",Creator:"صانع العمل",Mangaka:"مؤلف مانغا","Original Creator":"المؤلف الأصلي","Additional Crew":"طاقم إضافي","Animation Department":"قسم الرسوم المتحركة",Animator:"رسّام رسوم متحركة","Art Department":"قسم الفن","Art Director":"مدير فني","Assistant Director":"مساعد مخرج","Camera Department":"قسم الكاميرا","Casting Director":"مدير اختيار الممثلين","Costume Designer":"مصمم أزياء","Editorial Department":"قسم المونتاج","Location Management":"إدارة مواقع التصوير","Makeup Artist":"فنان مكياج","Music Department":"قسم الموسيقى","Production Designer":"مصمم إنتاج","Script Department":"قسم السيناريو","Sound Department":"قسم الصوت","Stunts":"مشاهد خطرة","Transportation Department":"قسم النقل","Visual Effects":"مؤثرات بصرية","Executive Producer":"منتج منفذ","Series Director":"مخرج مسلسل","Showrunner":"مشرف عام على العمل",Host:"مقدم",Presenter:"مقدم",Self:"بشخصه",Guest:"ضيف","Soundtrack":"موسيقى تصويرية",Thanks:"شكر خاص","Animation Director":"مخرج رسوم متحركة","Character Design":"تصميم شخصيات",Music:"موسيقى","Theme Song Performance":"أداء أغنية الشارة","Original Character Design":"تصميم الشخصيات الأصلي","Storyboard":"لوحات قصصية","Key Animation":"رسوم مفتاحية","In-Between Animation":"رسوم وسيطة","Background Art":"فن الخلفيات","Color Design":"تصميم ألوان","Sound Director":"مخرج صوت","Script":"سيناريو","Series Composition":"تكوين المسلسل","Episode Director":"مخرج حلقة","Chief Animation Director":"مشرف الرسوم المتحركة الرئيسي","Mechanical Design":"تصميم ميكانيكي","Art Setting":"إعداد فني"};
-const profAr=p=>PROF_AR[p]||PROF_AR[String(p||"").trim()]||"طاقم العمل";
+/* Gendered professions (Ahmad 2026-12-28, J.K. Rowling shown
+   «كاتب · منتج · طاقم إضافي»): the map was masculine-only even
+   though personGender already knew female (نبذة عنها/وُلدت).
+   Feminine forms override by known gender; unknown keeps the
+   generic form. «Additional Crew» is IMDb's catch-all misc
+   category, not a profession — never shown; unknown categories
+   are hidden rather than labelled «طاقم العمل». */
+const PROF_AR_F={Director:"مخرجة",Writer:"كاتبة",Producer:"منتجة",Composer:"ملحنة",Cinematographer:"مديرة تصوير",Editor:"مونتيرة","Voice Actor":"مؤدية صوتية",Creator:"صانعة العمل",Mangaka:"مؤلفة مانغا","Original Creator":"المؤلفة الأصلية",Animator:"رسّامة رسوم متحركة","Art Director":"مديرة فنية","Assistant Director":"مساعدة إخراج","Casting Director":"مديرة اختيار الممثلين","Costume Designer":"مصممة أزياء","Makeup Artist":"فنانة مكياج","Production Designer":"مصممة إنتاج","Executive Producer":"منتجة منفذة","Series Director":"مخرجة مسلسل",Showrunner:"مشرفة عامة على العمل",Host:"مقدمة",Presenter:"مقدمة",Self:"بشخصها",Guest:"ضيفة","Animation Director":"مخرجة رسوم متحركة","Sound Director":"مخرجة صوت","Episode Director":"مخرجة حلقة","Chief Animation Director":"مشرفة الرسوم المتحركة الرئيسية"};
+const profAr=(p,gender)=>{ const k=String(p||"").trim();
+  if(/^(?:additional crew|miscellaneous(?: additional crew)?)$/i.test(k)) return "";
+  return (gender==="f"&&PROF_AR_F[k])||PROF_AR[k]||""; };
 const MONTHS_PERSON_AR=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 function personDateAr(v){ const m=String(v||"").match(/^(\d{4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?/); if(!m) return v||"";
   return m[3]?`${Number(m[3])} ${MONTHS_PERSON_AR[Number(m[2])-1]} ${m[1]}`:m[2]?`${MONTHS_PERSON_AR[Number(m[2])-1]} ${m[1]}`:m[1]; }
@@ -12425,7 +12482,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
   d.innerHTML=`<button type="button" class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
     <div class="person-hero">${data.photo?`<img src="${esc(posterSized(data.photo,600))}" alt="" onerror="this.outerHTML='<span class=person-fall>🎭</span>'" decoding="async" style="border-radius:18px;object-fit:contain;object-position:center">`:`<span class="person-fall">🎭</span>`}
     <h2 dir="ltr">${esc(data.name)}</h2>
-    <p class="dim" style="margin:0">${[...new Set((data.professions||[]).map(profAr))].join(" · ")}</p>
+    <p class="dim" style="margin:0">${[...new Set((data.professions||[]).map(p=>profAr(p,personGender(data))).filter(Boolean))].join(" · ")}</p>
     ${data.birthDate?`<p class="dim person-fact">${personGender(data)==="f"?"وُلدت":personGender(data)==="m"?"وُلد":"تاريخ الميلاد:"} ${esc(personDateAr(data.birthDate))}</p>`:""}
     ${data.birthLocation?`<p class="dim person-fact">مكان الميلاد: <bdi dir="ltr">${esc(data.birthLocation)}</bdi></p>`:""}
     ${data.deathDate?`<p class="dim person-fact">${personGender(data)==="f"?"توفيت":personGender(data)==="m"?"توفي":"تاريخ الوفاة:"} ${esc(personDateAr(data.deathDate))}</p>`:""}</div>
@@ -12499,7 +12556,7 @@ function episodeHeatmapHtml(data,set){
       <span><i class="ep-cell h-mid" style="width:12px;height:12px;min-height:12px"></i>6.5+</span>
       <span><i class="ep-cell h-low" style="width:12px;height:12px;min-height:12px"></i>أقل</span>
       <span><i class="ep-cell h-none" style="width:12px;height:12px;min-height:12px"></i>لا تقييم</span>
-      <span>الإطار الأبيض = شاهدتها · اضغط خلية للوصول لحلقتها</span>
+      <span>الإطار الأبيض = شاهدتها · اضغط خلية لفتح صفحة حلقتها</span>
     </div></div>`;
 }
 function episodesHtml(m,data){
@@ -12525,10 +12582,10 @@ function episodesHtml(m,data){
       const _up=e.airDate&&e.airDate>localIsoDay();
       return `<li class="ep-row${on?" on":""}" data-ep-row="${esc(sn.season)}-${esc(e.episode)}">
       <button type="button" class="ep-check" data-ep-toggle="${esc(sn.season)}-${esc(e.episode)}" aria-pressed="${on}" aria-label="${on?"ألغِ مشاهدة":"علّم بأنني شاهدت"} الحلقة ${esc(e.episode)} من الموسم ${esc(sn.season)}">${on?"✓":"○"}</button>
-      <span class="ep-main"><button type="button" class="ep-open" data-ep-open="${esc(sn.season)}-${esc(e.episode)}" aria-expanded="false" aria-label="افتح الحلقة ${esc(e.episode)} من الموسم ${esc(sn.season)}${e.title?": "+esc(e.title):""}">
+      <span class="ep-main"><button type="button" class="ep-open" data-ep-open="${esc(sn.season)}-${esc(e.episode)}" aria-label="افتح صفحة الحلقة ${esc(e.episode)} من الموسم ${esc(sn.season)}${e.title?": "+esc(e.title):""}">
       <span class="ep-title"><span class="ep-num">الحلقة <bdi dir="ltr">${esc(e.episode)}</bdi></span> · <span class="ep-name">${e.title&&!/^(?:episode\s*#|tba$)/i.test(e.title)?`<bdi dir="ltr">${esc(e.title)}</bdi>`:`<span class="dim">اسم الحلقة غير معلن بعد</span>`}</span>${_up?` <span class="ep-upcoming">لم تُعرض بعد · تُعرض في ${esc(dateLabelAr(e.airDate))}</span>`:""}</span>
-      <span class="ep-meta">${e.airDate?dateLabelAr(e.airDate):"موعد غير معلن"}${e.runtimeMin?` · ${e.runtimeMin} دقيقة`:""} · <span dir="ltr">★ ${e.imdbRating!=null?Number(e.imdbRating).toFixed(1)+"/10":"—"}</span> · قصة الحلقة <span class="ep-story-arrow" aria-hidden="true"></span></span>
-      </button><span class="ep-panel" hidden><span class="ep-syn"></span></span>
+      <span class="ep-meta">${e.airDate?dateLabelAr(e.airDate):"موعد غير معلن"}${e.runtimeMin?` · ${e.runtimeMin} دقيقة`:""} · <span dir="ltr">★ ${e.imdbRating!=null?Number(e.imdbRating).toFixed(1)+"/10":"—"}</span> · صفحة الحلقة <span aria-hidden="true">‹</span></span>
+      </button>
       </span></li>`; }).join("")}</ul></details>`; }).join("");
 }
 async function fetchEpisodes(m){
@@ -12580,21 +12637,18 @@ function wireEpisodes(d,m,ensureLib){
         if(boxEl) boxEl.open=true;
         box.querySelectorAll("[data-season-chip]").forEach(c=>{ const on=c.dataset.seasonChip===sn;
           c.classList.toggle("on",on); c.setAttribute("aria-expanded",String(on)); });
-        const row=box.querySelector(`[data-ep-row="${sn}-${ep}"]`);
-        if(row){ mmzScrollIntoView(row,{block:"center"});
-          row.classList.remove("flash"); void row.offsetWidth; row.classList.add("flash");
-          const openBtn=row.querySelector("[data-ep-open]");
-          if(openBtn&&openBtn.getAttribute("aria-expanded")!=="true") toggleEpOpen(box,ctx,data,openBtn); }
+        openEpisodePage(ctx.m,data,Number(sn),Number(ep));
         return; }
       const b=e.target.closest?.("[data-ep-toggle]");
       if(b){ e.preventDefault(); e.stopPropagation();
         toggleEpisode(box,ctx,data,b); return; }
-      /* v184 (Ahmad 21:52): tapping the episode itself opens it —
-         its panel (synopsis) drops open in place, one at a time;
-         only the circle marks watched. */
+      /* Ahmad 2026-12-28: tapping the episode opens its full
+         page (info/ratings/story/cast/prev-next); only the
+         circle marks watched. */
       const openBtn=e.target.closest?.("[data-ep-open]")||e.target.closest?.("[data-ep-row]")?.querySelector("[data-ep-open]");
       if(openBtn){ e.preventDefault(); e.stopPropagation();
-        toggleEpOpen(box,ctx,data,openBtn); }
+        const [sn,ep]=openBtn.dataset.epOpen.split("-").map(Number);
+        openEpisodePage(ctx.m,data,sn,ep); }
     });
   }
   const paint=data=>{
@@ -12725,29 +12779,193 @@ function persistEpisodeMark(box,pend){
     paintEpState(box,data,before);
     notify("⚠ تعذّر تعليم الحلقة الآن — أعد المحاولة."); }
 }
-async function toggleEpOpen(box,ctx,data,b){
-  const [season,episode]=b.dataset.epOpen.split("-").map(Number);
-  const ep=data.seasons.find(x=>x.season===season)?.episodes.find(x=>x.episode===episode);
-  const row=b.closest("[data-ep-row]"), panel=row?.querySelector(".ep-panel");
-  const span=panel?.querySelector(".ep-syn"); if(!ep||!panel||!span) return;
-  const opening=panel.hidden;
-  /* one episode open at a time — the list stays compact */
-  box.querySelectorAll(".ep-panel:not([hidden])").forEach(x=>{ if(x!==panel) x.hidden=true; });
-  box.querySelectorAll("[data-ep-open][aria-expanded='true']").forEach(x=>{ if(x!==b) x.setAttribute("aria-expanded","false"); });
-  box.querySelectorAll(".ep-row.open").forEach(x=>{ if(x!==row) x.classList.remove("open"); });
-  panel.hidden=!opening; b.setAttribute("aria-expanded",String(opening));
-  row.classList.toggle("open",opening);
-  if(!opening||span.textContent) return;
-  if(!ep.synopsis){ span.textContent="قصة هذه الحلقة غير منشورة بعد في المصادر — ستظهر هنا فور نشرها."; return; }
-  span.textContent="جارٍ جلب القصة…";
-  /* v206: synopsis exists (English) — translation service failure
-     must not read as «unavailable». Retry once; if Arabic still
-     fails, show the English synopsis labelled, and clear the
-     panel text so reopening retries the Arabic. */
-  let ar=ep.synopsisAr||await translateAr(ep.synopsis.slice(0,500)).catch(()=>null);
-  if(!ar){ await new Promise(r=>setTimeout(r,1200)); ar=await translateAr(ep.synopsis.slice(0,500)).catch(()=>null); }
-  if(ar){ ep.synopsisAr=ar; episodesCache[ctx.key]={at:Date.now(),data}; store.set("episodes127",episodesCache); span.textContent=cleanSynopsis(ar); }
-  else { span.textContent=""; span.innerHTML=`<span dir="ltr" style="display:block;text-align:left">${esc(cleanSynopsis(ep.synopsis))}</span><span class="dim" style="font-size:11.5px">القصة بالإنجليزية — تعذّرت ترجمتها الآن، أغلق الحلقة وافتحها للمحاولة مجددًا.</span>`; }
+/* ===== Episode page (Ahmad 2026-12-28) =====
+   «الضغط على الحلقه يدخلك لصفحتها بكل معلوماتها وتقييماتها
+   زي صفحة العمل» — tapping an episode opens its own full page in
+   the same design as the work detail page (hero, actions, rating
+   tiles, story, makers/cast), with previous/next episode, inside
+   the same navigation stack: Back returns to the series at the
+   exact place (scroll + rows + the episode row anchored), a
+   person opened from here backs to this episode, and a killed
+   process restores the episode frame from the nav snapshot.
+   Episode cast/directors come from /title-info by the EPISODE's
+   own IMDb id (identity-checked server-side); when that is
+   unavailable the series cast shows, honestly labelled. */
+function episodeOrder(data){
+  return (data?.seasons||[]).flatMap(sn=>(sn.episodes||[]).map(e=>({...e,season:sn.season})));
+}
+function episodeNeighbors(data,season,episode){
+  const o=episodeOrder(data);
+  const i=o.findIndex(e=>e.season===season&&e.episode===episode);
+  return {index:i,total:o.length,current:i>=0?o[i]:null,
+    prev:i>0?o[i-1]:null,next:i>=0&&i<o.length-1?o[i+1]:null};
+}
+function episodeRank(data,season,episode){
+  const rated=episodeOrder(data).filter(e=>e.imdbRating!=null)
+    .sort((a,b)=>b.imdbRating-a.imdbRating||(b.votes||0)-(a.votes||0));
+  const i=rated.findIndex(e=>e.season===season&&e.episode===episode);
+  return i>=0?{rank:i+1,of:rated.length}:null;
+}
+try{ window.__mmzEpisodeNeighbors=episodeNeighbors; window.__mmzEpisodeRank=episodeRank; }catch{}
+function ensureLibFor(m){
+  const cur=findMovie(m.title,m.year); if(cur) return cur;
+  const created=addMovie(m.title,m.year,m.type,"saved",m.ext||null,posterFor(m.title,m),m);
+  if(created&&!m._temp){ created.fav=!!m.fav; created.note=m.note||"";
+    if(m.progress) created.progress=m.progress;
+    if(m.watchedEpisodes) created.watchedEpisodes=m.watchedEpisodes;
+    if(m.aniStatus) created.aniStatus=m.aniStatus; save(); }
+  return created;
+}
+/* Same watched semantics as the episode list (marking marks all
+   previous, unmarking cancels it and everything after) through
+   the same persistence path, so list/page/diary never diverge. */
+function markEpisodeWatched(m,data,season,episode,turningOn){
+  const ordered=data.seasons.flatMap(sn=>sn.episodes.map(e=>[sn.season,e.episode]));
+  const orderIdx=new Map(ordered.map(([sn,ep],i)=>[epKey(sn,ep),i]));
+  const before=watchedEpSet(m,data), set=new Set(before), k=epKey(season,episode);
+  const at=orderIdx.get(k)??0, changed=[];
+  ordered.forEach(([sn,ep],i)=>{ const kk=epKey(sn,ep);
+    if(turningOn&&i<=at&&!set.has(kk)){ set.add(kk); changed.push(kk); }
+    else if(!turningOn&&i>=at&&set.has(kk)){ set.delete(kk); changed.push(kk); } });
+  const lastIdx=set.size?Math.max(...[...set].map(x=>orderIdx.get(x)??-1)):-1;
+  const last=lastIdx>=0?ordered[lastIdx]:null;
+  m.watchedEpisodes=[...set]; m.progressAt=Date.now();
+  m.progress=last?{season:last[0],episode:last[1]}:{season:1,episode:0};
+  const pend={ctx:{d:$("#detail"),m,ensureLib:()=>ensureLibFor(m)},data,set,before,
+    season,episode,turningOn,changed,last,ordered,t0:performance.now()};
+  deferPersist(()=>persistEpisodeMark(document.createElement("div"),pend),2);
+  return set;
+}
+function openEpisodePage(m,data,season,episode,opts={}){
+  const nb=episodeNeighbors(data,season,episode), ep=nb.current;
+  if(!ep){ openDetail(m,opts.place||0); return; }
+  const d=$("#detail"); stopTrailer(); const gen=++_detailGen;
+  d.classList.remove("person-mode");
+  const outgoingPlace=detailIsOpen(d)?captureDetailPlace(d)
+    :(currentFrame?.place||{scroll:currentFrame?.scroll||0,rows:[],anchor:null});
+  const restorePlace=opts.place&&typeof opts.place==="object"?opts.place
+    :{scroll:Number(opts.place)||0,rows:[],anchor:null};
+  const sameEpisode=currentFrame?.kind==="episode"&&currentFrame.season===season
+    &&currentFrame.episode===episode&&sameWork(currentFrame.movie,m);
+  if(!detailIsOpen(d)){ openDetailDialog(d);
+    if(!opts.restoring){ detailStack=[]; history.pushState({mmzEpisode:season+"-"+episode},""); }
+    detailPushed=true; }
+  else if(!opts.replace&&!opts.restoring&&currentFrame&&!sameEpisode){
+    detailStack.push({...currentFrame,scroll:outgoingPlace.scroll,place:outgoingPlace});
+    history.pushState({mmzEpisode:season+"-"+episode},""); detailPushed=true;
+  }
+  currentFrame={kind:"episode",movie:m,season,episode,data,place:restorePlace};
+  d.dataset.detailTitle=m.title; d.dataset.detailYear=m.year||"";
+  d.dataset.detailType="episode"; d.dataset.detailImdb=""; d.dataset.detailAnilist="";
+  d.dataset.detailKey=workKey(m)+"|s"+season+"e"+episode;
+  const on=watchedEpSet(m,data).has(epKey(season,episode));
+  const upcoming=ep.airDate&&ep.airDate>localIsoDay();
+  const epTitle=ep.title&&!/^(?:episode\s*#|tba$)/i.test(ep.title)?ep.title:null;
+  const sn=data.seasons.find(x=>x.season===season);
+  const rs=(sn?.episodes||[]).filter(e=>e.imdbRating!=null);
+  const seasonAvg=rs.length?rs.reduce((a,e)=>a+e.imdbRating,0)/rs.length:null;
+  const seriesImdb=mergedRatings(m.title,m.year,m)?.imdb??null;
+  const rank=episodeRank(data,season,episode);
+  const poster=posterFor(m.title,m);
+  const tile=(inner,label,sub)=>`<div class="rate-tile" role="img" aria-label="${esc(label)} ${esc(sub)}">${inner}<span class="rate-name">${esc(label)}</span><span class="rate-votes">${esc(sub)}</span></div>`;
+  const navBtn=(e,kind,label)=>e
+    ?`<button type="button" class="ep-nav-${kind}" data-ep-nav="${esc(e.season)}-${esc(e.episode)}" aria-label="${esc(label)}: الحلقة ${esc(e.episode)} من الموسم ${esc(e.season)}${e.title?": "+esc(e.title):""}"><small>${esc(label)} · الموسم <bdi dir="ltr">${esc(e.season)}</bdi> · الحلقة <bdi dir="ltr">${esc(e.episode)}</bdi></small><b dir="auto">${esc(e.title&&!/^(?:episode\s*#|tba$)/i.test(e.title)?e.title:"اسم الحلقة غير معلن بعد")}</b></button>`
+    :`<button type="button" class="ep-nav-${kind}" disabled aria-disabled="true"><small>${esc(label)}</small><b>${kind==="prev"?"لا حلقة سابقة":"لا حلقة تالية"}</b></button>`;
+  d.innerHTML=`
+  <div class="hero detail-hero ep-page-hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
+    <button type="button" class="btn detail-close" id="epClose" aria-label="رجوع">×</button>
+    ${poster?`<img src="${esc(posterSized(poster,500))}" loading="eager" decoding="async" fetchpriority="low" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" data-poster-year="${esc(m.year||"")}" data-poster-type="${esc(m.type||"")}" style="object-fit:contain;object-position:center" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:""}
+    <span class="ep-page-series" dir="auto">${titleHtml(displayTitle(m.title))}</span>
+    <span class="font-display detail-title" dir="${epTitle?"ltr":"rtl"}">${epTitle?titleHtml(epTitle):"اسم الحلقة غير معلن بعد"}</span>
+    ${genreChips(m.title,m)}
+    <p class="detail-meta"><span class="badge" style="background:rgba(0,0,0,.35);color:#f3efe6">${m.type==="anime"?"أنمي":"مسلسل"}</span>
+    ${on?'<span class="badge watched-meta">👁 شاهدتها</span> ':""}${upcoming?`<span class="badge watched-meta">لم تُعرض بعد · تُعرض في ${esc(dateLabelAr(ep.airDate))}</span> `:""}<span class="detail-meta-text">الموسم <b dir="ltr">${esc(season)}</b> · الحلقة <b dir="ltr">${esc(episode)}</b>${ep.airDate?` · ${esc(dateLabelAr(ep.airDate))}`:" · موعد غير معلن"}${ep.runtimeMin?` · المدة: ${esc(ep.runtimeMin)} دقيقة`:""}</span></p>
+  </div>
+  <div class="detail-states" role="group" aria-label="إجراءات الحلقة">
+    <button type="button" class="btn detail-state${on?" on":" btn-accent"}" id="epWatched" aria-pressed="${on}"${upcoming?" disabled aria-disabled=\"true\"":""} title="${upcoming?"لم تُعرض بعد":on?"شاهدتها — اضغط للإلغاء":"علّم بأنك شاهدتها"}"><span class="card-act-ic" aria-hidden="true">${actIcon("eye")}</span><span>شاهدتها</span></button>
+    <button type="button" class="btn detail-state" id="epWhere" aria-label="أين أشاهده؟ ${esc(m.title)}"><span class="card-act-ic" aria-hidden="true">${actIcon("tv")}</span><span>أين أشاهده؟</span></button>
+    <button type="button" class="btn detail-state" id="epSeries" aria-label="صفحة ${esc(m.title)}"><span class="card-act-ic" aria-hidden="true">${actIcon("check")}</span><span>صفحة المسلسل</span></button>
+  </div>
+  <div class="scoregrid" aria-label="تقييمات الحلقة">
+    ${tile(`<span class="rate-logo">${brandIcon("imdb")}</span><span class="rate-line"><span class="rate-star-ic" aria-hidden="true">${STAR_SVG}</span><b dir="ltr">${ep.imdbRating!=null?Number(ep.imdbRating).toFixed(1)+"/10":"—"}</b></span>`,"IMDb الحلقة",ep.votes?votesAr(ep.votes)+" مقيّم":ep.imdbRating!=null?"":"غير مقيّمة بعد")}
+    ${tile(`<span class="rate-logo"><span class="rate-star-ic rate-star-big" aria-hidden="true">${STAR_SVG}</span></span><span class="rate-line"><b dir="ltr">${seasonAvg!=null?seasonAvg.toFixed(1)+"/10":"—"}</b></span>`,"متوسط الموسم",rs.length?rs.length+" حلقة مقيّمة":"لا تقييمات بعد")}
+    ${tile(`<span class="rate-logo">${brandIcon("imdb")}</span><span class="rate-line"><span class="rate-star-ic" aria-hidden="true">${STAR_SVG}</span><b dir="ltr">${seriesImdb!=null?Number(seriesImdb).toFixed(1)+"/10":"—"}</b></span>`,"IMDb المسلسل",seriesImdb!=null?"":"غير مقيّم بعد")}
+    ${tile(`<span class="rate-logo"><span class="rate-star-ic rate-star-big" aria-hidden="true">${STAR_SVG}</span></span><span class="rate-line"><b dir="ltr">${rank?"#"+rank.rank:"—"}</b></span>`,"ترتيبها في المسلسل",rank?"من "+rank.of+" حلقة مقيّمة":"غير مقيّمة بعد")}
+  </div>
+  <h3>القصة</h3>
+  <div id="epStory">${ep.synopsisAr?`<p>${bidiHtml(cleanSynopsis(ep.synopsisAr))}</p>`
+    :ep.synopsis?`<p class="dim" role="status">جارٍ جلب القصة…</p>`
+    :`<p class="dim">قصة هذه الحلقة غير منشورة بعد في المصادر — ستظهر هنا فور نشرها.</p>`}</div>
+  <div class="ep-page-facts" aria-label="بيانات الحلقة">
+    <div class="ep-page-fact"><small>الموسم والحلقة</small><b>الموسم <bdi dir="ltr">${esc(season)}</bdi> · الحلقة <bdi dir="ltr">${esc(episode)}</bdi> من <bdi dir="ltr">${esc(nb.total)}</bdi></b></div>
+    <div class="ep-page-fact"><small>${upcoming?"تُعرض في":"تاريخ العرض"}</small><b>${ep.airDate?esc(dateLabelAr(ep.airDate)):"موعد غير معلن"}</b></div>
+    <div class="ep-page-fact"><small>المدة</small><b>${ep.runtimeMin?esc(ep.runtimeMin)+" دقيقة":"غير معلنة"}</b></div>
+    <div class="ep-page-fact"><small>تقدّمك في المسلسل</small><b>شاهدت <bdi dir="ltr">${watchedEpSet(m,data).size}</bdi> من <bdi dir="ltr">${nb.total}</bdi> حلقة</b></div>
+  </div>
+  <div id="epPeople"><p class="dim" role="status">جارٍ جلب طاقم الحلقة…</p></div>
+  <nav class="ep-page-nav" aria-label="الحلقة السابقة والتالية">
+    ${navBtn(nb.prev,"prev","الحلقة السابقة")}${navBtn(nb.next,"next","الحلقة التالية")}
+  </nav>
+  <div class="detail-bottom-pad" aria-hidden="true"></div>`;
+  state.detailMovie=m._temp?null:m; window._mmzDetailMovie=m;
+  d.scrollTop=restorePlace.scroll||0; armDetailPlaceRestore(d,restorePlace);
+  const stillHere=()=>gen===_detailGen&&detailIsOpen(d)
+    &&currentFrame?.kind==="episode"&&currentFrame.season===season&&currentFrame.episode===episode;
+  $("#epClose",d).onclick=()=>closeDetailUser(d);
+  const wBtn=$("#epWatched",d);
+  if(wBtn&&!upcoming) wBtn.onclick=()=>{
+    markEpisodeWatched(m,data,season,episode,!on);
+    openEpisodePage(m,data,season,episode,{replace:true,place:{scroll:d.scrollTop,rows:[],anchor:null}});
+  };
+  $("#epSeries",d).onclick=()=>openDetail(m);
+  $("#epWhere",d).onclick=()=>{ openDetail(m);
+    setTimeout(()=>{ const h=$("#dWhereHead",d); if(h) mmzScrollIntoView(h,{block:"start"}); },60); };
+  d.querySelectorAll("[data-ep-nav]").forEach(b=>b.onclick=()=>{
+    const [sn,epn]=b.dataset.epNav.split("-").map(Number);
+    openEpisodePage(m,data,sn,epn,{replace:true});
+  });
+  /* story: Arabic first, English labelled only on true failure,
+     cached back into the episodes payload (same as the list) */
+  if(ep.synopsis&&!ep.synopsisAr){
+    (async()=>{
+      let ar=await translateAr(ep.synopsis.slice(0,500)).catch(()=>null);
+      if(!ar){ await new Promise(r=>setTimeout(r,1200));
+        ar=await translateAr(ep.synopsis.slice(0,500)).catch(()=>null); }
+      if(!stillHere()) return;
+      const box=$("#epStory",d); if(!box) return;
+      if(ar){ ep.synopsisAr=ar;
+        const key=infoKey({...m,title:canonTitle(m.title)});
+        episodesCache[key]={at:episodesCache[key]?.at||Date.now(),data};
+        store.set("episodes127",episodesCache);
+        box.innerHTML=`<p>${bidiHtml(cleanSynopsis(ar))}</p>`; }
+      else box.innerHTML=`<p dir="ltr" style="text-align:left">${esc(cleanSynopsis(ep.synopsis))}</p><p class="dim" style="font-size:12px">القصة بالإنجليزية — تعذّرت ترجمتها الآن.</p>`;
+    })();
+  }
+  /* cast: the episode's own credits first; series cast honestly
+     labelled when episode credits are unavailable */
+  (async()=>{
+    const box=$("#epPeople",d); if(!box) return;
+    let info=null;
+    if(ep.imdbId&&/^tt\d+$/.test(ep.imdbId)){
+      try{ const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+        const j=await fetchProxyJson(`${base}/title-info?title=${enc(epTitle||m.title)}&year=${ep.airDate?ep.airDate.slice(0,4):m.year||""}&type=series&id=${enc(ep.imdbId)}`,30000,{detail:true});
+        if(j?.found&&j.imdbId===ep.imdbId&&(j.cast?.length||j.directors?.length)) info=j;
+      }catch{}
+    }
+    if(!stillHere()) return;
+    if(info){ box.innerHTML=peopleHtml(info); wirePersonButtons(box,m); return; }
+    const seriesInfo=peopleCache[infoKey({...m,title:canonTitle(m.title)})]?.data;
+    if(seriesInfo?.found&&(seriesInfo.cast?.length||seriesInfo.directors?.length)){
+      box.innerHTML=`<p class="dim" style="font-size:12px">طاقم هذه الحلقة غير متاح بعد في المصادر — هذا طاقم العمل.</p>`
+        +peopleHtml(seriesInfo);
+      wirePersonButtons(box,m); return;
+    }
+    box.innerHTML=`<p class="dim">تعذّر جلب طاقم الحلقة الآن. <button type="button" class="btn" id="epPeopleRetry">أعد المحاولة</button></p>`;
+    const r=$("#epPeopleRetry",d);
+    if(r) r.onclick=()=>openEpisodePage(m,data,season,episode,
+      {replace:true,place:{scroll:d.scrollTop,rows:[],anchor:null}});
+  })();
+  saveNavSoon();
 }
 
 /* Detail dialog */
