@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v282-2026-12-28";
+const VERSION = "v283-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -9835,17 +9835,55 @@ async function fetchPoster(title,year,type,opts={}){
        (library/feed IMDb id, director, runtime) — TMDB /find and
        Letterboxd same-name decisions are made by it, never by
        search/slug order */
-    const posterIdentity=(()=>{ try{ const lib=libByTitle(title,year);
-      const pools=[...(typeof releasesItems==="function"?releasesItems():[]),
+    const posterIdentity=(()=>{ try{
+      /* Identity is merged from EVERY copy the device already
+         knows — explicit caller object, library, feeds (releases
+         carry imdbId+releaseDate+genres), story/people caches
+         (directors[]+runtime) — filtered to this work's title,
+         year±1 and type, so a same-name neighbour's id/director
+         can never pose as this work. Director lived under
+         directors[] and release date was never sent at all, so
+         TMDB same-name pools (Bad Day vs BAD DAY!) stayed
+         ambiguous even though the app knew the answer. */
+      const typeOk=x=>{ const xt=x?.type||x?.kind; if(!type||!xt) return true;
+        return xt===type||((type==="anime"||type==="series")&&(xt==="anime"||xt==="series")); };
+      const titleOk=x=>[x?.title,x?.originalTitle].filter(Boolean)
+        .some(n=>names.some(a=>normTitle(canonTitle(n))===normTitle(canonTitle(a))));
+      const yearOk2=x=>!year||!x?.year||Math.abs(Number(x.year)-year)<=1;
+      const feedPools=[...(typeof releasesItems==="function"?releasesItems():[]),
         ...(()=>{ try{ const t=trendingItems(); return [...t.movies,...t.series,...t.anime]; }catch{ return []; } })(),
         ...(typeof boxOfficeItems==="function"?boxOfficeItems():[]),
-        ...(typeof onThisDayItems==="function"?onThisDayItems():[])];
-      const x=pools.find(x=>normTitle(canonTitle(x.title))===normTitle(canonTitle(title))
-        &&(!year||!x.year||Math.abs(x.year-year)<=1));
-      return {id:lib?.ext?.imdb||lib?.imdbId||x?.ext?.imdb||x?.imdbId||opts.imdbId||"",
-        director:lib?.director||x?.director||opts.director||"",
-        runtime:lib?.runtimeMin||x?.runtimeMin||(x?.runtimeSec?Math.round(x.runtimeSec/60):0)||opts.runtime||""};
-    }catch{ return {id:"",director:"",runtime:""}; } })();
+        ...(typeof onThisDayItems==="function"?onThisDayItems():[])]
+        .filter(x=>x&&titleOk(x)&&yearOk2(x)&&typeOk(x));
+      let info=null,people=null;
+      try{ const k=infoKey({title,year,type:type||"movie"});
+        info=titleInfoCache[k]||null; people=peopleCache[k]?.data||null; }catch{}
+      const lib=libByTitle(title,year);
+      const sources=[opts.movie,opts.src,...feedPools,
+          ...(lib&&titleOk(lib)&&yearOk2(lib)&&typeOk(lib)?[lib]:[]),info,people]
+        .filter(x=>x&&typeof x==="object");
+      const firstOf=fn=>{ for(const x of sources){ const v=fn(x); if(v) return v; } return ""; };
+      const idOf=x=>{ const v=x?.ext?.imdb||x?.imdbId||x?.imdb_id||x?.imdbID;
+        return /^tt\d+$/.test(String(v||""))?String(v):""; };
+      const directorsOf=x=>[...(Array.isArray(x?.directors)?x.directors:[]),
+          ...(Array.isArray(x?.creators)?x.creators:[]),x?.director]
+        .map(d=>typeof d==="string"?d:d?.name).filter(Boolean);
+      const runtimeOf=x=>{ const sec=Number(x?.runtimeSec);
+        const min=Number(x?.runtimeMin??x?.runtime??x?.averageRuntime??x?.duration);
+        const v=sec>0?Math.round(sec/60):min;
+        return Number.isFinite(v)&&v>0&&v<10000?Math.round(v):0; };
+      const dateOf=x=>{ const v=x?.releaseDate||x?.iso||x?.date;
+        return /^\d{4}-\d{2}-\d{2}$/.test(String(v||""))?String(v):""; };
+      const genres=[...new Set(sources.flatMap(x=>Array.isArray(x?.genres)?x.genres:[])
+        .map(g=>String(typeof g==="string"?g:g?.name||g?.text||"").toLowerCase()).filter(Boolean))];
+      const directors=[...new Set(sources.flatMap(directorsOf))];
+      return {id:(/^tt\d+$/.test(String(opts.imdbId||""))?opts.imdbId:"")||firstOf(idOf),
+        director:opts.director||directors.join("|"),
+        runtime:opts.runtime||firstOf(runtimeOf)||"",
+        date:opts.date||opts.releaseDate||firstOf(dateOf),
+        anim:anim?1:(genres.length&&!genres.some(g=>/anime|animation/.test(g))?0:"")};
+    }catch{ return {id:"",director:"",runtime:"",date:"",anim:""}; } })();
+    const posterIdQuery=`&id=${enc(posterIdentity.id)}&director=${enc(posterIdentity.director)}&runtime=${enc(posterIdentity.runtime)}&date=${enc(posterIdentity.date)}&anim=${enc(posterIdentity.anim)}`;
     let tmdbUntried=false; /* no Worker key yet: barred art must not seal */
     const tries=[
       async()=>{ // IMDb official poster via MMZ proxy, exact title+year+type(+Animation)
@@ -9943,8 +9981,7 @@ async function fetchPoster(title,year,type,opts={}){
            every order, so it only runs when no earlier candidate
            is frame-true (raceStage remaining-sources rule). */
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-        const _idq=`&id=${enc(posterIdentity.id)}&director=${enc(posterIdentity.director)}&runtime=${enc(posterIdentity.runtime)}`;
-        const j=await fetchProxyJson(`${base}/poster?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&source=letterboxd${_idq}`,6000).catch(()=>null);
+        const j=await fetchProxyJson(`${base}/poster?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&source=letterboxd${posterIdQuery}`,6000).catch(()=>null);
         if(j?.poster&&!bypass.has(posterCanon(j.poster))){
           try{ window.__mmzSeedPosterMeasure(j.poster,2/3,1000,1500); }catch{}
           return j.poster; }
@@ -9958,8 +9995,7 @@ async function fetchPoster(title,year,type,opts={}){
            decision needs no extra download. No key yet = honest
            tmdbUntried, existing sources decide, nothing seals. */
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-        const _idq=`&id=${enc(posterIdentity.id)}&director=${enc(posterIdentity.director)}&runtime=${enc(posterIdentity.runtime)}`;
-        const rs=[await fetchProxyJson(`${base}/poster?title=${enc(title)}&year=${year||""}&type=${anim?"anime":(type||"movie")}&source=tmdb${_idq}`,6000).catch(()=>null)];
+        const rs=[await fetchProxyJson(`${base}/poster?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&source=tmdb${posterIdQuery}`,6000).catch(()=>null)];
         for(const j of rs){ if(j?.needsKey||(j?.failedSources||[]).includes("tmdb-no-key")) tmdbUntried=true;
           if(j?.poster&&!bypass.has(posterCanon(j.poster))){
             if(j.ratio>0) try{ window.__mmzSeedPosterMeasure(j.poster,j.ratio,j.width,j.height); }catch{}
@@ -10389,7 +10425,7 @@ async function enrichPoster(m){
        ||!posterVariantRetryDue(m.title,m.year,m.type))) return;
   /* embedded batch art is provisional too: the canonical
      authority decides it once, then it is sealed forever */
-  const u=await fetchPoster(m.title,m.year,m.type,{verify:!!m.poster});
+  const u=await fetchPoster(m.title,m.year,m.type,{verify:!!m.poster,movie:m});
   if(u&&posterCanon(u)!==posterCanon(m.poster)){ m.poster=u; save(); paintPoster(m.title,u,m.year,m.type); }
 }
 let postersRequested=false;
@@ -12845,7 +12881,7 @@ function openDetail(m,restoring){
       const h=d.querySelector(".detail-hero .detail-noposter small");
       if(h&&detailShowing(m,_gen)) h.textContent="لا ملصق رسمي متاح بعد";
     },8000);
-    fetchPoster(m.title,m.year,m.type).then(u=>{ clearTimeout(_posterDeadline);
+    fetchPoster(m.title,m.year,m.type,{movie:m}).then(u=>{ clearTimeout(_posterDeadline);
     if(!u){ const h=d.querySelector(".detail-hero .detail-noposter small");
       if(h&&detailShowing(m,_gen)) h.textContent="لا ملصق رسمي متاح بعد"; return; }
     if(!detailShowing(m)) return;
@@ -19861,7 +19897,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       <span class="sug-meta"><span class="badge sug-type">${TYPE_AR[s.type]||"فيلم"}</span>${genreChips(s.title,s,true)}${sugSub&&!inLib?`<span class="sug-sub">${esc(sugSub)}</span>`:""}</span></span></button><button type="button" class="sug-add" data-sug-add="${i}" data-sug-title="${esc(s.title)}" data-sug-year="${esc(s.year||"")}" data-sug-type="${esc(s.type||"movie")}" ${inLib?`disabled aria-label="«${esc(s.title)}» في مكتبتك"`:`aria-label="أضف ${esc(s.title)} إلى قائمتي"`}>${inLib?"✓":"+"}</button></li>`;}).join("");
     /* Poster thumb for every suggestion: fetch missing art and swap
        the letter tile for the real poster as soon as it arrives. */
-    items.forEach(sg=>{ if(!posterFor(sg.title,{year:sg.year,type:sg.type,poster:sg.poster||null})) fetchPoster(sg.title,sg.year,sg.type).then(u=>{
+    items.forEach(sg=>{ if(!posterFor(sg.title,{year:sg.year,type:sg.type,poster:sg.poster||null})) fetchPoster(sg.title,sg.year,sg.type,{movie:sg}).then(u=>{
       if(!u) return; sg.poster=u;
       list.querySelectorAll("[data-sug-letter]").forEach(el=>{ if(sameWork({title:el.dataset.sugLetter,year:Number(el.dataset.sugYear)||null,type:el.dataset.sugType||"movie"},sg)){
         const img=document.createElement("img"); img.className="sug-poster"; img.src=u; img.alt=""; img.loading="lazy"; img.referrerPolicy="no-referrer"; el.replaceWith(img); }});
