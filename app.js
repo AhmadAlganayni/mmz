@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v316-2026-12-28";
+const VERSION = "v317-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -12117,22 +12117,30 @@ async function fetchTitlePeople(m){
 const personProfileCrop=(w,h,face=null)=>{
   if(!(w>0&&h>0)) return null;
   const a=w/h, clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
-  let cx=.5, cy=a<.82?.22:a>1.22?.32:.28;
-  let zoom=a<.68?1.28:a<.82?1.18:a>1.55?1.32:a>1.22?1.2:1.1;
+  /* No-detector fallback must never gamble on a tight headshot:
+     Ahmad 2026-12-28 The Wire faces lost chins (Wendell Pierce,
+     Michael K. Williams) because the old upper-centre focus plus
+     extra zoom assumed a distant subject. Tight portrait/square/
+     landscape sources are usually headshots whose face centre sits
+     near 40% height, so cover only (zoom 1) centred there keeps
+     forehead and chin inside; only a very tall source (full body)
+     keeps the upper focus and a little zoom. */
+  let cx=.5, cy=a<.62?.20:.40;
+  let zoom=a<.62?1.15:1;
   let faceBox=null;
   if(face&&face.width>0&&face.height>0){
     const fx=face.x/w, fy=face.y/h, fw=face.width/w, fh=face.height/h;
     if([fx,fy,fw,fh].every(Number.isFinite)&&fw<.95&&fh<.95){
       cx=clamp(fx+fw/2,0,1); cy=clamp(fy+fh/2,0,1);
       const baseFaceW=a>=1?fw*a:fw, baseFaceH=a>=1?fh:fh/a;
-      zoom=clamp(Math.min(.44/Math.max(baseFaceH,.01),.62/Math.max(baseFaceW,.01)),1,2.45);
+      zoom=clamp(Math.min(.36/Math.max(baseFaceH,.01),.52/Math.max(baseFaceW,.01)),1,2.45);
       if(face.ambiguous) zoom=Math.min(zoom,1.35);
       faceBox={x:fx,y:fy,width:fw,height:fh};
     }
   }
   const geometry=z=>{
     const rw=Math.max(1,a)*z, rh=Math.max(1,1/a)*z;
-    return {left:clamp(.5-cx*rw,1-rw,0),top:clamp(.46-cy*rh,1-rh,0),width:rw,height:rh,zoom:z,cx,cy,face:faceBox};
+    return {left:clamp(.5-cx*rw,1-rw,0),top:clamp(.48-cy*rh,1-rh,0),width:rw,height:rh,zoom:z,cx,cy,face:faceBox};
   };
   let crop=geometry(zoom);
   if(faceBox&&!face.ambiguous){
@@ -12143,7 +12151,7 @@ const personProfileCrop=(w,h,face=null)=>{
        first crop whose whole face box lies inside the circle. */
     const baseFaceW=a>=1?faceBox.width*a:faceBox.width;
     const baseFaceH=a>=1?faceBox.height:faceBox.height/a;
-    const cap=Math.max(clamp(Math.min(.60/Math.max(baseFaceH,.01),.74/Math.max(baseFaceW,.01)),zoom,3.2),Math.min(2.2,3.2)); /* edge face in a very tall/landscape source needs zoom past the size cap to enter the circle; bestR search only keeps an improvement */
+    const cap=Math.max(clamp(Math.min(.50/Math.max(baseFaceH,.01),.64/Math.max(baseFaceW,.01)),zoom,3.2),Math.min(2.2,3.2)); /* edge face in a very tall/landscape source needs zoom past the size cap to enter the circle; bestR search only keeps an improvement */
     const cornerR=c=>{
       const fx=c.left+faceBox.x*c.width, fy=c.top+faceBox.y*c.height;
       const fw=faceBox.width*c.width, fh=faceBox.height*c.height;
@@ -12151,7 +12159,7 @@ const personProfileCrop=(w,h,face=null)=>{
         .map(([x,y])=>Math.hypot(x-.5,y-.5)));
     };
     let best=crop,bestR=cornerR(crop);
-    for(let z=zoom;z<=cap+.001&&bestR>.49;z+=.05){
+    for(let z=zoom;z<=cap+.001&&bestR>.46;z+=.05){
       const c=geometry(Math.min(z,cap)), r=cornerR(c);
       if(r<bestR){ best=c; bestR=r; }
     }
