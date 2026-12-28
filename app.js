@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v297-2026-12-28";
+const VERSION = "v298-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -9862,7 +9862,8 @@ const posterCors=u=>/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.co
 let posterEagerBudget=4;
 const posterImg=(title,cls,movie)=>{
   /* identity-proven art paints in EVERY context, not only miniCard */
-  if(movie?.poster) seedIdentityPoster(title,movie.year,movie.type,movie.poster,movie.imdbId||movie.ext?.imdb||null);
+  if(movie?.posterBand!=null) seedFeedCard({title,year:movie.year,type:movie.type,poster:movie.poster,posterBand:movie.posterBand,posterBlur:movie.posterBlur,posterWidth:movie.posterWidth,imdbId:movie.imdbId||movie.ext?.imdb||null,ext:movie.ext||null});
+  else if(movie?.poster) seedIdentityPoster(title,movie.year,movie.type,movie.poster,movie.imdbId||movie.ext?.imdb||null);
   const u=posterFor(title,movie); if(!u) return "";
   const exact=window.__mmzPosterBest(u,500); /* exact decoded file >= card width: memory-cache instant */
   const known=!!exact;
@@ -9920,6 +9921,38 @@ const seedIdentityPoster=(title,year,type,url,imdbId)=>{
   /* no variant seal here: feed art was never measured, and barred
      art must never seal (2026-12-28 poster-gap root) */
   schedulePosterCacheSave(); return true; };
+/* FEED PAYLOAD (radical, 2026-12-28): the server decided this
+   card's poster (frame-true or proven blur) and ratings inside
+   the feed/batch payload itself. Seal + paint instantly, zero
+   per-card calls: per-card decisions on weak network left Bad
+   Day/Violent Night/Ted Lasso/Jumanji barred and Chef/Ted
+   ratings «—» through v297 however the queues were tuned. */
+const seedFeedCard=x=>{
+  if(!x?.title) return false;
+  const year=x.year||(x.releaseDate?Number(String(x.releaseDate).slice(0,4)):null)||null;
+  const type=x.type||"movie"; let did=false;
+  if(x.poster&&x.posterBand!=null&&(x.posterBand<=0.012||x.posterBlur)
+     &&!(posterVariantFresh(x.title,year,type)
+       &&posterCache[posterIdentityKey(x.title,year,type)]===x.poster)){
+    posterCache[posterIdentityKey(x.title,year,type)]=x.poster;
+    markPosterVerified(x.title,year,type);
+    markPosterVariantChecked(x.title,year,type,x.posterBand,x.posterWidth||0);
+    try{ window.__mmzPosterBand.set(posterCanon(x.poster),x.posterBand); }catch{}
+    if(x.posterBlur) markPosterBlurDecision(x.title,year,type,x.poster,x.posterBand);
+    else clearPosterBlurDecision(x.title,year,type);
+    schedulePosterCacheSave(); did=true; }
+  const imdb=x.imdbRating??x.imdb??null;
+  if(imdb!=null||x.rt!=null||x.lb!=null){
+    const src={title:x.title,year,type,ext:x.ext||(x.imdbId?{imdb:x.imdbId}:null),imdbId:x.imdbId||null};
+    const k=ratingsKey(x.title,year,type,src);
+    const c=ratingsCache[k]||(ratingsCache[k]={});
+    if(c.checked&&Date.now()-c.checked<3600e3&&c.rt!=null&&(c.lb!=null||type==="series"||type==="anime")) return did;
+    applyRatingsPayload(c,{imdb,rt:x.rt??null,rtKind:x.rtKind||null,lb:x.lb??null,ext:x.ext||null});
+    const complete=c.imdb!=null&&c.rt!=null&&(type==="series"||type==="anime"||c.lb!=null);
+    c.checked=complete?Date.now():Math.max(c.checked||0,Date.now()-25*60e3);
+    c.partial=!complete; c.v=222;
+    persistRatingsCache(); did=true; }
+  return did; };
 /* v100 (Ahmad 21:31): «لازم التطبيق يكون متأكد إن مفيش ولا بوستر
    مش ظاهر». Causes: AniList/TVMaze/iTunes/Wikipedia fetches had NO
    timeout — one hung request stalled a worker forever and
@@ -10620,21 +10653,38 @@ function visibleDirect(){
     const ty=frame.dataset.openType||frame.dataset.cardType||frame.dataset.posterFrameType||"movie";
     if(t) items.push({t,y,ty,imdb:frame.dataset.cardImdb||frame.dataset.posterFrameImdb||null,
       dist:Math.abs((r.top+r.bottom)/2-vh/2)}); }
-  const seenP=new Set();
+  /* FEED PAYLOAD batch: every visible barred/missing poster and
+     missing rating is decided in ONE /cards request (server
+     fan-out + edge cache), never 8 parallel per-card calls that
+     died on weak network through v297. Nearest first, cap 24. */
+  const want=new Map();
   items.sort((a,b)=>a.dist-b.dist).forEach(({t,y,ty,imdb})=>{
-    if(jobs.length>=4) return; /* 16 parallel decisions saturated weak network: posters first, capped */
-    const k="p|"+posterIdentityKey(t,y,ty); if(seenP.has(k)||!due(k)) return; seenP.add(k);
-    run(k,async()=>{ const u=await fetchPoster(t,y,ty,{verify:true,imdbId:imdb||undefined});
-      if(u) paintPoster(t,u,y,ty); }); });
-  const seen=new Set();
+    const k=posterIdentityKey(t,y,ty);
+    if(!want.has(k)) want.set(k,{t,y,ty,imdb:imdb||null}); });
   for(const card of document.querySelectorAll("[data-card-title]")){
-    if(jobs.length>=8) break;
     const r=card.getBoundingClientRect(); if(r.bottom<0||r.top>vh) continue;
     const t=card.dataset.cardTitle,y=Number(card.dataset.cardYear)||null,ty=card.dataset.cardType||"movie";
-    const k="r|"+posterIdentityKey(t,y,ty); if(seen.has(k)||!due(k)) continue; seen.add(k);
+    const k=posterIdentityKey(t,y,ty);
+    if(want.has(k)) continue;
     let m; try{ m=mergedRatings(t,y); }catch{ continue; }
-    if(m.imdb!=null&&m.rt!=null&&m.lb!=null) continue;
-    run(k,()=>fetchRatingsFor(t,y,ty,card.dataset.cardImdb||null)); }
+    if(m.imdb!=null&&m.rt!=null&&(ty==="series"||ty==="anime"||m.lb!=null)) continue;
+    want.set(k,{t,y,ty,imdb:card.dataset.cardImdb||null}); }
+  const batch=[...want.values()].filter(({t,y,ty})=>due("c|"+posterIdentityKey(t,y,ty))).slice(0,24);
+  if(!batch.length) return Promise.all(jobs);
+  const bk="cards|"+batch.map(({t,y,ty})=>posterIdentityKey(t,y,ty)).join(",");
+  if(_visibleDirectBusy.has(bk)) return Promise.all(jobs);
+  _visibleDirectBusy.add(bk);
+  batch.forEach(({t,y,ty})=>_visibleDirectAt.set("c|"+posterIdentityKey(t,y,ty),Date.now()));
+  jobs.push((async()=>{ try{
+    const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+    const param=batch.map(({t,y,ty,imdb})=>[t,y||"",ty||"movie",imdb||""]
+      .map(v=>encodeURIComponent(String(v).replace(/[~;]/g," "))).join("~")).join(";");
+    const j=await fetchProxyJson(`${base}/cards?items=${param}`,25000,{attempts:1,cacheBust:false});
+    for(const x of j?.items||[]){ if(!x?.title) continue;
+      seedFeedCard(x);
+      if(x.poster&&x.posterBand!=null) paintPoster(x.title,x.poster,x.year,x.type);
+      paintRatings(x.title,x.year); }
+  }catch{} finally{ _visibleDirectBusy.delete(bk); } })());
   return Promise.all(jobs);
 }
 async function loadPosters(){
@@ -10843,12 +10893,12 @@ window.addEventListener("online",()=>{ postersRequested=false; scheduleResumeWor
 
 /* Elegant poster card shared by recommendations + updates (RTL:
    poster at inline-start = right). */
-function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,strong,genres,poster,imdbId,originalTitle,releaseDate}){
+function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,strong,genres,poster,posterBand,posterBlur,posterWidth,rt,rtKind,lb,imdbId,originalTitle,releaseDate}){
   if(isExcludedTitle(title,year,type)) return ""; /* v138 gate */
   return `<li class="pcard" data-rec-context="rec" data-card-title="${esc(title)}" data-card-year="${esc(year||"")}" data-card-type="${esc(type||"movie")}" data-card-imdb="${esc(imdbId||ext?.imdb||"")}">
     <button type="button" class="pwrap" data-open-title="${esc(title)}" data-open-year="${esc(year||"")}" data-open-type="${esc(type||"movie")}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer">
       <span class="pfall" style="background:linear-gradient(165deg,${hue(title)},#120e1a 135%)"><span class="font-display" dir="ltr" style="font-size:${title.length>22?12:title.length>15?14:title.length>10?16:19}px">${titleHtml(title)}</span></span>
-      ${posterImg(title,"pimg",{year,type,genres,poster:poster||null,imdbId:imdbId||ext?.imdb||null,ext:ext||null,originalTitle:originalTitle||null,releaseDate:releaseDate||null})}${isWatchedTitle(title,year)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
+      ${posterImg(title,"pimg",{year,type,genres,poster:poster||null,posterBand,posterBlur,posterWidth,imdbId:imdbId||ext?.imdb||null,ext:ext||null,originalTitle:originalTitle||null,releaseDate:releaseDate||null})}${isWatchedTitle(title,year)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
     </button>
     <div class="pbody">
       <div class="ptitle"><button type="button" class="font-display" dir="${displayDir(title)}" data-open-title="${esc(title)}" data-open-year="${esc(year||"")}" data-open-type="${esc(type||"movie")}" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:left">${titleHtml(displayTitle(title))}</button></div>
@@ -14603,6 +14653,7 @@ async function fetchGenreFeed(key,nextPage){
       +(nextPage&&entry.cursor?"&after="+enc(entry.cursor):""),20000,{attempts:2});
     const fresh=(j.items||[]).filter(x=>x&&x.title
       &&!entry.items.some(y=>sameWork(y,x)));
+    fresh.forEach(x=>{ try{ seedFeedCard(x); }catch{} });
     entry.items=[...entry.items,...fresh];
     entry.cursor=j.cursor||null; entry.hasNext=!!j.hasNext&&!!j.cursor;
     entry.at=Date.now();
@@ -14660,7 +14711,7 @@ function genreSection(){
   </section>`;
 }
 const RELEASE_ISO={"Avengers: Doomsday":"2026-12-18","Ray Gunn":"2026-12-18","The Debut":"2026-12-11","Bad Day":"2026-12-11","Violent Night 2":"2026-12-04","La Bola Negra":"2026-12-02","The Man with the Bag":"2026-12-02","Dune: Part Three":"2026-12-18","Behemoth!":"2026-12-04","Tender Loving Care":"2026-12-04","Ink":"2026-12-11","In Waves":"2026-12-11","King":"2026-12-24","Artificial":"2026-12-25","Werwulf":"2026-12-25","Look Back":"2026-12-30","Children of Blood and Bone":"2027-01-15","Love & War":"2027-01-21","The Rescue":"2027-01-29","Ice Age: Boiling Point":"2027-02-05","Wife and Dog":"2027-02-01","Panic Carefully":"2027-04-09"};
-function miniCard({title,year,type,imdb,imdbRating,votes,releaseDate,stage,kind,why,venue,hideWatched,trailer,context,genres,poster,originalTitle,ext,imdbId,format,chart}){
+function miniCard({title,year,type,imdb,imdbRating,votes,releaseDate,stage,kind,why,venue,hideWatched,trailer,context,genres,poster,posterBand,posterBlur,posterWidth,rt,rtKind,lb,originalTitle,ext,imdbId,format,chart}){
   /* v138 permanent gate at render: no recommendation surface can
      paint a watched/library title, whatever cache built the row.
      His own want row (context own) and Top4 are intentional. */
@@ -14701,19 +14752,24 @@ function miniCard({title,year,type,imdb,imdbRating,votes,releaseDate,stage,kind,
   }else{ /* recommendation / discovery / section — not his yet */
     actions=`${actBtn(`data-mini-add="${esc(title)}" data-mini-year="${esc(year||"")}" data-mini-type="${esc(type)}"`,"➕","أضفه","btn-accent")}${hideWatched?"":watchedBtn(title,year,type)}${actBtn(`data-not-for-me="${esc(title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(title)}`)}`;
   }
-  if(poster) seedIdentityPoster(title,year,type,poster,imdbId||ext?.imdb||null);
+  if(posterBand!=null||rt!=null||lb!=null) seedFeedCard({title,year,type,poster,posterBand,posterBlur,posterWidth,imdbRating:imdbRating??imdb??null,rt,rtKind,lb,imdbId:imdbId||ext?.imdb||null,ext});
+  else if(poster) seedIdentityPoster(title,year,type,poster,imdbId||ext?.imdb||null);
   /* identity feed art fills an EMPTY identity only (seed rule):
      when existing art already shows, a re-render must not paint
      the feed copy over it unseen — Jumanji's barred IMDb art
      outranked the full showing poster in posterCandidates and
      the card visibly shrank on the fresh related render. */
   const existingPoster=posterFor(title,{year,type});
-  const showPoster=existingPoster&&poster&&posterCanon(existingPoster)!==posterCanon(poster)
+  /* a server-decided payload poster (frame-true/proven blur) is
+     canonical: it replaces showing barred art at first paint */
+  const decided=poster&&posterBand!=null&&(posterBand<=0.012||posterBlur);
+  const showPoster=decided?poster
+    :existingPoster&&poster&&posterCanon(existingPoster)!==posterCanon(poster)
     ?existingPoster:(poster||lib?.poster||null);
   return `<li class="mini" data-rec-context="${context||"rec"}" data-card-title="${esc(title)}" data-card-year="${esc(year||"")}" data-card-type="${esc(type||"movie")}" data-card-imdb="${esc(imdbId||ext?.imdb||lib?.ext?.imdb||"")}">
     <button type="button" class="mini-poster" data-open-title="${esc(title)}" data-open-year="${esc(year||"")}" data-open-type="${esc(type||"movie")}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="${tdir}" style="font-size:14px">${titleHtml(displayTitle(title))}</span>
-      ${posterImg(title,"pimg",{...(lib||{}),year,type,genres:genres?.length?genres:lib?.genres,poster:showPoster,imdbId:imdbId||ext?.imdb||lib?.ext?.imdb||null,ext:ext||lib?.ext||null,originalTitle:originalTitle||lib?.originalTitle||null,releaseDate:releaseDate||lib?.releaseDate||null})}${isWatchedTitle(title,year)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
+      ${posterImg(title,"pimg",{...(lib||{}),year,type,genres:genres?.length?genres:lib?.genres,poster:showPoster,posterBand,posterBlur,posterWidth,imdbId:imdbId||ext?.imdb||lib?.ext?.imdb||null,ext:ext||lib?.ext||null,originalTitle:originalTitle||lib?.originalTitle||null,releaseDate:releaseDate||lib?.releaseDate||null})}${isWatchedTitle(title,year)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
     </button>
     <button type="button" class="mini-title" dir="${tdir}" data-open-title="${esc(title)}" data-open-year="${esc(year||"")}" data-open-type="${esc(type||"movie")}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(displayTitle(title))}</button>
     <span class="mini-meta">${displayTypeAr(title,type,{genres,originalTitle})}${year?` · <span dir="ltr">${year}</span>`:""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
@@ -15271,7 +15327,7 @@ async function refreshReleases(manual){
     checkNewInstallments(); /* v162 sequel/season alerts on fresh feed */
     /* posters/genres from the source paint instantly on next build */
     [...j.recent,...j.upcoming].forEach(x=>{ const y=x.year||(x.releaseDate?Number(x.releaseDate.slice(0,4)):null);
-      if(seedIdentityPoster(x.title,y,x.type,x.poster,x.imdbId||x.ext?.imdb)) return;
+      if(seedFeedCard(x)||seedIdentityPoster(x.title,y,x.type,x.poster,x.imdbId||x.ext?.imdb)) return;
       if(x.poster&&posterAllowed(x.title,x.poster,x)
         &&!posterCache[posterIdentityKey(x.title,y,x.type)])
       posterCache[posterIdentityKey(x.title,y,x.type)]=x.poster; });
@@ -16264,7 +16320,7 @@ async function refreshTrending(manual){
       prevRanks:Object.keys(prevRanks).length?prevRanks:(cache?.prevRanks||{})};
     store.set("trending-cache",state.trendingCache);
     [...state.trendingCache.movies,...state.trendingCache.series,...state.trendingCache.anime]
-      .forEach(x=>{ if(seedIdentityPoster(x.title,x.year,x.type,x.poster,x.imdbId||x.ext?.imdb)) return;
+      .forEach(x=>{ if(seedFeedCard(x)||seedIdentityPoster(x.title,x.year,x.type,x.poster,x.imdbId||x.ext?.imdb)) return;
       if(x.poster&&posterAllowed(x.title,x.poster,x)&&!posterCache[posterIdentityKey(x.title,x.year,x.type)]) posterCache[posterIdentityKey(x.title,x.year,x.type)]=x.poster; });
     schedulePosterCacheSave();
     const ae=document.activeElement;
@@ -16637,7 +16693,7 @@ async function refreshBoxOffice(manual){
     state.boxOfficeCache={fetchedAt:proxyPartial(j)?(cache?.fetchedAt||0):Date.now(),partial:proxyPartial(j),updatedAt:j.updatedAt||new Date().toISOString(),
       weekendStart:j.weekendStart,weekendEnd:j.weekendEnd,items:j.items};
     store.set("boxoffice-cache",state.boxOfficeCache); repaintTrendingBuzz();
-    j.items.forEach(x=>{ if(seedIdentityPoster(x.title,x.year,x.type,x.poster,x.imdbId||x.ext?.imdb)) return;
+    j.items.forEach(x=>{ if(seedFeedCard(x)||seedIdentityPoster(x.title,x.year,x.type,x.poster,x.imdbId||x.ext?.imdb)) return;
       if(x.poster&&posterAllowed(x.title,x.poster,x)&&!posterCache[posterIdentityKey(x.title,x.year,x.type)]) posterCache[posterIdentityKey(x.title,x.year,x.type)]=x.poster; });
     schedulePosterCacheSave();
     const ae=document.activeElement;
@@ -16718,7 +16774,7 @@ async function refreshOnThisDay(manual){
     state.onThisDayCache={fetchedAt:proxyPartial(j)?(cache?.fetchedAt||0):Date.now(),partial:proxyPartial(j),updatedAt:j.updatedAt||new Date().toISOString(),
       month:j.month,day:j.day,items:j.items};
     store.set("onthisday-cache",state.onThisDayCache);
-    j.items.forEach(x=>{ if(seedIdentityPoster(x.title,x.year,x.type,x.poster,x.imdbId||x.ext?.imdb)) return;
+    j.items.forEach(x=>{ if(seedFeedCard(x)||seedIdentityPoster(x.title,x.year,x.type,x.poster,x.imdbId||x.ext?.imdb)) return;
       if(x.poster&&posterAllowed(x.title,x.poster,x)&&!posterCache[posterIdentityKey(x.title,x.year,x.type)]) posterCache[posterIdentityKey(x.title,x.year,x.type)]=x.poster; });
     schedulePosterCacheSave();
     const ae=document.activeElement;
