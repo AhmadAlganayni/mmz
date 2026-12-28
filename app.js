@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v311-2026-12-28";
+const VERSION = "v312-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -18326,12 +18326,18 @@ function startDetailBundle(m,unreleased){
   return pr;
 }
 async function detailSection(title,year,name){
-  if(!["titleInfo","where","episodes"].includes(name)) return null; /* ratings/reviews/related are not in the core bundle: waiting for it only delayed them */
   const pr=_detailBundles.get(detailBundleKey(title,year));
   if(!pr) return null;
-  const j=await Promise.race([pr.catch(()=>null),new Promise(r=>setTimeout(()=>r(null),15000))]); /* bundle must never gate a section: fallback starts if bundle slow */
+  /* ROOT (Ahmad 18:25, 2-3KB/s): racing the bundle after 15s fired
+     title-info+where+episodes+ratings+reviews+related in parallel
+     WITH the bundle — seven hunts starving one weak link, every
+     section تعذّر although live /detail is complete. One call owns
+     the link until it settles; only a section it honestly failed
+     falls back, and heavy fallbacks run one at a time (below). */
+  const j=await pr.catch(()=>null);
   return j?.[name]??null;
 }
+let _detailHeavyChain=Promise.resolve();
 const _proxyInflight=new Map();
 async function fetchProxyJson(url,timeoutMs=20000,opts={}){
   /* v61: build every target from endpoint path+query only, on a
@@ -18417,6 +18423,11 @@ async function fetchProxyJson(url,timeoutMs=20000,opts={}){
        slow bundle/section starve every later section until تعذّر.
        Detail sections run parallel, each own Worker budget; bundle
        is one call, fallbacks race it after 15s (detailSection). */
+    if(opts.detail&&["/title-info","/where","/episodes","/ratings-lookup","/reviews","/related"].includes(parsed.pathname)){
+      const prev=_detailHeavyChain; let release; _detailHeavyChain=new Promise(r=>release=r);
+      try{ await prev.catch(()=>{}); return await oneHost(host); }
+      finally{ release(); }
+    }
     try{ return await oneHost(host); }
     catch(e){ if(opts.signal?.aborted) throw e;
       throw new Error("تعذّر من خادم MMZ ["+(e?.message||"error")+"] بعد إعادة المحاولة"); }
