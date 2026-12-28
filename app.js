@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v295-2026-12-28";
+const VERSION = "v296-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -3090,7 +3090,15 @@ const clearSearchHistory=()=>writeSearchHistory([]);
    marked written so IDB hydration cannot resurrect them. */
 try{ const _cv=localStorage.getItem("mmz-cache-version");
   if(_cv&&_cv!==VERSION){
-    const _purge=new Set(["tr-cache","titleInfo","news-cache","news-article-cache","avail-cache","proxy-health","reviews-cache-v2","reviews-cache-v3"]);
+    const _purge=new Set(["tr-cache","titleInfo","news-cache","news-article-cache","avail-cache","proxy-health","reviews-cache-v2","reviews-cache-v3",
+      /* 2026-12-28 (Ahmad screenshots v295: Bad Day/Violent Night/
+         Ted Lasso still barred, Chef/Ted ratings still —): poster
+         seals/bands/exact registry and the ratings cache were NOT
+         in this purge, so decisions and empty ratings made by older
+         broken versions trapped the device across every update.
+         Invalidate them with the version; user data untouched,
+         known feed art still paints, visible ratings refetch. */
+      "poster-canon-v278","poster-blur-v288","poster-bands-v289","poster-exact-v289","posters","ratings-cache"]);
     for(let i=0;i<localStorage.length;i++){ const lk=localStorage.key(i);
       if(lk&&lk.startsWith("mmz-")&&/^(personPages\d*|titlePeople\d*|episodes\d*)$/.test(lk.slice(4))) _purge.add(lk.slice(4)); }
     ["personPages126","titlePeople170","episodes127"].forEach(k=>_purge.add(k));
