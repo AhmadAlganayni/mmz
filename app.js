@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v284-2026-12-28";
+const VERSION = "v285-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -9367,7 +9367,7 @@ const posterVariantTriedAt=(()=>{ const v=store.get("poster-variant-try",{});
    after 30 days) can ever change it. */
 const posterVariantFresh=(title,year,type)=>
   !!posterVariantCheckedAt[posterIdentityKey(title,year,type)];
-const POSTER_POLICY_EPOCH="2026-12-28-tmdb-live";
+const POSTER_POLICY_EPOCH="2026-12-28-barred-heal"; /* attempts recorded while the TMDB secret was still invalid must not block barred-art healing */
 const posterVariantRetryDue=(title,year,type)=>{
   const v=posterVariantTriedAt[posterIdentityKey(title,year,type)];
   if(!v||v.epoch!==POSTER_POLICY_EPOCH) return true; /* tries recorded before TMDB went live never block healing */
@@ -9821,7 +9821,11 @@ async function fetchPoster(title,year,type,opts={}){
      a plain fetch returns the showing art. */
   if(hit&&!opts.recheck&&!opts.verify&&!bypass.has(posterCanon(hit))
      &&posterVerified.has(posterIdentityKey(title,year,type))
-     &&posterVariantFresh(title,year,type)) return hit;
+     &&posterVariantFresh(title,year,type)){
+    /* a seal never protects barred art: Bad Day's IMDb 0.80 poster
+       stayed sealed while TMDB held the full 2:3 variant */
+    const hm=await posterMeasure(hit);
+    if(!hm||hm.band<=0.035) return hit; }
   /* provisional non-authority art does not end the lookup: the
      canonical authority decides, once, before first paint */
   const fetchKey=posterIdentityKey(title,year,type)+(opts.verify||opts.recheck?"|verify":"");
@@ -10431,7 +10435,9 @@ async function enrichPoster(m){
   const _embedded=m.poster&&POSTERS[m.title]&&posterCanon(m.poster)===posterCanon(POSTERS[m.title]);
   if(m.poster&&posterAllowed(m.title,m.poster,m)&&posterVerified.has(_vk)
     &&(posterVariantFresh(m.title,m.year,m.type)
-       ||!posterVariantRetryDue(m.title,m.year,m.type))) return;
+       ||!posterVariantRetryDue(m.title,m.year,m.type))){
+    const _pm=await posterMeasure(m.poster);
+    if(!_pm||_pm.band<=0.035) return; /* barred detail art always re-enters the decision */ }
   /* embedded batch art is provisional too: the canonical
      authority decides it once, then it is sealed forever */
   const u=await fetchPoster(m.title,m.year,m.type,{verify:!!m.poster,movie:m});
@@ -18126,7 +18132,14 @@ async function fillRtLb(){
      const r=el.getBoundingClientRect(); if(r.bottom<0||r.top>vh0+200) return;
      const m=mergedRatings(t,y); if(m.imdb!=null&&m.rt!=null&&m.lb!=null) return;
      const c=ratingsCacheEntry(t,y,ty);
-     if(c?.checked&&now-c.checked<30*60e3&&c.v>=222) return;
+     /* an all-null checked stamp (transient/partial miss) must not
+        lock a visible card at «—» for 30 minutes: Chef/Ted Lasso
+        ratings exist live. One bypass per title per session. */
+     const allNull=m.imdb==null&&m.rt==null&&m.lb==null;
+     window.__mmzRatingsBypass=window.__mmzRatingsBypass||new Set();
+     if(c?.checked&&now-c.checked<30*60e3&&c.v>=222
+       &&(!allNull||window.__mmzRatingsBypass.has(k))) return;
+     if(allNull) window.__mmzRatingsBypass.add(k);
      seen0.add(k); vis.push({t,y,ty,d:Math.abs((r.top+r.bottom)/2-vh0/2)}); });
    vis.sort((a,b)=>a.d-b.d);
    const lane=vis.slice(0,24);
