@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v319-2026-12-28";
+const VERSION = "v320-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -3200,6 +3200,12 @@ const clearSearchHistory=()=>writeSearchHistory([]);
 try{ const _cv=localStorage.getItem("mmz-cache-version");
   if(_cv&&_cv!==VERSION){
     const _purge=new Set(["tr-cache","titleInfo","news-cache","news-article-cache","avail-cache","proxy-health","reviews-cache-v2","reviews-cache-v3",
+      /* related-cache was NOT purged: similar rows scored by an
+         older ranker (Bluey/Paddington 2 for Big Bad Fox) lived
+         their full 7-day TTL across every scoring fix. The cache
+         key bumps with the ranker (v3, form gates) and the old
+         key is purged here so it can never resurrect. */
+      "related-cache-v2",
       /* 2026-12-28 (Ahmad screenshots v295: Bad Day/Violent Night/
          Ted Lasso still barred, Chef/Ted ratings still —): poster
          seals/bands/exact registry and the ratings cache were NOT
@@ -3280,7 +3286,7 @@ const _hydrateIdb=()=>{ _idbOpen().then(db=>{ if(!db){
         personPages126:typeof personCache!=="undefined"?personCache:null,
         episodes127:typeof episodesCache!=="undefined"?episodesCache:null,
         "avail-cache":typeof availCache!=="undefined"?availCache:null,
-        "related-cache-v2":typeof relatedCache!=="undefined"?relatedCache:null,
+        "related-cache-v3":typeof relatedCache!=="undefined"?relatedCache:null,
         "poster-canon-v278":typeof posterVariantCheckedAt!=="undefined"?posterVariantCheckedAt:null,
         "poster-blur-v288":typeof posterBlurDecisions!=="undefined"?posterBlurDecisions:null};
       const setCaches={};
@@ -3784,7 +3790,7 @@ let dataVersion=0;
    pruning them wholesale made every rating «—» and synopses
    «غير متاحة» after an update/quota squeeze (Pluto/Brooklyn).
    Only truly rebuildable caches prune; protected ones only trim. */
-const MMZ_CACHE_KEYS=["posters","releases-cache","news-cache","news-article-cache","trending-cache","awards-cache","boxoffice-cache","onthisday-cache","tr-cache","personPages126","titlePeople170","episodes127","proxy-health","avail-cache","ratings-cache","titleInfo","reviews-cache-v3","related-cache-v2","genre-feed"];
+const MMZ_CACHE_KEYS=["posters","releases-cache","news-cache","news-article-cache","trending-cache","awards-cache","boxoffice-cache","onthisday-cache","tr-cache","personPages126","titlePeople170","episodes127","proxy-health","avail-cache","ratings-cache","titleInfo","reviews-cache-v3","related-cache-v3","genre-feed"];
 const MMZ_USER_KEYS=["movies","diary","sync","custom-lists","accounts","not-for-me","top4","reminders","following","profile-name","profile-avatar","profile-avatar-removed-at","genre-prefs","watched-set","removed-titles","known-titles","watched-registry","unwatched-titles","backup","recs","sync-targets","location","share-public","share-list","onboarded","proxy-url","search-history","list-prefs","name-prompt-dismissed","library-migration-v21","watchlist-imports","pending-link","opened-sync","install-banner-dismissed","download","show-sync-badge","auto-apply","last-export","installment-alerts","nav-v151","rev","diary-deleted","following-deleted","prefs-meta","show-sync-badge"];
 /* No caps, no budgets, no pruning. This only migrates any legacy
    localStorage duplicate into IndexedDB; it never deletes or
@@ -13376,7 +13382,7 @@ function wireReviews(d,m){
    local genre fallback is work-only too. Cached 7 days (6h when
    honestly empty), fetched in background on detail open so it is
    ready before he scrolls there; paint preserves dialog scroll. */
-const relatedCache=store.get("related-cache-v2",{});
+const relatedCache=store.get("related-cache-v3",{});
 const _relatedInflight=new Map();
 const RELATION_AR={current:"العمل الحالي",prequel:"الجزء السابق له",sequel:"الجزء التالي له",
   franchise:"من أجزاء السلسلة",side:"عمل جانبي من السلسلة",spinoff:"عمل مشتق من السلسلة",parent:"العمل الأصلي للسلسلة"};
@@ -13394,7 +13400,7 @@ async function fetchRelatedFor(m){
       franchise:Array.isArray(j.franchise)?j.franchise:[],
       similar:Array.isArray(j.similar)?j.similar:[],at:Date.now()};
     relatedCache[k]={at:Date.now(),data};
-    try{ store.set("related-cache-v2",relatedCache); }catch{}
+    try{ store.set("related-cache-v3",relatedCache); }catch{}
     return data;
   })();
   _relatedInflight.set(k,job);
@@ -17529,7 +17535,22 @@ function kinshipOrder(items,anchorGenres,anchorType,anchorYear,opts={}){
         else kin-=22;
       }
       tier=specific.length>=2?1:2;
-      ok=shared.length>=2&&specific.length>=1&&kin>=25
+      /* Form gates, same as the proxy ranker (Ahmad 2026-12-28,
+         Big Bad Fox local fallback headed by Bluey the series +
+         Paddington 2 live-action): a film's similar titles are
+         films, a series' are series, animation/documentary/short
+         form must match. Anime is its own medium both ways. The
+         local pool has no creator evidence, so no cross-form
+         exception here — fewer honest titles beat wrong-form
+         filler while the proxy list is unavailable. */
+      const mediumOk=!anchorType||!r.type
+        ||(anchorType==="anime"?(r.type==="anime"||gs.includes("animation"))
+          :r.type==="anime"?anchorGenres.includes("animation")
+          :r.type===anchorType);
+      const formOk=anchorGenres.includes("animation")===gs.includes("animation")
+        &&!["documentary","short","news","talk","game-show","reality-tv"]
+          .some(g=>anchorGenres.includes(g)!==gs.includes(g));
+      ok=shared.length>=2&&specific.length>=1&&kin>=25&&mediumOk&&formOk
         &&!(anchorGenres.includes("crime")&&anchorGenres.includes("comedy")
             &&!shared.includes("crime")&&!shared.includes("comedy"));
     }else{
