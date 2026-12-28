@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v290-2026-12-28";
+const VERSION = "v291-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -9453,7 +9453,7 @@ const markPosterVariantTried=(title,year,type,retryMs)=>{
    frame-true. Failure/unknown/ambiguity never seals blur.
    Sealed for 30 days (a full variant published later still
    heals), presentation stable meanwhile — no oscillation. */
-const POSTER_BLUR_EPOCH="2026-12-28-blur-fill";
+const POSTER_BLUR_EPOCH="2026-12-28-blur-proof-v2"; /* v2 heals seals made before every source had settled */
 const posterBlurDecisions=(()=>{ const v=store.get("poster-blur-v288",{});
   return v&&typeof v==="object"&&!Array.isArray(v)?v:{}; })();
 const posterBlurDecision=(title,year,type,url)=>{
@@ -9467,8 +9467,10 @@ const markPosterBlurDecision=(title,year,type,url,band)=>{
 const clearPosterBlurDecision=(title,year,type)=>{
   if(delete posterBlurDecisions[posterIdentityKey(title,year,type)])
     try{ store.set("poster-blur-v288",posterBlurDecisions); }catch{} };
-try{ window.__mmzPosterBlurDecision=(t,y,ty,u)=>!!posterBlurDecision(t,y,ty,u)
-  ||(window.__mmzPosterBand.get(posterCanon(u))>0.012); }catch{}
+try{ window.__mmzPosterBlurDecision=(t,y,ty,u)=>!!posterBlurDecision(t,y,ty,u); }catch{}
+/* Measured-barred alone NEVER means blur (Bad Day/Ted Lasso/
+   Jumanji all have full TMDB variants): blur paints only from a
+   sealed complete-pass proof that no full variant exists. */
 /* Persist measured bands across refresh: first paint already knows
    frame-true vs barred, so blur/full presentation is stable and no
    placeholder/barred stage repeats after refresh or epoch bump. */
@@ -9589,8 +9591,8 @@ const posterFor=(title,movie)=>{
      every known poster became a title placeholder, then appeared):
      gating known art behind a fresh canonical decision on every
      refresh/epoch bump is the root. Known art ALWAYS paints
-     immediately; measured-barred art paints with blur fill so no
-     navy bars show, and the one decision may atomically swap only
+     immediately; measured-barred art paints complete (quiet navy) and the
+     one decision may atomically swap only
      to measured frame-true art. Placeholder only when no known
      art exists at all. */
   return u; };
@@ -10122,6 +10124,7 @@ async function fetchPoster(title,year,type,opts={}){
     let tmdbUntried=false; /* no Worker key yet: barred art must not seal */
     let tmdbFailed=false; /* ambiguous/401/timeout: identity or network, retry in minutes — never a day */
     let posterSourceFailed=false; /* any source error/timeout: "no full variant anywhere" is unproven, blur must not seal */
+    let posterSourcesSettled=0; /* raceStage may finish early on a hit; blur proof needs EVERY source settled */
     const tries=[
       async()=>{ // IMDb official poster via MMZ proxy, exact title+year+type(+Animation)
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
@@ -10315,7 +10318,7 @@ async function fetchPoster(title,year,type,opts={}){
          as null let a lower source win one pass and the authority
          the next — the visible swap. Every source has its own
          bounded timeout, so the stage always settles. */
-      stage.forEach((t,i)=>t().catch(()=>{posterSourceFailed=true;return null;}).then(u=>{ out[i]=u||null; settled++; check(); })); });
+      stage.forEach((t,i)=>t().catch(()=>{posterSourceFailed=true;return null;}).then(u=>{ out[i]=u||null; settled++; posterSourcesSettled++; check(); })); });
     let results=await raceStage(ordered.slice(0,2));
     const provenList=()=>{ const seen=new Set(),out=[];
       /* src = index into the priority order; knownPoster (feed IMDb
@@ -10418,7 +10421,7 @@ async function fetchPoster(title,year,type,opts={}){
          failed keeps the old retry behaviour and quiet navy. */
       const blurSeal=!opts.shapeOnly&&chosenBand!=null&&chosenBand>0.012
         &&!tmdbUntried&&!tmdbFailed&&!posterSourceFailed
-        &&results.length>=ordered.length
+        &&results.length>=ordered.length&&posterSourcesSettled>=ordered.length
         &&measured.length>0&&measured.every(x=>x.m&&x.m.band!=null)
         &&!measured.some(x=>x.m.band<=0.012)
         &&(!hit||hitMeasure?.band!=null);
@@ -10825,8 +10828,8 @@ function visibleDirect(){
     const fileBand=(img.naturalWidth&&img.naturalHeight)?posterBand(img.naturalWidth/img.naturalHeight):null;
     const band=window.__mmzPosterBand?.get(posterCanon(img.currentSrc||img.src))??fileBand;
     const blurSealed=!!posterBlurDecision(t,y,ty,img.currentSrc||img.src);
-    const barred=band!=null&&band>0.012&&posterVariantRetryDue(t,y,ty)&&!posterVariantFresh(t,y,ty)&&!blurSealed; /* decided-barred stays stable until retry due: no 5-min re-decision oscillation */
-    const thin=band!=null&&band>0.004&&posterVariantRetryDue(t,y,ty)&&!posterVariantFresh(t,y,ty)&&!blurSealed;
+    const barred=band!=null&&band>0.012&&!blurSealed; /* visible barred always re-decides (5-min session throttle): a day-long tried-gate left Bad Day/Ted Lasso barred+blurred */
+    const thin=band!=null&&band>0.004&&!blurSealed;
     if(!barred&&!thin&&band!=null) continue; /* frame-true: leave it */
     if(band==null&&img.naturalWidth) continue; /* loaded, measure pending in decision queue */
     items.push({t,y,ty,imdb:img.dataset.posterImdb||null,dist:Math.abs((r.top+r.bottom)/2-vh/2)}); }
