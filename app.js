@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v296-2026-12-28";
+const VERSION = "v297-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -3098,7 +3098,11 @@ try{ const _cv=localStorage.getItem("mmz-cache-version");
          broken versions trapped the device across every update.
          Invalidate them with the version; user data untouched,
          known feed art still paints, visible ratings refetch. */
-      "poster-canon-v278","poster-blur-v288","poster-bands-v289","poster-exact-v289","posters","ratings-cache"]);
+      "poster-canon-v278","poster-blur-v288","poster-bands-v289","poster-exact-v289","posters","ratings-cache",
+      /* every poster attempt/verified/shape/english gate too: leaving
+         poster-variant-try + poster-verified-v179 behind kept barred
+         art verified and retry-blocked across the update */
+      "poster-variant-try","poster-verified-v179","poster-shape-v275","poster-en-checked","poster-anime-verified","poster-en-v170","syn-ratings-v170"]);
     for(let i=0;i<localStorage.length;i++){ const lk=localStorage.key(i);
       if(lk&&lk.startsWith("mmz-")&&/^(personPages\d*|titlePeople\d*|episodes\d*)$/.test(lk.slice(4))) _purge.add(lk.slice(4)); }
     ["personPages126","titlePeople170","episodes127"].forEach(k=>_purge.add(k));
@@ -9701,7 +9705,7 @@ try{ if(!store.get("poster-v178-wrong-art",false)){ let changed=false;
 try{ if(!store.get("poster-v179-identity",false)){
   posterEnChecked.clear(); store.set("poster-en-checked",[]);
   store.set("poster-v179-identity",true); } }catch{}
-const TITLE_EN={"المومياء":"The Night of Counting the Years","باب الحديد":"Cairo Station","الأرض":"The Land","الكيت كات":"Kit Kat","عمارة يعقوبيان":"The Yacoubian Building","الفيل الأزرق":"The Blue Elephant","تراب الماس":"Diamond Dust","كفرناحوم":"Capernaum","ذيب":"Theeb","عمر":"Omar","الجنة الآن":"Paradise Now","على كف عفريت":"Beauty and the Dogs","يد إلهية":"Divine Intervention","بحب السيما":"I Love Cinema","سهر الليالي":"Sleepless Nights","أسماء":"Asmaa"};
+const TITLE_EN={"المومياء":"The Night of Counting the Years","باب الحديد":"Cairo Station","الأرض":"The Land","الكيت كات":"Kit Kat","عمارة يعقوبيان":"The Yacoubian Building","الفيل الأزرق":"The Blue Elephant","تراب الماس":"Diamond Dust","كفرناحوم":"Capernaum","ذيب":"Theeb","عمر":"Omar","الجنة الآن":"Paradise Now","على كف عفريت":"Beauty and the Dogs","يد إلهية":"Divine Intervention","بحب السيما":"I Love Cinema","سهر الليالي":"Sleepless Nights","أسماء":"Asmaa","وداعا جوليا":"Goodbye Julia","إن شاء الله ولد":"Inshallah a Boy","فوي فوي فوي":"Voy! Voy! Voy!","بنات ألفة":"Four Daughters","هجان":"Hajjan"};
 const titleEn=t=>TITLE_EN[canonTitle(t)]||metaFor(t).wiki||t;
 /* v184 (Ahmad 21:48): «مش المفروض يبقى اسمه قيامة أرطغرل» —
    works famous in Arabic under an Arabic name DISPLAY in Arabic
@@ -10170,7 +10174,7 @@ async function fetchPoster(title,year,type,opts={}){
        instantly (caller), this runs in background and swaps
        atomically once. No client source race, no oscillation. */
     const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-    const j=await fetchProxyJson(`${base}/poster?title=${enc(title)}&year=${year||""}&type=${anim?"anime":(type||"movie")}${posterIdQuery}`,12000,{attempts:2}).catch(()=>null);
+    const j=await fetchProxyJson(`${base}/poster?title=${enc(title)}&year=${year||""}&type=${anim?"anime":(type||"movie")}${posterIdQuery}`,20000,{attempts:1}) /* one patient attempt: retrying restarted the whole server fan-out */.catch(()=>null);
     const chosen=j?.poster&&!bypass.has(posterCanon(j.poster))
       &&(posterAllowed(title,j.poster,{year,type})||anim)?j.poster:null;
     if(chosen){
@@ -10618,13 +10622,13 @@ function visibleDirect(){
       dist:Math.abs((r.top+r.bottom)/2-vh/2)}); }
   const seenP=new Set();
   items.sort((a,b)=>a.dist-b.dist).forEach(({t,y,ty,imdb})=>{
-    if(jobs.length>=8) return;
+    if(jobs.length>=4) return; /* 16 parallel decisions saturated weak network: posters first, capped */
     const k="p|"+posterIdentityKey(t,y,ty); if(seenP.has(k)||!due(k)) return; seenP.add(k);
     run(k,async()=>{ const u=await fetchPoster(t,y,ty,{verify:true,imdbId:imdb||undefined});
       if(u) paintPoster(t,u,y,ty); }); });
   const seen=new Set();
   for(const card of document.querySelectorAll("[data-card-title]")){
-    if(jobs.length>=16) break;
+    if(jobs.length>=8) break;
     const r=card.getBoundingClientRect(); if(r.bottom<0||r.top>vh) continue;
     const t=card.dataset.cardTitle,y=Number(card.dataset.cardYear)||null,ty=card.dataset.cardType||"movie";
     const k="r|"+posterIdentityKey(t,y,ty); if(seen.has(k)||!due(k)) continue; seen.add(k);
@@ -14085,7 +14089,7 @@ function arabEraMix(items){
   if(arab.length<3) return items;
   const eras=["classic","modern","recent"];
   const start=Math.floor(recRotationHash("arab-era")*3)%3;
-  const order=[...eras.slice(start),...eras.slice(0,start)];
+  const order=["recent",...["modern","classic"].slice(start%2),...["modern","classic"].slice(0,start%2)]; /* recent Arabic first: rotation starting classic opened the row all-old */
   const mixed=[];
   let band=[];
   const flush=()=>{
@@ -17369,6 +17373,11 @@ const ARAB_ASIAN_POOL=[
  ["بحب السيما",2004,"movie","arabic","حب السينما ضد التشدد"],
  ["سهر الليالي",2003,"movie","arabic","أربع قصص حب قاهرية"],
  ["أسماء",2011,"movie","arabic","هند صبري في دور لا يُنسى"],
+ ["وداعا جوليا",2023,"movie","arabic","سودان ما قبل الانفصال في دراما مؤثرة"],
+ ["إن شاء الله ولد",2023,"movie","arabic","أرملة أردنية تواجه قانون الميراث"],
+ ["فوي فوي فوي",2023,"movie","arabic","حلم هجرة مصري عبر كرة المكفوفين"],
+ ["بنات ألفة",2023,"movie","arabic","أم تونسية وبناتها في وثائقي آسر"],
+ ["هجان",2023,"movie","arabic","فتى سعودي وسباق هجن مصيري"],
  ["Tokyo Story",1953,"movie","japanese","أوزو وأعظم دراما عائلية"],
  ["Ikiru",1952,"movie","japanese","كوروساوا ومعنى الحياة"],
  ["Rashomon",1950,"movie","japanese","الحقيقة بأربع روايات متناقضة"],
@@ -20621,7 +20630,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
 
 let updateChecking=false;
 function saveOverlayForReload(){
-  saveNavNow(); /* v151: update reload restores full stack */
+  window.__mmzBackgrounded=true; saveNavNow(); /* update reload is a return: exact place, never home top */ /* v151: update reload restores full stack */
   try{ const d=$("#drawer"), body=$("#sideViewBody");
     if(state.drawer) sessionStorage.setItem("mmz-restore-overlay",
       JSON.stringify({drawer:true,tab:state.drawerTab,scroll:d?d.scrollTop:0}));
@@ -20630,6 +20639,26 @@ function saveOverlayForReload(){
     else sessionStorage.removeItem("mmz-restore-overlay");
   }catch{}
 }
+let _pendingUpdateTimer=null;
+function schedulePendingUpdateApply(){
+  if(_pendingUpdateTimer||!pendingUpdateVersion) return;
+  const tick=()=>{ _pendingUpdateTimer=null;
+    if(!pendingUpdateVersion) return;
+    const ae=document.activeElement;
+    const idle=document.hidden||(!modalOpen()&&!state.undo
+      &&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))
+      &&Date.now()-lastInteractAt>6000&&Date.now()-lastScrollAt>6000);
+    if(idle){ applyPendingUpdate(false); return; }
+    _pendingUpdateTimer=setTimeout(tick,4000); };
+  _pendingUpdateTimer=setTimeout(tick,4000);
+}
+document.addEventListener("visibilitychange",()=>{
+  /* Update delivery root (Ahmad v296 screenshots still barred):
+     pending update waited for a cold open that may never come while
+     the PWA stays alive. Leaving the app is the safe moment: save
+     exact place, apply in background, return already updated. */
+  if(document.hidden&&pendingUpdateVersion){ window.__mmzBackgrounded=true; saveNavNow(); applyPendingUpdate(false); }
+});
 async function applyPendingUpdate(manual){
   const v=pendingUpdateVersion; if(!v) return; pendingUpdateVersion=null;
   let lastTry=0,tries=0;
@@ -20650,7 +20679,7 @@ async function applyPendingUpdate(manual){
     sessionStorage.setItem("mmz-update-tries:"+v,String(tries+1));
     sessionStorage.setItem("mmz-updated-to",v); }catch{}
   try{ window.__mmzPtrReset&&window.__mmzPtrReset(); }catch{} /* v139: never PTR + update banner together */
-  notify("توجد نسخة أحدث ⚡ يحدّث الآن وبياناتك كما هي…");
+  if(!document.hidden) notify("توجد نسخة أحدث ⚡ يحدّث الآن ويرجعك مكانك…");
   try{ const reg=await navigator.serviceWorker?.getRegistration();
     if(reg){ await reg.update();
       /* v137: reload only AFTER the new worker activates (its shell
@@ -20672,7 +20701,9 @@ async function checkUpdate(manual,opts={}){
   try{
     const r=await fetchT("version.json?t="+Date.now(),{cache:"no-store"},6000);
     const j=await r.json().catch(()=>({}));
-    if(j.version&&/^v\d+-/.test(j.version)&&j.version!==VERSION){
+    const _vn=parseInt(String(j.version||j.v||"").replace(/^v/,""),10);
+    const _cur=parseInt(VERSION.replace(/^v/,""),10);
+    if(_vn>_cur){ j.version=/^v\d+-/.test(j.version||"")?j.version:("v"+_vn);
       /* 2026-12-28 (Ahmad: «ليه كل ما اخرج وارجع صفحة التحميل دي
          تظهر»): a resume/interval check that found a newer version
          RELOADED the live page, so every return from background
@@ -20683,14 +20714,15 @@ async function checkUpdate(manual,opts={}){
       if(!manual&&!opts.boot){ pendingUpdateVersion=j.version;
         let told=false; try{ told=sessionStorage.getItem("mmz-update-pending:"+j.version)==="1";
           sessionStorage.setItem("mmz-update-pending:"+j.version,"1"); }catch{}
-        if(!told) notify("توجد نسخة أحدث ("+j.version+") — ستُطبَّق عند الفتح التالي، أو افحص التحديث من الإعدادات.");
+        if(!told) notify("توجد نسخة أحدث ("+j.version+") — ستُطبَّق تلقائيًا عند الخمول أو الخروج، وترجع مكانك.");
+        schedulePendingUpdateApply();
         return; }
       /* v105: an auto-update reload must never yank the user out of
          settings/an overlay mid-scroll to the home page. Defer until
          overlays are closed and the user is idle; a manual check
          reloads at once but restores the overlay after reload. */
       pendingUpdateVersion=j.version;
-      if(!manual&&(modalOpen()||state.undo||Date.now()-lastInteractAt<3000||Date.now()-lastScrollAt<3000)) return;
+      if(!manual&&(modalOpen()||state.undo||Date.now()-lastInteractAt<3000||Date.now()-lastScrollAt<3000)){ schedulePendingUpdateApply(); return; }
       await applyPendingUpdate(manual);
     }else if(manual) notify("أنت على أحدث نسخة ✓ ("+VERSION+")");
   }catch{ if(manual) notify("تعذّر فحص التحديث الآن (ربما لا يوجد اتصال)."); }
