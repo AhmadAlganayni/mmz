@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v291-2026-12-28";
+const VERSION = "v292-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -3143,7 +3143,11 @@ const _hydrateIdb=()=>{ _idbOpen().then(db=>{ if(!db){
             requestAnimationFrame(()=>refreshSectionById(sec,fn(),{anchor:true}));
         } }catch{} }; });
   }catch{}
-  try{ const tx=db.transaction("kv","readonly"), os=tx.objectStore("kv");
+  /* 2026-12-28: the full getAll merge (every cache, megabytes)
+     competed with first paint on a cold return, stretching the
+     boot splash. Feed snapshots above stay immediate; the full
+     merge waits for idle after boot. */
+  const _fullMerge=()=>{ try{ const tx=db.transaction("kv","readonly"), os=tx.objectStore("kv");
     const kr=os.getAllKeys(), vr=os.getAll();
     tx.oncomplete=()=>{ try{
       const keys=kr.result||[], vals=vr.result||[];
@@ -3228,7 +3232,10 @@ const _hydrateIdb=()=>{ _idbOpen().then(db=>{ if(!db){
           loadPosters(); scheduleRtLb(200);
         },{delay:400,gap:500}); }catch{} }
     }catch{} };
-  }catch{} }); };
+  }catch{} };
+  if(window.__mmzBooted) idleLater(_fullMerge,2500);
+  else setTimeout(_fullMerge,1200);
+  }); };
 _hydrateIdb();
 
 const SERVICES = [
@@ -7097,7 +7104,7 @@ function scheduleResumeWork(source){
   if(now-_lastResumeAt<1500) return; /* visibility+focus+pageshow burst = one resume */
   _lastResumeAt=now;
   scheduleIdleWork("resume-link",()=>resumePendingLink(),{delay:150,gap:250});
-  scheduleIdleWork("resume-update",()=>checkUpdate(false),{delay:500,gap:350});
+  scheduleIdleWork("resume-update",()=>checkUpdate(false,{resume:true}),{delay:500,gap:350});
   scheduleIdleWork("resume-sync",()=>{ const r=processSync(source||"visible"); if(r?.changed) backgroundRender(); },{delay:900,gap:350});
   scheduleIdleWork("resume-reminders",()=>{ checkReleaseReminders(); checkNewInstallments(); },{delay:1300,gap:350});
   scheduleIdleWork("resume-posters",()=>loadPosters(),{delay:1700,gap:500});
@@ -20894,13 +20901,25 @@ async function applyPendingUpdate(manual){
   saveOverlayForReload();
   setTimeout(()=>location.reload(),300);
 }
-async function checkUpdate(manual){
+async function checkUpdate(manual,opts={}){
   if(updateChecking) return;
   updateChecking=true;
   try{
     const r=await fetchT("version.json?t="+Date.now(),{cache:"no-store"},6000);
     const j=await r.json().catch(()=>({}));
     if(j.version&&/^v\d+-/.test(j.version)&&j.version!==VERSION){
+      /* 2026-12-28 (Ahmad: «ليه كل ما اخرج وارجع صفحة التحميل دي
+         تظهر»): a resume/interval check that found a newer version
+         RELOADED the live page, so every return from background
+         during a publish day landed on the boot splash. A live
+         session is never reloaded by an automatic check: the update
+         waits for the next cold open (boot check, before interaction)
+         or a manual «افحص التحديث الآن». */
+      if(!manual&&!opts.boot){ pendingUpdateVersion=j.version;
+        let told=false; try{ told=sessionStorage.getItem("mmz-update-pending:"+j.version)==="1";
+          sessionStorage.setItem("mmz-update-pending:"+j.version,"1"); }catch{}
+        if(!told) notify("توجد نسخة أحدث ("+j.version+") — ستُطبَّق عند الفتح التالي، أو افحص التحديث من الإعدادات.");
+        return; }
       /* v105: an auto-update reload must never yank the user out of
          settings/an overlay mid-scroll to the home page. Defer until
          overlays are closed and the user is idle; a manual check
@@ -20974,7 +20993,7 @@ window.addEventListener("scroll",()=>{
     }
     _barLastY=y; });
 },{passive:true}); /* perf: cached bar + one rAF per frame, no querySelector per scroll event */
-setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(false); },60000);
+setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(false,{resume:true}); },60000);
 
 /* v67/v68: a shared profile link (?u=p.…&name=…&list=watched|rated|
    watchlist) opens that person's public list on the chosen tab —
@@ -21222,7 +21241,7 @@ if(sessionStorage.getItem("mmz-updated-to")===VERSION){
   setTimeout(()=>notify("حُدِّث إلى "+VERSION+" وبياناتك كما هي ✓"),300);
 }
 if(!store.get("backup",null)){ backupDirty=true; scheduleIdleWork("backup",()=>writeBackupNow(),{delay:4000,gap:800}); } // v137 first mandatory snapshot, idle queue
-scheduleIdleWork("boot-update",()=>checkUpdate(false),{delay:2500,gap:600}); /* v134: never competes with first paint/scroll */
+scheduleIdleWork("boot-update",()=>checkUpdate(false,{boot:true}),{delay:2500,gap:600}); /* v134: never competes with first paint/scroll */
 scheduleIdleWork("boot-english",()=>lookupEnglishTitles(),{delay:6000,gap:800});
 if(navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
 if(state.dl.status!=="done"&&state.dl.status!=="paused") scheduleIdleWork("boot-download",()=>runDownload(),{delay:8000,gap:800}); // v101: offline shell download must not compete with first load/scroll
