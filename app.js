@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v309-2026-12-28";
+const VERSION = "v310-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -5796,7 +5796,7 @@ function fetchAvailability(title,year,type){
   const pr=(async()=>{
     const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
     /* v159: race both hosts, one attempt, cacheable (see history). */
-    const j=(await detailSection(title,year,"where"))||await fetchProxyJson(`${base}/where?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&country=${country}`,25000,{attempts:2,cacheBust:false,detail:true});
+    const j=(await detailSection(title,year,"where"))||await fetchProxyJson(`${base}/where?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&country=${country}`,35000,{attempts:1,cacheBust:false,detail:true});
     availCache[ck]={j,at:Date.now()};
     store.set("avail-cache",availCache);
     return j;
@@ -13053,7 +13053,7 @@ function openDetail(m,restoring){
   d.innerHTML=`
   <div class="hero detail-hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
     <button type="button" class="btn detail-close" id="dClose" aria-label="أغلق التفاصيل">×</button>
-    ${_dPoster?`<img src="${esc(_dExact||posterSized(_dPoster,1200))}"${_dExact?"":posterDetailSrcset(_dPoster)} loading="eager" decoding="${_dExact?"sync":"async"}" fetchpriority="high" onload="this.classList.add('loaded')" class="pimg-detail${_dExact?" loaded":""}" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" data-poster-year="${esc(m.year||"")}" data-poster-type="${esc(m.type||"")}" data-poster-imdb="${esc(m.imdbId||m.ext?.imdb||"")}" style="object-fit:contain;object-position:center" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:`<span class="pimg-detail detail-noposter" role="img" aria-label="جارٍ جلب ملصق ${esc(m.title)}"><span aria-hidden="true">🎬</span><small>جارٍ جلب الملصق…</small></span>`}
+    ${_dPoster?`<img src="${esc(_dExact||posterSized(_dPoster,500))}"${_dExact?"":posterDetailSrcset(_dPoster)} loading="eager" decoding="${_dExact?"sync":"async"}" fetchpriority="${_dExact?"high":"low"}" onload="this.classList.add('loaded')" class="pimg-detail${_dExact?" loaded":""}" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" data-poster-year="${esc(m.year||"")}" data-poster-type="${esc(m.type||"")}" data-poster-imdb="${esc(m.imdbId||m.ext?.imdb||"")}" style="object-fit:contain;object-position:center" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:`<span class="pimg-detail detail-noposter" role="img" aria-label="جارٍ جلب ملصق ${esc(m.title)}"><span aria-hidden="true">🎬</span><small>جارٍ جلب الملصق…</small></span>`}
     <span class="font-display detail-title" dir="${displayDir(m.title)}">${titleHtml(displayTitle(m.title))}</span>
     ${displayTitle(m.title)!==m.title?`<span class="detail-orig" dir="ltr">${esc(m.title)}</span>`:m.originalTitle&&m.originalTitle!==m.title?`<span class="detail-orig" dir="ltr">${esc(m.originalTitle)}</span>`:""}
     ${genreChips(m.title,m)}
@@ -18301,6 +18301,13 @@ function detailBundleKey(title,year){ return normTitle(canonTitle(title))+"|"+(y
 function startDetailBundle(m,unreleased){
   const k=detailBundleKey(m.title,m.year);
   if(_detailBundles.has(k)) return _detailBundles.get(k);
+  /* 2026-12-28 previous build still تعذّر at 1.9-2.75KB/s: a complete bundle
+     already fetched once must paint instantly on reopen instead of
+     re-running the whole hunt on the weak link. Fresh (<6h, same
+     as edge cache) cached bundle wins; older refreshes. */
+  try{ const c=store.get("detail-bundle-cache",{})?.[k];
+    if(c?.at&&Date.now()-c.at<6*3600e3&&c.data?.titleInfo){
+      const pr=Promise.resolve(c.data); _detailBundles.set(k,pr); return pr; } }catch{}
   const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
   const lib=libByTitle(m.title,m.year);
   const ext={...(ratingsCacheEntry(m.title,m.year,m.type,m)?.ext||{}),...(lib?.ext||{}),...(m.ext||{})};
@@ -18308,13 +18315,18 @@ function startDetailBundle(m,unreleased){
   const primary=titleEn(m.title);
   const alt=m.originalTitle&&m.originalTitle!==primary?m.originalTitle:(primary!==m.title?m.title:"");
   const country=(state.location?.country||"EG").toUpperCase();
-  const pr=fetchProxyJson(`${base}/detail?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}&country=${country}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}&released=${unreleased?0:1}`,45000,{attempts:2,cacheBust:false,detail:true}) /* live payload 12.6s on fast link; 25s died on Ahmad weak network -> every section تعذّر */
+  const pr=fetchProxyJson(`${base}/detail?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}&country=${country}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}&released=${unreleased?0:1}`,60000,{attempts:1,cacheBust:false,detail:true}) /* one patient attempt: retrying restarted the whole server hunt and every section تعذّر */
+    .then(j=>{ if(j?.titleInfo){ try{ const all=store.get("detail-bundle-cache",{})||{};
+      all[k]={at:Date.now(),data:j};
+      const keys=Object.keys(all); if(keys.length>60) keys.sort((a,b)=>(all[a].at||0)-(all[b].at||0)).slice(0,keys.length-60).forEach(x=>delete all[x]);
+      store.set("detail-bundle-cache",all); }catch{} } return j; })
     .catch(()=>null);
   _detailBundles.set(k,pr);
   pr.then(()=>setTimeout(()=>{ if(_detailBundles.get(k)===pr) _detailBundles.delete(k); },60000));
   return pr;
 }
 async function detailSection(title,year,name){
+  if(!["titleInfo","where","episodes"].includes(name)) return null; /* ratings/reviews/related are not in the core bundle: waiting for it only delayed them */
   const pr=_detailBundles.get(detailBundleKey(title,year));
   if(!pr) return null;
   const j=await pr.catch(()=>null);
