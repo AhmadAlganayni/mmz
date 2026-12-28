@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v307-2026-12-28";
+const VERSION = "v308-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -1024,6 +1024,8 @@ dialog#detail::backdrop{background:#05040a!important}
 .ep-check{width:36px!important;height:36px!important;min-height:36px!important;flex:0 0 36px!important;font-size:15px!important}
 .ep-main{gap:1px!important;min-width:0!important}
 .ep-title{font-size:14.5px!important;line-height:1.25!important}
+.ep-name{display:block!important;font-weight:800!important;overflow-wrap:anywhere!important}
+.ep-upcoming{display:inline-block;padding:1px 8px;border:1px solid rgba(232,179,75,.5);border-radius:999px;color:#ffd76a;font-size:11px;font-weight:800;white-space:nowrap}
 .ep-meta{font-size:12px!important;line-height:1.3!important}
 .ep-syn-btn{font-size:12px!important;padding:1px 0!important}
 .ep-row{cursor:pointer!important}
@@ -5826,7 +5828,10 @@ async function loadAvailability(boxId,title,year,type){
     fetchAvailability(title,year,type).then(paint).catch(()=>{});
     return; }
   try{ paint(await fetchAvailability(title,year,type)); }
-  catch{ paint({error:true}); }
+  catch{ paint({error:true});
+    setTimeout(()=>{ const b=document.getElementById(boxId);
+      if(b&&b.dataset.availToken===String(token)&&b.querySelector("[data-avail-retry]"))
+        loadAvailability(boxId,title,year,type); },8000); }
 }
 function bindLocPickers(root){
   (root||document).querySelectorAll("[data-use-location]").forEach(b=>b.onclick=useMyLocation);
@@ -12439,10 +12444,11 @@ function episodesHtml(m,data){
     <summary><span>الموسم <bdi dir="ltr">${esc(sn.season)}</bdi></span><span class="dim" data-season-count>عدد الحلقات: <bdi dir="ltr">${sn.episodes.length}</bdi> · شاهدت: <bdi dir="ltr">${done}</bdi></span></summary>
     <ul class="ep-list">${sn.episodes.map(e=>{
       const on=set.has(epKey(sn.season,e.episode));
+      const _up=e.airDate&&e.airDate>localIsoDay();
       return `<li class="ep-row${on?" on":""}" data-ep-row="${esc(sn.season)}-${esc(e.episode)}">
       <button type="button" class="ep-check" data-ep-toggle="${esc(sn.season)}-${esc(e.episode)}" aria-pressed="${on}" aria-label="${on?"ألغِ مشاهدة":"علّم بأنني شاهدت"} الحلقة ${esc(e.episode)} من الموسم ${esc(sn.season)}">${on?"✓":"○"}</button>
       <span class="ep-main"><button type="button" class="ep-open" data-ep-open="${esc(sn.season)}-${esc(e.episode)}" aria-expanded="false" aria-label="افتح الحلقة ${esc(e.episode)} من الموسم ${esc(sn.season)}${e.title?": "+esc(e.title):""}">
-      <span class="ep-title"><span class="ep-num">الحلقة <bdi dir="ltr">${esc(e.episode)}</bdi></span> · ${e.title&&!/^(?:episode\s*#|tba$)/i.test(e.title)?`<bdi dir="ltr">${esc(e.title)}</bdi>`:`<span class="dim">اسم الحلقة غير معلن بعد</span>`}</span>
+      <span class="ep-title"><span class="ep-num">الحلقة <bdi dir="ltr">${esc(e.episode)}</bdi></span> · <span class="ep-name">${e.title&&!/^(?:episode\s*#|tba$)/i.test(e.title)?`<bdi dir="ltr">${esc(e.title)}</bdi>`:`<span class="dim">اسم الحلقة غير معلن بعد</span>`}</span>${_up?` <span class="ep-upcoming">لم تُعرض بعد · تُعرض في ${esc(dateLabelAr(e.airDate))}</span>`:""}</span>
       <span class="ep-meta">${e.airDate?dateLabelAr(e.airDate):"موعد غير معلن"}${e.runtimeMin?` · ${e.runtimeMin} دقيقة`:""} · <span dir="ltr">★ ${e.imdbRating!=null?Number(e.imdbRating).toFixed(1)+"/10":"—"}</span> · قصة الحلقة ▾</span>
       </button><span class="ep-panel" hidden><span class="ep-syn"></span></span>
       </span></li>`; }).join("")}</ul></details>`; }).join("");
@@ -12533,7 +12539,9 @@ function wireEpisodes(d,m,ensureLib){
     else if(!cached) paint(data);
   }).catch(()=>{ if(!cached&&detailIsOpen(d)){
     box.innerHTML=`<p class="dim">تعذّر جلب الحلقات الآن. <button type="button" class="btn" id="dEpRetry">أعد المحاولة</button></p>`;
-    const r=$("#dEpRetry",d); if(r) r.onclick=()=>wireEpisodes(d,m,ensureLib); } });
+    const r=$("#dEpRetry",d); if(r) r.onclick=()=>wireEpisodes(d,m,ensureLib);
+    setTimeout(()=>{ if(detailShowing(m)&&box.isConnected&&box.querySelector("#dEpRetry")) wireEpisodes(d,m,ensureLib); },8000);
+    window.addEventListener("online",()=>{ if(detailShowing(m)&&box.isConnected&&box.querySelector("#dEpRetry")) wireEpisodes(d,m,ensureLib); },{once:true}); } });
 }
 function paintEpState(box,data,set){
   /* v184: touch ONLY rows/cells whose state actually changed.
@@ -18297,7 +18305,7 @@ function startDetailBundle(m,unreleased){
   const primary=titleEn(m.title);
   const alt=m.originalTitle&&m.originalTitle!==primary?m.originalTitle:(primary!==m.title?m.title:"");
   const country=(state.location?.country||"EG").toUpperCase();
-  const pr=fetchProxyJson(`${base}/detail?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}&country=${country}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}&released=${unreleased?0:1}`,45000,{attempts:1,cacheBust:false}) /* live payload 12.6s on fast link; 25s died on Ahmad weak network -> every section تعذّر */
+  const pr=fetchProxyJson(`${base}/detail?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}&country=${country}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}&released=${unreleased?0:1}`,45000,{attempts:2,cacheBust:false}) /* live payload 12.6s on fast link; 25s died on Ahmad weak network -> every section تعذّر */
     .catch(()=>null);
   _detailBundles.set(k,pr);
   pr.then(()=>setTimeout(()=>{ if(_detailBundles.get(k)===pr) _detailBundles.delete(k); },60000));
@@ -18377,12 +18385,16 @@ async function fetchProxyJson(url,timeoutMs=20000,opts={}){
        other on weak network (Harry Potter: every section تعذّر
        although live payload was complete). Sequential queue, each
        section its own Worker invocation + subrequest budget. */
-    if(["/ratings-lookup","/reviews","/related","/title-info","/episodes","/where"].includes(parsed.pathname)){
-      const prev=window.__mmzDetailQueue||Promise.resolve();
-      let release; const mine=new Promise(r=>release=r);
-      window.__mmzDetailQueue=prev.then(()=>mine);
-      await prev.catch(()=>null);
-      try{ return await oneHost(host); } finally{ release(); }
+    const _prio={"/title-info":0,"/where":1,"/episodes":2,"/ratings-lookup":3,"/reviews":4,"/related":5}[parsed.pathname];
+    if(_prio!=null){
+      /* priority, not FIFO: reviews/related (35s x2) queued first
+         starved cast/where/episodes behind them on weak network
+         (Harry Potter 17:58 every core section تعذّر) */
+      const q=window.__mmzDetailQ||(window.__mmzDetailQ={run:false,items:[]});
+      await new Promise(res=>{ q.items.push({p:_prio,res}); q.items.sort((a,b)=>a.p-b.p);
+        if(!q.run){ q.run=true; (async()=>{ while(q.items.length){ const it=q.items.shift(); it.res();
+          await new Promise(r=>{ q.done=r; }); } q.run=false; })(); } });
+      try{ return await oneHost(host); } finally{ q.done&&q.done(); }
     }
     try{ return await oneHost(host); }
     catch(e){ if(opts.signal?.aborted) throw e;
