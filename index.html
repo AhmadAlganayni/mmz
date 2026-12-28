@@ -70,7 +70,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=288" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=289" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -4706,6 +4706,24 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 .disc-types .chip{width:100%!important;min-width:0!important}
 .rtlb-progress{left:12px!important;right:auto!important;background:rgba(20,16,32,.92)!important;border:1px solid rgba(232,179,75,.35)!important;border-radius:999px!important}
 
+/* 2026-12-28 blur fill (Ahmad: «لو عمل ملوش نسخه يبقى في blur
+   بدون تكرار حدود البوستر» + main poster clear/sharp, blur only
+   background): ONLY a sealed canonical decision that no official
+   full-content 2:3 variant exists anywhere may add
+   .poster-blur-fill. The background is the same poster enlarged
+   to 340% and centre-cropped by the frame, so only its blurred
+   interior shows — poster borders/title text edges are outside
+   the visible region and never repeat. The main poster itself
+   stays whole, contain, unfiltered and sharp above it. */
+.poster-blur-fill{position:relative!important;overflow:hidden!important;isolation:isolate!important}
+.poster-blur-fill.poster-blur-fill::before{content:""!important;position:absolute!important;inset:-14%!important;z-index:0!important;background-image:var(--poster-bg)!important;background-size:340% auto!important;background-position:center!important;background-repeat:no-repeat!important;filter:blur(22px) brightness(.58) saturate(1.12)!important;transform:scale(1.12)!important;pointer-events:none!important}
+.poster-blur-fill.poster-blur-fill>img.poster-full,.poster-blur-fill.poster-blur-fill>img{position:relative!important;z-index:1!important;object-fit:contain!important;object-position:center!important;background:transparent!important;background-image:none!important;filter:none!important}
+.poster-blur-fill>*:not(img){z-index:3!important}
+.poster-blur-frame{display:block!important;position:relative!important;overflow:hidden!important;width:100%!important;aspect-ratio:2/3!important;box-sizing:border-box!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important}
+.poster-blur-frame--detail{width:min(100%,420px)!important;margin-inline:auto!important;border:var(--gold-w-poster,2px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:16px!important}
+.poster-blur-frame--sug{flex:0 0 44px!important;width:44px!important;height:66px!important;border:var(--gold-w-thumb,1.5px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:10px!important}
+.poster-blur-frame.poster-blur-frame>img{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;border:0!important;border-radius:0!important}
+
 </style>
 
 
@@ -4807,7 +4825,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=288&retry="+Date.now();
+      s.src="app.js?v=289&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -4828,7 +4846,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
   function loadApp(){
     if(loaded) return; loaded=true;
     var s=document.createElement("script");
-    s.src="app.js?v=288";
+    s.src="app.js?v=289";
     s.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
     document.body.appendChild(s);
   }

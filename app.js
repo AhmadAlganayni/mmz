@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v288-2026-12-28";
+const VERSION = "v289-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2333,6 +2333,24 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 .disc-types .chip{width:100%!important;min-width:0!important}
 .rtlb-progress{left:12px!important;right:auto!important;background:rgba(20,16,32,.92)!important;border:1px solid rgba(232,179,75,.35)!important;border-radius:999px!important}
 
+/* 2026-12-28 blur fill (Ahmad: «لو عمل ملوش نسخه يبقى في blur
+   بدون تكرار حدود البوستر» + main poster clear/sharp, blur only
+   background): ONLY a sealed canonical decision that no official
+   full-content 2:3 variant exists anywhere may add
+   .poster-blur-fill. The background is the same poster enlarged
+   to 340% and centre-cropped by the frame, so only its blurred
+   interior shows — poster borders/title text edges are outside
+   the visible region and never repeat. The main poster itself
+   stays whole, contain, unfiltered and sharp above it. */
+.poster-blur-fill{position:relative!important;overflow:hidden!important;isolation:isolate!important}
+.poster-blur-fill.poster-blur-fill::before{content:""!important;position:absolute!important;inset:-14%!important;z-index:0!important;background-image:var(--poster-bg)!important;background-size:340% auto!important;background-position:center!important;background-repeat:no-repeat!important;filter:blur(22px) brightness(.58) saturate(1.12)!important;transform:scale(1.12)!important;pointer-events:none!important}
+.poster-blur-fill.poster-blur-fill>img.poster-full,.poster-blur-fill.poster-blur-fill>img{position:relative!important;z-index:1!important;object-fit:contain!important;object-position:center!important;background:transparent!important;background-image:none!important;filter:none!important}
+.poster-blur-fill>*:not(img){z-index:3!important}
+.poster-blur-frame{display:block!important;position:relative!important;overflow:hidden!important;width:100%!important;aspect-ratio:2/3!important;box-sizing:border-box!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important}
+.poster-blur-frame--detail{width:min(100%,420px)!important;margin-inline:auto!important;border:var(--gold-w-poster,2px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:16px!important}
+.poster-blur-frame--sug{flex:0 0 44px!important;width:44px!important;height:66px!important;border:var(--gold-w-thumb,1.5px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:10px!important}
+.poster-blur-frame.poster-blur-frame>img{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;border:0!important;border-radius:0!important}
+
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -2341,13 +2359,47 @@ try{
  const POSTER_SEL="img.pimg,img.libimg,.mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.film-card img,img.pimg-detail,.diary-poster img,.follow-poster img,.condensed-poster img,img.top-rated-img,img.sug-poster,img.rel-poster";
  const retrySoon=img=>{ const run=()=>{ try{ window.__mmzPosterRetry&&window.__mmzPosterRetry(img); }catch{} };
    if(window.requestIdleCallback) requestIdleCallback(run,{timeout:2500}); else setTimeout(run,900); };
+ /* Blur fill presentation only: the sealed decision registry
+    (window.__mmzPosterBlurDecision, defined with the canonical
+    poster state below) decides WHETHER; this only paints it.
+    No decision = no blur, ever — barred art awaiting a decision
+    stays behind the honest placeholder / quiet navy, and a
+    frame-true poster never gets a blurred backdrop. */
+ const applyPosterBlur=(img,src)=>{
+  try{
+   if(!img||!src) return;
+   const title=img.dataset.posterTitle; if(!title) return;
+   const blur=!!(window.__mmzPosterBlurDecision
+     &&window.__mmzPosterBlurDecision(title,Number(img.dataset.posterYear)||null,
+       img.dataset.posterType||null,src));
+   let wrap=img.parentElement;
+   let frameWrap=wrap&&wrap.matches&&wrap.matches(".mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster,.news-img.is-poster,[data-poster-frame-title],.poster-blur-frame")?wrap:null;
+   if(blur&&!frameWrap&&img.parentNode){
+     /* frameless contexts (detail hero, search suggestion, direct
+        film-card img): wrap ONCE in a dedicated 2:3 frame so the
+        blur has somewhere to live that is not the whole row/hero.
+        The wrap stays as the equal frame if full art ever wins. */
+     const span=document.createElement("span");
+     span.className="poster-blur-frame"
+       +(img.classList.contains("pimg-detail")?" poster-blur-frame--detail"
+         :img.classList.contains("sug-poster")?" poster-blur-frame--sug":"");
+     img.parentNode.insertBefore(span,img); span.appendChild(img); frameWrap=span;
+   }
+   if(frameWrap){
+     frameWrap.classList.toggle("poster-blur-fill",blur);
+     if(blur) frameWrap.style.setProperty("--poster-bg",`url("${String(src).replace(/"/g,"%22")}")`);
+     else frameWrap.style.removeProperty("--poster-bg");
+   }
+   img.classList.toggle("poster-blur-main",blur);
+  }catch{} };
+ window.__mmzApplyPosterBlur=applyPosterBlur;
  const fitPoster=img=>{
   try{
    if(!img||!img.naturalWidth||!img.naturalHeight) return;
    img.classList.add("loaded"); /* v181: complete/cached posters never leave fallback title peeking under contained art */
    try{ window.__mmzPosterRegister(img.currentSrc||img.src,img.naturalWidth); }catch{}
    const _src0=img.currentSrc||img.src;
-   if(img.dataset.fitSrc===_src0) return; /* v180 perf: refitting every poster on every DOM mutation forced layout reads (clientWidth) mid-scroll — freeze/lag */
+   if(img.dataset.fitSrc===_src0){ applyPosterBlur(img,_src0); return; } /* v180 perf: refitting every poster on every DOM mutation forced layout reads (clientWidth) mid-scroll — freeze/lag; blur state can still arrive with the sealed decision */
    img.dataset.fitSrc=_src0;
    /* 2026-12-26 unified ratio (Ahmad): EVERY poster frame is 2/3,
       detail included — no natural-ratio detail, no 16/9 backdrop. */
@@ -2396,7 +2448,7 @@ try{
       A suggestion img's parent is the row <button> — wrapping it
       painted the blurred ::before over the whole row (huge blur
       rectangle, tiny poster, title buried). */
-   const frameWrap=wrap&&wrap.matches&&wrap.matches(".mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster")?wrap:null;
+   const frameWrap=wrap&&wrap.matches&&wrap.matches(".mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster,.news-img.is-poster,[data-poster-frame-title],.poster-blur-frame")?wrap:null;
    if(wrap&&!frameWrap) wrap.classList.remove("poster-full-wrap");
    /* 2026-12-26: landscape art in detail is no longer a 16/9
       cover-cropped banner; it shape-retries for true 2/3 art and
@@ -2418,6 +2470,7 @@ try{
      frameWrap.style.setProperty("--poster-w",pw.toFixed(2)+"%");
      frameWrap.style.setProperty("--poster-h",ph.toFixed(2)+"%");
    }
+   applyPosterBlur(img,src);
   }catch{}
  };
  document.addEventListener("load",e=>{ const t=e.target;
@@ -3103,7 +3156,8 @@ const _hydrateIdb=()=>{ _idbOpen().then(db=>{ if(!db){
         episodes127:typeof episodesCache!=="undefined"?episodesCache:null,
         "avail-cache":typeof availCache!=="undefined"?availCache:null,
         "related-cache-v2":typeof relatedCache!=="undefined"?relatedCache:null,
-        "poster-canon-v278":typeof posterVariantCheckedAt!=="undefined"?posterVariantCheckedAt:null};
+        "poster-canon-v278":typeof posterVariantCheckedAt!=="undefined"?posterVariantCheckedAt:null,
+        "poster-blur-v288":typeof posterBlurDecisions!=="undefined"?posterBlurDecisions:null};
       const setCaches={};
       try{ setCaches["poster-verified-v179"]=posterVerified; }catch{}
       try{ setCaches["poster-en-checked"]=posterEnChecked; }catch{}
@@ -9391,6 +9445,29 @@ const markPosterVariantChecked=(title,year,type,band,width)=>{
 const markPosterVariantTried=(title,year,type,retryMs)=>{
   posterVariantTriedAt[posterIdentityKey(title,year,type)]={at:Date.now(),ms:retryMs||7*864e5,epoch:POSTER_POLICY_EPOCH};
   try{ store.set("poster-variant-try",posterVariantTriedAt); }catch{} };
+/* 2026-12-28 blur fill (Ahmad approved: «لو عمل ملوش نسخه يبقى
+   في blur بدون تكرار حدود البوستر»): a blur decision is sealed
+   ONLY by a complete canonical pass in which every identity-
+   guarded source answered, TMDB was actually tried, every
+   candidate was pixel-measured, and none was full-content
+   frame-true. Failure/unknown/ambiguity never seals blur.
+   Sealed for 30 days (a full variant published later still
+   heals), presentation stable meanwhile — no oscillation. */
+const POSTER_BLUR_EPOCH="2026-12-28-blur-fill";
+const posterBlurDecisions=(()=>{ const v=store.get("poster-blur-v288",{});
+  return v&&typeof v==="object"&&!Array.isArray(v)?v:{}; })();
+const posterBlurDecision=(title,year,type,url)=>{
+  const e=posterBlurDecisions[posterIdentityKey(title,year,type)];
+  return e&&e.epoch===POSTER_BLUR_EPOCH&&Date.now()-(e.at||0)<30*864e5
+    &&(!url||e.url===posterCanon(url))?e:null; };
+const markPosterBlurDecision=(title,year,type,url,band)=>{
+  posterBlurDecisions[posterIdentityKey(title,year,type)]
+    ={url:posterCanon(url),band,at:Date.now(),epoch:POSTER_BLUR_EPOCH};
+  try{ store.set("poster-blur-v288",posterBlurDecisions); }catch{} };
+const clearPosterBlurDecision=(title,year,type)=>{
+  if(delete posterBlurDecisions[posterIdentityKey(title,year,type)])
+    try{ store.set("poster-blur-v288",posterBlurDecisions); }catch{} };
+try{ window.__mmzPosterBlurDecision=(t,y,ty,u)=>!!posterBlurDecision(t,y,ty,u); }catch{}
 const animePosterTrusted=u=>!!u&&!posterPrintCover(u)
   &&(/s4\.anilist\.co/i.test(u)||animePosterVerified.has(posterCanon(u)));
 /* v178 (Ahmad 20:23): «English poster» means the TITLE IS WRITTEN
@@ -9490,6 +9567,7 @@ const posterFor=(title,movie)=>{
        visibleDirect runs the decision for placeholder frames
        and the chosen art paints once, atomically. */
     if((_band==null||_band>0.004)&&typeof navigator!=="undefined"&&navigator.onLine!==false
+       &&!posterBlurDecision(title,movie?.year,movie?.type,u)
        &&!posterVariantFresh(title,movie?.year,movie?.type)
        &&!_posterDecisionFailed.has(posterIdentityKey(title,movie?.year,movie?.type))
        &&posterVariantRetryDue(title,movie?.year,movie?.type))
@@ -9937,6 +10015,12 @@ async function fetchPoster(title,year,type,opts={}){
        stayed sealed while TMDB held the full 2:3 variant */
     const hm=await posterMeasure(hit);
     if(hm&&hm.band!=null&&hm.band<=0.012) return hit; }
+  /* Sealed blur decision: a complete pass already proved no
+     full-content variant anywhere for this exact art — return it
+     without re-deciding (no oscillation) until the 30-day seal
+     expires or the file breaks (bypass). */
+  if(hit&&!bypass.has(posterCanon(hit))&&posterBlurDecision(title,year,type,hit))
+    return hit;
   /* provisional non-authority art does not end the lookup: the
      canonical authority decides, once, before first paint */
   const fetchKey=posterIdentityKey(title,year,type)+"|"+[...bypass].sort().join(",")+(opts.shapeOnly?"|shape":""); /* one decision owner per work+bypass set: verify/plain must never race to different winners */
@@ -10016,10 +10100,11 @@ async function fetchPoster(title,year,type,opts={}){
     const posterIdQuery=`&id=${enc(posterIdentity.id)}&director=${enc(posterIdentity.director)}&runtime=${enc(posterIdentity.runtime)}&date=${enc(posterIdentity.date)}&anim=${enc(posterIdentity.anim)}`;
     let tmdbUntried=false; /* no Worker key yet: barred art must not seal */
     let tmdbFailed=false; /* ambiguous/401/timeout: identity or network, retry in minutes — never a day */
+    let posterSourceFailed=false; /* any source error/timeout: "no full variant anywhere" is unproven, blur must not seal */
     const tries=[
       async()=>{ // IMDb official poster via MMZ proxy, exact title+year+type(+Animation)
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-        const rs=await Promise.all(names.slice(0,4).map(v=>fetchProxyJson(`${base}/poster?title=${enc(v)}&year=${year||""}&type=${anim?"anime":(type||"movie")}${posterIdQuery}`,7000).catch(()=>null))); /* identity clues on EVERY try: title-only default was search-page luck (King/Bad Day) */ /* v192: original-title aliases included — English name alone returns null for Cidade de Deus */
+        const rs=await Promise.all(names.slice(0,4).map(v=>fetchProxyJson(`${base}/poster?title=${enc(v)}&year=${year||""}&type=${anim?"anime":(type||"movie")}${posterIdQuery}`,7000).catch(()=>{posterSourceFailed=true;return null;}))); /* identity clues on EVERY try: title-only default was search-page luck (King/Bad Day) */ /* v192: original-title aliases included — English name alone returns null for Cidade de Deus */
         for(const j of rs) if(j?.poster&&!bypass.has(posterCanon(j.poster))) return j.poster;
         return null; },
       async()=>{ // AniList cover (animation authority)
@@ -10038,6 +10123,7 @@ async function fetchPoster(title,year,type,opts={}){
         const list=j?.data?.Page?.media||[];
         const md=list.find(x=>names.some(n=>exactTitle(x.title?.english||"",n)||exactTitle(x.title?.romaji||"",n)||(x.synonyms||[]).some(sy=>exactTitle(sy,n)))
           &&yearOk(x.seasonYear||x.startDate?.year));
+        if(!j) posterSourceFailed=true;
         if(!md) return null;
         const c=md.coverImage, cover=c?.extraLarge||c?.large||c?.medium;
         return cover&&!/\/default\.(?:jpg|png)/i.test(cover)&&!bypass.has(posterCanon(cover))?cover:null; },
@@ -10045,7 +10131,7 @@ async function fetchPoster(title,year,type,opts={}){
         if(type==="movie"&&!anim) return null;
         for(const n of names){
           const r=await posterFetch(`https://api.tvmaze.com/singlesearch/shows?q=${enc(n)}`);
-          if(!r.ok) continue; const j=await r.json();
+          if(!r.ok){ if(r.status!==404) posterSourceFailed=true; continue; } const j=await r.json();
           if(!names.some(nn=>exactTitle(j.name||"",nn))) continue;
           const isAnim=(j.genres||[]).some(g=>/anime|animation/i.test(g));
           if(anim!==isAnim&&(anim||(typeof GENRE_OF!=="undefined"&&GENRE_OF[canonTitle(title)]))) continue;
@@ -10058,7 +10144,7 @@ async function fetchPoster(title,year,type,opts={}){
         const media=type==="movie"?"movie":"tvShow";
         const variantResults=await Promise.all(variants.slice(0,3).map(async v=>{
           const r=await posterFetch(`https://itunes.apple.com/search?term=${enc(v)}&media=${media}&country=US&limit=10`);
-          return (await r.json()).results||[]; }).map(p2=>p2.catch(()=>[])));
+          return (await r.json()).results||[]; }).map(p2=>p2.catch(()=>{posterSourceFailed=true;return [];})));
         for(const res of variantResults){
           /* v179: kind must match the work (a feature-movie result
              can never pose as a series — Ethos documentary DVD on
@@ -10112,7 +10198,7 @@ async function fetchPoster(title,year,type,opts={}){
            every order, so it only runs when no earlier candidate
            is frame-true (raceStage remaining-sources rule). */
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-        const j=await fetchProxyJson(`${base}/poster?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&source=letterboxd${posterIdQuery}`,6000).catch(()=>null);
+        const j=await fetchProxyJson(`${base}/poster?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&source=letterboxd${posterIdQuery}`,6000).catch(()=>{posterSourceFailed=true;return null;});
         if(j?.poster&&!bypass.has(posterCanon(j.poster))){
           try{ window.__mmzSeedPosterMeasure(j.poster,2/3,1000,1500); }catch{}
           return j.poster; }
@@ -10208,7 +10294,7 @@ async function fetchPoster(title,year,type,opts={}){
          as null let a lower source win one pass and the authority
          the next — the visible swap. Every source has its own
          bounded timeout, so the stage always settles. */
-      stage.forEach((t,i)=>t().catch(()=>null).then(u=>{ out[i]=u||null; settled++; check(); })); });
+      stage.forEach((t,i)=>t().catch(()=>{posterSourceFailed=true;return null;}).then(u=>{ out[i]=u||null; settled++; check(); })); });
     let results=await raceStage(ordered.slice(0,2));
     const provenList=()=>{ const seen=new Set(),out=[];
       /* src = index into the priority order; knownPoster (feed IMDb
@@ -10304,7 +10390,21 @@ async function fetchPoster(title,year,type,opts={}){
       const chosenM=measured.find(x=>x.u===chosen)?.m;
       const chosenBand=chosenM?.band;
       const sealWin=chosenBand!=null&&chosenBand<=0.004&&(chosenM?.width||0)>=420&&chosenSrc!=null&&chosenSrc<=1&&!tmdbUntried;
-      if(sealWin) markPosterVariantChecked(title,year,type,chosenBand,chosenM.width);
+      /* Blur seals ONLY on proof of absence: every ordered source
+         ran and answered, TMDB was tried and did not fail, every
+         candidate (incl. feed/embedded/showing) was pixel-measured
+         and none was full-content frame-true. Anything unknown or
+         failed keeps the old retry behaviour and quiet navy. */
+      const blurSeal=!opts.shapeOnly&&chosenBand!=null&&chosenBand>0.012
+        &&!tmdbUntried&&!tmdbFailed&&!posterSourceFailed
+        &&results.length>=ordered.length
+        &&measured.length>0&&measured.every(x=>x.m&&x.m.band!=null)
+        &&!measured.some(x=>x.m.band<=0.012)
+        &&(!hit||hitMeasure?.band!=null);
+      if(chosenBand!=null&&chosenBand<=0.012) clearPosterBlurDecision(title,year,type);
+      if(blurSeal){ markPosterBlurDecision(title,year,type,chosen,chosenBand);
+        markPosterVariantChecked(title,year,type,chosenBand,chosenM.width); }
+      else if(sealWin) markPosterVariantChecked(title,year,type,chosenBand,chosenM.width);
       else markPosterVariantTried(title,year,type,(tmdbUntried||tmdbFailed||chosenBand==null)?3e5:(chosenBand>0.012?864e5:7*864e5));
       posterCache[posterIdentityKey(title,year,type)]=chosen; schedulePosterCacheSave();
       markPosterVerified(title,year,type);
@@ -10517,7 +10617,11 @@ function paintPoster(title,url,year,type){
     return true; };
   document.querySelectorAll("img[data-poster-title]").forEach(img=>{
     if(img.dataset.posterTitle===title&&idOk(img.dataset.posterYear,img.dataset.posterType)){
-      swapPosterSrc(img,url,img.classList.contains("pimg-detail")?1200:500); }
+      swapPosterSrc(img,url,img.classList.contains("pimg-detail")?1200:500);
+      /* blur state flips only with the art it belongs to: a
+         pending swap keeps the showing poster's own backdrop */
+      try{ if(posterCanon(img.currentSrc||img.src)===posterCanon(url))
+        window.__mmzApplyPosterBlur&&window.__mmzApplyPosterBlur(img,url); }catch{} }
   });
   const addImg=(box,cls)=>{
     if(!box||box.querySelector("img")) return;
@@ -10582,6 +10686,8 @@ async function enrichPoster(m){
   /* v179: library art is provisional until identity-verified */
   const _vk=posterIdentityKey(m.title,m.year,m.type);
   const _embedded=m.poster&&POSTERS[m.title]&&posterCanon(m.poster)===posterCanon(POSTERS[m.title]);
+  if(m.poster&&posterBlurDecision(m.title,m.year,m.type,m.poster)){
+    paintPoster(m.title,m.poster,m.year,m.type); return; } /* sealed no-full-variant: blur fill, no re-decision */
   if(m.poster&&posterAllowed(m.title,m.poster,m)&&posterVerified.has(_vk)
     &&(posterVariantFresh(m.title,m.year,m.type)
        ||!posterVariantRetryDue(m.title,m.year,m.type))){
@@ -10697,8 +10803,9 @@ function visibleDirect(){
     const t=img.dataset.posterTitle,y=Number(img.dataset.posterYear)||null,ty=img.dataset.posterType||"movie";
     const fileBand=(img.naturalWidth&&img.naturalHeight)?posterBand(img.naturalWidth/img.naturalHeight):null;
     const band=window.__mmzPosterBand?.get(posterCanon(img.currentSrc||img.src))??fileBand;
-    const barred=band!=null&&band>0.012&&posterVariantRetryDue(t,y,ty)&&!posterVariantFresh(t,y,ty); /* decided-barred stays stable until retry due: no 5-min re-decision oscillation */
-    const thin=band!=null&&band>0.004&&posterVariantRetryDue(t,y,ty)&&!posterVariantFresh(t,y,ty);
+    const blurSealed=!!posterBlurDecision(t,y,ty,img.currentSrc||img.src);
+    const barred=band!=null&&band>0.012&&posterVariantRetryDue(t,y,ty)&&!posterVariantFresh(t,y,ty)&&!blurSealed; /* decided-barred stays stable until retry due: no 5-min re-decision oscillation */
+    const thin=band!=null&&band>0.004&&posterVariantRetryDue(t,y,ty)&&!posterVariantFresh(t,y,ty)&&!blurSealed;
     if(!barred&&!thin&&band!=null) continue; /* frame-true: leave it */
     if(band==null&&img.naturalWidth) continue; /* loaded, measure pending in decision queue */
     items.push({t,y,ty,imdb:img.dataset.posterImdb||null,dist:Math.abs((r.top+r.bottom)/2-vh/2)}); }
@@ -10859,6 +10966,7 @@ async function loadPosters(){
       /* Barred art re-enters once per policy epoch / retry window,
          never every pass: the same first barred cards used to refill
          the 6-slot queue forever and starve Bad Day/Ted Lasso. */
+      if(posterBlurDecision(t,y,ty,img.currentSrc||img.src)) continue; /* sealed blur: stable, no re-proof queue */
       if(posterVerified.has(k)&&posterVariantFresh(t,y,ty)&&!barred) continue;
       if(!posterVariantRetryDue(t,y,ty)) continue;
       const before=rawPosterFor(t,{year:y,type:ty});
