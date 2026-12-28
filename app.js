@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v300-2026-12-28";
+const VERSION = "v302-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2328,6 +2328,9 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    fixes from the same audit stay. */
 .suggest{position:absolute!important;inset-inline:0!important;top:calc(100% + 10px)!important;width:100%!important;max-width:100%!important;margin:0!important;max-height:min(62vh,430px)!important;max-height:min(62dvh,430px)!important;box-shadow:0 26px 60px rgba(0,0,0,.55)!important;z-index:60!important}
 .suggest[hidden]{display:none!important}
+/* 2026-12-28 (Ahmad screenshot: scrollbar sticking out of the side of the results/history list): the native vertical scrollbar renders outside the rounded panel border in RTL. Hide it on every rounded overlay panel; touch scrolling stays. */
+.suggest,.rate-pop,.avatar-crop{scrollbar-width:none!important;-ms-overflow-style:none!important}
+.suggest::-webkit-scrollbar,.rate-pop::-webkit-scrollbar,.avatar-crop::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 .search-head p{text-wrap:balance!important}
 .disc-types{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
 .disc-types .chip{width:100%!important;min-width:0!important}
@@ -5774,7 +5777,7 @@ function fetchAvailability(title,year,type){
   const pr=(async()=>{
     const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
     /* v159: race both hosts, one attempt, cacheable (see history). */
-    const j=await fetchProxyJson(`${base}/where?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&country=${country}`,10000,{attempts:1,cacheBust:false});
+    const j=(await detailSection(title,year,"where"))||await fetchProxyJson(`${base}/where?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&country=${country}`,10000,{attempts:1,cacheBust:false});
     availCache[ck]={j,at:Date.now()};
     store.set("avail-cache",availCache);
     return j;
@@ -8813,7 +8816,7 @@ async function fetchRatingsForOnce(title,year,type,imdbId){
   const src0=wantId?{...(lib0||{}),ext:{...(lib0?.ext||{}),imdb:wantId}}:lib0;
   const primary=titleAliases(title)[1]||title;
   const altName=lib0?.originalTitle||ev?.originalTitle||(primary!==title?title:null); const altQ=altName&&altName!==primary?`&alt=${enc(altName)}`:"";
-  const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(primary)}&year=${year||""}&type=${type||"movie"}${altQ}&id=${enc(wantId)}`,12000,{attempts:2});
+  const j=(await detailSection(title,year,"ratings"))||await fetchProxyJson(`${base}/ratings-lookup?title=${enc(primary)}&year=${year||""}&type=${type||"movie"}${altQ}&id=${enc(wantId)}`,12000,{attempts:2});
   const k=ratingsKey(title,year,type,src0), c=ratingsCacheEntry(title,year,type,src0)||{};
   applyRatingsPayload(c,j);
   /* partial/failed-source answers never seal as complete */
@@ -11668,7 +11671,7 @@ async function fetchTitleInfoInner(m,opts){
          /title-info reads coalesce into ONE request (2026-12-28) */
       const alt=m.originalTitle&&m.originalTitle!==m.title?m.originalTitle:(titleEn(m.title)!==m.title?titleEn(m.title):"");
       const tid=imdbIdOf(m)||validImdbId(releasesItems().find(x=>normTitle(x.title)===normTitle(m.title))?.imdbId)||"";
-      const j=await fetchProxyJson(`${base}/title-info?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(tid)}&alt=${enc(alt)}`,15000);
+      const j=(await detailSection(m.title,m.year,"titleInfo"))||await fetchProxyJson(`${base}/title-info?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(tid)}&alt=${enc(alt)}`,15000);
       if(j?.imdbId&&!info.imdbId) info.imdbId=j.imdbId;
       if(j?.found){ if(j.year&&!info.year) info.year=j.year;
         if(j.releaseDate) info.releaseDate=j.releaseDate;
@@ -12006,7 +12009,7 @@ async function fetchTitlePeople(m){
   const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
   const id=imdbIdOf(m)||validImdbId(releasesItems().find(x=>normTitle(x.title)===normTitle(m.title))?.imdbId)||"";
   const alt=m.originalTitle&&m.originalTitle!==m.title?m.originalTitle:(titleEn(m.title)!==m.title?titleEn(m.title):"");
-  const j=await fetchProxyJson(`${base}/title-info?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}`,15000);
+  const j=(await detailSection(m.title,m.year,"titleInfo"))||await fetchProxyJson(`${base}/title-info?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}`,15000);
   if(j?.ok&&id&&j.imdbId&&j.imdbId!==id)
     return {ok:true,found:false,directors:[],cast:[],identityMismatch:true};
   if(j?.ok){ await fillAnimePeoplePhotos(m,j); delete j._photosFilled;
@@ -12422,7 +12425,7 @@ async function fetchEpisodes(m){
   const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
   const id=imdbIdOf(m)||validImdbId(peopleCache[key]?.data?.imdbId)||"";
   const alt=m.originalTitle&&m.originalTitle!==m.title?m.originalTitle:"";
-  const j0=await fetchProxyJson(`${base}/episodes?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"series"}&id=${enc(id)}&alt=${enc(alt)}`,25000);
+  const j0=(await detailSection(m.title,m.year,"episodes"))||await fetchProxyJson(`${base}/episodes?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"series"}&id=${enc(id)}&alt=${enc(alt)}`,25000);
   const j=normalizeEpisodesData(j0);
   if(j?.ok&&!proxyPartial(j)){ episodesCache[key]={at:Date.now(),data:j}; store.set("episodes127",episodesCache); }
   if(j?.imdbId&&!m._temp&&m.ext?.imdb!==j.imdbId){ m.ext={...(m.ext||{}),imdb:j.imdbId}; save(); }
@@ -12726,7 +12729,7 @@ async function fetchReviewsFor(m){
     const primary=titleAliases(m.title)[1]||m.title;
     const alt=m.originalTitle&&m.originalTitle!==primary?m.originalTitle:(primary!==m.title?m.title:null);
     const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-    const j=await fetchProxyJson(`${base}/reviews?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(ext.imdb||"")}&alt=${enc(alt||"")}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}`,20000,{attempts:2,cacheBust:false});
+    const j=(await detailSection(m.title,m.year,"reviews"))||await fetchProxyJson(`${base}/reviews?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(ext.imdb||"")}&alt=${enc(alt||"")}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}`,20000,{attempts:2,cacheBust:false});
     const data={critics:Array.isArray(j.critics)?j.critics:[],audience:Array.isArray(j.audience)?j.audience:[],metascore:mmzNum(j.metascore,0,100,true),metascoreCount:mmzNum(j.metascoreCount,0,1e9,true),
       at:proxyPartial(j)?0:Date.now(),partial:proxyPartial(j)};
     if(!proxyPartial(j)) reviewsCache[k]=data;
@@ -12771,7 +12774,8 @@ function wireReviews(d,m){
       setTimeout(()=>{ if(detailShowing(m)&&box.isConnected
         &&box.querySelector("#dReviewsRetry")){ started=false; load(); } },8000);
     }); };
-  if(typeof IntersectionObserver==="function"){
+  if(_detailBundles.has(detailBundleKey(m.title,m.year))) load();
+  else if(typeof IntersectionObserver==="function"){
     const io=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)){ io.disconnect(); load(); } },
       {root:d,rootMargin:"700px 0px"});
     io.observe(box);
@@ -12804,7 +12808,7 @@ async function fetchRelatedFor(m){
     const primary=titleEn(m.title);
     const alt=m.originalTitle&&m.originalTitle!==primary?m.originalTitle:"";
     const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-    const j=await fetchProxyJson(`${base}/related?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}`,20000,{attempts:2,cacheBust:false});
+    const j=(await detailSection(m.title,m.year,"related"))||await fetchProxyJson(`${base}/related?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}`,20000,{attempts:2,cacheBust:false});
     const data={franchiseName:j.franchiseName||null,
       franchise:Array.isArray(j.franchise)?j.franchise:[],
       similar:Array.isArray(j.similar)?j.similar:[],at:Date.now()};
@@ -12980,6 +12984,7 @@ function openDetail(m,restoring){
   const _stageAr={post:"ما بعد الإنتاج",filming:"جارٍ التصوير",pre:"لم يبدأ تصويره",finished:"انتهى إنتاجه"}[_stage]||null;
   if(!m.year&&_rs.year) m.year=_rs.year;
   const _rem=reminderFor(m.title,m.year);
+  if(navigator.onLine!==false) startDetailBundle(m,_unreleased);
   /* Ratings stability (2026-12-25): cached values paint instantly
      and are final for this open — background refreshes update the
      cache only and show on reopen, never flicker/change under the
@@ -12999,6 +13004,9 @@ function openDetail(m,restoring){
   const _tR=_rtile(_mr.rt,_mr.rtVotes,v=>v+"%");
   const _tL=_rtile(_mr.lb,_mr.lbVotes,v=>Number(v).toFixed(1)+"/5");
   const _rLoading=_tI.state==="loading"||_tR.state==="loading"||_tL.state==="loading";
+  const _peopleHit=peopleCache[infoKey({...m,title:canonTitle(m.title)})];
+  const _wid0=imdbIdOf(m);
+  const _people0=_peopleHit?.data?.found&&(!_wid0||!_peopleHit.data.imdbId||_peopleHit.data.imdbId===_wid0)?_peopleHit.data:null;
   const _dPoster=posterFor(m.title,m); /* was 6 posterFor walks per detail open */
   const _dExact=_dPoster?window.__mmzPosterBest(_dPoster,1000):null;
   d.innerHTML=`
@@ -13036,7 +13044,7 @@ function openDetail(m,restoring){
     </div>
     <p class="detail-rate-hint">${stars?"اضغط نجمة أخرى لتغيير تقييمك، أو نفس النجمة لإزالته — يُحفظ فورًا.":"اضغط نجمة لتقييمه — يُحفظ تقييمك هنا فورًا."}</p>
   </section>`}
-  <div id="dPeople"><p class="dim" role="status">جارٍ جلب الطاقم والتصنيف العمري…</p></div>
+  <div id="dPeople">${_people0?mmzGuard("detail-people-cache",()=>peopleHtml(_people0),'<p class="dim" role="status">جارٍ جلب الطاقم والتصنيف العمري…</p>'):'<p class="dim" role="status">جارٍ جلب الطاقم والتصنيف العمري…</p>'}</div>
   ${_unreleased?"":`<section class="reviews-sec" id="dReviews" aria-label="آراء النقاد والجمهور"><div class="reviews-head"><h3>آراء النقاد والجمهور</h3></div><p class="reviews-note" role="status">تُجلب الآراء من <bdi dir="ltr">IMDb</bdi> و<bdi dir="ltr">Rotten Tomatoes</bdi> و<bdi dir="ltr">Metacritic</bdi> و<bdi dir="ltr">Letterboxd</bdi> عند الوصول إلى هذا القسم…</p></section>`}
   ${(m.type==="series"||m.type==="anime")?`<h3 class="ep-head">المواسم والحلقات 📺<span class="ep-season-count" id="dSeasonCount" hidden></span></h3><div id="dEpisodes"><p class="dim" role="status">جارٍ جلب المواسم والحلقات…</p></div>`:""}
   <h3>الإعلان 🎬</h3>
@@ -13350,6 +13358,7 @@ function openDetail(m,restoring){
       &&box.querySelector("#dPeopleRetry")) loadPeople(); },8000);
   });
   loadPeople();
+  if(_people0){ const _pb=$("#dPeople",d); if(_pb) wirePersonButtons(_pb,m); }
   /* Optional sections are isolated: a poisoned cached reviews/
      related/episodes entry must never throw the whole detail
      page away (2026-12-27 search tap -> keyboard, not film). */
@@ -18220,7 +18229,7 @@ function proxyImportUrl(key,account){
    users' titles to hosts they never chose and could win with
    stale/empty payloads. LEGACY_PROXY_URL remains only to migrate
    a stored old-default value to the current default. */
-const PROXY_ENDPOINTS=new Set(["/health","/resolve","/watchlist","/ratings","/list","/letterboxd","/rottentomatoes","/tmdb","/trakt","/anilist","/mal","/ratings-lookup","/resolve-user","/where","/poster","/trailer","/watched","/search","/releases","/news","/news-article","/trending","/awards","/boxoffice","/onthisday","/title-info","/person","/episodes","/genre","/translate","/reviews","/related"]);
+const PROXY_ENDPOINTS=new Set(["/health","/resolve","/watchlist","/ratings","/list","/letterboxd","/rottentomatoes","/tmdb","/trakt","/anilist","/mal","/ratings-lookup","/resolve-user","/where","/poster","/trailer","/watched","/search","/releases","/news","/news-article","/trending","/awards","/boxoffice","/onthisday","/title-info","/person","/episodes","/genre","/translate","/reviews","/related","/cards","/detail"]);
 function proxyHostChain(url){
   let origin=""; try{origin=normalizeProxyUrl(new URL(url).origin)}catch{}
   return [origin||proxyBase()];
@@ -18237,6 +18246,38 @@ function proxyHostChain(url){
    timeout, network drop, 429, 5xx) retry with backoff inside
    the caller's attempt budget — a caller-initiated abort and a
    definitive 4xx still stop at once. */
+/* DETAIL BUNDLE (2026-12-28, Ahmad Ray Gunn detail: ratings
+   «جارٍ الجلب» + cast/age loading + reviews lazy note + where
+   failed + similar loading together): detail open fired six
+   parallel proxy calls from the phone and they starved each
+   other on weak network. Now ONE /detail call per open; every
+   section consumes its slice of the payload, and only a
+   section the server honestly failed falls back to its own
+   call. Cached sections still paint instantly at open. */
+const _detailBundles=new Map();
+function detailBundleKey(title,year){ return normTitle(canonTitle(title))+"|"+(year||""); }
+function startDetailBundle(m,unreleased){
+  const k=detailBundleKey(m.title,m.year);
+  if(_detailBundles.has(k)) return _detailBundles.get(k);
+  const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+  const lib=libByTitle(m.title,m.year);
+  const ext={...(ratingsCacheEntry(m.title,m.year,m.type,m)?.ext||{}),...(lib?.ext||{}),...(m.ext||{})};
+  const id=imdbIdOf(m)||ext.imdb||"";
+  const primary=titleEn(m.title);
+  const alt=m.originalTitle&&m.originalTitle!==primary?m.originalTitle:(primary!==m.title?m.title:"");
+  const country=(state.location?.country||"EG").toUpperCase();
+  const pr=fetchProxyJson(`${base}/detail?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}&country=${country}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}&released=${unreleased?0:1}`,25000,{attempts:1,cacheBust:false})
+    .catch(()=>null);
+  _detailBundles.set(k,pr);
+  pr.then(()=>setTimeout(()=>{ if(_detailBundles.get(k)===pr) _detailBundles.delete(k); },60000));
+  return pr;
+}
+async function detailSection(title,year,name){
+  const pr=_detailBundles.get(detailBundleKey(title,year));
+  if(!pr) return null;
+  const j=await pr.catch(()=>null);
+  return j?.[name]??null;
+}
 const _proxyInflight=new Map();
 async function fetchProxyJson(url,timeoutMs=20000,opts={}){
   /* v61: build every target from endpoint path+query only, on a
