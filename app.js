@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v286-2026-12-28";
+const VERSION = "v287-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -9470,7 +9470,7 @@ const posterFor=(title,movie)=>{
      card and paintPoster paints the one chosen art. Offline or
      decision-failed paints the known art — never disappearance. */
   try{ const _band=window.__mmzPosterBand?.get(posterCanon(u));
-    if(_band!=null&&_band>0.035&&typeof navigator!=="undefined"&&navigator.onLine!==false
+    if(_band!=null&&_band>0.012&&typeof navigator!=="undefined"&&navigator.onLine!==false
        &&!posterVariantFresh(title,movie?.year,movie?.type)
        &&posterVariantRetryDue(title,movie?.year,movie?.type))
       return null; }catch{}
@@ -9768,7 +9768,7 @@ const titleVariants=t=>{
    VISIBLE contain band in the equal 2/3 frame, not a broad
    "poster-ish" range. 0.707 Japanese/Korean art leaves ~5.7%
    bands and 0.80 art ~16.7%; both read as a crop. A candidate is
-   frame-true only at <=3.5% total band (~0.643-0.691), and a swap
+   frame-true only at <=1.2% total band, and a swap
    must meaningfully reduce the band. Measurements are cached by
    canonical URL so verification does not re-download candidates. */
 const posterBand=ratio=>ratio>0?1-Math.min(ratio,2/3)/Math.max(ratio,2/3):1;
@@ -9779,10 +9779,26 @@ const posterMeasure=u=>{ const k=posterCanon(u);
     const im=new Image(); const t=setTimeout(()=>res(null),4000);
     im.onload=()=>{ clearTimeout(t); try{ window.__mmzPosterRegister(posterSized(u,500),im.naturalWidth); }catch{}
       const ratio=im.naturalWidth/Math.max(1,im.naturalHeight);
-      try{ window.__mmzPosterBand.set(k,posterBand(ratio)); }catch{}
-      res({ratio,band:posterBand(ratio),width:im.naturalWidth,height:im.naturalHeight}); };
+      /* Content bounds, not file bounds (Ahmad 2026-12-28: باب الحديد
+         thin black line top/bottom): a 2:3 file can carry baked
+         uniform padding, and a near-2:3 file still shows a line.
+         Sample the decoded art; uniform top/bottom rows are padding
+         and count into the visible band. CORS-tainted art simply
+         keeps its file band. */
+      let pad=0; try{ const c=document.createElement("canvas"); c.width=60; c.height=90;
+        const g=c.getContext("2d",{willReadFrequently:true}); g.drawImage(im,0,0,60,90);
+        const d=g.getImageData(0,0,60,90).data;
+        const uniform=y=>{ let mn=255,mx=0,sum=0; for(let x=0;x<60;x++){ const i=(y*60+x)*4;
+          const v=(d[i]+d[i+1]+d[i+2])/3; mn=Math.min(mn,v); mx=Math.max(mx,v); sum+=v; }
+          return mx-mn<14&&(sum/60<42||sum/60>218); };
+        let top=0; while(top<20&&uniform(top)) top++;
+        let bot=0; while(bot<20&&uniform(89-bot)) bot++;
+        pad=(top+bot)/90; }catch{}
+      const band=Math.max(posterBand(ratio),pad);
+      try{ window.__mmzPosterBand.set(k,band); }catch{}
+      res({ratio,band,pad,width:im.naturalWidth,height:im.naturalHeight}); };
     im.onerror=()=>{ clearTimeout(t); res(null); };
-    im.referrerPolicy="no-referrer"; im.src=posterSized(u,500); /* card size: showing/candidate art is a browser/SW cache hit, and a winning candidate's file is already downloaded for paint — measuring at 185 was a second competing download per candidate */
+    im.referrerPolicy="no-referrer"; if(/image\.tmdb\.org|m\.media-amazon\.com|upload\.wikimedia\.org/.test(u)) im.crossOrigin="anonymous"; im.src=posterSized(u,500); /* card size: showing/candidate art is a browser/SW cache hit, and a winning candidate's file is already downloaded for paint — measuring at 185 was a second competing download per candidate */
   }catch{ res(null); } });
   _posterMeasureCache.set(k,job); return job; };
 window.__mmzSeedPosterMeasure=(u,ratio,w,h)=>{ try{ const k=posterCanon(u);
@@ -9792,7 +9808,7 @@ window.__mmzSeedPosterMeasure=(u,ratio,w,h)=>{ try{ const k=posterCanon(u);
     _posterMeasureCache.set(k,Promise.resolve({ratio,band:posterBand(ratio),width:w||0,height:h||0})); }catch{} };
 const posterRatioOk=async(u,currentBand=Infinity)=>{
   const m=await posterMeasure(u); if(!m) return false;
-  return m.band<=0.035&&m.band<currentBand-0.01; };
+  return m.band<=0.012&&m.band<currentBand-0.01; };
 async function fetchPoster(title,year,type,opts={}){
   if(hasVersionIdentity(title)&&!year) return null; /* v178: which version? never guess */
   /* 2026-12-25 missing posters (Ripley/WW84/Jackie Brown drawn
@@ -9826,7 +9842,7 @@ async function fetchPoster(title,year,type,opts={}){
        feed art short-circuits; barred art enters the decision as a
        candidate so TMDB all-variants can replace it. */
     const km=await posterMeasure(knownPoster);
-    if(km&&km.band<=0.035){
+    if(km&&km.band<=0.012){
       posterCache[posterIdentityKey(title,year,type)]=knownPoster; schedulePosterCacheSave();
       markPosterVerified(title,year,type);
       if(!posterVariantFresh(title,year,type)) markPosterVariantChecked(title,year,type);
@@ -9842,7 +9858,7 @@ async function fetchPoster(title,year,type,opts={}){
     /* a seal never protects barred art: Bad Day's IMDb 0.80 poster
        stayed sealed while TMDB held the full 2:3 variant */
     const hm=await posterMeasure(hit);
-    if(!hm||hm.band<=0.035) return hit; }
+    if(!hm||hm.band<=0.012) return hit; }
   /* provisional non-authority art does not end the lookup: the
      canonical authority decides, once, before first paint */
   const fetchKey=posterIdentityKey(title,year,type)+(opts.verify||opts.recheck?"|verify":"");
@@ -10131,7 +10147,7 @@ async function fetchPoster(title,year,type,opts={}){
        proven candidate would leave visible bars, the remaining
        identity-guarded sources run too and exact 2/3 art can win. */
     if(ordered.length>2&&(!proven.length
-      ||!(await Promise.all(proven.map(x=>posterMeasure(x.u)))).some(m=>m&&m.band<=0.035)))
+      ||!(await Promise.all(proven.map(x=>posterMeasure(x.u)))).some(m=>m&&m.band<=0.012)))
       results=results.concat(await raceStage(ordered.slice(2)));
     proven=provenList();
     const measured=await Promise.all(proven.map(async({u,src},i)=>({u,src,i,m:await posterMeasure(u)})));
@@ -10149,12 +10165,12 @@ async function fetchPoster(title,year,type,opts={}){
       ||(knownPoster&&posterCanon(knownPoster)===posterCanon(hit)));
     let chosen=null, chosenSrc=null;
     if(opts.shapeOnly){
-      const pick=measured.filter(x=>x.m&&x.m.band<=0.035
+      const pick=measured.filter(x=>x.m&&x.m.band<=0.012
         &&(!hitMeasure||x.m.band<hitMeasure.band-0.01))
         .sort((a,b)=>a.m.band-b.m.band||a.i-b.i)[0];
       chosen=pick?.u||null; chosenSrc=pick?.src??null;
     }else if(measured.length){
-      const frameTrue=measured.filter(x=>x.m&&x.m.band<=0.035);
+      const frameTrue=measured.filter(x=>x.m&&x.m.band<=0.012);
       /* Frame-true but tiny art (Wikipedia 260px theatrical file)
          yields to a later frame-true trusted copy at card-sharp
          width (Letterboxd 1000x1500) — same full frame, no blur,
@@ -10173,7 +10189,7 @@ async function fetchPoster(title,year,type,opts={}){
          and sharper exists. Provisional suspect art that was NOT
          bypassed still yields to the guarded chain. */
       const chosenMeasure=measured.find(x=>x.u===chosen)?.m;
-      if((hitProven||hitBypassed)&&hitMeasure&&hitMeasure.band<=0.035
+      if((hitProven||hitBypassed)&&hitMeasure&&hitMeasure.band<=0.012
         &&(!chosenMeasure||chosenMeasure.band>hitMeasure.band+0.01)){ chosen=hit;
         chosenSrc=measured.find(x=>x.u===hit)?.src??null; }
       /* Proven showing art never visibly shrinks: a barred winner
@@ -10182,7 +10198,7 @@ async function fetchPoster(title,year,type,opts={}){
          full-frame poster expanded to 0.80 art with bars and the
          downgrade sealed for 24h). Keep showing art unsealed and
          retry the proof later; stability beats a guessed swap. */
-      if(hitProven&&chosen&&chosen!==hit&&chosenMeasure&&chosenMeasure.band>0.035
+      if(hitProven&&chosen&&chosen!==hit&&chosenMeasure&&chosenMeasure.band>0.012
         &&(!hitMeasure||chosenMeasure.band>hitMeasure.band+0.01)){
         markPosterVariantTried(title,year,type,(tmdbUntried||tmdbFailed)?3e5:864e5); return hit; }
       /* keeping bypassed provisional art for its ratio does not
@@ -10201,9 +10217,9 @@ async function fetchPoster(title,year,type,opts={}){
          while the key is missing re-proof is due in a day, not
          30 days, so adding the secret heals posters by itself. */
       const chosenBand=measured.find(x=>x.u===chosen)?.m?.band;
-      const sealWin=chosenBand!=null&&chosenBand<=0.035&&chosenSrc!=null&&chosenSrc<=1&&!tmdbUntried;
+      const sealWin=chosenBand!=null&&chosenBand<=0.012&&chosenSrc!=null&&chosenSrc<=1&&!tmdbUntried;
       if(sealWin) markPosterVariantChecked(title,year,type);
-      else markPosterVariantTried(title,year,type,(tmdbUntried||tmdbFailed||chosenBand==null)?3e5:(chosenBand>0.035?864e5:7*864e5));
+      else markPosterVariantTried(title,year,type,(tmdbUntried||tmdbFailed||chosenBand==null)?3e5:(chosenBand>0.012?864e5:7*864e5));
       posterCache[posterIdentityKey(title,year,type)]=chosen; schedulePosterCacheSave();
       markPosterVerified(title,year,type);
       return chosen; }
@@ -10275,8 +10291,8 @@ window.__mmzPosterRetry=async img=>{
         /* Sharpness never buys visible bars: a sharper candidate
            must keep (nearly) the showing band; a shape candidate
            must be frame-true and meaningfully closer. */
-        if(cm&&(sharp?cm.band<=Math.max(0.035,band+0.01)
-                     :cm.band<=0.035&&cm.band<band-0.01)){ next=cand; break; }
+        if(cm&&(sharp?cm.band<=Math.max(0.012,band+0.01)
+                     :cm.band<=0.012&&cm.band<band-0.01)){ next=cand; break; }
         tried.add(posterCanon(cand)); }
       if(next){ /* candidate win is canonical: cache+verify+paint every
            copy, or the next re-render resurrects the barred art and
@@ -10457,7 +10473,7 @@ async function enrichPoster(m){
     &&(posterVariantFresh(m.title,m.year,m.type)
        ||!posterVariantRetryDue(m.title,m.year,m.type))){
     const _pm=await posterMeasure(m.poster);
-    if(!_pm||_pm.band<=0.035) return; /* barred detail art always re-enters the decision */ }
+    if(!_pm||_pm.band<=0.012) return; /* barred detail art always re-enters the decision */ }
   /* embedded batch art is provisional too: the canonical
      authority decides it once, then it is sealed forever */
   const u=await fetchPoster(m.title,m.year,m.type,{verify:!!m.poster,movie:m});
@@ -10540,7 +10556,45 @@ function preloadVisiblePosters(){
     }
   }catch{}
 }
+
+/* 2026-12-28 SIMPLIFY visible path (Ahmad screenshots v286: Bad Day/
+   Ted Lasso barred, Mitty/Ted Lasso ratings dash): what is ON SCREEN
+   bypasses every queue/seal/retry gate. Visible barred/missing poster
+   -> one direct canonical fetchPoster(verify) + paint; visible card
+   with any missing rating -> one direct fetchRatingsFor + paint.
+   Session-throttled per work (5 min), capped, parallel. Background
+   queues remain only for off-screen warming. */
+const _visibleDirectAt=new Map();
+function visibleDirect(){
+  if(!navigator.onLine) return;
+  const vh=window.innerHeight||800, now=Date.now(), jobs=[];
+  const due=k=>now-(_visibleDirectAt.get(k)||0)>5*60e3;
+  for(const img of document.querySelectorAll("img[data-poster-title]")){
+    if(jobs.length>=8) break;
+    const r=img.getBoundingClientRect(); if(r.bottom<0||r.top>vh) continue;
+    const t=img.dataset.posterTitle,y=Number(img.dataset.posterYear)||null,ty=img.dataset.posterType||"movie";
+    const fileBand=(img.naturalWidth&&img.naturalHeight)?posterBand(img.naturalWidth/img.naturalHeight):null;
+    const band=Math.max(fileBand||0,window.__mmzPosterBand?.get(posterCanon(img.currentSrc||img.src))||0)||null; /* content bounds count: baked padding in a 2:3 file is still a visible line */
+    if(band!=null&&band<=0.012) continue; /* frame-true: leave it */
+    const k="p|"+posterIdentityKey(t,y,ty); if(!due(k)) continue;
+    _visibleDirectAt.set(k,now);
+    jobs.push(fetchPoster(t,y,ty,{verify:true}).then(u=>{ if(u) paintPoster(t,u,y,ty); }).catch(()=>{}));
+  }
+  const seen=new Set();
+  for(const card of document.querySelectorAll("[data-card-title]")){
+    if(jobs.length>=16) break;
+    const r=card.getBoundingClientRect(); if(r.bottom<0||r.top>vh) continue;
+    const t=card.dataset.cardTitle,y=Number(card.dataset.cardYear)||null,ty=card.dataset.cardType||"movie";
+    const k="r|"+posterIdentityKey(t,y,ty); if(seen.has(k)||!due(k)) continue; seen.add(k);
+    let m; try{ m=mergedRatings(t,y); }catch{ continue; }
+    if(m.imdb!=null&&m.rt!=null&&m.lb!=null) continue;
+    _visibleDirectAt.set(k,now);
+    jobs.push(fetchRatingsFor(t,y,ty).catch(()=>{}));
+  }
+  return Promise.all(jobs);
+}
 async function loadPosters(){
+  try{ visibleDirect(); }catch{}
   if(userBusy()){ clearTimeout(window.__mmzLpT); window.__mmzLpT=setTimeout(loadPosters,1200); return; } /* perf: rect loops over every poster during scroll = layout thrash/freeze; retry at idle */
   preloadVisiblePosters();
   try{ loadCardSynopses(); }catch{}
@@ -10662,7 +10716,7 @@ async function loadPosters(){
       seen.add(k);
       const _band=(img.naturalWidth&&img.naturalHeight)
         ?posterBand(img.naturalWidth/img.naturalHeight):null;
-      const barred=_band!=null&&_band>0.035;
+      const barred=_band!=null&&_band>0.012;
       /* Barred art re-enters once per policy epoch / retry window,
          never every pass: the same first barred cards used to refill
          the 6-slot queue forever and starve Bad Day/Ted Lasso. */
