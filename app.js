@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v308-2026-12-28";
+const VERSION = "v309-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -230,6 +230,7 @@ function openDetailDialog(d){
 }
 function closeDetailDialog(d){
   if(!detailIsOpen(d)) return;
+  setTimeout(()=>{ try{ visibleDirect(); }catch{} try{ scheduleRtLb(800); }catch{} },400); /* background work deferred for detail resumes */
   try{ if(typeof d.close==="function"&&d.open){ d.close(); return; } }catch{}
   d.removeAttribute("open"); d.classList.remove("dialog-fallback");
   try{ d.dispatchEvent(new Event("close")); }catch{}
@@ -5795,7 +5796,7 @@ function fetchAvailability(title,year,type){
   const pr=(async()=>{
     const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
     /* v159: race both hosts, one attempt, cacheable (see history). */
-    const j=(await detailSection(title,year,"where"))||await fetchProxyJson(`${base}/where?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&country=${country}`,25000,{attempts:2,cacheBust:false});
+    const j=(await detailSection(title,year,"where"))||await fetchProxyJson(`${base}/where?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&country=${country}`,25000,{attempts:2,cacheBust:false,detail:true});
     availCache[ck]={j,at:Date.now()};
     store.set("avail-cache",availCache);
     return j;
@@ -8823,8 +8824,8 @@ function persistRatingsCache(){
     return store.set("ratings-cache",ratingsCache);
 }
 const _ratingsInflight=new Map();
-async function fetchRatingsFor(title,year,type,imdbId){
-  const _ik=ratingsKey(title,year,type,imdbId?{ext:{imdb:imdbId}}:null);
+async function fetchRatingsFor(title,year,type,imdbId,detail){
+  const _ik=ratingsKey(title,year,type,imdbId?{ext:{imdb:imdbId}}:null)+(detail?"|d":"");
   if(_ratingsInflight.has(_ik)) return _ratingsInflight.get(_ik);
   const _pr=fetchRatingsForOnce(title,year,type,imdbId);
   _ratingsInflight.set(_ik,_pr);
@@ -8841,7 +8842,7 @@ async function fetchRatingsForOnce(title,year,type,imdbId){
   const src0=wantId?{...(lib0||{}),ext:{...(lib0?.ext||{}),imdb:wantId}}:lib0;
   const primary=titleAliases(title)[1]||title;
   const altName=lib0?.originalTitle||ev?.originalTitle||(primary!==title?title:null); const altQ=altName&&altName!==primary?`&alt=${enc(altName)}`:"";
-  const j=(await detailSection(title,year,"ratings"))||await fetchProxyJson(`${base}/ratings-lookup?title=${enc(primary)}&year=${year||""}&type=${type||"movie"}${altQ}&id=${enc(wantId)}`,30000,{attempts:2});
+  const j=(await detailSection(title,year,"ratings"))||await fetchProxyJson(`${base}/ratings-lookup?title=${enc(primary)}&year=${year||""}&type=${type||"movie"}${altQ}&id=${enc(wantId)}`,30000,{attempts:2,detail:true});
   const k=ratingsKey(title,year,type,src0), c=ratingsCacheEntry(title,year,type,src0)||{};
   applyRatingsPayload(c,j);
   /* partial/failed-source answers never seal as complete */
@@ -10665,6 +10666,7 @@ const _visibleDirectAt=new Map();
 const _visibleDirectBusy=new Set();
 function visibleDirect(){
   if(!navigator.onLine) return;
+  if(detailIsOpen(document.querySelector("#detail"))) return; /* detail owns the weak network while open; resumes on close */
   const vh=window.innerHeight||800, now=Date.now(), jobs=[];
   const due=k=>!_visibleDirectBusy.has(k)&&now-(_visibleDirectAt.get(k)||0)>5*60e3; /* visible missing rating/poster retries in minutes on weak network, never locked 30 min */
   const run=(k,fn)=>{ _visibleDirectBusy.add(k);
@@ -11602,7 +11604,7 @@ const fetchT=(url,opts={},ms=4000)=>{
   const c=new AbortController(); const t=setTimeout(()=>c.abort(),ms);
   return fetch(url,{...opts,signal:c.signal}).finally(()=>clearTimeout(t)); };
 const _infoInflight=new Map(), _trailerInflight=new Map();
-function fetchTitleInfo(m,opts){ const k=infoKey({...m,title:canonTitle(m.title)});
+function fetchTitleInfo(m,opts){ const k=infoKey({...m,title:canonTitle(m.title)})+(opts?.detail?"|d":"");
   if(_infoInflight.has(k)) return _infoInflight.get(k);
   const pr=fetchTitleInfoInner(m,opts).finally(()=>_infoInflight.delete(k));
   _infoInflight.set(k,pr); return pr; }
@@ -11707,7 +11709,7 @@ async function fetchTitleInfoInner(m,opts){
          /title-info reads coalesce into ONE request (2026-12-28) */
       const alt=m.originalTitle&&m.originalTitle!==m.title?m.originalTitle:(titleEn(m.title)!==m.title?titleEn(m.title):"");
       const tid=imdbIdOf(m)||validImdbId(releasesItems().find(x=>normTitle(x.title)===normTitle(m.title))?.imdbId)||"";
-      const j=(await detailSection(m.title,m.year,"titleInfo"))||await fetchProxyJson(`${base}/title-info?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(tid)}&alt=${enc(alt)}`,30000);
+      const j=(await detailSection(m.title,m.year,"titleInfo"))||await fetchProxyJson(`${base}/title-info?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(tid)}&alt=${enc(alt)}`,30000,{detail:!!opts?.detail});
       if(j?.imdbId&&!info.imdbId) info.imdbId=j.imdbId;
       if(j?.found){ if(j.year&&!info.year) info.year=j.year;
         if(j.releaseDate) info.releaseDate=j.releaseDate;
@@ -12045,7 +12047,7 @@ async function fetchTitlePeople(m){
   const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
   const id=imdbIdOf(m)||validImdbId(releasesItems().find(x=>normTitle(x.title)===normTitle(m.title))?.imdbId)||"";
   const alt=m.originalTitle&&m.originalTitle!==m.title?m.originalTitle:(titleEn(m.title)!==m.title?titleEn(m.title):"");
-  const j=(await detailSection(m.title,m.year,"titleInfo"))||await fetchProxyJson(`${base}/title-info?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}`,30000);
+  const j=(await detailSection(m.title,m.year,"titleInfo"))||await fetchProxyJson(`${base}/title-info?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}`,30000,{detail:true});
   if(j?.ok&&id&&j.imdbId&&j.imdbId!==id)
     return {ok:true,found:false,directors:[],cast:[],identityMismatch:true};
   if(j?.ok){ await fillAnimePeoplePhotos(m,j); delete j._photosFilled;
@@ -12285,7 +12287,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
   let data=cached;
   if(!data||Date.now()-(personCache[cacheKey]?.at||0)>7*864e5){
     try{ const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-      const fresh=await fetchProxyJson(`${base}/person?id=${enc(id)}&name=${enc(name||"")}`,20000);
+      const fresh=await fetchProxyJson(`${base}/person?id=${enc(id)}&name=${enc(name||"")}`,20000,{detail:true});
       if(personIdentityOk(fresh)){ data=fresh; personCache[cacheKey]={at:Date.now(),data}; store.set("personPages126",personCache); }
     }catch{ /* keep cached data if any; error state below only if none */ }
   }
@@ -12462,7 +12464,7 @@ async function fetchEpisodes(m){
   const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
   const id=imdbIdOf(m)||validImdbId(peopleCache[key]?.data?.imdbId)||"";
   const alt=m.originalTitle&&m.originalTitle!==m.title?m.originalTitle:"";
-  const j0=(await detailSection(m.title,m.year,"episodes"))||await fetchProxyJson(`${base}/episodes?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"series"}&id=${enc(id)}&alt=${enc(alt)}`,35000);
+  const j0=(await detailSection(m.title,m.year,"episodes"))||await fetchProxyJson(`${base}/episodes?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"series"}&id=${enc(id)}&alt=${enc(alt)}`,35000,{detail:true});
   const j=normalizeEpisodesData(j0);
   if(j?.ok&&!proxyPartial(j)){ episodesCache[key]={at:Date.now(),data:j}; store.set("episodes127",episodesCache); }
   if(j?.imdbId&&!m._temp&&m.ext?.imdb!==j.imdbId){ m.ext={...(m.ext||{}),imdb:j.imdbId}; save(); }
@@ -12768,7 +12770,7 @@ async function fetchReviewsFor(m){
     const primary=titleAliases(m.title)[1]||m.title;
     const alt=m.originalTitle&&m.originalTitle!==primary?m.originalTitle:(primary!==m.title?m.title:null);
     const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-    const j=(await detailSection(m.title,m.year,"reviews"))||await fetchProxyJson(`${base}/reviews?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(ext.imdb||"")}&alt=${enc(alt||"")}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}`,35000,{attempts:2,cacheBust:false});
+    const j=(await detailSection(m.title,m.year,"reviews"))||await fetchProxyJson(`${base}/reviews?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(ext.imdb||"")}&alt=${enc(alt||"")}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}`,35000,{attempts:2,cacheBust:false,detail:true});
     const data={critics:Array.isArray(j.critics)?j.critics:[],audience:Array.isArray(j.audience)?j.audience:[],metascore:mmzNum(j.metascore,0,100,true),metascoreCount:mmzNum(j.metascoreCount,0,1e9,true),
       at:proxyPartial(j)?0:Date.now(),partial:proxyPartial(j)};
     if(!proxyPartial(j)) reviewsCache[k]=data;
@@ -12847,7 +12849,7 @@ async function fetchRelatedFor(m){
     const primary=titleEn(m.title);
     const alt=m.originalTitle&&m.originalTitle!==primary?m.originalTitle:"";
     const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-    const j=(await detailSection(m.title,m.year,"related"))||await fetchProxyJson(`${base}/related?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}`,35000,{attempts:2,cacheBust:false});
+    const j=(await detailSection(m.title,m.year,"related"))||await fetchProxyJson(`${base}/related?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}`,35000,{attempts:2,cacheBust:false,detail:true});
     const data={franchiseName:j.franchiseName||null,
       franchise:Array.isArray(j.franchise)?j.franchise:[],
       similar:Array.isArray(j.similar)?j.similar:[],at:Date.now()};
@@ -13141,7 +13143,7 @@ function openDetail(m,restoring){
   if(!_unreleased&&(_mr.imdb==null||_mr.rt==null||_mr.lb==null
     ||_mr.imdbVotes==null||_mr.rtVotes==null||_mr.lbVotes==null)){
     if(!_rc0?.checked||Date.now()-_rc0.checked>30*60e3)
-      fetchRatingsFor(m.title,m.year,m.type)
+      fetchRatingsFor(m.title,m.year,m.type,null,true)
         .catch(()=>finalizeDetailRatings(m.title,m.year)); }
   /* v138: detail poster/trailer thumb paint when they land, not
      only if cached at open (Jeungin showed an empty box + bare
@@ -13324,7 +13326,7 @@ function openDetail(m,restoring){
   if(playBtn) playBtn.onclick=async()=>{
     playBtn.setAttribute("aria-busy","true");
     const note0=$("#dTrailerNote",d); if(note0) note0.textContent="جارٍ جلب الإعلان للتشغيل داخل الصفحة…";
-    let info=titleInfoCache[infoKey(m)]||await fetchTitleInfo(m);
+    let info=titleInfoCache[infoKey(m)]||await fetchTitleInfo(m,{detail:true});
     if(!info?.trailerId) await fetchTrailerId(m,info,infoKey(m));
     if(!detailShowing(m,_gen)) return; /* navigated away mid-fetch: never insert */
     const box=$("#dTrailer",d); if(!box||!box.contains(playBtn)) return;
@@ -13344,7 +13346,7 @@ function openDetail(m,restoring){
   /* no 10s definitive-unknown paint: the fetch may still land
      (15s budget x retries on weak network); loading text stays
      honest until the answer or the failure state arrives */
-  fetchTitleInfo(m).then(info=>{
+  fetchTitleInfo(m,{detail:true}).then(info=>{
     paintDetailRuntime(d,m,info);
     const boBox=$("#dBoxOffice",d);
     if(boBox&&detailShowing(m)&&info?.boxOffice)
@@ -16878,6 +16880,7 @@ function scheduleAutoRetry(feed){
     (feed==="onday"||feed==="trending"||feed==="boxoffice")?20000:60000);
 }
 function autoRefreshFeeds(){
+  if(detailIsOpen(document.querySelector("#detail"))) return; /* feeds wait; detail sections first on weak network */
   /* staggered through the idle owner: six parallel feed refreshes
      (fetch+parse+section rebuild each) froze return/open */
   /* onday second, not last: it is the only date-bound section
@@ -18305,7 +18308,7 @@ function startDetailBundle(m,unreleased){
   const primary=titleEn(m.title);
   const alt=m.originalTitle&&m.originalTitle!==primary?m.originalTitle:(primary!==m.title?m.title:"");
   const country=(state.location?.country||"EG").toUpperCase();
-  const pr=fetchProxyJson(`${base}/detail?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}&country=${country}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}&released=${unreleased?0:1}`,45000,{attempts:2,cacheBust:false}) /* live payload 12.6s on fast link; 25s died on Ahmad weak network -> every section تعذّر */
+  const pr=fetchProxyJson(`${base}/detail?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}&country=${country}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}&released=${unreleased?0:1}`,45000,{attempts:2,cacheBust:false,detail:true}) /* live payload 12.6s on fast link; 25s died on Ahmad weak network -> every section تعذّر */
     .catch(()=>null);
   _detailBundles.set(k,pr);
   pr.then(()=>setTimeout(()=>{ if(_detailBundles.get(k)===pr) _detailBundles.delete(k); },60000));
@@ -18332,7 +18335,7 @@ async function fetchProxyJson(url,timeoutMs=20000,opts={}){
   const attempts=opts.attempts||3;
   const host=proxyHostChain(url)[0];
   const coalesceKey=(!opts.signal&&opts.cacheBust!==true&&!opts.validate)
-    ?host+pathQuery:null;
+    ?host+pathQuery+(opts.detail?"|d":""):null;
   if(coalesceKey&&_proxyInflight.has(coalesceKey)){
     const shared=await _proxyInflight.get(coalesceKey);
     return typeof structuredClone==="function"?structuredClone(shared)
@@ -18385,8 +18388,19 @@ async function fetchProxyJson(url,timeoutMs=20000,opts={}){
        other on weak network (Harry Potter: every section تعذّر
        although live payload was complete). Sequential queue, each
        section its own Worker invocation + subrequest budget. */
-    const _prio={"/title-info":0,"/where":1,"/episodes":2,"/ratings-lookup":3,"/reviews":4,"/related":5}[parsed.pathname];
-    if(_prio!=null){
+    const _prio={"/detail":-1,"/person":0,"/title-info":0,"/where":1,"/episodes":2,"/ratings-lookup":3,"/reviews":4,"/related":5}[parsed.pathname];
+    /* 2026-12-28 Harry Potter still تعذّر at 1.6-7KB/s although live
+       /detail is complete 8.8KB: background ratings/cards/feeds/
+       posters contended for the same weak link, and background
+       ratings-lookup occupied this sequential queue ahead of
+       where/episodes. Root: while detail/person is open it owns
+       the network — every non-detail heavy proxy read waits for
+       close; detail calls queue by priority, bundle first. */
+    if(!opts.detail&&["/cards","/poster","/genre","/releases","/news","/trending","/awards","/boxoffice","/onthisday","/ratings-lookup","/title-info","/episodes","/where","/reviews","/related"].includes(parsed.pathname)){
+      while(detailIsOpen(document.querySelector("#detail"))&&!opts.signal?.aborted)
+        await new Promise(r=>setTimeout(r,1000));
+    }
+    if(_prio!=null&&opts.detail){
       /* priority, not FIFO: reviews/related (35s x2) queued first
          starved cast/where/episodes behind them on weak network
          (Harry Potter 17:58 every core section تعذّر) */
@@ -18461,6 +18475,7 @@ function ratingsUniverse(){
 }
 async function fillRtLb(){
  if(rtLbRunning||!navigator.onLine)return;
+ if(detailIsOpen(document.querySelector("#detail"))){ scheduleRtLb(15000); return; } /* background ratings scan starved detail sections */
  const now=Date.now();
  /* Visible fast lane BEFORE the 1261-title universe scan: Chef /
     Ted Lasso sat «—» behind the whole pool although their ratings

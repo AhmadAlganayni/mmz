@@ -70,7 +70,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=308" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=309" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -4830,7 +4830,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=308&retry="+Date.now();
+      s.src="app.js?v=309&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -4851,7 +4851,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
   function loadApp(){
     if(loaded) return; loaded=true;
     var s=document.createElement("script");
-    s.src="app.js?v=308";
+    s.src="app.js?v=309";
     s.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
     document.body.appendChild(s);
   }
