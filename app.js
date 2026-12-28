@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v322-2026-12-28";
+const VERSION = "v323-2026-12-29";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -46,6 +46,28 @@ window.__mmzPosterRegister=(url,w)=>{ if(!url) return;
 window.__mmzPosterBest=(u,minW)=>{ if(!u) return null;
   const e=window.__mmzPosterExact.get(window.__mmzPosterCanon(u));
   return e&&e.w>=(minW||0)?e.url:null; };
+/* 2026-12-29 Heidi swap (Ahmad 00:13: «بوستر الفيلم heide ده
+   اتغير»): v322 only froze a LOADED FRAME-TRUE poster; a loaded
+   BARRED poster (IMDb 0.80 / Japanese 0.707 art on person works)
+   still visibly swapped when the /cards decision landed its
+   frame-true pick, and a re-render after the decision sealed the
+   cache painted the new art the same way. One visible poster per
+   work per session, generally: the first real art that actually
+   loads for an identity is the session poster — every later
+   render returns it, and swapPosterSrc refuses loaded->different
+   outright. The better decision still seals in cache and paints
+   first on the next open; barred session art keeps its blur fill.
+   Placeholder/broken (nothing loaded yet) still receives art. */
+window.__mmzPosterShown=window.__mmzPosterShown||new Map();
+window.__mmzPosterShownKey=(t,y,ty)=>String(t||"").trim().toLowerCase()
+  +"|"+(y||"")+"|"+(ty||"movie");
+window.__mmzPosterShownFor=(t,y,ty,u)=>{
+  const keys=[window.__mmzPosterShownKey(t,y,ty)];
+  if(ty==="anime") keys.push(window.__mmzPosterShownKey(t,y,"series"));
+  if(ty==="series") keys.push(window.__mmzPosterShownKey(t,y,"anime"));
+  for(const k of keys){ const s=window.__mmzPosterShown.get(k);
+    if(s) return (!u||window.__mmzPosterCanon(s)!==window.__mmzPosterCanon(u))?s:u; }
+  return u; };
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -2507,6 +2529,12 @@ try{
    if(!img||!img.naturalWidth||!img.naturalHeight) return;
    img.classList.add("loaded"); /* v181: complete/cached posters never leave fallback title peeking under contained art */
    try{ window.__mmzPosterRegister(img.currentSrc||img.src,img.naturalWidth); }catch{}
+   /* first real art loaded for this identity = session poster
+      (Heidi swap root above); later decisions seal for next open */
+   try{ const _t=img.dataset.posterTitle;
+     if(_t){ const _k=window.__mmzPosterShownKey(_t,img.dataset.posterYear||"",img.dataset.posterType||"");
+       if(!window.__mmzPosterShown.has(_k))
+         window.__mmzPosterShown.set(_k,img.currentSrc||img.src); } }catch{}
    const _src0=img.currentSrc||img.src;
    if(img.dataset.fitSrc===_src0){ applyPosterBlur(img,_src0); return; } /* v180 perf: refitting every poster on every DOM mutation forced layout reads (clientWidth) mid-scroll — freeze/lag; blur state can still arrive with the sealed decision */
    img.dataset.fitSrc=_src0;
@@ -10096,7 +10124,10 @@ const posterImg=(title,cls,movie)=>{
   /* identity-proven art paints in EVERY context, not only miniCard */
   if(movie?.posterBand!=null) seedFeedCard({title,year:movie.year,type:movie.type,poster:movie.poster,posterBand:movie.posterBand,posterBlur:movie.posterBlur,posterWidth:movie.posterWidth,imdbId:movie.imdbId||movie.ext?.imdb||null,ext:movie.ext||null});
   else if(movie?.poster) seedIdentityPoster(title,movie.year,movie.type,movie.poster,movie.imdbId||movie.ext?.imdb||null);
-  const u=posterFor(title,movie); if(!u) return "";
+  /* session poster wins over a later sealed decision on re-render:
+     the art Ahmad already saw never changes in front of him */
+  const u=window.__mmzPosterShownFor(title,movie?.year||"",movie?.type||"",posterFor(title,movie));
+  if(!u) return "";
   const exact=window.__mmzPosterBest(u,500); /* exact decoded file >= card width: memory-cache instant */
   const known=!!exact;
   const eager=posterEagerBudget-->0; /* first viewport only; IO promotes near posters */
@@ -10520,18 +10551,16 @@ const swapPosterSrc=(img,url,width)=>{
      بتظهر بعدين تتبدل ببوستر تاني — هل في مصدرين؟»): yes, two
      stages painted — the payload/cache poster instantly, then the
      server decision (/cards TMDB-first, verify queue) swapped in
-     its own pick even when the showing poster was already whole
-     and frame-true. One visible poster rule, enforced here at the
-     single swap choke point for every surface: a LOADED frame-true
-     poster (measured content band, else file ratio) NEVER swaps
-     to different art in front of Ahmad. The decision still seals
-     in cache for the next render; only barred/thin/broken/
-     placeholder art may visibly change, and only to the decided
-     full/blur-proven art. */
-  if(img.naturalWidth&&img.naturalHeight){
-    const _sb=window.__mmzPosterBand?.get(posterCanon(img.currentSrc||img.src))
-      ??posterBand(img.naturalWidth/img.naturalHeight);
-    if(_sb!=null&&_sb<=0.012) return; }
+     its own pick. v322 froze only a loaded FRAME-TRUE poster, so
+     a loaded BARRED poster still swapped when the decision landed
+     (Heidi film, Ahmad 2026-12-29 00:13). One visible poster rule,
+     enforced here at the single swap choke point for every
+     surface: ANY loaded real poster — full, barred, or thin —
+     NEVER swaps to different art in front of Ahmad. The decision
+     still seals in cache and paints first on the next open;
+     barred session art keeps its blur fill. Only blank/broken/
+     placeholder (nothing loaded yet) may receive art. */
+  if(img.naturalWidth&&img.naturalHeight) return;
   const title0=img.dataset.posterTitle,year0=img.dataset.posterYear||"",type0=img.dataset.posterType||"";
   /* Monotonic generation per img: a slower preload from an older
      decision must never apply after a newer swap and flip the
@@ -10544,6 +10573,9 @@ const swapPosterSrc=(img,url,width)=>{
     &&(img.dataset.posterType||"")===type0;
   const apply=()=>{ if(!still()) return;
     if(posterCanon(img.currentSrc||img.src)===posterCanon(url)) return;
+    /* race: the showing poster finished loading while the
+       replacement preloaded — it is visible now, so it stays */
+    if(img.naturalWidth&&img.naturalHeight) return;
     window.__mmzPosterRegister(want,pre.naturalWidth);
     const ss=(width||500)>=1000?posterDetailSrcset(url):posterSrcset(url);
     const m=ss.match(/srcset="([^"]*)" sizes="([^"]*)"/);
@@ -11514,7 +11546,7 @@ function statsGenresOf(m){
     .map(genreLabel).filter(Boolean))];
 }
 function libraryCard(m){
-    const poster=posterFor(m.title,m);
+    const poster=window.__mmzPosterShownFor(m.title,m.year||"",m.type||"",posterFor(m.title,m));
     const imdb=m.imdb??metaFor(m.title).imdb;
     const rs=releaseState(m.title,m.year,m);
     const released=rs.released;
@@ -13092,7 +13124,7 @@ function openEpisodePage(m,data,season,episode,opts={}){
   const lbState=epTileState(seriesRatings.lb,seriesRatings.lbVotes);
   const epRatingsLoading=rtState==="loading"||lbState==="loading";
   const myEpRating=episodeRatingOf(findMovie(m.title,m.year)||m,season,episode);
-  const poster=posterFor(m.title,m);
+  const poster=window.__mmzPosterShownFor(m.title,m.year||"",m.type||"",posterFor(m.title,m));
   const navBtn=(e,kind,label)=>e
     ?`<button type="button" class="ep-nav-${kind}" data-ep-nav="${esc(e.season)}-${esc(e.episode)}" aria-label="${esc(label)}: الحلقة ${esc(e.episode)} من الموسم ${esc(e.season)}${e.title?": "+esc(e.title):""}"><small>${esc(label)}</small><b dir="auto">${esc(e.title&&!/^(?:episode\s*#|tba$)/i.test(e.title)?e.title:"اسم الحلقة غير معلن بعد")}</b><span class="ep-nav-meta">الموسم <bdi dir="ltr">${esc(e.season)}</bdi> · الحلقة <bdi dir="ltr">${esc(e.episode)}</bdi></span></button>`
     :`<button type="button" class="ep-nav-${kind}" disabled aria-disabled="true"><small>${esc(label)}</small><b>${kind==="prev"?"لا حلقة سابقة":"لا حلقة تالية"}</b></button>`;
@@ -13659,7 +13691,7 @@ function openDetail(m,restoring){
   const _peopleHit=peopleCache[infoKey({...m,title:canonTitle(m.title)})];
   const _wid0=imdbIdOf(m);
   const _people0=_peopleHit?.data?.found&&(!_wid0||!_peopleHit.data.imdbId||_peopleHit.data.imdbId===_wid0)?_peopleHit.data:null;
-  const _dPoster=posterFor(m.title,m); /* was 6 posterFor walks per detail open */
+  const _dPoster=window.__mmzPosterShownFor(m.title,m.year||"",m.type||"",posterFor(m.title,m)); /* was 6 posterFor walks per detail open; session poster never changes on reopen */
   const _dExact=_dPoster?window.__mmzPosterBest(_dPoster,1000):null;
   d.innerHTML=`
   <div class="hero detail-hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
@@ -20942,7 +20974,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
         list.hidden=false; titleInput.setAttribute("aria-expanded","true"); }
       else { list.hidden=true; titleInput.setAttribute("aria-expanded","false"); }
       return; }
-    list.innerHTML=items.map((s,i)=>{const pu=posterFor(s.title,{...(libByTitle(s.title,s.year)||{}),year:s.year,type:s.type,poster:s.poster||libByTitle(s.title,s.year)?.poster||null}); /* canonical gate: no provisional thumb that later swaps */
+    list.innerHTML=items.map((s,i)=>{const pu=window.__mmzPosterShownFor(s.title,s.year||"",s.type||"",posterFor(s.title,{...(libByTitle(s.title,s.year)||{}),year:s.year,type:s.type,poster:s.poster||libByTitle(s.title,s.year)?.poster||null})); /* canonical gate: no provisional thumb that later swaps */
       /* «في مكتبتك» lives on the add button itself (✓, as right
          after adding) instead of eating the meta line's width and
          starving the genre chips into clipping. */
