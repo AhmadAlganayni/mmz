@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v312-2026-12-28";
+const VERSION = "v313-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -3437,6 +3437,19 @@ const DEFAULT_PROXY_URL="https://mmz-proxy.midoooooboss.workers.dev";
    of that exact old default (localStorage or an imported backup) is
    migrated to the new default; a genuinely custom proxy is untouched. */
 const LEGACY_PROXY_URL="https://mmz-imdb.midoooooboss.workers.dev";
+/* ROOT (2026-12-28, every detail section تعذّر on Ahmad's phone
+   while live /detail is complete in ~2s, even at 269KB/s): the
+   Vercel host was the app DEFAULT for months and save() persisted
+   it as proxy-url on his device; when the default moved to
+   Cloudflare (v252) only the mmz-imdb host was migrated, so his
+   phone kept calling the now-disabled Vercel deployment
+   (HTTP 402 DEPLOYMENT_DISABLED, verified live) for EVERY proxy
+   read — detail bundle, ratings, reviews, episodes, where all
+   تعذّر, while cached snapshots/poster images still painted.
+   Every former app default migrates to the current default; a
+   genuinely custom proxy is still untouched. */
+const LEGACY_PROXY_URLS=new Set([LEGACY_PROXY_URL,
+  "https://mmz-proxy.vercel.app"]);
 /* v61 ROOT CAUSE of Ahmad's 17:08 screenshot: a profile URL
    (https://www.imdb.com/user/p.…) had been stored as the proxy URL,
    so proxyImportUrl built imdb.com/user/p.…/watchlist?user=p.… and
@@ -3448,7 +3461,7 @@ const PROXY_REJECT_HOSTS=/(^|\.)(imdb\.com|letterboxd\.com|rottentomatoes\.com|t
 const normalizeProxyUrl=value=>{
   const raw=String(value||"").trim().replace(/\/+$/,"");
   if(!raw) return "";
-  if(raw.toLowerCase()===LEGACY_PROXY_URL) return DEFAULT_PROXY_URL;
+  if(LEGACY_PROXY_URLS.has(raw.toLowerCase())) return DEFAULT_PROXY_URL;
   let u; try{ u=new URL(raw); }catch{ return ""; }
   if(u.protocol!=="https:"&&u.hostname!=="localhost") return "";
   if(PROXY_REJECT_HOSTS.test(u.hostname)) return DEFAULT_PROXY_URL;
