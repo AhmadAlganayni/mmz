@@ -70,7 +70,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=280" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=281" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -4691,18 +4691,15 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 .person-hero .person-fall{width:min(184px,56vw)!important;height:212px!important}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
 
-/* 2026-12-28 screenshot layout audit: the search panel was an
-   absolute overlay narrower than the next section, so it covered
-   «اكتشف وفق ذوقك»/«عرض الكل» and left them clipped around its
-   edges. Root fix generally: the panel lives IN FLOW inside the
-   search card and pushes following content down — no overlap, no
-   clipped heading, same tap/pointer behaviour. The hint yields
-   while the panel is open; discovery type chips are one equal
-   4-column grid; the ratings progress pill keeps a physical safe
-   inset and its own background so it never reads clipped. */
-.suggest{position:static!important;width:100%!important;max-width:100%!important;margin:10px 0 0!important;max-height:min(52vh,430px)!important;max-height:min(52dvh,430px)!important;box-shadow:none!important}
+/* 2026-12-28 (Ahmad: «ايه اللي حصل في السيرش بار رجعه زي ما كان»):
+   the in-flow panel grew .suggest-wrap, so the absolutely-centred
+   search icon + clear button detached from the input and floated
+   over the panel. Search bar reverted to its original design:
+   input pill with icon/clear inside it, suggestion panel as the
+   absolute overlay under the bar. Discovery chips / progress pill
+   fixes from the same audit stay. */
+.suggest{position:absolute!important;inset-inline:0!important;top:calc(100% + 10px)!important;width:100%!important;max-width:100%!important;margin:0!important;max-height:min(62vh,430px)!important;max-height:min(62dvh,430px)!important;box-shadow:0 26px 60px rgba(0,0,0,.55)!important;z-index:60!important}
 .suggest[hidden]{display:none!important}
-.search-card:has(.suggest:not([hidden])) .search-hint{display:none!important}
 .search-head p{text-wrap:balance!important}
 .disc-types{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
 .disc-types .chip{width:100%!important;min-width:0!important}
@@ -4809,7 +4806,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=280&retry="+Date.now();
+      s.src="app.js?v=281&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -4830,7 +4827,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
   function loadApp(){
     if(loaded) return; loaded=true;
     var s=document.createElement("script");
-    s.src="app.js?v=280";
+    s.src="app.js?v=281";
     s.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
     document.body.appendChild(s);
   }

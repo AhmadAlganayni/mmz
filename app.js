@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v280-2026-12-28";
+const VERSION = "v281-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2317,18 +2317,15 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 .person-hero .person-fall{width:min(184px,56vw)!important;height:212px!important}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
 
-/* 2026-12-28 screenshot layout audit: the search panel was an
-   absolute overlay narrower than the next section, so it covered
-   «اكتشف وفق ذوقك»/«عرض الكل» and left them clipped around its
-   edges. Root fix generally: the panel lives IN FLOW inside the
-   search card and pushes following content down — no overlap, no
-   clipped heading, same tap/pointer behaviour. The hint yields
-   while the panel is open; discovery type chips are one equal
-   4-column grid; the ratings progress pill keeps a physical safe
-   inset and its own background so it never reads clipped. */
-.suggest{position:static!important;width:100%!important;max-width:100%!important;margin:10px 0 0!important;max-height:min(52vh,430px)!important;max-height:min(52dvh,430px)!important;box-shadow:none!important}
+/* 2026-12-28 (Ahmad: «ايه اللي حصل في السيرش بار رجعه زي ما كان»):
+   the in-flow panel grew .suggest-wrap, so the absolutely-centred
+   search icon + clear button detached from the input and floated
+   over the panel. Search bar reverted to its original design:
+   input pill with icon/clear inside it, suggestion panel as the
+   absolute overlay under the bar. Discovery chips / progress pill
+   fixes from the same audit stay. */
+.suggest{position:absolute!important;inset-inline:0!important;top:calc(100% + 10px)!important;width:100%!important;max-width:100%!important;margin:0!important;max-height:min(62vh,430px)!important;max-height:min(62dvh,430px)!important;box-shadow:0 26px 60px rgba(0,0,0,.55)!important;z-index:60!important}
 .suggest[hidden]{display:none!important}
-.search-card:has(.suggest:not([hidden])) .search-hint{display:none!important}
 .search-head p{text-wrap:balance!important}
 .disc-types{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
 .disc-types .chip{width:100%!important;min-width:0!important}
@@ -9452,15 +9449,15 @@ const posterAuthorityHost=(u,title,movie)=>{
 const _posterDecisionFailed=new Set();
 const posterFor=(title,movie)=>{
   const u=rawPosterFor(title,movie); if(!u) return null;
-  if(posterVerified.has(posterIdentityKey(title,movie?.year,movie?.type))) return u;
-  if(posterAuthorityHost(u,title,movie)) return u;
-  if(typeof navigator!=="undefined"&&navigator.onLine===false) return u;
-  /* canonical decision genuinely failed all sources this session:
-     known provisional art paints UNSEALED instead of placeholder
-     forever; a later decision replaces it only via the measured
-     atomic swap path */
-  if(_posterDecisionFailed.has(posterIdentityKey(title,movie?.year,movie?.type))) return u;
-  return null; };
+  /* 2026-12-28 disappeared posters (Chef/Ted Lasso/Cairo Station/
+     Bad Day placeholders): known identity art was gated behind the
+     canonical TMDB decision, TMDB was failing, and the decision
+     queue starved behind off-screen cards — posters Ahmad already
+     had vanished. Known art ALWAYS paints immediately; the one
+     canonical decision still runs in the verify queue and may
+     atomically swap only to measured frame-true art. Placeholder
+     is only for works with no known art at all. */
+  return u; };
 /* v178 one-time heal: title-only cache entries for ambiguous
    titles and any version cache/library poster that is actually
    ANOTHER version's art are purged, so Ahmad's device drops the
@@ -9719,7 +9716,8 @@ const seedIdentityPoster=(title,year,type,url,imdbId)=>{
      series IMDb). IMDb feed art for a FILM is provisional: it
      must not seal or paint ahead of the Letterboxd decision,
      or the card swaps posters in front of Ahmad. */
-  if(!posterAuthorityHost(url,title,{year,type})) return false;
+  /* identity-proven screen art paints immediately (see posterFor);
+     variant seal still requires the measured canonical decision */
   markAnimePosterVerified(url);
   posterCache[posterIdentityKey(title,year,type)]=url;
   markPosterVerified(title,year,type);
@@ -9946,8 +9944,10 @@ async function fetchPoster(title,year,type,opts={}){
            is frame-true (raceStage remaining-sources rule). */
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
         const _idq=`&id=${enc(posterIdentity.id)}&director=${enc(posterIdentity.director)}&runtime=${enc(posterIdentity.runtime)}`;
-        const rs=await Promise.all(names.slice(0,4).map(v=>fetchProxyJson(`${base}/poster?title=${enc(v)}&year=${year||""}&type=${type||"movie"}&source=letterboxd${_idq}`,9000).catch(()=>null)));
-        for(const j of rs) if(j?.poster&&!bypass.has(posterCanon(j.poster))) return j.poster;
+        const j=await fetchProxyJson(`${base}/poster?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&source=letterboxd${_idq}`,6000).catch(()=>null);
+        if(j?.poster&&!bypass.has(posterCanon(j.poster))){
+          try{ window.__mmzSeedPosterMeasure(j.poster,2/3,1000,1500); }catch{}
+          return j.poster; }
         return null; },
       async()=>{ // TMDB all-variants via proxy (key in Worker secret only)
         /* 2026-12-28 Ahmad chose the TMDB path: the proxy lists
@@ -9959,8 +9959,7 @@ async function fetchPoster(title,year,type,opts={}){
            tmdbUntried, existing sources decide, nothing seals. */
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
         const _idq=`&id=${enc(posterIdentity.id)}&director=${enc(posterIdentity.director)}&runtime=${enc(posterIdentity.runtime)}`;
-        const ask=posterIdentity.id?[title]:names.slice(0,4);
-        const rs=await Promise.all(ask.map(v=>fetchProxyJson(`${base}/poster?title=${enc(v)}&year=${year||""}&type=${anim?"anime":(type||"movie")}&source=tmdb${_idq}`,9000).catch(()=>null)));
+        const rs=[await fetchProxyJson(`${base}/poster?title=${enc(title)}&year=${year||""}&type=${anim?"anime":(type||"movie")}&source=tmdb${_idq}`,6000).catch(()=>null)];
         for(const j of rs){ if(j?.needsKey||(j?.failedSources||[]).includes("tmdb-no-key")) tmdbUntried=true;
           if(j?.poster&&!bypass.has(posterCanon(j.poster))){
             if(j.ratio>0) try{ window.__mmzSeedPosterMeasure(j.poster,j.ratio,j.width,j.height); }catch{}
@@ -10039,7 +10038,7 @@ async function fetchPoster(title,year,type,opts={}){
       /* no grace timer: a lower source winning on speed is what
          swapped posters later when the authority answered */
       stage.forEach((t,i)=>t().catch(()=>null).then(u=>{ out[i]=u||null; settled++; check(); }));
-      setTimeout(finish,8000); });
+      setTimeout(finish,6500); });
     let results=await raceStage(ordered.slice(0,2));
     const provenList=()=>{ const seen=new Set(),out=[];
       /* src = index into the priority order; knownPoster (feed IMDb
@@ -10530,6 +10529,10 @@ async function loadPosters(){
   document.querySelectorAll("[data-card-title]").forEach(card=>{
     if(card.classList.contains("news-card")) return; /* headline is not a poster title */
     if(card.querySelector("img")) return;
+    /* visible-first means visible: every off-screen card used to
+       enter domMissing and the first 24 in DOM order starved the
+       posters Ahmad was actually looking at */
+    const r=card.getBoundingClientRect(); if(r.bottom<-200||r.top>vh+400) return;
     const y=card.dataset.cardYear?Number(card.dataset.cardYear):null,ty=card.dataset.cardType||"movie";
     domMissing.add(pkey(card.dataset.cardTitle,y,ty));
     add(card.dataset.cardTitle,y,ty);
@@ -10630,11 +10633,11 @@ async function loadPosters(){
       let altName=null; try{ const tr=trendingItems();
         altName=[...tr.movies,...tr.series,...tr.anime]
           .find(x=>normTitle(x.title)===normTitle(t)&&x.originalTitle)?.originalTitle||null; }catch{}
-      const u=await fetchPoster(t,y,ty,{altName});
-      if(u){ posterAttempted.delete(k); paintPoster(t,u,y,ty); }
+      const u=await fetchPoster(t,y,ty,{altName}).catch(()=>null);
+      if(u){ posterAttempted.delete(k); try{ paintPoster(t,u,y,ty); }catch{} }
       else { posterAttempted.set(k,Date.now()); failed=true; } } };
-    await Promise.all(domMissing.size?[worker(),worker(),worker(),worker(),worker(),worker()]:[worker(),worker()]); /* v164: 3 workers only for on-screen posters */
-    postersRequested=false; // painted in place, never a re-render
+    try{ await Promise.all(domMissing.size?[worker(),worker(),worker(),worker(),worker(),worker()]:[worker(),worker()]); }
+    finally{ postersRequested=false; } /* a thrown worker must never wedge every later poster pass */
     if(!navigator.onLine) return;
     if(missing.length>batch.length) setTimeout(loadPosters,700);
     else if(failed) setTimeout(loadPosters,domMissing.size?10000:30000); // retry round, sooner
@@ -20018,8 +20021,15 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
         const aliasQ=TITLE_EN[q]||q;
         searchCtl?.abort(); searchCtl=new AbortController();
-        const j=await fetchProxyJson(`${base}/search?q=${enc(aliasQ)}`,7000,
-          {attempts:1,cacheBust:false,signal:searchCtl.signal});
+        /* 2026-12-28 phone failure: Arabic discovery fans out to
+           Wikidata/TMDB/IMDb and on weak network outlived the 7s
+           client timeout, so a real work read «لا نتائج». Arabic
+           queries get a real budget + one retry; &v=2 busts the
+           stale empty /search response cached before the fix. */
+        const isAr=/[\u0600-\u06FF]/.test(aliasQ);
+        const j=await fetchProxyJson(`${base}/search?q=${enc(aliasQ)}&v=2`,
+          isAr?16000:7000,
+          {attempts:isAr?2:1,cacheBust:false,signal:searchCtl.signal});
         const remote=(j.items||[]).map(x=>({...x,title:canonTitle(x.title),
           /* v165: for anime the search hit's own poster (Animation-
              verified server-side) beats a title-only cached poster,
