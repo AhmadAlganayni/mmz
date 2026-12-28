@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v298-2026-12-28";
+const VERSION = "v299-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -9953,6 +9953,14 @@ const seedFeedCard=x=>{
     c.partial=!complete; c.v=222;
     persistRatingsCache(); did=true; }
   return did; };
+/* Snapshot forensic 2026-12-28 (v298 screenshots still barred):
+   feed snapshots survive version purge for instant paint, but a
+   pre-payload snapshot carries barred art with NO posterBand and
+   the 30-min TTL then blocked fetching the decided payload at
+   all. A snapshot whose visible items lack the decided fields
+   is stale by construction: paint it instantly, revalidate now. */
+const snapshotUndecided=items=>(items||[]).slice(0,24)
+  .some(x=>x?.title&&x.poster&&x.posterBand==null);
 /* v100 (Ahmad 21:31): «لازم التطبيق يكون متأكد إن مفيش ولا بوستر
    مش ظاهر». Causes: AniList/TVMaze/iTunes/Wikipedia fetches had NO
    timeout — one hung request stalled a worker forever and
@@ -10669,7 +10677,7 @@ function visibleDirect(){
     let m; try{ m=mergedRatings(t,y); }catch{ continue; }
     if(m.imdb!=null&&m.rt!=null&&(ty==="series"||ty==="anime"||m.lb!=null)) continue;
     want.set(k,{t,y,ty,imdb:card.dataset.cardImdb||null}); }
-  const batch=[...want.values()].filter(({t,y,ty})=>due("c|"+posterIdentityKey(t,y,ty))).slice(0,24);
+  const batch=[...want.values()].filter(({t,y,ty})=>due("c|"+posterIdentityKey(t,y,ty))).slice(0,12); /* nearest visible first: 24-item batch outlived weak-network patience, Chef/Ted ratings never landed */
   if(!batch.length) return Promise.all(jobs);
   const bk="cards|"+batch.map(({t,y,ty})=>posterIdentityKey(t,y,ty)).join(",");
   if(_visibleDirectBusy.has(bk)) return Promise.all(jobs);
@@ -10684,7 +10692,8 @@ function visibleDirect(){
       seedFeedCard(x);
       if(x.poster&&x.posterBand!=null) paintPoster(x.title,x.poster,x.year,x.type);
       paintRatings(x.title,x.year); }
-  }catch{} finally{ _visibleDirectBusy.delete(bk); } })());
+  }catch{ batch.forEach(({t,y,ty})=>_visibleDirectAt.set("c|"+posterIdentityKey(t,y,ty),Date.now()-4*60e3)); /* failed batch retries in ~1 min, never locked 5 */ }
+  finally{ _visibleDirectBusy.delete(bk); } })());
   return Promise.all(jobs);
 }
 async function loadPosters(){
@@ -15285,6 +15294,9 @@ function releasesItems(){
       dateLabel:a.releaseDate?dateLabelAr(a.releaseDate):(prev?.dateLabel||"موعد غير معلن بعد"),
       venue:a.venue||prev?.venue||null,
       stage:a.stage||prev?.stage||null,poster:a.poster||prev?.poster||null,
+      posterBand:a.posterBand??prev?.posterBand??null,posterBlur:a.posterBlur??prev?.posterBlur??null,
+      posterWidth:a.posterWidth??prev?.posterWidth??null,rt:a.rt??prev?.rt??null,
+      rtKind:a.rtKind||prev?.rtKind||null,lb:a.lb??prev?.lb??null,ext:a.ext||prev?.ext||null,
       genres:a.genres?.length?a.genres:(prev?.genres||null),
       plot:a.plot||prev?.plot||null,why:prev?.why||a.whyAr||null,
       imdbRating:a.imdbRating??prev?.imdbRating??null,votes:a.votes??prev?.votes??null,
@@ -15300,7 +15312,8 @@ let releasesRefreshing=false;
 async function refreshReleases(manual){
   if(releasesRefreshing) return;
   const cache=state.releasesCache;
-  if(!manual&&cache?.fetchedAt&&Date.now()-cache.fetchedAt<30*60*1000){
+  if(!manual&&cache?.fetchedAt&&Date.now()-cache.fetchedAt<30*60*1000
+     &&!snapshotUndecided([...(cache.recent||[]),...(cache.upcoming||[])])){
     if(purgeStaleNewsAr(cache.items)) store.set("awards-cache",cache);
     translateAwardsTitles(); return; }
   if(typeof navigator!=="undefined"&&navigator.onLine===false) return;
@@ -15385,6 +15398,7 @@ function releaseWhy(x){
   return `${pre}${x.stage==="post"?"في ما بعد الإنتاج الآن.":x.stage==="filming"?"جارٍ تصويره الآن.":x.stage==="pre"?"لم يبدأ تصويره بعد.":(x.anticipation&&x.anticipation<=20?"من أكثر العناوين انتظارًا الآن.":"موعد صدوره أو مرحلته غير معلنة بعد.")}`;
 }
 function releaseCard(x,isNew){
+  if(x.posterBand!=null||x.rt!=null||x.lb!=null) seedFeedCard(x);
   const inLib=inLibraryTitle(x.title,x,x.year);
   const rs=releaseState(x.title,x.year,x);
   isNew=!!isNew&&rs.released;
@@ -15393,7 +15407,7 @@ function releaseCard(x,isNew){
   return `<li class="mini" data-rec-context="release" data-card-title="${esc(x.title)}" data-card-year="${esc(x.year||"")}" data-card-type="${esc(x.type||"movie")}">
     <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${esc(x.year||"")}" data-open-type="${esc(x.type||"movie")}" aria-label="صفحة ${esc(x.title)} والإعلان" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
       ${x.poster||posterFor(x.title)?`<span class="mini-fall font-display" dir="ltr" style="font-size:14px">${titleHtml(x.title)}</span>`:'<span class="mini-noposter-cover"><span aria-hidden="true">🎬</span><span>لم يُنشر ملصق رسمي بعد</span></span>'}
-      ${posterImg(x.title,"pimg",{year:x.year,type:x.type,poster:x.poster||null})}
+      ${posterImg(x.title,"pimg",{year:x.year,type:x.type,poster:x.poster||null,posterBand:x.posterBand,posterBlur:x.posterBlur,posterWidth:x.posterWidth,imdbId:x.imdbId||x.ext?.imdb||null,ext:x.ext||null,originalTitle:x.originalTitle||null,releaseDate:x.releaseDate||x.iso||null})}
     </button>
     <button type="button" class="mini-title" dir="auto" data-open-title="${esc(x.title)}" data-open-year="${esc(x.year||"")}" data-open-type="${esc(x.type||"movie")}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
     <span class="mini-meta">${displayTypeAr(x.title,x.type,x)}${releaseVenue(x)?" · "+(releaseVenue(x)==="streaming"?"📺 بثّ":"🎟️ سينما"):""}${x.year?` · <span dir="ltr">${x.year}</span>`:""}</span>
@@ -16219,6 +16233,7 @@ function mergedTrending(movies,series,anime){
    (gold) vs «شباك #…» (red, box-office cards) and every note
    states it in plain words. */
 function trendingCard(x){
+  if(x.posterBand!=null||x.rt!=null||x.lb!=null) seedFeedCard(x);
   const rankKind=x.rankKind==="buzz"?"buzz":"trend";
   const rankWord=rankKind==="buzz"?"ضجة":"رواج";
   /* movement beside «رواج» (Ahmad 2026-12-25): ▲ green when
@@ -16245,7 +16260,7 @@ function trendingCard(x){
   return `<li class="mini trend-card" data-rec-context="trending" data-card-title="${esc(x.title)}" data-card-year="${esc(x.year||"")}" data-card-type="${esc(x.type||"movie")}">
     <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${esc(x.year||"")}" data-open-type="${esc(x.type||"movie")}" aria-label="صفحة ${esc(x.title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${titleHtml(x.title)}</span>
-      ${posterImg(x.title,"pimg",{year:x.year,type:x.type,poster:x.poster||null})}
+      ${posterImg(x.title,"pimg",{year:x.year,type:x.type,poster:x.poster||null,posterBand:x.posterBand,posterBlur:x.posterBlur,posterWidth:x.posterWidth,imdbId:x.imdbId||x.ext?.imdb||null,ext:x.ext||null,originalTitle:x.originalTitle||null,releaseDate:x.releaseDate||x.iso||null})}
       ${isWatchedTitle(x.title,x.year,x)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}<span class="trend-rank" data-rank-kind="${esc(rankKind)}" data-move-label="${esc(moveLabel)}" aria-label="${esc(rankAria)}" title="${esc(rankTitle)}">${rankWord} <bdi dir="ltr">#${esc(x.rank)}</bdi>${moveArrow}</span>
     </button>
     <button type="button" class="mini-title" dir="auto" data-open-title="${esc(x.title)}" data-open-year="${esc(x.year||"")}" data-open-type="${esc(x.type||"movie")}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
@@ -16297,7 +16312,8 @@ async function refreshTrending(manual){
      (Home Alone 1991) — refetch once past the TTL after update. */
   const yearFix=!store.get("trend-year-v170",false);
   if(yearFix) store.set("trend-year-v170",true);
-  if(!manual&&!yearFix&&cache?.fetchedAt&&Date.now()-cache.fetchedAt<30*60*1000) return;
+  if(!manual&&!yearFix&&cache?.fetchedAt&&Date.now()-cache.fetchedAt<30*60*1000
+     &&!snapshotUndecided([...(cache.movies||[]),...(cache.series||[]),...(cache.anime||[])])) return;
   if(typeof navigator!=="undefined"&&navigator.onLine===false) return;
   trendingRefreshing=true;
   try{
@@ -16469,6 +16485,7 @@ function detailBoxOfficeHtml(m,override){
   </section>`;
 }
 function awardCard(x){
+  if(x.posterBand!=null||x.rt!=null||x.lb!=null) seedFeedCard(x);
   const inLib=inLibraryTitle(x.title,x,x.year);
   const watched=isWatchedTitle(x.title,x.year,x);
   const rs=releaseState(x.title,x.year,x);
@@ -16483,7 +16500,7 @@ function awardCard(x){
   return `<li class="mini award-card" data-rec-context="awards" data-card-title="${esc(x.title)}" data-card-year="${esc(x.year||"")}" data-card-type="${esc(x.type||"movie")}">
     <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${esc(x.year||"")}" data-open-type="${esc(x.type||"movie")}" aria-label="صفحة ${esc(x.title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${titleHtml(x.title)}</span>
-      ${posterImg(x.title,"pimg",{year:x.year,type:x.type,poster:x.poster||null})}${watched?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
+      ${posterImg(x.title,"pimg",{year:x.year,type:x.type,poster:x.poster||null,posterBand:x.posterBand,posterBlur:x.posterBlur,posterWidth:x.posterWidth,imdbId:x.imdbId||x.ext?.imdb||null,ext:x.ext||null,originalTitle:x.originalTitle||null,releaseDate:x.releaseDate||x.iso||null})}${watched?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
     </button>
     <button type="button" class="mini-title" dir="auto" data-open-title="${esc(x.title)}" data-open-year="${esc(x.year||"")}" data-open-type="${esc(x.type||"movie")}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
     <span class="mini-meta">${TYPE_AR[x.type]||"فيلم"}${x.year?` · <span dir="ltr">${x.year}</span>`:""}</span>
@@ -16626,6 +16643,7 @@ const moneyMilestone=x=>x?.worldwideCurrency==="USD"
     :x.worldwideGross>=250e6?250:x.worldwideGross>=100e6?100:null)):null;
 function boxOfficeItems(){ const a=state.boxOfficeCache?.items; return (Array.isArray(a)?a:[]).filter(x=>x&&x.title); }
 function boxOfficeCard(x,displayRank){
+  if(x.posterBand!=null||x.rt!=null||x.lb!=null) seedFeedCard(x);
   const rank=displayRank||x.rank; /* sequential position in the DISPLAYED list (Ahmad: 1 then 3 is wrong) — weekend rank kept in title */
   const inLib=inLibraryTitle(x.title,x,x.year);
   const watched=isWatchedTitle(x.title,x.year,x);
@@ -16633,7 +16651,7 @@ function boxOfficeCard(x,displayRank){
   return `<li class="mini box-card" data-rec-context="boxoffice" data-card-title="${esc(x.title)}" data-card-year="${esc(x.year||"")}" data-card-type="movie">
     <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${esc(x.year||"")}" data-open-type="movie" aria-label="صفحة ${esc(x.title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${titleHtml(x.title)}</span>
-      ${posterImg(x.title,"pimg",{year:x.year,type:x.type,poster:x.poster||null})}
+      ${posterImg(x.title,"pimg",{year:x.year,type:x.type,poster:x.poster||null,posterBand:x.posterBand,posterBlur:x.posterBlur,posterWidth:x.posterWidth,imdbId:x.imdbId||x.ext?.imdb||null,ext:x.ext||null,originalTitle:x.originalTitle||null,releaseDate:x.releaseDate||x.iso||null})}
       <span class="trend-rank box-rank" aria-label="مركز شباك التذاكر ${esc(rank)} في هذه القائمة${x.rank&&x.rank!==rank?` — مركز نهاية الأسبوع ${esc(x.rank)}`:""}" title="مركز هذه القائمة${x.rank&&x.rank!==rank?` — مركز نهاية الأسبوع ${esc(x.rank)}`:""}">شباك <bdi dir="ltr">#${esc(rank)}</bdi></span>
       ${watched?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
     </button>
@@ -16682,7 +16700,7 @@ async function refreshBoxOffice(manual){
   if(boxOfficeRefreshing) return;
   const cache=state.boxOfficeCache;
   const cacheNoCurrency=(cache?.items||[]).some(x=>(x.budget&&!x.budgetCurrency)||(x.worldwideGross!=null&&!x.worldwideCurrency));
-  if(!manual&&!cacheNoCurrency&&cache?.fetchedAt&&Date.now()-cache.fetchedAt<30*60*1000) return;
+  if(!manual&&!cacheNoCurrency&&cache?.fetchedAt&&Date.now()-cache.fetchedAt<30*60*1000&&!snapshotUndecided(cache.items)) return;
   if(typeof navigator!=="undefined"&&navigator.onLine===false) return;
   boxOfficeRefreshing=true;
   try{
@@ -16714,12 +16732,13 @@ function onThisDayItems(){
   return (Array.isArray(c.items)?c.items:[]).filter(x=>x&&x.title);
 }
 function onThisDayCard(x){
+  if(x.posterBand!=null||x.rt!=null||x.lb!=null) seedFeedCard(x);
   const inLib=inLibraryTitle(x.title,x,x.year);
   const watched=isWatchedTitle(x.title,x.year,x);
   return `<li class="mini onday-card" data-rec-context="onday" data-card-title="${esc(x.title)}" data-card-year="${esc(x.year||"")}" data-card-type="${esc(x.type||"movie")}">
     <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${esc(x.year||"")}" data-open-type="${esc(x.type||"movie")}" aria-label="صفحة ${esc(x.title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${titleHtml(x.title)}</span>
-      ${posterImg(x.title,"pimg",{year:x.year,type:x.type,poster:x.poster||null})}
+      ${posterImg(x.title,"pimg",{year:x.year,type:x.type,poster:x.poster||null,posterBand:x.posterBand,posterBlur:x.posterBlur,posterWidth:x.posterWidth,imdbId:x.imdbId||x.ext?.imdb||null,ext:x.ext||null,originalTitle:x.originalTitle||null,releaseDate:x.releaseDate||x.iso||null})}
       ${watched?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
     </button>
     <button type="button" class="mini-title" dir="auto" data-open-title="${esc(x.title)}" data-open-year="${esc(x.year||"")}" data-open-type="${esc(x.type||"movie")}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(x.title)}</button>
@@ -16763,7 +16782,7 @@ async function refreshOnThisDay(manual){
   if(onThisDayRefreshing) return;
   const now=new Date(), month=now.getMonth()+1, day=now.getDate();
   const cache=state.onThisDayCache;
-  if(!manual&&cache?.month===month&&cache?.day===day&&cache?.items?.length) return;
+  if(!manual&&cache?.month===month&&cache?.day===day&&cache?.items?.length&&!snapshotUndecided(cache.items)) return;
   if(typeof navigator!=="undefined"&&navigator.onLine===false) return;
   onThisDayRefreshing=true;
   try{
