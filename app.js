@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v314-2026-12-28";
+const VERSION = "v315-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2340,6 +2340,20 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 /* 2026-12-28 (Ahmad screenshot: scrollbar sticking out of the side of the results/history list): the native vertical scrollbar renders outside the rounded panel border in RTL. Hide it on every rounded overlay panel; touch scrolling stays. */
 .suggest,.rate-pop,.avatar-crop{scrollbar-width:none!important;-ms-overflow-style:none!important}
 .suggest::-webkit-scrollbar,.rate-pop::-webkit-scrollbar,.avatar-crop::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+/* ===== 2026-12-28 cast whole-program audit (Ahmad: «والكاست شيكت
+   على البرنامج كله»): every people context — detail cast row,
+   makers/writers chips, person hero, person works — one rule:
+   long names/roles/characters wrap whole inside their own card
+   and push it taller, neighbours stretch equal, nothing overlaps,
+   clips, or spills; a single extreme word may break only after
+   the shrink-to-fit pass (title-break-ok). Identical app/index. */
+.director-chip-txt>span.title-break-ok,.person-hero h2.title-break-ok{overflow-wrap:break-word!important}
+.director-chip-txt small{line-height:1.35!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
+.person-hero h2{overflow-wrap:normal!important;word-break:normal!important;text-wrap:balance!important;line-height:1.25!important;padding-inline:8px!important;box-sizing:border-box!important}
+.person-hero p{overflow-wrap:anywhere!important;text-wrap:balance!important;padding-inline:8px!important;box-sizing:border-box!important}
+.filmography .film-card{min-width:0!important}
+.filmography .film-meta,.filmography .film-rate,.filmography .film-upcoming{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;text-align:center!important;overflow-wrap:anywhere!important;line-height:1.45!important}
+
 .search-head p{text-wrap:balance!important}
 .disc-types{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
 .disc-types .chip{width:100%!important;min-width:0!important}
@@ -2522,7 +2536,7 @@ try{
     titles shrink to fit whole instead of splitting mid-word, in
     every card/detail/person context. Only titles containing a long
     word are measured; reads are batched per animation frame. */
- const TITLE_SEL=".mini-title,.lib-title,.ptitle .font-display,.detail-title,.film-title,.diary-title,.condensed-title,.cal-title,.top-rated-title,.rate-pop-title,.news-title,.people-row .person-name,.people-row .person-char,.director-chip-txt>span";
+ const TITLE_SEL=".mini-title,.lib-title,.ptitle .font-display,.detail-title,.film-title,.diary-title,.condensed-title,.cal-title,.top-rated-title,.rate-pop-title,.news-title,.people-row .person-name,.people-row .person-char,.director-chip-txt>span,.person-hero h2";
  const fitCardTitle=el=>{ try{
    if(!el||!el.isConnected) return;
    const longest=Math.max(0,...String(el.textContent||"").split(/[\s\u00A0]+/).map(w=>w.length));
