@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v285-2026-12-28";
+const VERSION = "v286-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -28,6 +28,7 @@ window.__mmzPosterCanon=u=>{ let v=String(u||"").replace(/[?&]mmzv=\d+$/,"");
     .replace(/-0-\d+-0-\d+-crop\.jpg/i,"-0-600-0-900-crop.jpg")
     .replace(/\/\d+x\d+bb\.(jpg|png)/i,"/600x900bb.$1"); };
 window.__mmzPosterLoaded=window.__mmzPosterLoaded||new Set();
+window.__mmzPosterBand=window.__mmzPosterBand||new Map(); /* canon -> measured contain band, sync for pre-paint gate */
 window.__mmzPosterKnown=u=>!!u&&window.__mmzPosterLoaded.has(window.__mmzPosterCanon(u));
 /* 2026-12-27 cache audit (Ahmad: «اتأكد مليون في الميه وشوف لو في
    مشكلة كاش»): canon-known is NOT byte-known. Art decoded at 185px
@@ -2356,7 +2357,8 @@ try{
       HERE from the loaded img — seed the measure cache so the
       no-downgrade guard never waits on (or times out) a second
       download of art already on screen. */
-   try{ window.__mmzSeedPosterMeasure&&window.__mmzSeedPosterMeasure(_src0,ratio,img.naturalWidth,img.naturalHeight); }catch{}
+   try{ window.__mmzSeedPosterMeasure&&window.__mmzSeedPosterMeasure(_src0,ratio,img.naturalWidth,img.naturalHeight);
+     window.__mmzPosterBand.set(window.__mmzPosterCanon(_src0),1-Math.min(ratio,frame)/Math.max(ratio,frame)); }catch{}
    /* v180 (Ertugrul): landscape art in a portrait card is a backdrop/
       title-card, never a poster — replace it via the bypass chain
       once instead of showing huge blur bars. Detail keeps its banner. */
@@ -9367,7 +9369,7 @@ const posterVariantTriedAt=(()=>{ const v=store.get("poster-variant-try",{});
    after 30 days) can ever change it. */
 const posterVariantFresh=(title,year,type)=>
   !!posterVariantCheckedAt[posterIdentityKey(title,year,type)];
-const POSTER_POLICY_EPOCH="2026-12-28-barred-heal"; /* attempts recorded while the TMDB secret was still invalid must not block barred-art healing */
+const POSTER_POLICY_EPOCH="2026-12-28-identity-retry"; /* attempts recorded while the TMDB secret was still invalid must not block barred-art healing */
 const posterVariantRetryDue=(title,year,type)=>{
   const v=posterVariantTriedAt[posterIdentityKey(title,year,type)];
   if(!v||v.epoch!==POSTER_POLICY_EPOCH) return true; /* tries recorded before TMDB went live never block healing */
@@ -9459,6 +9461,19 @@ const posterFor=(title,movie)=>{
      canonical decision still runs in the verify queue and may
      atomically swap only to measured frame-true art. Placeholder
      is only for works with no known art at all. */
+  /* 2026-12-28 (Violent Night 2 barred, then full, in front of
+     Ahmad; Bad Day barred all day): art already MEASURED barred
+     and not sealed by a canonical decision must not paint ahead
+     of that decision and then visibly swap. The honest
+     placeholder holds only while a decision is due and has not
+     failed this session; loadPosters runs it for the visible
+     card and paintPoster paints the one chosen art. Offline or
+     decision-failed paints the known art — never disappearance. */
+  try{ const _band=window.__mmzPosterBand?.get(posterCanon(u));
+    if(_band!=null&&_band>0.035&&typeof navigator!=="undefined"&&navigator.onLine!==false
+       &&!posterVariantFresh(title,movie?.year,movie?.type)
+       &&posterVariantRetryDue(title,movie?.year,movie?.type))
+      return null; }catch{}
   return u; };
 /* v178 one-time heal: title-only cache entries for ambiguous
    titles and any version cache/library poster that is actually
@@ -9764,13 +9779,15 @@ const posterMeasure=u=>{ const k=posterCanon(u);
     const im=new Image(); const t=setTimeout(()=>res(null),4000);
     im.onload=()=>{ clearTimeout(t); try{ window.__mmzPosterRegister(posterSized(u,500),im.naturalWidth); }catch{}
       const ratio=im.naturalWidth/Math.max(1,im.naturalHeight);
+      try{ window.__mmzPosterBand.set(k,posterBand(ratio)); }catch{}
       res({ratio,band:posterBand(ratio),width:im.naturalWidth,height:im.naturalHeight}); };
     im.onerror=()=>{ clearTimeout(t); res(null); };
     im.referrerPolicy="no-referrer"; im.src=posterSized(u,500); /* card size: showing/candidate art is a browser/SW cache hit, and a winning candidate's file is already downloaded for paint — measuring at 185 was a second competing download per candidate */
   }catch{ res(null); } });
   _posterMeasureCache.set(k,job); return job; };
 window.__mmzSeedPosterMeasure=(u,ratio,w,h)=>{ try{ const k=posterCanon(u);
-  if(k&&ratio>0) window.__mmzPosterLoaded.add(k);
+  if(k&&ratio>0){ window.__mmzPosterLoaded.add(k);
+    try{ window.__mmzPosterBand.set(k,posterBand(ratio)); }catch{} }
   if(k&&ratio>0&&!_posterMeasureCache.has(k))
     _posterMeasureCache.set(k,Promise.resolve({ratio,band:posterBand(ratio),width:w||0,height:h||0})); }catch{} };
 const posterRatioOk=async(u,currentBand=Infinity)=>{
@@ -9898,6 +9915,7 @@ async function fetchPoster(title,year,type,opts={}){
     }catch{ return {id:"",director:"",runtime:"",date:"",anim:""}; } })();
     const posterIdQuery=`&id=${enc(posterIdentity.id)}&director=${enc(posterIdentity.director)}&runtime=${enc(posterIdentity.runtime)}&date=${enc(posterIdentity.date)}&anim=${enc(posterIdentity.anim)}`;
     let tmdbUntried=false; /* no Worker key yet: barred art must not seal */
+    let tmdbFailed=false; /* ambiguous/401/timeout: identity or network, retry in minutes — never a day */
     const tries=[
       async()=>{ // IMDb official poster via MMZ proxy, exact title+year+type(+Animation)
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
@@ -10009,7 +10027,9 @@ async function fetchPoster(title,year,type,opts={}){
            tmdbUntried, existing sources decide, nothing seals. */
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
         const rs=[await fetchProxyJson(`${base}/poster?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&source=tmdb${posterIdQuery}`,6000).catch(()=>null)];
-        for(const j of rs){ if(j?.needsKey||(j?.failedSources||[]).includes("tmdb-no-key")) tmdbUntried=true;
+        for(const j of rs){ if(!j) tmdbFailed=true;
+          if(j?.needsKey||(j?.failedSources||[]).includes("tmdb-no-key")) tmdbUntried=true;
+          if((j?.failedSources||[]).some(f=>/^tmdb-(ambiguous|http|no-key)/.test(f))) tmdbFailed=true;
           if(j?.poster&&!bypass.has(posterCanon(j.poster))){
             if(j.ratio>0) try{ window.__mmzSeedPosterMeasure(j.poster,j.ratio,j.width,j.height); }catch{}
             return j.poster; } }
@@ -10164,7 +10184,7 @@ async function fetchPoster(title,year,type,opts={}){
          retry the proof later; stability beats a guessed swap. */
       if(hitProven&&chosen&&chosen!==hit&&chosenMeasure&&chosenMeasure.band>0.035
         &&(!hitMeasure||chosenMeasure.band>hitMeasure.band+0.01)){
-        markPosterVariantTried(title,year,type,tmdbUntried?864e5:7*864e5); return hit; }
+        markPosterVariantTried(title,year,type,(tmdbUntried||tmdbFailed)?3e5:864e5); return hit; }
       /* keeping bypassed provisional art for its ratio does not
          prove its identity — return it unsealed, re-proof later */
       if(chosen&&chosen===hit&&hitBypassed&&!hitProven) return hit;
@@ -10183,13 +10203,13 @@ async function fetchPoster(title,year,type,opts={}){
       const chosenBand=measured.find(x=>x.u===chosen)?.m?.band;
       const sealWin=chosenBand!=null&&chosenBand<=0.035&&chosenSrc!=null&&chosenSrc<=1&&!tmdbUntried;
       if(sealWin) markPosterVariantChecked(title,year,type);
-      else markPosterVariantTried(title,year,type,(tmdbUntried||chosenBand==null||chosenBand>0.035)?864e5:7*864e5);
+      else markPosterVariantTried(title,year,type,(tmdbUntried||tmdbFailed||chosenBand==null)?3e5:(chosenBand>0.035?864e5:7*864e5));
       posterCache[posterIdentityKey(title,year,type)]=chosen; schedulePosterCacheSave();
       markPosterVerified(title,year,type);
       return chosen; }
     if(typeof navigator==="undefined"||navigator.onLine!==false){
       _posterDecisionFailed.add(posterIdentityKey(title,year,type));
-      markPosterVariantTried(title,year,type,tmdbUntried?864e5:7*864e5);
+      markPosterVariantTried(title,year,type,3e5); /* a failed decision retries in minutes, not days */
       const prov=hit||knownPoster||null;
       if(prov&&!bypass.has(posterCanon(prov))) return prov; }
     return (opts.recheck||opts.verify)?hit:null; /* unproven: showing art stays, retry later */
