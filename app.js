@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v306-2026-12-28";
+const VERSION = "v307-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -5793,7 +5793,7 @@ function fetchAvailability(title,year,type){
   const pr=(async()=>{
     const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
     /* v159: race both hosts, one attempt, cacheable (see history). */
-    const j=(await detailSection(title,year,"where"))||await fetchProxyJson(`${base}/where?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&country=${country}`,10000,{attempts:1,cacheBust:false});
+    const j=(await detailSection(title,year,"where"))||await fetchProxyJson(`${base}/where?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&country=${country}`,25000,{attempts:2,cacheBust:false});
     availCache[ck]={j,at:Date.now()};
     store.set("avail-cache",availCache);
     return j;
@@ -8836,7 +8836,7 @@ async function fetchRatingsForOnce(title,year,type,imdbId){
   const src0=wantId?{...(lib0||{}),ext:{...(lib0?.ext||{}),imdb:wantId}}:lib0;
   const primary=titleAliases(title)[1]||title;
   const altName=lib0?.originalTitle||ev?.originalTitle||(primary!==title?title:null); const altQ=altName&&altName!==primary?`&alt=${enc(altName)}`:"";
-  const j=(await detailSection(title,year,"ratings"))||await fetchProxyJson(`${base}/ratings-lookup?title=${enc(primary)}&year=${year||""}&type=${type||"movie"}${altQ}&id=${enc(wantId)}`,12000,{attempts:2});
+  const j=(await detailSection(title,year,"ratings"))||await fetchProxyJson(`${base}/ratings-lookup?title=${enc(primary)}&year=${year||""}&type=${type||"movie"}${altQ}&id=${enc(wantId)}`,30000,{attempts:2});
   const k=ratingsKey(title,year,type,src0), c=ratingsCacheEntry(title,year,type,src0)||{};
   applyRatingsPayload(c,j);
   /* partial/failed-source answers never seal as complete */
@@ -11702,7 +11702,7 @@ async function fetchTitleInfoInner(m,opts){
          /title-info reads coalesce into ONE request (2026-12-28) */
       const alt=m.originalTitle&&m.originalTitle!==m.title?m.originalTitle:(titleEn(m.title)!==m.title?titleEn(m.title):"");
       const tid=imdbIdOf(m)||validImdbId(releasesItems().find(x=>normTitle(x.title)===normTitle(m.title))?.imdbId)||"";
-      const j=(await detailSection(m.title,m.year,"titleInfo"))||await fetchProxyJson(`${base}/title-info?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(tid)}&alt=${enc(alt)}`,15000);
+      const j=(await detailSection(m.title,m.year,"titleInfo"))||await fetchProxyJson(`${base}/title-info?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(tid)}&alt=${enc(alt)}`,30000);
       if(j?.imdbId&&!info.imdbId) info.imdbId=j.imdbId;
       if(j?.found){ if(j.year&&!info.year) info.year=j.year;
         if(j.releaseDate) info.releaseDate=j.releaseDate;
@@ -12040,7 +12040,7 @@ async function fetchTitlePeople(m){
   const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
   const id=imdbIdOf(m)||validImdbId(releasesItems().find(x=>normTitle(x.title)===normTitle(m.title))?.imdbId)||"";
   const alt=m.originalTitle&&m.originalTitle!==m.title?m.originalTitle:(titleEn(m.title)!==m.title?titleEn(m.title):"");
-  const j=(await detailSection(m.title,m.year,"titleInfo"))||await fetchProxyJson(`${base}/title-info?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}`,15000);
+  const j=(await detailSection(m.title,m.year,"titleInfo"))||await fetchProxyJson(`${base}/title-info?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}`,30000);
   if(j?.ok&&id&&j.imdbId&&j.imdbId!==id)
     return {ok:true,found:false,directors:[],cast:[],identityMismatch:true};
   if(j?.ok){ await fillAnimePeoplePhotos(m,j); delete j._photosFilled;
@@ -12456,7 +12456,7 @@ async function fetchEpisodes(m){
   const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
   const id=imdbIdOf(m)||validImdbId(peopleCache[key]?.data?.imdbId)||"";
   const alt=m.originalTitle&&m.originalTitle!==m.title?m.originalTitle:"";
-  const j0=(await detailSection(m.title,m.year,"episodes"))||await fetchProxyJson(`${base}/episodes?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"series"}&id=${enc(id)}&alt=${enc(alt)}`,25000);
+  const j0=(await detailSection(m.title,m.year,"episodes"))||await fetchProxyJson(`${base}/episodes?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"series"}&id=${enc(id)}&alt=${enc(alt)}`,35000);
   const j=normalizeEpisodesData(j0);
   if(j?.ok&&!proxyPartial(j)){ episodesCache[key]={at:Date.now(),data:j}; store.set("episodes127",episodesCache); }
   if(j?.imdbId&&!m._temp&&m.ext?.imdb!==j.imdbId){ m.ext={...(m.ext||{}),imdb:j.imdbId}; save(); }
@@ -12760,7 +12760,7 @@ async function fetchReviewsFor(m){
     const primary=titleAliases(m.title)[1]||m.title;
     const alt=m.originalTitle&&m.originalTitle!==primary?m.originalTitle:(primary!==m.title?m.title:null);
     const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-    const j=(await detailSection(m.title,m.year,"reviews"))||await fetchProxyJson(`${base}/reviews?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(ext.imdb||"")}&alt=${enc(alt||"")}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}`,20000,{attempts:2,cacheBust:false});
+    const j=(await detailSection(m.title,m.year,"reviews"))||await fetchProxyJson(`${base}/reviews?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(ext.imdb||"")}&alt=${enc(alt||"")}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}`,35000,{attempts:2,cacheBust:false});
     const data={critics:Array.isArray(j.critics)?j.critics:[],audience:Array.isArray(j.audience)?j.audience:[],metascore:mmzNum(j.metascore,0,100,true),metascoreCount:mmzNum(j.metascoreCount,0,1e9,true),
       at:proxyPartial(j)?0:Date.now(),partial:proxyPartial(j)};
     if(!proxyPartial(j)) reviewsCache[k]=data;
@@ -12839,7 +12839,7 @@ async function fetchRelatedFor(m){
     const primary=titleEn(m.title);
     const alt=m.originalTitle&&m.originalTitle!==primary?m.originalTitle:"";
     const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-    const j=(await detailSection(m.title,m.year,"related"))||await fetchProxyJson(`${base}/related?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}`,20000,{attempts:2,cacheBust:false});
+    const j=(await detailSection(m.title,m.year,"related"))||await fetchProxyJson(`${base}/related?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}`,35000,{attempts:2,cacheBust:false});
     const data={franchiseName:j.franchiseName||null,
       franchise:Array.isArray(j.franchise)?j.franchise:[],
       similar:Array.isArray(j.similar)?j.similar:[],at:Date.now()};
@@ -18372,6 +18372,18 @@ async function fetchProxyJson(url,timeoutMs=20000,opts={}){
     throw lastErr||new Error(host+" failed");
   };
   const job=(async()=>{
+    /* Heavy detail sections one at a time: ratings/reviews/related/
+       title-info/episodes/where fired in parallel starved each
+       other on weak network (Harry Potter: every section تعذّر
+       although live payload was complete). Sequential queue, each
+       section its own Worker invocation + subrequest budget. */
+    if(["/ratings-lookup","/reviews","/related","/title-info","/episodes","/where"].includes(parsed.pathname)){
+      const prev=window.__mmzDetailQueue||Promise.resolve();
+      let release; const mine=new Promise(r=>release=r);
+      window.__mmzDetailQueue=prev.then(()=>mine);
+      await prev.catch(()=>null);
+      try{ return await oneHost(host); } finally{ release(); }
+    }
     try{ return await oneHost(host); }
     catch(e){ if(opts.signal?.aborted) throw e;
       throw new Error("تعذّر من خادم MMZ ["+(e?.message||"error")+"] بعد إعادة المحاولة"); }
