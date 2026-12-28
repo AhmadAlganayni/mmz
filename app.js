@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v302-2026-12-28";
+const VERSION = "v303-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -10680,7 +10680,7 @@ function visibleDirect(){
     let m; try{ m=mergedRatings(t,y); }catch{ continue; }
     if(m.imdb!=null&&m.rt!=null&&(ty==="series"||ty==="anime"||m.lb!=null)) continue;
     want.set(k,{t,y,ty,imdb:card.dataset.cardImdb||null}); }
-  const batch=[...want.values()].filter(({t,y,ty})=>due("c|"+posterIdentityKey(t,y,ty))).slice(0,12); /* nearest visible first: 24-item batch outlived weak-network patience, Chef/Ted ratings never landed */
+  const batch=[...want.values()].filter(({t,y,ty})=>due("c|"+posterIdentityKey(t,y,ty))).slice(0,4); /* 4/batch: Worker 50-subrequest limit killed 8+ card batches (all posterBand null live); loop below takes the next visible 4 */
   if(!batch.length) return Promise.all(jobs);
   const bk="cards|"+batch.map(({t,y,ty})=>posterIdentityKey(t,y,ty)).join(",");
   if(_visibleDirectBusy.has(bk)) return Promise.all(jobs);
@@ -10696,7 +10696,8 @@ function visibleDirect(){
       if(x.poster&&x.posterBand!=null) paintPoster(x.title,x.poster,x.year,x.type);
       paintRatings(x.title,x.year); }
   }catch{ batch.forEach(({t,y,ty})=>_visibleDirectAt.set("c|"+posterIdentityKey(t,y,ty),Date.now()-4*60e3)); /* failed batch retries in ~1 min, never locked 5 */ }
-  finally{ _visibleDirectBusy.delete(bk); } })());
+  finally{ _visibleDirectBusy.delete(bk);
+    if(want.size>batch.length) setTimeout(()=>{ try{visibleDirect();}catch{} },350); } })());
   return Promise.all(jobs);
 }
 async function loadPosters(){
