@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v279-2026-12-28";
+const VERSION = "v280-2026-12-28";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2982,7 +2982,7 @@ function _refreshIdbMirror(){
    adding from it, or submitting), never every typed prefix.
    New users start with no history; uncapped, newest first. */
 const foldSearchQuery=q=>String(q||"").trim().replace(/\s+/g," ")
-  .normalize("NFD").replace(/[\u0300-\u036f\u064b-\u0652\u0670\u0640]/g,"")
+  .normalize("NFD").replace(/[\u0300-\u036f\u064b-\u0655\u0670\u0674\u0640]/g,"")
   .replace(/[إأآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه")
   .toLowerCase();
 const cleanSearchQuery=q=>String(q||"").trim().replace(/\s+/g," ");
@@ -3012,7 +3012,7 @@ function recordSearchHistory(query,opts){
   const items=[{q,at:Date.now(),...(isResult?{result:true}:{}),...(opts?.year?{year:Number(opts.year)||null}:{}),...(opts?.type?{type:opts.type}:{})},
     ...readSearchHistory().filter(x=>{ const xk=foldSearchQuery(x.q);
       if(xk===key) return false;
-      if(isResult&&!x.result&&xk.length>=4&&key.startsWith(xk)) return false;
+      if(isResult&&!x.result&&xk.length>=4&&(key.startsWith(xk)||key.includes(xk))) return false;
       return true; })];
   writeSearchHistory(items);
   return items;
@@ -19664,8 +19664,9 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       const j=await fetchProxyJson(`${base}/search?q=${enc(TITLE_EN[q]||q)}`,7000,
         {attempts:1,cacheBust:false});
       const remote=(j.items||[]).map(x=>({...x,title:canonTitle(x.title)}));
-      const best=remote.find(v=>foldSearchQuery(v.title)===ql)
+      const best=remote.find(v=>foldSearchQuery(v.title)===ql||foldSearchQuery(v.originalTitle||"")===ql)
         ||remote.find(v=>foldSearchQuery(v.title).startsWith(ql))
+        ||remote.find(v=>foldSearchQuery(v.title).includes(ql)||foldSearchQuery(v.originalTitle||"").includes(ql))
         ||remote[0];
       if(best){ enter(best); return; }
       throw new Error("no hits");
@@ -19927,18 +19928,20 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const q=titleInput.value.trim();
     if(q.length<2){ seq++; clearTimeout(debounce); searchCtl?.abort();
       showSearchHistory(q); return; }
-    const ql=q.toLowerCase();
+    const ql=foldSearchQuery(q);
     /* v107 light: pool built once, no canonTitle() per library title
        per keystroke, Set dedupe (was O(n^2) — typing felt heavy). */
     if(!window.__mmzSearchPool) window.__mmzSearchPool=[...CATALOG,...ARAB_ASIAN_POOL.map(([t,y,ty])=>[t,y,ty]),...ANIMATION_POOL.map(([t,y,ty])=>[t,y,ty]),
       ...Object.values(REC_POOL).flat().map(([t,y,ty])=>[t,y,ty]),...UPDATES.map(u=>[u[0],u[4],"movie"]),
       ...releasesItems().map(x=>[x.title,x.year,x.type])];
     const poolTitles=window.__mmzSearchPool;
-    const aliasHit=canonTitle(q), aliasQl=aliasHit.toLowerCase();
+    const aliasHit=canonTitle(q), aliasQl=foldSearchQuery(aliasHit);
     const toks=ql.split(/\s+/).filter(Boolean);
-    const matchScore=lt=>{ if(lt===ql||lt===aliasQl) return 0;
+    const matchScore=raw=>{ const lt=foldSearchQuery(raw);
+      if(lt===ql||lt===aliasQl) return 0;
       if(lt.startsWith(ql)) return 1;
-      if(toks.every(t=>lt.includes(t))) return 2; return -1; };
+      if(lt.includes(ql)) return 2;
+      if(toks.every(t=>lt.includes(t))) return 3; return -1; };
     const seenSug=new Set(), cand=[];
     /* v165: dedupe by title+year alone merged an anime series with
        its same-title same-year live-action film (Insomniacs After
@@ -19949,13 +19952,13 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       if(seenSug.has(k)||score<0) return; seenSug.add(k); cand.push({...v,_s:score}); };
     for(const m of state.movies){
       const s=Math.min(...[m.title,m.originalTitle].filter(Boolean)
-        .map(t=>matchScore(t.toLowerCase())).filter(x=>x>=0),99);
+        .map(t=>matchScore(t)).filter(x=>x>=0),99);
       if(s<99) pushCand({title:m.title,year:m.year,type:m.type,sub:"في مكتبتك",poster:posterFor(m.title,m),genres:m.genres},s); }
     for(const k of state.knownTitles||[]){
-      const s=matchScore(String(k.title||"").toLowerCase());
+      const s=matchScore(String(k.title||""));
       if(s>=0) pushCand({title:k.title,year:k.year,type:k.type||"movie",sub:"",poster:posterFor(k.title,{year:k.year,type:k.type||"movie"})},s+1); }
     for(const [t,y,ty] of poolTitles){
-      const s=matchScore(t.toLowerCase());
+      const s=matchScore(t);
       if(s>=0) pushCand({title:canonTitle(t),year:y,type:ty,sub:"",poster:posterFor(canonTitle(t),{year:y,type:ty})},s+1); }
     cand.sort((a,b)=>a._s-b._s);
     const local=cand.slice(0,8).map(({_s,...v})=>v);
@@ -19963,8 +19966,8 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const cache=window.__mmzSearchCache;
     let cached=cache.get(ql);
     if(!cached) for(const [cq,items] of cache)
-      if(ql.startsWith(cq)&&cq.length>=3){ cached=items.filter(v=>matchScore(v.title.toLowerCase())>=0
-        ||(v.originalTitle&&matchScore(String(v.originalTitle).toLowerCase())>=0)); break; }
+      if(ql.startsWith(cq)&&cq.length>=3){ cached=items.filter(v=>matchScore(v.title)>=0
+        ||(v.originalTitle&&matchScore(String(v.originalTitle))>=0)); break; }
     const instant=[...local,...(cached||[])].filter((v,i,a)=>
       a.findIndex(x=>x.title.toLowerCase()===v.title.toLowerCase()&&sugGroup(x)===sugGroup(v)&&(!x.year||!v.year||Math.abs(x.year-v.year)<=1))===i).slice(0,8);
     showSuggestions(instant,instant.length?null:"جارٍ البحث…");
@@ -19980,12 +19983,15 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
         return x.sub||""; };
       const mergeShow=remote=>{
         if(mySeq!==seq||titleInput.value.trim()!==q) return;
-        /* exact original-title match (Arabic query -> ذئاب الجبل)
-           outranks local near-misses that merely share a token */
-        remote=[...remote].sort((a,b)=>
-          ((normTitle(b.originalTitle||"")===normTitle(q)?1:0)-(normTitle(a.originalTitle||"")===normTitle(q)?1:0)));
+        /* Arabic title match outranks local near-misses: exact >
+           prefix > contained partial («باظت خالص» inside «ليلة
+           باظت خالص») > all tokens, on title or original title. */
+        const remoteScore=v=>{ const scores=[v.title,v.originalTitle]
+            .filter(Boolean).map(t=>matchScore(t)).filter(x=>x>=0);
+          return scores.length?Math.min(...scores):99; };
+        remote=[...remote].sort((a,b)=>remoteScore(a)-remoteScore(b));
         const merged=[];
-        const exactRemote=remote.filter(v=>normTitle(v.originalTitle||"")===normTitle(q));
+        const exactRemote=remote.filter(v=>remoteScore(v)<=2);
         for(const v of [...exactRemote,...local,...remote]){
           const kept=merged.find(x=>canonTitle(x.title).toLowerCase()===canonTitle(v.title).toLowerCase()
             &&sugGroup(x)===sugGroup(v)
@@ -19994,6 +20000,10 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
             kept.year=kept.year||v.year; kept.releaseDate=kept.releaseDate||v.releaseDate;
             kept.stage=kept.stage||v.stage; kept.genres=kept.genres?.length?kept.genres:v.genres;
             kept.poster=kept.poster||v.poster; if(v.sub&&kept.sub!=="في مكتبتك") kept.sub=v.sub;
+            kept.originalTitle=kept.originalTitle||v.originalTitle;
+            kept.englishTitle=kept.englishTitle||v.englishTitle;
+            kept.imdbId=kept.imdbId||v.imdbId;
+            kept.ext={...(v.ext||{}),...(kept.ext||{})};
           } else merged.push({...v});
           if(merged.length>=8) break;
         }
