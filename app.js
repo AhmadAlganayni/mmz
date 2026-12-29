@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v344-2026-12-29";
+const VERSION = "v348-2026-12-29";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -31,6 +31,48 @@ window.__mmzPosterCanon=u=>{ let v=String(u||"").replace(/[?&]mmzv=\d+$/,"");
 window.__mmzPosterLoaded=window.__mmzPosterLoaded||new Set();
 window.__mmzPosterBand=window.__mmzPosterBand||new Map(); /* canon -> measured contain band, sync for pre-paint gate */
 window.__mmzPosterKnown=u=>!!u&&window.__mmzPosterLoaded.has(window.__mmzPosterCanon(u));
+/* Scroll smoothness (Ahmad 2026-12-29 «في لاج ومفيش سلاسه في
+   السكرول»): one motion clock every background owner can read —
+   finger, wheel AND momentum (scroll events keep it fresh after
+   the finger lifts). Heavy background work waits for real
+   stillness; foreground opens are untouched. */
+window.__mmzLastScrollAt=0; window.__mmzLastInteractAt=0;
+window.__mmzMotionBusy=(ms=900)=>Date.now()
+  -Math.max(window.__mmzLastScrollAt||0,window.__mmzLastInteractAt||0)<ms;
+/* Background pixel measurement (baked-pad/black-seam proof) used
+   to schedule one requestIdleCallback({timeout:4000}) PER poster:
+   a screenful of timeouts fired together mid-scroll, each
+   downloading/decoding/canvas-reading at once. One serial queue
+   now: one measure at a time, only in stillness, small gap
+   between, callbacks merged per canonical art. The measurement
+   itself is unchanged — same proof, no quality loss. */
+window.__mmzQueuePosterMeasure=(src,cb)=>{
+  if(!src) return;
+  const jobs=window.__mmzPosterMeasureJobs
+    =window.__mmzPosterMeasureJobs||new Map();
+  const key=window.__mmzPosterCanon(src);
+  const running=window.__mmzPosterMeasureRunningJob;
+  if(running&&running.key===key&&!running.done){
+    if(cb) running.cbs.push(cb); return; }
+  if(jobs.has(key)){ if(cb) jobs.get(key).cbs.push(cb); return; }
+  jobs.set(key,{src,cbs:cb?[cb]:[]});
+  const pump=()=>{
+    if(window.__mmzPosterMeasureRunning||!jobs.size) return;
+    let _ready=false; try{ _ready=typeof posterMeasure==="function"; }catch{}
+    if(window.__mmzMotionBusy(900)||!_ready){
+      setTimeout(pump,450); return; }
+    const [k,job]=jobs.entries().next().value;
+    jobs.delete(k); window.__mmzPosterMeasureRunning=true;
+    job.key=k; window.__mmzPosterMeasureRunningJob=job;
+    Promise.resolve().then(()=>posterMeasure(job.src))
+      .then(m=>{ job.done=true; job.cbs.forEach(f=>{ try{ f(m); }catch{} }); })
+      .catch(()=>{ job.done=true; job.cbs.forEach(f=>{ try{ f(null); }catch{} }); })
+      .finally(()=>{ window.__mmzPosterMeasureRunning=false;
+        window.__mmzPosterMeasureRunningJob=null;
+        if(jobs.size) setTimeout(pump,120); });
+  };
+  pump();
+};
 /* 2026-12-27 cache audit (Ahmad: «اتأكد مليون في الميه وشوف لو في
    مشكلة كاش»): canon-known is NOT byte-known. Art decoded at 185px
    (search) or 500px (card) marked the 1200px detail file 'known',
@@ -2536,7 +2578,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    the visible region and never repeat. The main poster itself
    stays whole, contain, unfiltered and sharp above it. */
 .poster-blur-fill{position:relative!important;overflow:hidden!important;isolation:isolate!important;contain:paint!important}
-.poster-blur-fill.poster-blur-fill.poster-blur-fill.poster-blur-fill::before{content:""!important;position:absolute!important;inset:-14%!important;z-index:0!important;background-image:var(--poster-bg)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;filter:blur(30px) brightness(.75) saturate(1.12)!important;transform:scale(1.12)!important;pointer-events:none!important;opacity:1!important} /* v331: news ::before kill rule (3 classes) outranked blur (2) — Rookie/Panic dark bars, blur never painted in news; 4-class blur wins every frame */
+.poster-blur-fill.poster-blur-fill.poster-blur-fill.poster-blur-fill::before{content:""!important;position:absolute!important;inset:-9%!important;z-index:0!important;background-image:var(--poster-bg)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;filter:blur(20px) brightness(.75) saturate(1.12)!important;transform:scale(1.08)!important;pointer-events:none!important;opacity:1!important} /* v331: news ::before kill rule (3 classes) outranked blur (2) — Rookie/Panic dark bars, blur never painted in news; 4-class blur wins every frame */
 .poster-blur-fill.poster-blur-fill.poster-blur-fill.poster-blur-fill>img.poster-full,.poster-blur-fill.poster-blur-fill.poster-blur-fill.poster-blur-fill>img{position:relative!important;z-index:2!important;object-fit:contain!important;object-position:center!important;background:transparent!important;background-image:none!important;filter:none!important} /* v331: opaque news img gradient must not cover blur fill */
 .poster-blur-fill>*:not(img){z-index:3!important}
 /* v333: news ::after gradient (z1) painted over the blur poster (img z1, ::after later in paint order) and Android rasterised it as a dark top-left tile — Ahmad Rookie/Panic «مربع غامق زي ما يكون بيحمل». No text sits over news art, so the overlay never applies to a blur-fill frame; img z2 also sits above it generally. */
@@ -2549,20 +2591,39 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
 .poster-blur-frame--sug{flex:0 0 44px!important;width:44px!important;height:66px!important;border:var(--gold-w-thumb,1.5px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:10px!important}
 .poster-blur-frame.poster-blur-frame>img{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;border:0!important;border-radius:0!important}
 
+/* v348 (Ahmad 2026-12-29 screenshots: «حديث السينما» cards stretched
+   with a dead void, date/stage badges wrapping to two lines).
+   Roots generally: (1) headline+original were unbounded, so the
+   tallest of 12 headlines stretched every card in the row and the
+   flex copy zone + auto-margin actions turned the difference into
+   empty space; (2) the v337 anti-overflow badge rule set
+   white-space:normal, so long badges wrapped instead of shrinking.
+   Fix: wide news copy is a fixed, centred zone (title clamp 4,
+   original clamp 3 — full headline inside the article), and every
+   card badge is one line sized in cqw of the card container so it
+   fits by construction at any width. Identical app/index. */
+.news-card .news-title{display:-webkit-box!important;-webkit-line-clamp:4;line-clamp:4;-webkit-box-orient:vertical;overflow:hidden!important}
+.news-card .news-orig{display:-webkit-box!important;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden!important}
+.news-card:has(.news-img.is-wide) .news-copy{flex:0 0 auto!important;height:calc(4*21.75px + 3*15.53px + 3px)!important;justify-content:center!important}
+.mini .badge,.mini .badge-link,.news-badge{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:clamp(8px,5.6cqw,11px)!important;line-height:1.3!important}
+.mini .date-badge{white-space:nowrap!important}
+.mini .date-badge-line{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:clamp(7.5px,5cqw,11px)!important}
+
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
    image as it loads; non-frame-ratio art gets poster-full. */
 try{
  const POSTER_SEL="img.pimg,img.libimg,.mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.film-card img,img.pimg-detail,.diary-poster img,.follow-poster img,.condensed-poster img,img.top-rated-img,img.sug-poster,img.rel-poster";
- const retrySoon=img=>{ const run=()=>{ try{ window.__mmzPosterRetry&&window.__mmzPosterRetry(img); }catch{} };
-   if(window.requestIdleCallback) requestIdleCallback(run,{timeout:2500}); else setTimeout(run,900); };
+ const retrySoon=img=>{ const run=()=>{ if(window.__mmzMotionBusy&&window.__mmzMotionBusy(700)){ setTimeout(run,500); return; }
+     try{ window.__mmzPosterRetry&&window.__mmzPosterRetry(img); }catch{} };
+   setTimeout(run,700); }; /* no idle-timeout forcing a fetch mid-scroll */
  /* Blur fill is the default presentation (root redesign
     2026-12-28): only proven full-content 2:3 art skips it. */
  /* Scroll-lag root (Ahmad 2026-12-29 «البرنامج بيعلق شويه وانا
     بسكرول»): the blur fill painted the FULL poster file again as a
     filtered background on every barred card — a second large decode
-    + raster per card competing with scroll. Behind blur(30px) a
+    + raster per card competing with scroll. Behind blur(20px) a
     185px copy of the SAME art is visually identical, so the fill
     source is always the tiny variant; the main poster stays sharp
     and full quality. Unknown hosts keep their URL (never guess a
@@ -2683,8 +2744,11 @@ try{
       one edge only left a one-sided belt. Measured pad fractions
       shift the art so its CONTENT centre is the frame centre —
       blur bands become symmetric, thin-cover crops pad not content. */
+   /* pre-load presentation (v345) must not seal the blurKey: the
+      loaded apply still has to queue pixel-pad measurement */
    const _bk=src+"|"+_mode+"|"+(_mode==="thin"?posterThinScale(_band).toFixed(4):"")
-     +"|"+(_pad?[_pad.t,_pad.b,_pad.l,_pad.r].map(v=>v.toFixed(3)).join(","):"");
+     +"|"+(_pad?[_pad.t,_pad.b,_pad.l,_pad.r].map(v=>v.toFixed(3)).join(","):"")
+     +(img.naturalWidth?"":"|pre");
    if(img.dataset.blurKey===_bk&&frameWrap) return;
    img.dataset.blurKey=_bk;
    if(frameWrap){
@@ -2716,12 +2780,12 @@ try{
       scroll never competes (scroll-lag rule). */
    try{ const _ck2=window.__mmzPosterCanon?window.__mmzPosterCanon(src):src;
      if(!(window.__mmzPosterPixelMeasured&&window.__mmzPosterPixelMeasured.has(_ck2))
-        &&typeof posterMeasure==="function"&&img.naturalWidth){
+        &&window.__mmzQueuePosterMeasure&&img.naturalWidth){
        window.__mmzPosterMeasureQueue=window.__mmzPosterMeasureQueue||new Set();
        if(!window.__mmzPosterMeasureQueue.has(_ck2)){
          window.__mmzPosterMeasureQueue.add(_ck2);
-         const run=()=>{ window.__mmzPosterMeasureQueue.delete(_ck2);
-           posterMeasure(src).then(m=>{ if(m&&m.band!=null){
+         const run=m=>{ window.__mmzPosterMeasureQueue.delete(_ck2);
+           if(m&&m.band!=null){
              /* repaint EVERY connected copy of this art, not only the
                 originating img: a re-render during the idle measure
                 left the new copy with the pre-measure verdict forever
@@ -2738,11 +2802,24 @@ try{
                try{ const es=el.currentSrc||el.src;
                  if(es&&(window.__mmzPosterCanon?window.__mmzPosterCanon(es):es)===_ck2
                     &&window.__mmzContentShiftFit) window.__mmzContentShiftFit(el); }catch{} });
-           } }).catch(()=>{}); };
-         if(window.requestIdleCallback) requestIdleCallback(run,{timeout:4000});
-         else setTimeout(run,1200); } } }catch{}
+           } };
+         window.__mmzQueuePosterMeasure(src,run); } } }catch{}
   }catch{} };
  window.__mmzApplyPosterBlur=applyPosterBlur;
+ /* Pre-paint presentation (Ahmad 2026-12-29 Bad Day/Violent Night 2
+    «ظهر مقصوص بعدين بلر»): poster HTML painted contain art over
+    the navy frame first, and only the deferred fit (MutationObserver
+    120ms queue / load) added blur/thin presentation — barred art
+    visibly changed navy-barred -> blur in front of him. Presentation
+    is now applied synchronously before first paint at every entry:
+    observer insertion (microtask, pre-paint), scan, atomic swap,
+    paintPoster slot fill. Unknown band defaults blur (full art
+    covers the fill); fitPoster/load still corrects thin/full. */
+ const presentPosterPrePaint=img=>{ try{
+   const src=img&&(img.currentSrc||img.src);
+   if(src&&img.dataset.posterTitle) applyPosterBlur(img,src);
+ }catch{} };
+ window.__mmzPresentPoster=presentPosterPrePaint;
  window.__mmzPosterBlurSrc=posterBlurSrc;
  const fitPoster=img=>{
   try{
@@ -2870,10 +2947,10 @@ try{
    for(const e of es){ if(!e.isIntersecting) continue; _posterIO.unobserve(e.target);
      const img=e.target; if(img.complete&&img.naturalWidth){ fitPoster(img); continue; }
      img.loading="eager"; try{ img.fetchPriority="auto"; }catch{} }
- },{rootMargin:"450px 250px",threshold:0.01}):null; /* scroll-lag: 700px+high promoted a screenful of decodes ahead of the finger; 450px eager still arrives before the card, visible art keeps high priority via preloadVisiblePosters */
+ },{rootMargin:"360px 180px",threshold:0.01}):null; /* scroll-lag: 700px+high promoted a screenful of decodes ahead of the finger; 360px eager still arrives before the card, visible art keeps high priority via preloadVisiblePosters */
  const watchPoster=img=>{ if(_posterIO&&img&&!img.classList.contains("loaded")) _posterIO.observe(img); };
  const scanPosters=()=>{ try{ document.querySelectorAll(POSTER_SEL).forEach(img=>{
-   window.__mmzPosterGuardImg(img,false);
+   window.__mmzPosterGuardImg(img,false); presentPosterPrePaint(img);
    watchPoster(img); if(img.complete&&img.naturalWidth) fitPoster(img); }); }catch{} };
  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",scanPosters);
  else scanPosters();
@@ -2904,11 +2981,13 @@ try{
  const queueTitles=els=>{ els.forEach(el=>_titleQueue.add(el));
    if(_titleRaf||!_titleQueue.size) return;
    _titleRaf=requestAnimationFrame(()=>{ _titleRaf=0;
+     if(window.__mmzMotionBusy&&window.__mmzMotionBusy(300)){
+       setTimeout(()=>queueTitles([]),300); return; } /* fit at stillness, never fight momentum */
      const q=[..._titleQueue]; _titleQueue.clear();
-     /* time-budgeted: 80 forced-layout title fits in one frame was
-        a scroll hitch; ~8ms per frame, rest next frame */
-     const _dl=performance.now()+8; let _i=0;
-     while(_i<q.length&&(_i<10||performance.now()<_dl)) fitCardTitle(q[_i++]);
+     /* time-budgeted: forced-layout title fits in one frame was a
+        scroll hitch; ~4ms per frame (min 2), rest next frame */
+     const _dl=performance.now()+4; let _i=0;
+     while(_i<q.length&&(_i<2||performance.now()<_dl)) fitCardTitle(q[_i++]);
      if(_i<q.length) queueTitles(q.slice(_i)); }); };
  const scanTitles=()=>{ try{ queueTitles([...document.querySelectorAll(TITLE_SEL)]); }catch{} };
  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",scanTitles);
@@ -2922,21 +3001,26 @@ try{
      /* one combined subtree scan per added node (was two full
         querySelectorAll walks — posters, then titles — per node) */
      const _hit=el=>{ if(el.tagName==="IMG"&&el.matches?.(POSTER_SEL)){
-         window.__mmzPosterGuardImg(el,true); _fitQueue.add(el); watchPoster(el); }
+         window.__mmzPosterGuardImg(el,true); presentPosterPrePaint(el);
+         _fitQueue.add(el); watchPoster(el); }
+       else if(el.tagName==="IMG"&&el.closest?.(".news-img")){
+         if(el.complete&&el.naturalWidth&&window.__mmzNewsFit) window.__mmzNewsFit(el); }
        else if(el.matches?.(TITLE_SEL)) queueTitles([el]); };
-     _hit(n); n.querySelectorAll?.(POSTER_SEL+","+TITLE_SEL).forEach(_hit); }
+     _hit(n); n.querySelectorAll?.(POSTER_SEL+","+TITLE_SEL+",.news-img img").forEach(_hit); }
    if(!_fitQueue.size) return; clearTimeout(_fitT);
    _fitT=setTimeout(()=>{ const q=[..._fitQueue]; _fitQueue.clear();
      /* perf root: fitting hundreds of newly-added posters at once
         forced style/layout work mid-scroll; 24 per frame max. */
-     const step=()=>{ const batch=q.splice(0,24);
+     const step=()=>{ if(window.__mmzMotionBusy&&window.__mmzMotionBusy(300)){
+         setTimeout(step,300); return; }
+       const batch=q.splice(0,24);
        /* lag root: read every width BEFORE any fit writes classes/
           styles — interleaved read/write forced a layout per poster.
           Time-budgeted too: a whole section landing mid-scroll no
           longer fits 24 posters inside one frame. */
        batch.forEach(img=>{ try{ img.dataset.cw=img.clientWidth||0; }catch{} });
-       const _dl=performance.now()+8; let _i=0;
-       while(_i<batch.length&&(_i<6||performance.now()<_dl)){
+       const _dl=performance.now()+5; let _i=0;
+       while(_i<batch.length&&(_i<2||performance.now()<_dl)){
          const img=batch[_i++]; if(img.complete&&img.naturalWidth) fitPoster(img); }
        if(_i<batch.length) q.unshift(...batch.slice(_i));
        if(q.length) requestAnimationFrame(step); };
@@ -3177,15 +3261,17 @@ try{
     while((n=walker.nextNode())){ MMZ_ICON_RE.lastIndex=0;
       if(MMZ_ICON_RE.test(n.nodeValue||"")) _iconNodes.push(n); }
   };
-  const _flushIcons=()=>{ _iconQueued=false; const roots=[..._iconQueue]; _iconQueue.clear();
+  const _flushIcons=()=>{ if(window.__mmzMotionBusy&&window.__mmzMotionBusy(300)){
+      setTimeout(_flushIcons,300); return; } /* icon swaps wait for stillness */
+    _iconQueued=false; const roots=[..._iconQueue]; _iconQueue.clear();
     /* drop roots already covered by a queued ancestor — one walk */
     roots.filter(r=>{ const set=new Set(roots); let p=r.parentNode; while(p){ if(set.has(p)) return false; p=p.parentNode; } return true; })
       .forEach(_collectIconNodes);
     /* 2026-12-25 perf root: iconifying a whole boot section in one
        microtask blocked first paint/scroll. Same drawn icons, but
-       replacements run under a strict 6ms/frame budget and resume
+       replacements run under a strict 4ms/frame budget and resume
        next frame; detached nodes from a re-render are skipped. */
-    const deadline=performance.now()+6;
+    const deadline=performance.now()+4;
     while(_iconNodes.length){
       const node=_iconNodes.shift();
       if(node.isConnected!==false&&node.parentElement) iconifyTextNode(node);
@@ -7708,11 +7794,19 @@ const bootPlaceholders=()=>BOOT_SECTIONS.map(([k])=>
 const yieldFrame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
 let mmzLastInteractAt=0;
 try{ ["pointerdown","touchmove","wheel","keydown"].forEach(ev=>
-  document.addEventListener(ev,()=>{mmzLastInteractAt=Date.now();},{passive:true,capture:true}));
+  document.addEventListener(ev,()=>{mmzLastInteractAt=Date.now();
+    window.__mmzLastInteractAt=mmzLastInteractAt;},{passive:true,capture:true}));
 }catch{} /* scroll interaction clock is the single listener below (lastScrollAt) — a second per-event listener was duplicate churn */
-const userBusy=()=>Date.now()-mmzLastInteractAt<1200;
-const idleLater=(fn,timeout)=>{ if(window.requestIdleCallback) requestIdleCallback(fn,{timeout:timeout||3000});
-  else setTimeout(fn,Math.min(timeout||3000,1200)); };
+const userBusy=()=>window.__mmzMotionBusy?window.__mmzMotionBusy(1200)
+  :Date.now()-mmzLastInteractAt<1200;
+/* idleLater must never FORCE work mid-scroll: an idle timeout is
+   a deadline the browser honours even during momentum. Wait for
+   stillness first, then run once. */
+const idleLater=(fn,timeout)=>{ const run=()=>{
+    if(window.__mmzMotionBusy&&window.__mmzMotionBusy(900)){
+      setTimeout(run,450); return; }
+    try{ fn(); }catch{} };
+  setTimeout(run,Math.min(timeout||3000,1200)); };
 /* 2026-12-25 perf root (Ahmad: no freeze/lag on open, first scroll,
    or background return): background work had no single owner —
    visibility+focus+pageshow+online each fired update/sync/feeds/
@@ -7764,7 +7858,7 @@ function fillBootSections(){
   const step=()=>{
     /* first scroll must stay smooth: after the first two sections,
        filling pauses while the finger/momentum is active */
-    if(queue.length<BOOT_SECTIONS.length-2&&Date.now()-mmzLastInteractAt<350){
+    if(queue.length<BOOT_SECTIONS.length-2&&window.__mmzMotionBusy&&window.__mmzMotionBusy(900)){
       setTimeout(step,220); return; }
     const next=queue.shift();
     if(!next){
@@ -8182,10 +8276,11 @@ function backgroundRender(){
     pendingBackgroundRender=true; return; }
   render();
 }
-document.addEventListener("pointerdown",()=>{ overlayPointerDown=true; lastInteractAt=Date.now(); mmzLastInteractAt=Date.now(); },{capture:true,passive:true});
+document.addEventListener("pointerdown",()=>{ overlayPointerDown=true; lastInteractAt=Date.now(); mmzLastInteractAt=Date.now(); window.__mmzLastInteractAt=mmzLastInteractAt; },{capture:true,passive:true});
 ["pointerup","pointercancel"].forEach(ev=>document.addEventListener(ev,()=>{
   overlayPointerDown=false; lastInteractAt=Date.now(); mmzLastInteractAt=Date.now(); },{capture:true,passive:true}));
-document.addEventListener("scroll",()=>{ lastInteractAt=Date.now(); mmzLastInteractAt=Date.now(); lastScrollAt=Date.now(); },{capture:true,passive:true});
+document.addEventListener("scroll",()=>{ lastInteractAt=Date.now(); mmzLastInteractAt=Date.now(); lastScrollAt=Date.now();
+  window.__mmzLastScrollAt=lastScrollAt; window.__mmzLastInteractAt=lastScrollAt; },{capture:true,passive:true});
 setInterval(()=>{
   if(pendingBackgroundRender&&!modalOpen()&&!overlayPointerDown
     &&Date.now()-lastScrollAt>900){
@@ -9818,6 +9913,8 @@ const cardSynAttempted=new Map();
    cached synopses are instant and never enter this queue. */
 function loadCardSynopses(){
   if(cardSynRequested||!navigator.onLine) return;
+  if(window.__mmzMotionBusy&&window.__mmzMotionBusy(900)){
+    setTimeout(loadCardSynopses,1200); return; } /* rect scan + 6 workers wait for stillness */
   const vh=window.innerHeight||800, vw=window.innerWidth||400;
   const now=Date.now(), seen=new Set();
   const _synNear=[];
@@ -9835,7 +9932,7 @@ function loadCardSynopses(){
   if(!pending.length) return;
   cardSynRequested=true;
   const paint=(title,year,syn,keepPending)=>{
-    document.querySelectorAll(".card-syn[data-syn-pending]").forEach(x=>{
+    document.querySelectorAll(`.card-syn[data-syn-pending][data-syn-title=${JSON.stringify(String(title))}]`).forEach(x=>{
       if(x.dataset.synTitle===title&&String(x.dataset.synYear||"")===String(year||"")){
         x.textContent=cleanSynopsis(syn);
         if(!keepPending) x.removeAttribute("data-syn-pending");
@@ -9854,8 +9951,8 @@ function loadCardSynopses(){
         .catch(()=>cardSynopsisText(title,year,type));
       const syn=await Promise.race([job,new Promise(r=>setTimeout(()=>r(null),7000))]);
       if(syn&&syn.startsWith("__EN__")){ /* v214: Arabic translation failed but the plot exists — show it labelled English, keep retrying Arabic */
-        document.querySelectorAll(".card-syn[data-syn-pending]").forEach(x=>{
-          if(x.dataset.synTitle===title&&String(x.dataset.synYear||"")===String(year||"")){
+        document.querySelectorAll(`.card-syn[data-syn-pending][data-syn-title=${JSON.stringify(String(title))}]`).forEach(x=>{
+          if(String(x.dataset.synYear||"")===String(year||"")){
             x.classList.add("card-syn-en"); x.textContent="القصة بالإنجليزية: "+cleanSynopsis(syn.slice(6)); }});
         setTimeout(loadCardSynopses,45000); }
       else if(syn){ paint(title,year,syn,false); }
@@ -9872,9 +9969,12 @@ function loadCardSynopses(){
     if(document.querySelector(".card-syn[data-syn-pending]")) setTimeout(loadCardSynopses,300);
   })();
 }
-let _cardSynScrollT=0;
-document.addEventListener("scroll",()=>{ clearTimeout(_cardSynScrollT);
-  _cardSynScrollT=setTimeout(()=>{ if(document.querySelector(".card-syn[data-syn-pending]")) loadCardSynopses(); },1500); },{passive:true,capture:true}); /* perf: rect-scan of pending synopses at scroll idle only, never mid-scroll */
+let _cardSynScrollT=0,_cardSynScrollAt=0;
+document.addEventListener("scroll",()=>{ const _n=Date.now();
+  if(_cardSynScrollT&&_n-_cardSynScrollAt<250) return; _cardSynScrollAt=_n;
+  clearTimeout(_cardSynScrollT);
+  _cardSynScrollT=setTimeout(()=>{ _cardSynScrollT=0;
+    if(document.querySelector(".card-syn[data-syn-pending]")) loadCardSynopses(); },1500); },{passive:true,capture:true}); /* perf: rect-scan of pending synopses at scroll idle only, never mid-scroll; timer resets throttled */
 function ratingText(key,r){
   if(key==="imdb") return r.imdb?"★"+Number(r.imdb).toFixed(1)+"/10":"—";
   if(key==="rottentomatoes") return r.rt!=null?r.rt+"%":"—";
@@ -9891,8 +9991,7 @@ function ratingsRow(title,imdb,year,src){
    however many batches arrive. Detail score grid included. */
 function paintRatings(title,year){
   const t=normTitle(canonTitle(title)), r=mergedRatings(title,year);
-  document.querySelectorAll("[data-ratings-title]").forEach(row=>{
-    if(row.dataset.ratingsTitle!==t) return;
+  document.querySelectorAll(`[data-ratings-title=${JSON.stringify(t)}]`).forEach(row=>{
     const y=row.dataset.ratingsYear;
     if(y&&year&&Number(y)!==Number(year)) return;
     row.querySelectorAll("[data-rate-service]").forEach(cell=>{
@@ -9902,8 +10001,7 @@ function paintRatings(title,year){
       cell.setAttribute("aria-label",label+": "+val);
     });
   });
-  document.querySelectorAll("[data-detail-ratings-title]").forEach(box=>{
-    if(box.dataset.detailRatingsTitle!==t) return;
+  document.querySelectorAll(`[data-detail-ratings-title=${JSON.stringify(t)}]`).forEach(box=>{
     const y=box.dataset.detailRatingsYear;
     if(y&&year&&Number(y)!==Number(year)) return;
     /* detail tiles are stable: a tile painted from cache at open
@@ -9942,8 +10040,7 @@ function paintRatings(title,year){
      A series ratings refresh therefore paints RT/LB here only;
      it must never overwrite the episode IMDb tile with the
      series IMDb value. */
-  document.querySelectorAll("[data-episode-ratings-title]").forEach(box=>{
-    if(box.dataset.episodeRatingsTitle!==t) return;
+  document.querySelectorAll(`[data-episode-ratings-title=${JSON.stringify(t)}]`).forEach(box=>{
     const y=box.dataset.episodeRatingsYear;
     if(y&&year&&Number(y)!==Number(year)) return;
     box.querySelectorAll('[data-ep-rate-service="rottentomatoes"],[data-ep-rate-service="letterboxd"]').forEach(cell=>{
@@ -9966,8 +10063,7 @@ function paintRatings(title,year){
    once to the honest unknown, same size, never a stuck «جارٍ». */
 function finalizeDetailRatings(title,year){
   const t=normTitle(canonTitle(title));
-  document.querySelectorAll("[data-detail-ratings-title]").forEach(box=>{
-    if(box.dataset.detailRatingsTitle!==t) return;
+  document.querySelectorAll(`[data-detail-ratings-title=${JSON.stringify(t)}]`).forEach(box=>{
     const y=box.dataset.detailRatingsYear;
     if(y&&year&&Number(y)!==Number(year)) return;
     box.querySelectorAll('[data-ratings-state="loading"]').forEach(cell=>{
@@ -9980,8 +10076,7 @@ function finalizeDetailRatings(title,year){
     });
     box.removeAttribute("aria-busy");
   });
-  document.querySelectorAll("[data-episode-ratings-title]").forEach(box=>{
-    if(box.dataset.episodeRatingsTitle!==t) return;
+  document.querySelectorAll(`[data-episode-ratings-title=${JSON.stringify(t)}]`).forEach(box=>{
     const y=box.dataset.episodeRatingsYear;
     if(y&&year&&Number(y)!==Number(year)) return;
     box.querySelectorAll('[data-ratings-state="loading"]').forEach(cell=>{
@@ -10158,7 +10253,7 @@ const posterVariantTriedAt=(()=>{ const v=store.get("poster-variant-try",{});
 const posterVariantFresh=(title,year,type)=>{
   const v=posterVariantCheckedAt[posterIdentityKey(title,year,type)];
   return !!v&&typeof v==="object"&&v.epoch===POSTER_POLICY_EPOCH; };
-const POSTER_POLICY_EPOCH="2026-12-29-latest-official-poster"; /* v334 latest-official default: old seals never protect an older poster; session freeze still prevents in-session swap */ /* seals/attempts from before content-bounds measuring never protect padded/barred art */
+const POSTER_POLICY_EPOCH="2026-12-29-latest-official-corroborated"; /* v346: recency alone never proves official (Harry Potter book-cover upload); old seals never protect it, session freeze still prevents in-session swap */ /* seals/attempts from before content-bounds measuring never protect padded/barred art */
 const posterVariantRetryDue=(title,year,type)=>{
   const v=posterVariantTriedAt[posterIdentityKey(title,year,type)];
   if(!v||v.epoch!==POSTER_POLICY_EPOCH) return true; /* tries recorded before TMDB went live never block healing */
@@ -11136,14 +11231,16 @@ const swapPosterSrc=(img,url,width)=>{
     const m=ss.match(/srcset="([^"]*)" sizes="([^"]*)"/);
     if(m){ img.srcset=m[1]; img.sizes=m[2]; } else { img.removeAttribute("srcset"); img.removeAttribute("sizes"); }
     img.style.objectFit="contain"; img.style.objectPosition="center";
-    img.src=want; img.classList.add("loaded"); };
+    img.src=want; img.classList.add("loaded");
+    try{ window.__mmzPresentPoster&&window.__mmzPresentPoster(img); }catch{} };
   pre.onload=()=>{ if(pre.decode) pre.decode().then(apply).catch(apply); else apply(); };
   pre.onerror=()=>{ if(still()&&!img.naturalWidth){
     try{ const _shownNow=window.__mmzPosterShownFor(title0,year0,type0,url,
         img.dataset.posterImdb||"");
       if(_shownNow&&posterCanon(_shownNow)!==posterCanon(url)){
         swapPosterSrc(img,_shownNow,width); return; } }catch{}
-    img.removeAttribute("srcset"); img.src=want; } };
+    img.removeAttribute("srcset"); img.src=want;
+    try{ window.__mmzPresentPoster&&window.__mmzPresentPoster(img); }catch{} } };
   pre.src=want; };
 /* Broken image -> fetch a replacement and swap it in, never blank. */
 window.__mmzPosterRetry=async img=>{
@@ -11295,7 +11392,8 @@ window.__mmzSugPosterRetry=async img=>{
     n.dataset.sugYear=_sy||""; n.dataset.sugType=_st||""; n.dataset.sugImdb=_si;
     n.dataset.posterTitle=title; n.dataset.posterYear=_sy||""; n.dataset.posterType=_st||"";
     n.dataset.posterImdb=_si;
-    n.onerror=()=>window.__mmzSugPosterRetry(n); letter.replaceWith(n); }
+    n.onerror=()=>window.__mmzSugPosterRetry(n); letter.replaceWith(n);
+    try{ window.__mmzPresentPoster&&window.__mmzPresentPoster(n); }catch{} }
 };
 /* v83: a fetched poster swaps into its card in place — background
    enrichment never re-renders the page under the user's finger. */
@@ -11317,8 +11415,8 @@ function paintPoster(title,url,year,type){
        two labels) */
     if(type&&t&&type!==t&&!((type==="anime"||type==="series")&&(t==="anime"||t==="series"))) return false;
     return true; };
-  document.querySelectorAll("img[data-poster-title]").forEach(img=>{
-    if(img.dataset.posterTitle===title&&idOk(img.dataset.posterYear,img.dataset.posterType)){
+  document.querySelectorAll(`img[data-poster-title=${JSON.stringify(String(title))}]`).forEach(img=>{
+    if(idOk(img.dataset.posterYear,img.dataset.posterType)){
       swapPosterSrc(img,url,img.classList.contains("pimg-detail")?1200:500);
       /* blur state flips only with the art it belongs to: a
          pending swap keeps the showing poster's own backdrop */
@@ -11339,9 +11437,10 @@ function paintPoster(title,url,year,type){
     img.onload=()=>img.classList.add("loaded");
     img.onerror=()=>window.__mmzPosterRetry&&window.__mmzPosterRetry(img);
     img.src=_exact||posterSized(url,500); box.appendChild(img);
+    try{ window.__mmzPresentPoster&&window.__mmzPresentPoster(img); }catch{}
   };
-  document.querySelectorAll("[data-open-title]").forEach(btn=>{
-    if(btn.dataset.openTitle!==title||!idOk(btn.dataset.openYear,btn.dataset.openType)) return;
+  document.querySelectorAll(`[data-open-title=${JSON.stringify(String(title))}]`).forEach(btn=>{
+    if(!idOk(btn.dataset.openYear,btn.dataset.openType)) return;
     /* every poster frame paints, calendar included (Ahmad
        2026-12-26: fetched calendar posters never appeared —
        cal-poster was missing from this list) */
@@ -11350,17 +11449,16 @@ function paintPoster(title,url,year,type){
     else if(/top-rated-chip/.test(btn.className)) addImg(btn.querySelector(".top-rated-poster"),"top-rated-img");
   });
   /* library cards open by id, not title — paint via the card */
-  document.querySelectorAll("[data-card-title]").forEach(card=>{
-    if(card.dataset.cardTitle!==title||!idOk(card.dataset.cardYear,card.dataset.cardType)) return;
+  document.querySelectorAll(`[data-card-title=${JSON.stringify(String(title))}]`).forEach(card=>{
+    if(!idOk(card.dataset.cardYear,card.dataset.cardType)) return;
     addImg(card.querySelector(".lib-poster"),"libimg");
-    addImg(card.querySelector(".cal-poster,.diary-poster,.condensed-poster,.film-card .mini-poster"),"pimg");
+    addImg(card.querySelector(".cal-poster,.diary-poster,.condensed-poster,.film-card .mini-poster,.mini-poster"),"pimg"); /* v348: plain mini-poster frames (upnext) fill too */
   });
   /* Generic poster frames (following person rows, news related):
      surfaces without data-open/data-card wrappers could never
      receive fetched art and stayed placeholder forever. */
-  document.querySelectorAll("[data-poster-frame-title]").forEach(frame=>{
-    if(frame.dataset.posterFrameTitle!==title
-      ||!idOk(frame.dataset.posterFrameYear,frame.dataset.posterFrameType)) return;
+  document.querySelectorAll(`[data-poster-frame-title=${JSON.stringify(String(title))}]`).forEach(frame=>{
+    if(!idOk(frame.dataset.posterFrameYear,frame.dataset.posterFrameType)) return;
     frame.querySelector(".rel-noposter,.mini-noposter-cover")?.remove();
     addImg(frame,frame.dataset.posterFrameClass||"pimg"); });
   const d=document.querySelector("#detail");
@@ -11373,14 +11471,16 @@ function paintPoster(title,url,year,type){
         img.className="pimg-detail"+(_ex?" loaded":""); img.alt="ملصق "+title; img.loading="eager"; try{img.fetchPriority="high";}catch{} img.decoding=_ex?"sync":"async";
         img.dataset.posterTitle=title; img.dataset.posterYear=year||""; img.dataset.posterType=type||""; img.onload=()=>img.classList.add("loaded");
         img.onerror=()=>window.__mmzPosterRetry&&window.__mmzPosterRetry(img);
-        img.src=_ex||posterSized(url,1200); hero.insertBefore(img,titleEl||null); }
+        img.src=_ex||posterSized(url,1200); hero.insertBefore(img,titleEl||null);
+        try{ window.__mmzPresentPoster&&window.__mmzPresentPoster(img); }catch{} }
     }
     if(slot){ const img=document.createElement("img");
       const _ex=window.__mmzPosterBest(url,1000);
       img.className="pimg-detail"+(_ex?" loaded":""); img.alt="ملصق "+title; img.loading="eager"; try{img.fetchPriority="high";}catch{} img.decoding=_ex?"sync":"async";
       img.dataset.posterTitle=title; img.dataset.posterYear=year||""; img.dataset.posterType=type||""; img.onload=()=>img.classList.add("loaded");
       img.onerror=()=>window.__mmzPosterRetry&&window.__mmzPosterRetry(img);
-      img.src=_ex||posterSized(url,1200); slot.replaceWith(img); }
+      img.src=_ex||posterSized(url,1200); slot.replaceWith(img);
+      try{ window.__mmzPresentPoster&&window.__mmzPresentPoster(img); }catch{} }
     const pb=d.querySelector("#dTrailerPlay");
     if(pb&&!pb.querySelector("img")) pb.insertAdjacentHTML("afterbegin",
       `<img data-poster-bg-art data-content-frame="1.7778" onload="window.__mmzContentShiftFit&&window.__mmzContentShiftFit(this)" src="${esc(posterSized(url,500))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;opacity:.55">`);
@@ -11414,6 +11514,8 @@ const _genreTried=new Map(); /* title|year -> last attempt (retry, never once-fo
 const _genreInflight=new Set();
 function ensureGenres(){
   if(typeof fetchTitleInfo!=="function"||!navigator.onLine) return;
+  if(window.__mmzMotionBusy&&window.__mmzMotionBusy(900)){
+    setTimeout(ensureGenres,1200); return; }
   const vh=window.innerHeight||800, vw=window.innerWidth||400, now=Date.now();
   const jobs=[]; const seen=new Set();
   document.querySelectorAll(".genre-empty").forEach(el=>{
@@ -11446,8 +11548,7 @@ function ensureGenres(){
       genres:known?.genres||lib?.genres||null},{noTrailer:true}).then(info=>{
       const gs=genresFor(title,{year,type,genres:info?.genres?.length?info.genres:(known?.genres||lib?.genres||null)});
       if(!gs.length) return;
-      document.querySelectorAll("[data-card-title]").forEach(c=>{
-        if(normTitle(c.dataset.cardTitle)!==normTitle(title)) return;
+      document.querySelectorAll(`[data-card-title=${JSON.stringify(String(title))}]`).forEach(c=>{
         if(year&&c.dataset.cardYear&&Math.abs(Number(c.dataset.cardYear)-year)>1) return;
         const empty=c.querySelector(".genre-empty");
         if(empty){ const tmp=document.createElement("span");
@@ -11500,6 +11601,11 @@ function visibleDirect(opts){
      i.e. mid-scroll, competing with the finger. Foreground opens
      (detail/person) pass force; every other caller waits for
      stillness, then runs once. */
+  if(opts?.force&&window.__mmzMotionBusy&&window.__mmzMotionBusy(350)){
+    /* foreground open during momentum: scan 500ms later, not
+       inside the fling — the rect walk was a visible hitch */
+    clearTimeout(_visibleDirectRetryT);
+    _visibleDirectRetryT=setTimeout(()=>visibleDirect(opts),500); return; }
   if(!opts?.force&&typeof userBusy==="function"&&userBusy()){
     clearTimeout(_visibleDirectRetryT);
     _visibleDirectRetryT=setTimeout(()=>visibleDirect(),1000); return; }
@@ -11517,7 +11623,7 @@ function visibleDirect(opts){
   const detailOpen=detailIsOpen(detailEl);
   const root=detailOpen?detailEl:document;
   const inForegroundCards=el=>!detailOpen||!!el.closest?.(".filmography,#dSimilar,#dFranchise,.detail-hero,.ep-page-hero");
-  const vh=window.innerHeight||800, now=Date.now(), jobs=[];
+  const vh=window.innerHeight||800, vw=window.innerWidth||400, now=Date.now(), jobs=[];
   const due=k=>!_visibleDirectBusy.has(k)&&now-(_visibleDirectAt.get(k)||0)>5*60e3; /* visible missing rating/poster retries in minutes on weak network, never locked 30 min */
   const run=(k,fn)=>{ _visibleDirectBusy.add(k);
     jobs.push(Promise.resolve().then(fn).catch(()=>{})
@@ -11535,7 +11641,8 @@ function visibleDirect(opts){
      heaviest synchronous work that could land mid-scroll. */
   for(const el of root.querySelectorAll("img[data-poster-title],[data-open-title],[data-card-title],[data-poster-frame-title],[data-sug-letter]")){
     if(!inForegroundCards(el)) continue;
-    const r=el.getBoundingClientRect(); if(r.bottom<0||r.top>vh) continue;
+    const r=el.getBoundingClientRect();
+    if(r.bottom<0||r.top>vh||r.right<0||r.left>vw) continue; /* horizontal-row cards far off-screen are not visible work */
     const dist=Math.abs((r.top+r.bottom)/2-vh/2);
     if(el.tagName==="IMG"){
       if(el.classList.contains("pimg-detail")) continue;
@@ -11690,7 +11797,8 @@ async function loadPosters(){
     /* visible-first means visible: every off-screen card used to
        enter domMissing and the first 24 in DOM order starved the
        posters Ahmad was actually looking at */
-    const r=card.getBoundingClientRect(); if(r.bottom<-200||r.top>vh+400) return;
+    const r=card.getBoundingClientRect();
+    if(r.bottom<-200||r.top>vh+400||r.right<-200||r.left>vw2+200) return;
     const y=card.dataset.cardYear?Number(card.dataset.cardYear):null,ty=card.dataset.cardType||"movie";
     domMissing.add(pkey(card.dataset.cardTitle,y,ty));
     add(card.dataset.cardTitle,y,ty);
@@ -11701,6 +11809,8 @@ async function loadPosters(){
      delayed posters and froze scroll. Universe only when idle. */
   if(!domMissing.size){
   await yieldFrame();
+  if(userBusy()){ postersRequested=false;
+    clearTimeout(window.__mmzLpT); window.__mmzLpT=setTimeout(loadPosters,1200); return; }
   Object.values(REC_POOL).flat().forEach(([t,y,ty])=>add(t,y,ty));
   UPDATES.forEach(u=>add(u[0],u[4],"movie"));
   CATALOG.forEach(([t,y,ty])=>add(t,y,ty));
@@ -11710,6 +11820,8 @@ async function loadPosters(){
   Object.keys(TITLE_META).forEach(t=>add(t,null,null));
   try{ releasesItems().forEach(x=>add(x.title,x.year,x.type)); }catch{}
   await yieldFrame();
+  if(userBusy()){ postersRequested=false;
+    clearTimeout(window.__mmzLpT); window.__mmzLpT=setTimeout(loadPosters,1200); return; }
   state.movies.forEach(m=>add(m.title,m.year,m.type));
   (state.watchedSet||[]).forEach(x=>add(x.title,x.year,x.type));
   }
@@ -11811,9 +11923,12 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden) schedule
    view with no loadPosters re-run (only boot/refresh triggered it), so
    feed-null posters stayed gradient. One debounced idle pass after
    any scroll settles; loadPosters itself is busy-guarded + capped. */
-let _lpScrollT=null;
-document.addEventListener("scroll",()=>{ clearTimeout(_lpScrollT);
-  _lpScrollT=setTimeout(()=>{ try{ visibleDirect(); loadPosters(); }catch{} },900); },{passive:true,capture:true}); /* 250ms fired during slow scrolls/pauses mid-gesture; 900ms = real stillness, same as backgroundRender */
+let _lpScrollT=null,_lpScrollAt=0;
+document.addEventListener("scroll",()=>{ const _n=Date.now();
+  if(_lpScrollT&&_n-_lpScrollAt<250) return; _lpScrollAt=_n;
+  clearTimeout(_lpScrollT);
+  _lpScrollT=setTimeout(()=>{ _lpScrollT=null;
+    try{ visibleDirect(); loadPosters(); }catch{} },900); },{passive:true,capture:true}); /* 250ms fired during slow scrolls/pauses mid-gesture; 900ms = real stillness, same as backgroundRender */
 /* Local-midnight rollover: if the app stays open across midnight,
    release status/countdowns/calendar flip then — not on next launch.
    Detail reopens in place (scroll preserved by openDetail) unless a
@@ -13055,8 +13170,9 @@ function refinePersonProfileFace(img){
       if(img.isConnected&&(img.currentSrc||img.src)===src) applyPersonProfileCrop(img,face);
     }catch{ personFaceCache.set(src,null); }
   }).catch(()=>{}); };
-  if(window.requestIdleCallback) requestIdleCallback(run,{timeout:1200});
-  else setTimeout(run,0);
+  const gated=()=>{ if(window.__mmzMotionBusy&&window.__mmzMotionBusy(700)){
+      setTimeout(gated,500); return; } run(); };
+  setTimeout(gated,150);
 }
 window.__mmzPersonFit=img=>{ try{
   applyPersonProfileCrop(img,null);
@@ -14237,8 +14353,9 @@ function wireRelated(d,m){
     if(detailShowing(m)) paintRelated(d,m,data);
   }).catch(()=>{ /* proxy failed: strict local fallback, never weak filler */
     if(detailShowing(m)&&!cached?.data) paintRelated(d,m,{franchise:[],similar:[]}); });
-  if(typeof requestIdleCallback==="function") requestIdleCallback(load,{timeout:1200});
-  else setTimeout(load,300);
+  const gatedLoad=()=>{ if(window.__mmzMotionBusy&&window.__mmzMotionBusy(700)){
+      setTimeout(gatedLoad,500); return; } load(); };
+  setTimeout(gatedLoad,300);
 }
 
 function openDetail(m,restoring){
@@ -17357,10 +17474,8 @@ window.__mmzNewsFit=img=>{
        (idle) and re-fit, same as every poster surface */
     if(!pad&&typeof posterMeasure==="function"&&!img.dataset.newsMeasured){
       img.dataset.newsMeasured="1";
-      const run=()=>posterMeasure(src0).then(m=>{
-        if(m&&m.band!=null&&img.isConnected) window.__mmzNewsFit(img); }).catch(()=>{});
-      if(window.requestIdleCallback) requestIdleCallback(run,{timeout:4000});
-      else setTimeout(run,1200); }
+      window.__mmzQueuePosterMeasure(src0,m=>{
+        if(m&&m.band!=null&&img.isConnected) window.__mmzNewsFit(img); }); }
     const cr=pad?pad.contentRatio:r;
     const band=1-Math.min(cr,fr)/Math.max(cr,fr);
     const mode=band<=0.004?"full":band<=0.04?"thin":"blur";
@@ -17399,10 +17514,8 @@ window.__mmzContentShiftFit=img=>{
       &&window.__mmzPosterPad.get(posterCanon(src0))||null; }catch{}
     if(!pad&&typeof posterMeasure==="function"&&!img.dataset.contentMeasured){
       img.dataset.contentMeasured="1";
-      const run=()=>posterMeasure(src0).then(m=>{
-        if(m&&m.band!=null&&img.isConnected) window.__mmzContentShiftFit(img); }).catch(()=>{});
-      if(window.requestIdleCallback) requestIdleCallback(run,{timeout:4000});
-      else setTimeout(run,1200); }
+      window.__mmzQueuePosterMeasure(src0,m=>{
+        if(m&&m.band!=null&&img.isConnected) window.__mmzContentShiftFit(img); }); }
     const r=img.naturalWidth/img.naturalHeight;
     const fr=parseFloat(img.dataset.contentFrame)||r;
     const geo=window.__mmzPosterPadGeometry
@@ -17445,9 +17558,16 @@ function newsCard(x){
      posterBand:x.posterBand,posterBlur:x.posterBlur,posterWidth:x.posterWidth,
      imdbId:x.imdbId||x.ext?.imdb||null,ext:x.ext||null,
      originalTitle:x.originalTitle||null}):"";
+  /* v348: a gated stage poster (posterImg="") must hold the
+     placeholder and enter the decision — the old ternary fell
+     through to the RAW barred x.image, so Rookie: North painted
+     barred+blur although a full 2:3 decision exists. The frame
+     carries the work identity so visibleDirect decides it and
+     paintPoster fills it; RSS art keeps its raw news path. */
+  const stageFrame=x.stageStatus?` data-poster-frame-title="${esc(x.title)}" data-poster-frame-year="${esc(x.year||"")}" data-poster-frame-type="${esc(x.type||"movie")}" data-poster-frame-imdb="${esc(x.imdbId||x.ext?.imdb||"")}" data-poster-frame-class="pimg"`:"";
   return `<li class="mini news-card" data-news-open="${esc(key)}" style="cursor:pointer" data-card-title="${esc(x.title)}" data-card-year="${esc(x.year||"")}" data-card-type="${esc(x.type||"movie")}">
-    <button type="button" class="news-img ${posterKind?"is-poster":"is-wide"}" data-fall="${x.category==="trailer"?"▶️":"🎬"}" data-news-open="${esc(key)}" aria-label="${esc(headline)} — ${esc(x.source||"")}" style="border:0;padding:0;cursor:pointer">
-      ${stagePoster?`<span class="news-fall" aria-hidden="true">🎬</span>${stagePoster}`:x.image?`<span class="news-fall" aria-hidden="true">${x.category==="trailer"?"▶️":"🎬"}</span><img src="${esc(posterSized(x.image,500))}" alt="" style="object-fit:contain;object-position:center" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="window.__mmzNewsFit&&window.__mmzNewsFit(this)" onerror="window.__mmzNewsFail&&window.__mmzNewsFail(this)">`:`<span class="news-fall" aria-hidden="true">${x.category==="trailer"?"▶️":"🎬"}</span>`}
+    <button type="button" class="news-img ${posterKind?"is-poster":"is-wide"}"${stageFrame} data-fall="${x.category==="trailer"?"▶️":"🎬"}" data-news-open="${esc(key)}" aria-label="${esc(headline)} — ${esc(x.source||"")}" style="border:0;padding:0;cursor:pointer">
+      ${x.stageStatus?`<span class="news-fall" aria-hidden="true">🎬</span>${stagePoster}`:x.image?`<span class="news-fall" aria-hidden="true">${x.category==="trailer"?"▶️":"🎬"}</span><img src="${esc(posterSized(x.image,500))}" alt="" style="object-fit:contain;object-position:center" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="window.__mmzNewsFit&&window.__mmzNewsFit(this)" onerror="window.__mmzNewsFail&&window.__mmzNewsFail(this)">`:`<span class="news-fall" aria-hidden="true">${x.category==="trailer"?"▶️":"🎬"}</span>`}
     </button>
     <button type="button" class="badge match news-badge badge-link" data-news-open="${esc(key)}" aria-label="افتح الخبر: ${esc(headline)}">${cat}</button>
     <span class="news-copy card-flex-zone"><span class="news-title" dir="auto">${esc(headline)}</span>
@@ -19994,6 +20114,7 @@ function ratingsUniverse(){
 }
 async function fillRtLb(){
  if(rtLbRunning||!navigator.onLine)return;
+ if(window.__mmzMotionBusy&&window.__mmzMotionBusy(900)){ scheduleRtLb(1500); return; } /* visible ratings already served by visibleDirect; this scan never fights scroll */
  if(detailIsOpen(document.querySelector("#detail"))){ scheduleRtLb(15000); return; } /* background ratings scan starved detail sections */
  const now=Date.now();
  /* Visible fast lane BEFORE the 1261-title universe scan: Chef /
@@ -20003,7 +20124,8 @@ async function fillRtLb(){
    document.querySelectorAll("[data-card-title]").forEach(el=>{
      const t=el.dataset.cardTitle,y=Number(el.dataset.cardYear)||null,ty=el.dataset.cardType||"movie";
      const k=ratingsKey(t,y,ty); if(!t||seen0.has(k)) return;
-     const r=el.getBoundingClientRect(); if(r.bottom<0||r.top>vh0+200) return;
+     const r=el.getBoundingClientRect();
+     if(r.bottom<0||r.top>vh0+200||r.right<0||r.left>(window.innerWidth||400)) return;
      const m=mergedRatings(t,y); if(m.imdb!=null&&m.rt!=null&&m.lb!=null) return;
      const c=ratingsCacheEntry(t,y,ty);
      /* an all-null checked stamp (transient/partial miss) must not
@@ -20045,7 +20167,9 @@ async function fillRtLb(){
  const universe=ratingsUniverse(), all=[];
  for(let s=0;s<universe.length;s+=250){ /* v140 chunked scan */
    for(const x of universe.slice(s,s+250)) if(need(x)) all.push(x);
-   if(s+250<universe.length) await yieldFrame(); }
+   if(s+250<universe.length){ await yieldFrame();
+     if(window.__mmzMotionBusy&&window.__mmzMotionBusy(900)){
+       scheduleRtLb(1500); return; } } }
  if(!all.length){rtLbProgress(0,0);scheduleRtLb(60000);return;}
  /* v123 visible-first by viewport distance, like posters/synopses */
  const vh=window.innerHeight||800, dist=new Map();
@@ -22505,19 +22629,21 @@ function hideToTop(){ const b=toTopBtn(); if(b) b.classList.remove("show");
    now appears only while scrolling UP (the intent to go back),
    hides the moment scrolling turns down or stops (~1.4s), and is
    smaller and clear of the ratings pill. Never a permanent cover. */
+let _toTopTimerAt=0;
 function pokeToTop(y,src){
   const b=toTopBtn(); if(!b) return; /* was a querySelector per scroll event */
-  if(y<=600) b.classList.remove("show");
   const key=src||"page", prev=toTopLastY[key]??y; toTopLastY[key]=y;
-  if(state.drawer||state.where||state.show||detailIsOpen(document.querySelector("#detail"))){
-    b.classList.remove("show"); return; }
-  if(y>600&&y<prev-4){ b.classList.add("show");
-    clearTimeout(toTopTimer);
-    toTopTimer=setTimeout(()=>b.classList.remove("show"),1400);
-  } else if(y<=600||y>prev+4) b.classList.remove("show");
-  else if(b.classList.contains("show")){
-    clearTimeout(toTopTimer);
-    toTopTimer=setTimeout(()=>b.classList.remove("show"),1400); }
+  const blocked=state.drawer||state.where||state.show
+    ||detailIsOpen(document.querySelector("#detail"));
+  const show=!blocked&&y>600&&y<prev-4;
+  const keep=!blocked&&y>600&&Math.abs(y-prev)<=4&&b.classList.contains("show");
+  if(show||keep){
+    if(!b.classList.contains("show")) b.classList.add("show");
+    const _n=Date.now();
+    if(_n-_toTopTimerAt>=250){ _toTopTimerAt=_n;
+      clearTimeout(toTopTimer);
+      toTopTimer=setTimeout(()=>b.classList.remove("show"),1400); }
+  } else if(b.classList.contains("show")) b.classList.remove("show");
 }
 window.addEventListener("scroll",e=>{
   const t=e.target;
@@ -22823,7 +22949,19 @@ idleLater(()=>mmzGuard("cal-notice",()=>{ if(!sessionStorage.getItem("mmz-cal-no
 } }),6000);
 
 /* v37 prefetch detail info when a card is hovered/focused/touched */
-const _prefetchInfo=e=>{const b=e.target.closest?.("[data-open-title]");if(b)fetchTitleInfo({title:b.dataset.openTitle,year:b.dataset.openYear?Number(b.dataset.openYear):null,type:b.dataset.openType||"movie"}).catch(()=>{});};
+let _prefetchT=0,_prefetchKey="";
+const _prefetchInfo=e=>{ const b=e.target.closest?.("[data-open-title]"); if(!b) return;
+  const key=b.dataset.openTitle+"|"+(b.dataset.openYear||"");
+  if(key===_prefetchKey&&_prefetchT) return;
+  clearTimeout(_prefetchT); _prefetchKey=key;
+  const x0=e.clientX||0,y0=e.clientY||0;
+  _prefetchT=setTimeout(()=>{ _prefetchT=0;
+    if(Date.now()-(window.__mmzLastScrollAt||0)<250) return; /* it was a scroll touch */
+    fetchTitleInfo({title:b.dataset.openTitle,year:b.dataset.openYear?Number(b.dataset.openYear):null,type:b.dataset.openType||"movie"}).catch(()=>{}); },160);
+  const cancel=ev=>{ if(Math.hypot((ev.clientX||0)-x0,(ev.clientY||0)-y0)>10){
+      clearTimeout(_prefetchT); _prefetchT=0; _prefetchKey=""; } };
+  document.addEventListener("pointermove",cancel,{passive:true,once:true});
+  document.addEventListener("scroll",()=>{ clearTimeout(_prefetchT); _prefetchT=0; _prefetchKey=""; },{passive:true,once:true,capture:true}); };
 /* v95 (Ahmad): no Google tap-to-search sheet on any press — text
    selection and the long-press callout are off everywhere except
    real input fields (where copying the share link still works). */
@@ -22939,22 +23077,24 @@ document.addEventListener("click",e=>{
     window.__mmzPtrMs=Math.round(performance.now()-t0);
     reset(); /* v139: finally-style — indicator can never stick */
   }
-  document.addEventListener("touchstart",e=>{
-    if(busy()||e.touches.length!==1||(window.scrollY||0)>0){ startY=null; return; }
-    startY=e.touches[0].clientY; pull=0; armed=false;
-  },{passive:true});
-  document.addEventListener("touchmove",e=>{
+  const onMove=e=>{
     if(startY===null||busy()) return;
     const dy=e.touches[0].clientY-startY;
     if(dy<=0||(window.scrollY||0)>0){ if(pull){pull=0;paint();} return; }
     pull=Math.min(dy*0.55,MAX); armed=pull>=TH;
     if(!paint._raf) paint._raf=requestAnimationFrame(()=>{paint._raf=0;paint();});
     if(pull>8&&e.cancelable) e.preventDefault(); /* own the gesture, no native reload */
-  },{passive:false});
-  const end=()=>{ if(startY===null) return; startY=null;
+  };
+  const disarm=()=>document.removeEventListener("touchmove",onMove,{passive:false});
+  document.addEventListener("touchstart",e=>{
+    if(busy()||e.touches.length!==1||(window.scrollY||0)>0){ startY=null; return; }
+    startY=e.touches[0].clientY; pull=0; armed=false;
+    document.addEventListener("touchmove",onMove,{passive:false});
+  },{passive:true});
+  const end=()=>{ disarm(); if(startY===null) return; startY=null;
     if(armed&&!refreshing) doRefresh(); else reset(); };
   document.addEventListener("touchend",end,{passive:true});
-  document.addEventListener("touchcancel",()=>{ startY=null; if(!refreshing) reset(); },{passive:true});
+  document.addEventListener("touchcancel",()=>{ disarm(); startY=null; if(!refreshing) reset(); },{passive:true});
   window.__mmzPullRefresh=doRefresh; /* test hook */
 })();
 /* v134 boot timing (diagnostic): ms from navigation to booted. */
