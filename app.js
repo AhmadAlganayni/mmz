@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v355-2026-12-29";
+const VERSION = "v356-2026-12-29";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -3017,11 +3017,21 @@ try{
     as fallback when the set is empty (IO unsupported / just-opened
     surface not yet delivered). */
  window.__mmzVisibleEls=window.__mmzVisibleEls||new Set();
+ window.__mmzNearEls=window.__mmzNearEls||new Set();
  const _visibleIO=typeof IntersectionObserver==="function"?new IntersectionObserver(es=>{
    for(const e of es){ if(e.isIntersecting) window.__mmzVisibleEls.add(e.target);
      else window.__mmzVisibleEls.delete(e.target); }
  },{rootMargin:"0px",threshold:0.01}):null;
- window.__mmzWatchVisible=el=>{ try{ if(_visibleIO&&el&&el.nodeType===1) _visibleIO.observe(el); }catch{} };
+ /* v356 attention tier 2: the next row / adjacent horizontal card
+    is observed with a bounded margin, never by rect-scanning the
+    whole page. Visible cards still outrank every near card. */
+ const _nearIO=typeof IntersectionObserver==="function"?new IntersectionObserver(es=>{
+   for(const e of es){ if(e.isIntersecting) window.__mmzNearEls.add(e.target);
+     else window.__mmzNearEls.delete(e.target); }
+ },{rootMargin:"720px 360px",threshold:0.01}):null;
+ window.__mmzWatchVisible=el=>{ try{ if(el&&el.nodeType===1){
+   if(_visibleIO) _visibleIO.observe(el);
+   if(_nearIO) _nearIO.observe(el); } }catch{} };
  const VISIBLE_SEL="img[data-poster-title],[data-open-title],[data-card-title],[data-poster-frame-title],[data-sug-letter]";
  const scanPosters=()=>{ try{ document.querySelectorAll(VISIBLE_SEL).forEach(el=>window.__mmzWatchVisible(el));
    document.querySelectorAll(POSTER_SEL).forEach(img=>{
@@ -5914,7 +5924,7 @@ const watchedBtn=(title,year,type,src)=>{
   if(typeof releaseState==="function"&&!releaseState(title,year,src).released){
     const rs=releaseState(title,year,src);
     const rem=(state.reminders||[]).find(r=>normTitle(r.title)===normTitle(title)&&(!year||!r.year||Math.abs(r.year-Number(year))<=1));
-    return actBtn(`data-rel-remind="1" data-rel-title="${esc(title)}" data-rel-year="${esc(rs.year||year||"")}" data-rel-type="${esc(type||"movie")}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(dateLabelAr(rs.iso)):"موعد غير معلن بعد"}" aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور");
+    return actBtn(`data-rel-remind="1" data-rel-title="${esc(title)}" data-rel-year="${esc(rs.year||year||"")}" data-rel-type="${esc(type||"movie")}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(rs.wideIso?wideDateLabelAr(rs.iso):(rs.wideIso?wideDateLabelAr(rs.iso):dateLabelAr(rs.iso))):"موعد غير معلن بعد"}" aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور");
   }
   return actBtn(`data-mark-watched="${esc(title)}" data-watched-year="${esc(year||"")}" data-watched-type="${esc(type||"movie")}" aria-pressed="false"`,"eye","شاهدته","btn-watched-full",`شاهدته: ${esc(title)}`);
 };
@@ -6502,7 +6512,7 @@ function locationPicker(){
 }
 function showtimesBody(title,year,type,dateLabel,venue){
   return `<p class="dim" style="margin:8px 0 0">${[type?TYPE_AR[type]||esc(type):"",year?`سنة الإنتاج: <span dir="ltr">${year}</span>`:"",venue?(venue==="streaming"?"📺 بثّ":"🎟️ سينما"):""].filter(Boolean).join(" · ")}
-    ${dateLabel?`<br>تاريخ الإصدار: <b>${esc(dateLabel)}</b>`:""}</p>
+    ${dateLabel?`<br>تاريخ الإصدار: <b>${esc(normalizeWideDateLabel(dateLabel))}</b>`:""}</p>
   <h3>🎟️ سينما في ${esc(locLabel())} — مواعيد اليوم (${todayAr()})</h3>
   <p class="dim" style="margin:0">تتغير المواعيد حسب المدينة والسينما، فتأكد من صفحة السينما قبل الذهاب. هذه روابط بحث وصفحات رسمية وفق موقعك، وليست مواعيد محفوظة لدينا.</p>
   ${locationPicker()}
@@ -6829,7 +6839,7 @@ function addMovie(title,year,type,status,ext=null,poster=null,meta=null){
       dup.status="want"; forgetRemoved(dup.title,dup.year);
       if(_rs&&!_rs.released&&typeof setReminder==="function")
         setReminder(dup.title,dup.year,dup.type,_rs.iso,
-          _rs.iso?dateLabelAr(_rs.iso):"موعد غير معلن بعد",_rs.stage);
+          _rs.iso?(_rs.wideIso?wideDateLabelAr(_rs.iso):dateLabelAr(_rs.iso)):"موعد غير معلن بعد",_rs.stage);
       rememberKnown(dup.title,dup.year,dup.type,{originalTitle:dup.originalTitle,ext:dup.ext,inLibrary:true});
       const q=queueSync(dup,"watchlist_add");
       const ok=commitActionSave()&&verifyAdded(dup.title,dup.year,"want");
@@ -6843,7 +6853,7 @@ function addMovie(title,year,type,status,ext=null,poster=null,meta=null){
     }
     if(status==="want"&&dup.status==="want"&&_rs&&!_rs.released&&typeof setReminder==="function")
       setReminder(dup.title,dup.year,dup.type,_rs.iso,
-        _rs.iso?dateLabelAr(_rs.iso):"موعد غير معلن بعد",_rs.stage);
+        _rs.iso?(_rs.wideIso?wideDateLabelAr(_rs.iso):dateLabelAr(_rs.iso)):"موعد غير معلن بعد",_rs.stage);
     rememberKnown(dup.title,dup.year,dup.type,{originalTitle:dup.originalTitle,ext:dup.ext,
       inLibrary:true,watched:dup.status==="watched"||!!dup.rating||undefined});
     const dupOk=commitActionSave()&&verifyAdded(dup.title,dup.year,dup.status);
@@ -6873,7 +6883,7 @@ function addMovie(title,year,type,status,ext=null,poster=null,meta=null){
      ولا لأ؟»). Now every add removes its rec copies and refreshes
      library + counters in place, scroll untouched. */
   if(status==="want"&&_rs&&!_rs.released&&typeof setReminder==="function")
-    setReminder(title,m.year,type,_rs.iso,_rs.iso?dateLabelAr(_rs.iso):"موعد غير معلن بعد",_rs.stage);
+    setReminder(title,m.year,type,_rs.iso,_rs.iso?(_rs.wideIso?wideDateLabelAr(_rs.iso):dateLabelAr(_rs.iso)):"موعد غير معلن بعد",_rs.stage);
   paintTitleButtons(title,m.year);
   removeTitleCardsInPlace(title,null,m.year); purgeExcludedCardsSoon();
   scheduleRefreshHomes();
@@ -7169,7 +7179,7 @@ function markWatched(title,year,type){
   const _existing=findMovie(title,year);
   if(typeof releaseState==="function"&&!releaseState(title,year,_existing).released&&!isWatchedTitle(title,year,_existing)){
     const rs=releaseState(title,year,_existing);
-    if(typeof setReminder==="function") setReminder(title,rs.year||year,type,rs.iso,rs.iso?dateLabelAr(rs.iso):"موعد غير معلن بعد",rs.stage);
+    if(typeof setReminder==="function") setReminder(title,rs.year||year,type,rs.iso,rs.iso?(rs.wideIso?wideDateLabelAr(rs.iso):dateLabelAr(rs.iso)):"موعد غير معلن بعد",rs.stage);
     paintTitleButtons(title,year);
     notify(`«${title}» لم يصدر بعد — فعّلنا التذكير بدل «شاهدته».`);
     return _existing||null;
@@ -9840,42 +9850,248 @@ function persistRatingsCache(){
       const c=ratingsCache[k]||(ratingsCache[k]={});
       for(const f of ["imdb","rt","lb","rtKind","imdbVotes","rtVotes","lbVotes","anilistScore","anilistPopularity","v"]) if(c[f]==null&&v[f]!=null) c[f]=v[f];
       if(v.ext) c.ext={...(v.ext||{}),...(c.ext||{})};
+      for(const f of ["sourceStates","sourceChecked","sourceFails"]){
+        if(!v[f]||typeof v[f]!=="object") continue;
+        c[f]={...v[f],...(c[f]||{})};
+        for(const src of ["imdb","rt","lb"]){
+          const oldAt=v.sourceChecked?.[src]||0,newAt=c.sourceChecked?.[src]||0;
+          if(oldAt>newAt){ if(f==="sourceStates") c[f][src]=v[f][src];
+            if(f==="sourceChecked") c[f][src]=oldAt;
+            if(f==="sourceFails") c[f][src]=v[f][src]; } } }
       c.checked=Math.max(c.checked||0,v.checked||0)||undefined; }
   }catch{}
     return store.set("ratings-cache",ratingsCache);
 }
 const _ratingsInflight=new Map();
-async function fetchRatingsFor(title,year,type,imdbId,detail){
-  const _ik=ratingsKey(title,year,type,imdbId?{ext:{imdb:imdbId}}:null)+(detail?"|d":"");
+const RATING_SOURCES=["imdb","rt","lb"];
+const _ratingRetryAt=new Map(), _ratingBusy=new Set();
+const ratingIdentityKey=(title,year,type)=>posterIdentityKey(title,year,type||"movie");
+const ratingRetryKey=(source,title,year,type)=>source+"|"+ratingIdentityKey(title,year,type);
+function ratingSourceDue(source,title,year,type,opts={}){
+  if(opts.force) return true;
+  const k=ratingRetryKey(source,title,year,type);
+  if(_ratingBusy.has(k)) return false;
+  if(Date.now()<(_ratingRetryAt.get(k)||0)) return false;
+  const c=ratingsCacheEntry(title,year,type,opts.src||null)||{};
+  const state=c.sourceStates?.[source], checked=c.sourceChecked?.[source]||0;
+  const age=Date.now()-checked;
+  if(state==="absent") return age>(opts.absentMs??30*60e3);
+  if(state==="failed") return age>(opts.failedMs??60e3);
+  return true;
+}
+function missingRatingSources(title,year,type,src=null,opts={}){
+  const r=mergedRatings(title,year,src);
+  const c=ratingsCacheEntry(title,year,type,src)||{};
+  return RATING_SOURCES.filter(source=>{
+    if(opts.need&&!opts.need.includes(source)) return false;
+    const value=r[source], votes=r[source+"Votes"];
+    const checked=c.sourceChecked?.[source]||0;
+    const needsValue=value==null;
+    const needsVotes=!!opts.votes&&value!=null&&votes==null
+      &&Date.now()-checked>6*3600e3;
+    if(!needsValue&&!needsVotes) return false;
+    return ratingSourceDue(source,title,year,type,{...opts,src});
+  });
+}
+function applyRatingSourceResult(item,source,result,opts={}){
+  const title=item.title,year=item.year||null,type=item.type||"movie";
+  const lib0=libByTitle(title,year);
+  const src={...(lib0||{}),title,year,type,
+    imdbId:item.imdbId||result?.imdbId||lib0?.imdbId||null,
+    ext:{...(lib0?.ext||{}),...(item.ext||{}),
+      ...(result?.ext||{}),
+      ...((item.imdbId||result?.imdbId)?{imdb:item.imdbId||result.imdbId}:{})}};
+  const k=ratingsKey(title,year,type,src);
+  const c=ratingsCacheEntry(title,year,type,src)||ratingsCache[k]||{};
+  const payload={...(result||{})};
+  if(source!=="imdb"){ delete payload.imdb; delete payload.imdbVotes; }
+  if(source!=="rt"){ delete payload.rt; delete payload.rtKind; delete payload.rtVotes; }
+  if(source!=="lb"){ delete payload.lb; delete payload.lbVotes; }
+  applyRatingsPayload(c,payload);
+  const value=source==="imdb"?c.imdb:source==="rt"?c.rt:c.lb;
+  const extSlug=source==="imdb"?c.ext?.imdb:source==="rt"?c.ext?.rottentomatoes:c.ext?.letterboxd;
+  const state=result?.state||(value!=null?"present":extSlug?"absent":"failed");
+  c.sourceStates={...(c.sourceStates||{}),[source]:state};
+  c.sourceChecked={...(c.sourceChecked||{}),
+    [source]:result?.checkedAt||Date.now()};
+  c.sourceFails={...(c.sourceFails||{}),
+    [source]:state==="failed"?(c.sourceFails?.[source]||0)+1:0};
+  const complete=c.imdb!=null&&c.rt!=null&&c.lb!=null;
+  c.partial=!complete;
+  if(complete){ c.checked=Date.now(); delete c.partialAt; }
+  else { c.checked=Math.min(c.checked||0,Date.now()-25*60e3);
+    c.partialAt=Date.now(); }
+  c.v=356; ratingsCache[k]=c; aliasRatingsEntry(title,year,type,c);
+  const lib=libByTitle(title,year);
+  let libChanged=false;
+  if(lib){
+    if(source==="imdb"&&c.imdb!=null&&lib.imdb!==c.imdb){ lib.imdb=c.imdb; libChanged=true; }
+    if(source==="rt"&&c.rt!=null&&(lib.rt!==c.rt||lib.rtKind!==c.rtKind)){
+      lib.rt=c.rt; lib.rtKind=c.rtKind||"critics"; libChanged=true; }
+    if(source==="lb"&&c.lb!=null&&lib.lb!==c.lb){ lib.lb=c.lb; libChanged=true; }
+    if(c.ext){ const before=JSON.stringify(lib.ext||{});
+      lib.ext={...(lib.ext||{}),...c.ext};
+      if(JSON.stringify(lib.ext)!==before) libChanged=true; }
+    lib.rtLbChecked=Date.now(); lib.rtLbV=356;
+  }
+  const retryK=ratingRetryKey(source,title,year,type);
+  if(state==="present") _ratingRetryAt.delete(retryK);
+  else _ratingRetryAt.set(retryK,Date.now()
+    +(state==="absent"?(opts.absentMs??30*60e3):(opts.failedMs??60e3)));
+  if(opts.persist!==false) persistRatingsCache();
+  if(libChanged&&opts.persist!==false) saveKeys({movies:state.movies});
+  paintRatings(title,year,source,
+    {finalize:opts.finalize?[source]:[]});
+  return {state,value,libChanged,cache:c};
+}
+function ratingBatchItem(x,source){
+  const title=canonTitle(x.title||x.t),year=x.year??x.y??null,type=x.type||x.ty||"movie";
+  const lib=libByTitle(title,year);
+  const ev=typeof titleEvidenceFor==="function"
+    ?titleEvidenceFor(title,year,x.imdbId||x.imdb||null):null;
+  const cached=ratingsCacheEntry(title,year,type,lib)||{};
+  const ext={...(cached.ext||{}),...(lib?.ext||{}),...(ev?.ext||{}),...(x.ext||{})};
+  const imdbId=(/^tt\d+$/.test(String(x.imdbId||x.imdb||""))?(x.imdbId||x.imdb):null)
+    ||ev?.imdbId||imdbIdOf(lib)||ext.imdb||null;
+  const primary=titleAliases(title)[1]||title;
+  const alt=x.alt||lib?.originalTitle||ev?.originalTitle
+    ||(primary!==title?title:null);
+  return {title,year,type,imdbId,primary,
+    alt:alt&&alt!==primary?alt:null,
+    ext:{imdb:imdbId,rottentomatoes:ext.rottentomatoes||null,
+      letterboxd:ext.letterboxd||null},
+    slug:source==="rt"?ext.rottentomatoes||"":source==="lb"?ext.letterboxd||"":""};
+}
+async function fetchRatingsBatch(source,items,opts={}){
+  const batch=(items||[]).slice(0,12).map(x=>ratingBatchItem(x,source));
+  if(!batch.length) return {items:[],answered:new Set(),deferred:[]};
+  const busyKeys=batch.map(x=>ratingRetryKey(source,x.title,x.year,x.type));
+  busyKeys.forEach(k=>_ratingBusy.add(k));
+  try{
+    const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+    const param=batch.map(x=>[x.primary,x.year||"",x.type,x.imdbId||"",
+      x.alt||"",x.slug||""]
+      .map(v=>encodeURIComponent(String(v).replace(/[~;]/g," "))).join("~")).join(";");
+    const j=await fetchProxyJson(
+      `${base}/ratings-batch?source=${source}&items=${param}`,
+      opts.timeoutMs||25000,{attempts:1,cacheBust:false,
+        foreground:!!opts.foreground,detail:!!opts.detail});
+    const byKey=new Map();
+    batch.forEach(x=>{ byKey.set(ratingIdentityKey(x.title,x.year,x.type),x);
+      byKey.set(ratingIdentityKey(x.primary,x.year,x.type),x);
+      if(x.alt) byKey.set(ratingIdentityKey(x.alt,x.year,x.type),x); });
+    const answered=new Set(); let libChanged=false;
+    for(const result of j?.items||[]){
+      const item=byKey.get(ratingIdentityKey(result.title,result.year,result.type))
+        ||batch.find(x=>normTitle(canonTitle(x.title))===normTitle(canonTitle(result.title))
+          &&(!x.year||!result.year||Math.abs(x.year-result.year)<=1));
+      if(!item) continue;
+      answered.add(ratingIdentityKey(item.title,item.year,item.type));
+      const applied=applyRatingSourceResult(item,source,result,
+        {...opts,persist:false});
+      libChanged=libChanged||applied.libChanged;
+    }
+    persistRatingsCache();
+    if(libChanged) saveKeys({movies:state.movies});
+    const deferred=batch.filter(x=>
+      !answered.has(ratingIdentityKey(x.title,x.year,x.type)));
+    return {items:j?.items||[],answered,deferred,raw:j};
+  }catch(e){
+    batch.forEach(x=>_ratingRetryAt.set(
+      ratingRetryKey(source,x.title,x.year,x.type),
+      Date.now()+(opts.failedMs??60e3)));
+    throw e;
+  }finally{ busyKeys.forEach(k=>_ratingBusy.delete(k)); }
+}
+async function fetchRatingsFor(title,year,type,imdbId,detail,opts={}){
+  const needKey=(opts.need||RATING_SOURCES).join(",");
+  const _ik=ratingsKey(title,year,type,imdbId?{ext:{imdb:imdbId}}:null)
+    +"|"+(detail?"d":"c")+"|"+needKey+"|"+(opts.skipBatch?"chase":"lane");
   if(_ratingsInflight.has(_ik)) return _ratingsInflight.get(_ik);
-  const _pr=fetchRatingsForOnce(title,year,type,imdbId);
+  const _pr=fetchRatingsForOnce(title,year,type,imdbId,detail,opts);
   _ratingsInflight.set(_ik,_pr);
   try{ return await _pr; } finally{ _ratingsInflight.delete(_ik); }
 }
-async function fetchRatingsForOnce(title,year,type,imdbId){
-  const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+async function fetchRatingsForOnce(title,year,type,imdbId,detail,opts={}){
+  title=canonTitle(title); type=type||"movie";
   const lib0=libByTitle(title,year);
-  /* Card evidence identity (Chef/Ted Lasso ratings stayed «—»):
-     a work not in the library still carries its IMDb id on the
-     card; without it the lookup guessed by title alone. */
-  const ev=typeof titleEvidenceFor==="function"?titleEvidenceFor(title,year,imdbId||null):null;
-  const wantId=(/^tt\d+$/.test(String(imdbId||""))?imdbId:"")||ev?.imdbId||imdbIdOf(lib0)||"";
-  const src0=wantId?{...(lib0||{}),ext:{...(lib0?.ext||{}),imdb:wantId}}:lib0;
-  const primary=titleAliases(title)[1]||title;
-  const altName=lib0?.originalTitle||ev?.originalTitle||(primary!==title?title:null); const altQ=altName&&altName!==primary?`&alt=${enc(altName)}`:"";
-  const j=(await detailSection(title,year,"ratings"))||await fetchProxyJson(`${base}/ratings-lookup?title=${enc(primary)}&year=${year||""}&type=${type||"movie"}${altQ}&id=${enc(wantId)}`,30000,{attempts:2,detail:true});
-  const k=ratingsKey(title,year,type,src0), c=ratingsCacheEntry(title,year,type,src0)||{};
-  applyRatingsPayload(c,j);
-  /* partial/failed-source answers never seal as complete */
-  c.checked=proxyPartial(j)?Math.min(c.checked||0,Date.now()-25*60e3):Date.now();
-  c.partial=proxyPartial(j); if(c.partial)c.partialAt=Date.now(); else delete c.partialAt;
-  c.v=222; ratingsCache[k]=c; aliasRatingsEntry(title,year,type,c);
-  const lib=libByTitle(title,year);
-  if(lib){ if(j.imdb!=null)lib.imdb=j.imdb;
-    if(j.rt!=null){lib.rt=j.rt;lib.rtKind=j.rtKind||"critics";} if(j.lb!=null)lib.lb=j.lb;
-    if(j.ext)lib.ext={...(lib.ext||{}),...j.ext}; lib.rtLbChecked=Date.now(); lib.rtLbV=222; }
-  persistRatingsCache(); paintRatings(title,year);
-  return mergedRatings(title,year);
+  const ev=typeof titleEvidenceFor==="function"
+    ?titleEvidenceFor(title,year,imdbId||null):null;
+  const wantId=(/^tt\d+$/.test(String(imdbId||""))?imdbId:"")
+    ||ev?.imdbId||imdbIdOf(lib0)||"";
+  const src0={...(lib0||{}),title,year,type,imdbId:wantId||null,
+    ext:{...(lib0?.ext||{}),...(wantId?{imdb:wantId}:{})}};
+  let missing=missingRatingSources(title,year,type,src0,
+    {...opts,votes:!!detail,force:!!opts.force});
+  if(!missing.length){
+    if(detail) paintRatings(title,year,null,
+      {finalize:opts.need||RATING_SOURCES});
+    return mergedRatings(title,year,src0);
+  }
+  /* v356 detail/tapped work is attention tier 1: each missing
+     source starts its own lane immediately, in parallel with the
+     detail bundle and poster decision. No lane waits for another
+     source, and a present source is never refetched. */
+  if(!opts.skipBatch){
+    await Promise.all(missing.map(source=>
+      fetchRatingsBatch(source,[{title,year,type,imdbId:wantId||null,
+        alt:lib0?.originalTitle||ev?.originalTitle||null}],
+        {foreground:true,detail:!!detail,finalize:false,
+         failedMs:opts.failedMs,absentMs:opts.absentMs})
+        .catch(()=>null)));
+    missing=missingRatingSources(title,year,type,src0,
+      {...opts,votes:!!detail,force:true});
+    /* Proven absent needs no alternate-name chase. Failed/unknown
+       and missing vote counts chase only those sources. */
+    const c=ratingsCacheEntry(title,year,type,src0)||{};
+    missing=missing.filter(source=>
+      c.sourceStates?.[source]!=="absent"
+      ||mergedRatings(title,year,src0)[source]!=null);
+  }
+  if(missing.length){
+    const primary=titleAliases(title)[1]||title;
+    const altName=lib0?.originalTitle||ev?.originalTitle
+      ||(primary!==title?title:null);
+    const cached=ratingsCacheEntry(title,year,type,src0)||{};
+    const ext={...(cached.ext||{}),...(lib0?.ext||{})};
+    /* A known slug that just failed identity is omitted in the
+       chase so the full hunt can rediscover the proven page. */
+    const rtExt=missing.includes("rt")&&cached.sourceStates?.rt==="failed"
+      ?"":ext.rottentomatoes||"";
+    const lbExt=missing.includes("lb")&&cached.sourceStates?.lb==="failed"
+      ?"":ext.letterboxd||"";
+    const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+    try{
+      const j=await fetchProxyJson(
+        `${base}/ratings-lookup?title=${enc(primary)}&year=${year||""}&type=${type}`
+        +(altName&&altName!==primary?`&alt=${enc(altName)}`:"")
+        +`&id=${enc(wantId)}&need=${enc(missing.join(","))}`
+        +`&rt=${enc(rtExt)}&lb=${enc(lbExt)}`,
+        30000,{attempts:detail?2:1,cacheBust:false,foreground:true});
+      let libChanged=false;
+      for(const source of missing){
+        const applied=applyRatingSourceResult(
+          {title,year,type,imdbId:wantId||null},source,
+          {...j,state:j.states?.[source]}, {persist:false,
+            failedMs:opts.failedMs,absentMs:opts.absentMs});
+        libChanged=libChanged||applied.libChanged;
+      }
+      persistRatingsCache();
+      if(libChanged) saveKeys({movies:state.movies});
+    }catch{
+      missing.forEach(source=>_ratingRetryAt.set(
+        ratingRetryKey(source,title,year,type),
+        Date.now()+(opts.failedMs??60e3)));
+      if(detail) finalizeDetailRatings(title,year,missing);
+      throw new Error("تعذّر جلب التقييمات الآن");
+    }
+  }
+  if(detail){
+    const still=missingRatingSources(title,year,type,src0,
+      {...opts,votes:!!detail,force:true});
+    if(still.length) finalizeDetailRatings(title,year,still);
+  }
+  return mergedRatings(title,year,src0);
 }
 /* v100: mergedRatings/fillRtLb scanned the whole library per title
    (1500 x 1125 normTitle every 10s = visible jank). One index. */
@@ -10348,13 +10564,18 @@ function ratingsRow(title,imdb,year,src){
    IN PLACE — only the value text of matching cells changes. No
    render(), no innerHTML rebuild, no scroll jump, no keyboard loss,
    however many batches arrive. Detail score grid included. */
-function paintRatings(title,year){
+function paintRatings(title,year,source=null,opts={}){
+  const serviceOf=source==="rt"?"rottentomatoes":source==="lb"?"letterboxd":source;
+  const finalize=new Set((opts.finalize||[]).map(x=>
+    x==="rt"?"rottentomatoes":x==="lb"?"letterboxd":x));
   const t=normTitle(canonTitle(title)), r=mergedRatings(title,year);
   document.querySelectorAll(`[data-ratings-title=${JSON.stringify(t)}]`).forEach(row=>{
     const y=row.dataset.ratingsYear;
     if(y&&year&&Number(y)!==Number(year)) return;
     row.querySelectorAll("[data-rate-service]").forEach(cell=>{
-      const key=cell.dataset.rateService, val=ratingText(key,r), b=cell.querySelector("[data-rate-value]");
+      const key=cell.dataset.rateService;
+      if(serviceOf&&key!==serviceOf) return;
+      const val=ratingText(key,r), b=cell.querySelector("[data-rate-value]");
       const shown=val.replace(/^★/,""); if(b&&b.textContent!==shown) b.textContent=shown;
       const label=key==="imdb"?"IMDb من 10":key==="rottentomatoes"?"Rotten Tomatoes":"Letterboxd من 5";
       const _al=label+": "+val;
@@ -10372,6 +10593,12 @@ function paintRatings(title,year){
        where it paints instantly. No flicker, no mid-read change. */
     box.querySelectorAll("[data-rate-service]").forEach(cell=>{
       if(cell.dataset.ratingsState==="final") return;
+      if(serviceOf&&cell.dataset.rateService!==serviceOf) return;
+      /* v356: one source arriving must never finalize another
+         source's loading tile as «—». Only an explicitly settled
+         source (present/absent/failed after chase) finalizes. */
+      if(source&&!finalize.has(cell.dataset.rateService)
+        &&ratingText(cell.dataset.rateService,r)==="—") return;
       const val=ratingText(cell.dataset.rateService,r), b=cell.querySelector("[data-rate-value]");
       const shown=val.replace(/^★/,"");
       if(b){ b.dataset.shown=shown; b.textContent=shown; }
@@ -10387,6 +10614,7 @@ function paintRatings(title,year){
   /* Person works (Jasper Talbot audit): the IMDb line paints in
      place when the foreground /cards batch lands; unrated stays
      an honest «—», never a blank slot beside rated neighbours. */
+  if(!source||source==="imdb")
   document.querySelectorAll("[data-film-rate-title]").forEach(cell=>{
     if(normTitle(canonTitle(cell.dataset.filmRateTitle))!==t) return;
     const y=cell.dataset.filmRateYear;
@@ -10406,6 +10634,9 @@ function paintRatings(title,year){
     if(y&&year&&Number(y)!==Number(year)) return;
     box.querySelectorAll('[data-ep-rate-service="rottentomatoes"],[data-ep-rate-service="letterboxd"]').forEach(cell=>{
       if(cell.dataset.ratingsState==="final") return;
+      if(serviceOf&&cell.dataset.epRateService!==serviceOf) return;
+      if(source&&!finalize.has(cell.dataset.epRateService)
+        &&ratingText(cell.dataset.epRateService,r)==="—") return;
       const val=ratingText(cell.dataset.epRateService,r), b=cell.querySelector("[data-rate-value]");
       const shown=val.replace(/^★/,"");
       if(b){ b.dataset.shown=shown; b.textContent=shown; }
@@ -10422,12 +10653,16 @@ function paintRatings(title,year){
 
 /* Ratings fetch failed with loading tiles on screen: settle them
    once to the honest unknown, same size, never a stuck «جارٍ». */
-function finalizeDetailRatings(title,year){
+function finalizeDetailRatings(title,year,sources=null){
+  const wanted=sources?new Set(sources.map(x=>
+    x==="rt"?"rottentomatoes":x==="lb"?"letterboxd":x)):null;
   const t=normTitle(canonTitle(title));
   document.querySelectorAll(`[data-detail-ratings-title=${JSON.stringify(t)}]`).forEach(box=>{
     const y=box.dataset.detailRatingsYear;
     if(y&&year&&Number(y)!==Number(year)) return;
     box.querySelectorAll('[data-ratings-state="loading"]').forEach(cell=>{
+      const svc=cell.dataset.rateService||cell.dataset.epRateService;
+      if(wanted&&svc&&!wanted.has(svc)) return;
       const b=cell.querySelector("[data-rate-value]");
       const hasValue=b&&b.textContent&&b.textContent!=="…"&&b.textContent!=="—";
       if(b&&!hasValue) b.textContent="—";
@@ -10435,12 +10670,15 @@ function finalizeDetailRatings(title,year){
       if(sp) sp.innerHTML=hasValue?"&nbsp;":"غير مقيّم بعد";
       cell.dataset.ratingsState="final";
     });
-    box.removeAttribute("aria-busy");
+    if(!box.querySelector('[data-ratings-state="loading"]'))
+      box.removeAttribute("aria-busy");
   });
   document.querySelectorAll(`[data-episode-ratings-title=${JSON.stringify(t)}]`).forEach(box=>{
     const y=box.dataset.episodeRatingsYear;
     if(y&&year&&Number(y)!==Number(year)) return;
     box.querySelectorAll('[data-ratings-state="loading"]').forEach(cell=>{
+      const svc=cell.dataset.rateService||cell.dataset.epRateService;
+      if(wanted&&svc&&!wanted.has(svc)) return;
       const b=cell.querySelector("[data-rate-value]");
       const hasValue=b&&b.textContent&&b.textContent!=="…"&&b.textContent!=="—";
       if(b&&!hasValue) b.textContent="—";
@@ -10448,7 +10686,8 @@ function finalizeDetailRatings(title,year){
       if(sp) sp.innerHTML=hasValue?"&nbsp;":"غير مقيّم بعد";
       cell.dataset.ratingsState="final";
     });
-    box.removeAttribute("aria-busy");
+    if(!box.querySelector('[data-ratings-state="loading"]'))
+      box.removeAttribute("aria-busy");
   });
 }
 
@@ -11199,9 +11438,20 @@ const seedFeedCard=x=>{
     const c=ratingsCache[k]||(ratingsCache[k]={});
     if(c.checked&&Date.now()-c.checked<3600e3&&c.imdb!=null&&c.rt!=null&&c.lb!=null) return did; /* v340: LB is a displayed rating for series/anime too — never complete without it */
     applyRatingsPayload(c,{imdb,rt:x.rt??null,rtKind:x.rtKind||null,lb:x.lb??null,ext:x.ext||null});
+    c.sourceStates={...(c.sourceStates||{})};
+    c.sourceChecked={...(c.sourceChecked||{})};
+    const seedState=(source,value,slug)=>{
+      if(value!=null){ c.sourceStates[source]="present";
+        c.sourceChecked[source]=Date.now(); }
+      else if(slug){ c.sourceStates[source]="absent";
+        c.sourceChecked[source]=Date.now(); } };
+    seedState("imdb",c.imdb,c.ext?.imdb);
+    seedState("rt",c.rt,c.ext?.rottentomatoes);
+    seedState("lb",c.lb,c.ext?.letterboxd);
     const complete=c.imdb!=null&&c.rt!=null&&c.lb!=null;
     c.checked=complete?Date.now():Math.max(c.checked||0,Date.now()-25*60e3);
-    c.partial=!complete; c.v=222;
+    c.partial=!complete; if(c.partial)c.partialAt=Date.now(); else delete c.partialAt;
+    c.v=356;
     /* client-paint root 2026-12-28 above v303 (Chef/Ted ratings «—»
        despite decided payload): seed stored under id:tt… while
        card paint reads title|year|type for non-library works.
@@ -11955,15 +12205,11 @@ const _visibleDirectBusy=new Set();
 let _visibleDirectRetryT=0,_visibleDirectLastScan=0;
 function visibleDirect(opts){
   if(!navigator.onLine) return;
-  /* Scroll-lag root: this scan rect-reads every poster/card/frame
-     on the page, yet loadPosters called it BEFORE its userBusy
-     guard and the scroll handler fired it 250ms after any pause —
-     i.e. mid-scroll, competing with the finger. Foreground opens
-     (detail/person) pass force; every other caller waits for
-     stillness, then runs once. */
+  /* Scroll-lag root: foreground opens pass force; every other
+     caller waits for stillness. Candidate discovery itself is the
+     IntersectionObserver visible+near sets, never a whole-page
+     rect scan except the one-time empty-set fallback. */
   if(opts?.force&&window.__mmzMotionBusy&&window.__mmzMotionBusy(350)){
-    /* foreground open during momentum: scan 500ms later, not
-       inside the fling — the rect walk was a visible hitch */
     clearTimeout(_visibleDirectRetryT);
     _visibleDirectRetryT=setTimeout(()=>visibleDirect(opts),500); return; }
   if(!opts?.force&&typeof userBusy==="function"&&userBusy()){
@@ -11972,128 +12218,168 @@ function visibleDirect(opts){
   const _scanNow=Date.now();
   if(!opts?.force&&_scanNow-_visibleDirectLastScan<600) return;
   _visibleDirectLastScan=_scanNow;
-  /* Detail owns the weak network while open — background/home work
-     still waits. But the FOREGROUND secondary cards the user is
-     looking at (person works, franchise/similar) are not
-     background: pausing them too left person-page posters barred
-     and ratings blank forever (Jasper Talbot audit 2026-12-28).
-     While detail is open only those in-detail cards enter, never
-     the detail hero or anything behind the dialog. */
   const detailEl=document.querySelector("#detail");
   const detailOpen=detailIsOpen(detailEl);
   const root=detailOpen?detailEl:document;
   const inForegroundCards=el=>!detailOpen||!!el.closest?.(".filmography,#dSimilar,#dFranchise,.detail-hero,.ep-page-hero");
-  const vh=window.innerHeight||800, vw=window.innerWidth||400, now=Date.now(), jobs=[];
-  const due=k=>!_visibleDirectBusy.has(k)&&now-(_visibleDirectAt.get(k)||0)>5*60e3; /* visible missing rating/poster retries in minutes on weak network, never locked 30 min */
-  const run=(k,fn)=>{ _visibleDirectBusy.add(k);
-    jobs.push(Promise.resolve().then(fn).catch(()=>{})
-      .finally(()=>{ _visibleDirectBusy.delete(k); _visibleDirectAt.set(k,Date.now()); })); };
-  /* Visible work items: barred/unknown imgs AND placeholder frames
-     with no img at all (gated cards, following rows, news related,
-     detail) — the placeholder itself is the trigger, or exactly
-     those cards never enter the decision. Nearest first, capped. */
-  const items=[];
-  const want=new Map(), wantRatings=new Map(); /* ratings merge AFTER nearest posters, preserving batch priority */
-  /* ONE pass over posters+frames+cards with ONE rect read each.
-     This used to be three full DOM scans (imgs, then frames, then
-     cards), each rect-reading the whole page and querySelector-ing
-     inside every frame before even checking visibility — the
-     heaviest synchronous work that could land mid-scroll. */
+  const vh=window.innerHeight||800, vw=window.innerWidth||400, now=Date.now();
+  const posterItems=new Map(), ratingItems=new Map();
   let _cands=null;
-  try{ const vis=[...window.__mmzVisibleEls].filter(el=>{
-      if(!el.isConnected){ window.__mmzVisibleEls.delete(el); return false; }
-      return root===document||root.contains(el); });
-    if(vis.length) _cands=vis; }catch{}
+  try{ const seen=new Set(), pool=[];
+    for(const set of [window.__mmzVisibleEls,window.__mmzNearEls])
+      for(const el of set||[]){
+        if(!el.isConnected){ set.delete(el); continue; }
+        if(root!==document&&!root.contains(el)) continue;
+        if(!seen.has(el)){ seen.add(el); pool.push(el); } }
+    if(pool.length) _cands=pool; }catch{}
   for(const el of (_cands||root.querySelectorAll("img[data-poster-title],[data-open-title],[data-card-title],[data-poster-frame-title],[data-sug-letter]"))){
     if(!inForegroundCards(el)) continue;
     const r=el.getBoundingClientRect();
-    if(r.bottom<0||r.top>vh||r.right<0||r.left>vw) continue; /* horizontal-row cards far off-screen are not visible work */
-    const dist=Math.abs((r.top+r.bottom)/2-vh/2);
+    if(r.bottom<-720||r.top>vh+720||r.right<-360||r.left>vw+360) continue;
+    const visible=r.bottom>0&&r.top<vh&&r.right>0&&r.left<vw;
+    const tier=visible?0:1; /* visible nearest centre, then next row/adjacent card */
+    const dist=Math.abs((r.top+r.bottom)/2-vh/2)
+      +Math.abs((r.left+r.right)/2-vw/2)/3;
+    const addPoster=(t,y,ty,imdb)=>{
+      if(!t) return;
+      const k=posterIdentityKey(t,y,ty);
+      const old=posterItems.get(k);
+      if(!old||tier<old.tier||(tier===old.tier&&dist<old.dist))
+        posterItems.set(k,{t,y,ty,imdb:imdb||old?.imdb||null,tier,dist}); };
     if(el.tagName==="IMG"){
       if(el.classList.contains("pimg-detail")) continue;
       const t=el.dataset.posterTitle,y=Number(el.dataset.posterYear)||null,ty=el.dataset.posterType||"movie";
-      /* A poster still loading has unknown band because it has not
-         arrived, not because it is barred: entering the decision now
-         raced its own load and swapped a whole poster for the server
-         pick in front of Ahmad (2026-12-28). Judge it once loaded;
-         scroll/idle passes re-run this. Broken files keep their
-         onerror retry chain. */
       if(!el.naturalWidth&&(el.currentSrc||el.src)) continue;
       const fileBand=(el.naturalWidth&&el.naturalHeight)?posterBand(el.naturalWidth/el.naturalHeight):null;
       const band=window.__mmzPosterBand?.get(posterCanon(el.currentSrc||el.src))??fileBand;
       const blurSealed=!!posterBlurDecision(t,y,ty,el.currentSrc||el.src);
-      const barred=band!=null&&band>0.012&&!blurSealed; /* visible barred always re-decides (5-min session throttle): a day-long tried-gate left Bad Day/Ted Lasso barred+blurred */
+      const barred=band!=null&&band>0.012&&!blurSealed;
       const thin=band!=null&&band>0.004&&!blurSealed;
-      if(!barred&&!thin&&band!=null) continue; /* frame-true: leave it */
-      /* unknown band is NOT frame-true: a loaded poster whose content
-         was never measured still enters the one server decision */
-      items.push({t,y,ty,imdb:el.dataset.posterImdb||null,dist});
+      if(!barred&&!thin&&band!=null) continue;
+      addPoster(t,y,ty,el.dataset.posterImdb||null);
       continue; }
     if(el.dataset.cardTitle){
       const t=el.dataset.cardTitle,y=Number(el.dataset.cardYear)||null,ty=el.dataset.cardType||"movie";
-      const k=posterIdentityKey(t,y,ty);
-      if(!wantRatings.has(k)){ let m; try{ m=mergedRatings(t,y); }catch{ m=null; }
-        if(m&&!(m.imdb!=null&&m.rt!=null&&m.lb!=null))
-          wantRatings.set(k,{t,y,ty,imdb:el.dataset.cardImdb||null,dist}); } }
-    /* placeholder frames with no img at all (gated cards, following
-       rows, news related, detail) — the placeholder itself is the
-       trigger, or exactly those cards never enter the decision */
+      /* Ratings work only where a rating is actually displayed.
+         News cards, following-person rows, calendar/diary/top-rated
+         rows do not consume the ratings lane; person filmography
+         displays IMDb only, so only that source is queued there. */
+      const hasRow=!!el.querySelector?.(".ratings-row");
+      const filmRate=!!el.querySelector?.("[data-film-rate-title]");
+      if(hasRow||filmRate){
+        const k=posterIdentityKey(t,y,ty);
+        const old=ratingItems.get(k);
+        const need=hasRow?RATING_SOURCES:["imdb"];
+        if(!old||tier<old.tier||(tier===old.tier&&dist<old.dist))
+          ratingItems.set(k,{title:t,year:y,type:ty,
+            imdbId:el.dataset.cardImdb||old?.imdbId||null,
+            tier,dist,need:[...new Set([...(old?.need||[]),...need])]});
+        else old.need=[...new Set([...old.need,...need])];
+      } }
     if(el.classList?.contains("news-card")) continue;
     if(el.querySelector("img[data-poster-title],img.pimg,img.libimg,img.follow-img,img.rel-poster")) continue;
     if(!/pwrap|mini-poster|cal-poster|diary-poster|condensed-poster|follow-poster|top-rated-chip/.test(el.className||"")
       &&!el.dataset.posterFrameTitle&&!el.querySelector(".mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.condensed-poster,.follow-poster,.top-rated-poster")) continue;
-    const t=el.dataset.openTitle||el.dataset.cardTitle||el.dataset.posterFrameTitle||el.dataset.sugLetter;
-    const y=Number(el.dataset.openYear||el.dataset.cardYear||el.dataset.posterFrameYear||el.dataset.sugYear)||null;
-    const ty=el.dataset.openType||el.dataset.cardType||el.dataset.posterFrameType||el.dataset.sugType||"movie";
-    if(t) items.push({t,y,ty,imdb:el.dataset.cardImdb||el.dataset.posterFrameImdb||null,dist}); }
-  /* FEED PAYLOAD batch: every visible barred/missing poster and
-     missing rating is decided in ONE /cards request (server
-     fan-out + edge cache), never 8 parallel per-card calls that
-     died on weak network through v297. Nearest first, cap 24. */
-  /* v340 (Ahmad screenshots: Black Clover all «—», Bluey/Evangelion/
-     BoJack partial while scrolling recommendations): missing ratings
-     on visible cards go FIRST in the 4-card batch, nearest first.
-     Poster-only decisions used to fill every batch, so ratings for
-     the cards actually on screen starved behind band decisions. */
-  [...wantRatings.values()].sort((a,b)=>(a.dist??1e9)-(b.dist??1e9))
-    .forEach(v=>want.set(posterIdentityKey(v.t,v.y,v.ty),v));
-  items.sort((a,b)=>a.dist-b.dist).forEach(({t,y,ty,imdb})=>{
-    const k=posterIdentityKey(t,y,ty);
-    if(!want.has(k)) want.set(k,{t,y,ty,imdb:imdb||null}); });
-  const batch=[...want.values()].filter(({t,y,ty})=>due("c|"+posterIdentityKey(t,y,ty))).slice(0,4); /* 4/batch: Worker 50-subrequest limit killed 8+ card batches (all posterBand null live); loop below takes the next visible 4 */
-  if(!batch.length) return Promise.all(jobs);
-  const bk="cards|"+batch.map(({t,y,ty})=>posterIdentityKey(t,y,ty)).join(",");
-  if(_visibleDirectBusy.has(bk)) return Promise.all(jobs);
-  _visibleDirectBusy.add(bk);
-  batch.forEach(({t,y,ty})=>_visibleDirectAt.set("c|"+posterIdentityKey(t,y,ty),Date.now()));
-  jobs.push((async()=>{ try{
-    const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-    const param=batch.map(({t,y,ty,imdb})=>[t,y||"",ty||"movie",imdb||""]
-      .map(v=>encodeURIComponent(String(v).replace(/[~;]/g," "))).join("~")).join(";");
-    const j=await fetchProxyJson(`${base}/cards?items=${param}`,25000,{attempts:1,cacheBust:false});
-    for(const x of j?.items||[]){ if(!x?.title) continue;
-      seedFeedCard(x);
-      const _accepted=x.poster&&posterCache[posterIdentityKey(x.title,x.year,x.type)]
-        &&posterCanon(posterCache[posterIdentityKey(x.title,x.year,x.type)])===posterCanon(x.poster);
-      if(x.poster&&x.posterBand!=null&&_accepted){ releasePosterGate(x.title,x.year,x.type,false);
-        paintPoster(x.title,x.poster,x.year,x.type); }
-      else { /* undecided is not proven blur: gate holds to its
-           deadline/decision, batch retries ~1 min */
-        _visibleDirectAt.set("c|"+posterIdentityKey(x.title,x.year,x.type),Date.now()-4*60e3); }
-      paintRatings(x.title,x.year);
-      /* partial ratings retry in ~1 min, not the 5-min batch stamp:
-         a direct miss (Black Clover/Bluey) must heal while visible */
-      try{ const m=mergedRatings(x.title,x.year);
-        if(!(m.imdb!=null&&m.rt!=null&&m.lb!=null))
-          _visibleDirectAt.set("c|"+posterIdentityKey(x.title,x.year,x.type),Date.now()-4*60e3);
-      }catch{} }
-    const answered=new Set((j?.items||[]).map(x=>posterIdentityKey(x.title,x.year,x.type)));
-    batch.forEach(({t,y,ty})=>{ if(!answered.has(posterIdentityKey(t,y,ty)))
-      _visibleDirectAt.set("c|"+posterIdentityKey(t,y,ty),Date.now()-4*60e3); });
-  }catch{ batch.forEach(({t,y,ty})=>{ releasePosterGate(t,y,ty,true);
-      _visibleDirectAt.set("c|"+posterIdentityKey(t,y,ty),Date.now()-4*60e3); }); /* failed batch: known art releases, retries in ~1 min */ }
-  finally{ _visibleDirectBusy.delete(bk);
-    if(want.size>batch.length) setTimeout(()=>{ try{visibleDirect();}catch{} },350); } })());
+    addPoster(el.dataset.openTitle||el.dataset.cardTitle||el.dataset.posterFrameTitle||el.dataset.sugLetter,
+      Number(el.dataset.openYear||el.dataset.cardYear||el.dataset.posterFrameYear||el.dataset.sugYear)||null,
+      el.dataset.openType||el.dataset.cardType||el.dataset.posterFrameType||el.dataset.sugType||"movie",
+      el.dataset.cardImdb||el.dataset.posterFrameImdb||null);
+  }
+  const byAttention=(a,b)=>a.tier-b.tier||a.dist-b.dist;
+  const jobs=[];
+  /* RATINGS LANE: source-separated batches of up to 12 visible/
+     next-row works. The proxy safely returns 8 unknown-identity
+     RT/LB works (measured subrequest budget) and defers the rest;
+     this lane immediately sends the deferred remainder. Each
+     source paints as it arrives; only missing sources are sent. */
+  const ratingQueue=[...ratingItems.values()].sort(byAttention)
+    .map(x=>({...x,need:missingRatingSources(x.title,x.year,x.type,null,
+      {need:x.need,failedMs:x.tier===0?60e3:5*60e3})}))
+    .filter(x=>x.need.length);
+  for(const source of RATING_SOURCES){
+    const queue=ratingQueue.filter(x=>x.need.includes(source));
+    if(!queue.length) continue;
+    const laneKey="ratings|"+source;
+    if(_visibleDirectBusy.has(laneKey)) continue;
+    _visibleDirectBusy.add(laneKey);
+    jobs.push((async()=>{ let rest=queue;
+      try{
+        for(let round=0;round<4&&rest.length;round++){
+          const batch=rest.slice(0,12);
+          const out=await fetchRatingsBatch(source,batch,
+            {foreground:true,failedMs:batch[0]?.tier===0?60e3:5*60e3});
+          const answered=out.answered||new Set();
+          const deferred=batch.filter(x=>
+            !answered.has(posterIdentityKey(x.title,x.year,x.type)));
+          /* A source that failed twice gets the alternate-name
+             chase, for that source only; present/absent sources
+             are never redone. */
+          for(const x of batch){
+            if(!answered.has(posterIdentityKey(x.title,x.year,x.type))) continue;
+            const c=ratingsCacheEntry(x.title,x.year,x.type)||{};
+            if(c.sourceStates?.[source]==="failed"
+              &&(c.sourceFails?.[source]||0)>=2)
+              fetchRatingsFor(x.title,x.year,x.type,x.imdbId,false,
+                {need:[source],skipBatch:true,force:true,
+                 failedMs:x.tier===0?60e3:5*60e3}).catch(()=>null);
+          }
+          rest=[...deferred,...rest.slice(batch.length)];
+          if(!deferred.length&&rest.length
+            &&window.__mmzMotionBusy&&window.__mmzMotionBusy(700)) break;
+        }
+      }catch{}
+      finally{ _visibleDirectBusy.delete(laneKey);
+        setTimeout(()=>{ try{visibleDirect();}catch{} },350); }
+    })());
+  }
+  /* POSTER LANE: independent invocation, 4 decisions at a time,
+     session freeze/gate unchanged. It neither waits for ratings
+     nor delays them. */
+  const posterQueue=[...posterItems.values()].sort(byAttention)
+    .filter(({t,y,ty})=>now-(_visibleDirectAt.get("p|"+posterIdentityKey(t,y,ty))||0)>5*60e3);
+  if(posterQueue.length&&!_visibleDirectBusy.has("poster")){
+    _visibleDirectBusy.add("poster");
+    jobs.push((async()=>{ let rest=posterQueue;
+      try{
+        for(let round=0;round<4&&rest.length;round++){
+          const batch=rest.slice(0,4); rest=rest.slice(batch.length);
+          batch.forEach(({t,y,ty})=>
+            _visibleDirectAt.set("p|"+posterIdentityKey(t,y,ty),Date.now()));
+          try{
+            const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+            const param=batch.map(({t,y,ty,imdb})=>{
+              const item=ratingBatchItem({title:t,year:y,type:ty,imdbId:imdb},"rt");
+              return [t,y||"",ty||"movie",item.imdbId||"",item.alt||"",
+                item.ext.rottentomatoes||"",item.ext.letterboxd||""]
+                .map(v=>encodeURIComponent(String(v).replace(/[~;]/g," "))).join("~");
+            }).join(";");
+            const j=await fetchProxyJson(`${base}/cards?mode=poster&items=${param}`,
+              25000,{attempts:1,cacheBust:false,foreground:true});
+            const answered=new Set();
+            for(const x of j?.items||[]){ if(!x?.title) continue;
+              answered.add(posterIdentityKey(x.title,x.year,x.type));
+              seedFeedCard(x);
+              const accepted=x.poster&&posterCache[posterIdentityKey(x.title,x.year,x.type)]
+                &&posterCanon(posterCache[posterIdentityKey(x.title,x.year,x.type)])===posterCanon(x.poster);
+              if(x.poster&&x.posterBand!=null&&accepted){
+                releasePosterGate(x.title,x.year,x.type,false);
+                paintPoster(x.title,x.poster,x.year,x.type); }
+              else _visibleDirectAt.set("p|"+posterIdentityKey(x.title,x.year,x.type),
+                Date.now()-4*60e3);
+            }
+            batch.forEach(({t,y,ty})=>{
+              if(!answered.has(posterIdentityKey(t,y,ty)))
+                _visibleDirectAt.set("p|"+posterIdentityKey(t,y,ty),Date.now()-4*60e3); });
+          }catch{
+            batch.forEach(({t,y,ty})=>{ releasePosterGate(t,y,ty,true);
+              _visibleDirectAt.set("p|"+posterIdentityKey(t,y,ty),Date.now()-4*60e3); });
+          }
+          if(rest.length&&window.__mmzMotionBusy&&window.__mmzMotionBusy(700)) break;
+        }
+      }finally{ _visibleDirectBusy.delete("poster");
+        setTimeout(()=>{ try{visibleDirect();}catch{} },350); }
+    })());
+  }
   return Promise.all(jobs);
 }
 async function loadPosters(){
@@ -12328,7 +12614,7 @@ function posterCard({title,year,type,dateLabel,imdb,score,why,wiki,actions,ext,s
       <div class="ptitle"><button type="button" class="font-display" dir="${displayDir(title)}" data-open-title="${esc(title)}" data-open-year="${esc(year||"")}" data-open-type="${esc(type||"movie")}" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:left">${titleHtml(displayTitle(title))}</button></div>
       <p class="pbadges">${type||year?`<span class="pmeta">${type?TYPE_AR[type]||esc(type):""}${type&&year?" · ":""}${year?`<span dir="ltr">${year}</span>`:""}</span>`:""}${score?`<span class="badge match">توافق <span dir="ltr">${score}%</span></span>`:""}${strong?`<span class="badge match">⭐ ترشيحات قوية</span>`:""}</p>
       ${genreChips(title,{year,type,genres})}
-      ${dateLabel?`<p class="pdate-line">📅 ${esc(dateLabel)}</p>`:""}
+      ${dateLabel?`<p class="pdate-line">📅 ${esc(normalizeWideDateLabel(dateLabel))}</p>`:""}
       ${ratingsRow(title,imdb,year)}
       ${myRatingBox(title,year)}
       <p class="pwhy" dir="rtl"><b>${strong?"لماذا هو قوي؟ ":"لماذا يناسبك؟ "}</b>${whyHtml(why)}</p>
@@ -12537,18 +12823,18 @@ function condensedRow(item,context,extraAction){
     status:lib?.status??item.status,rating:lib?.rating??item.rating});
   const released=rs.released;
   const rem=reminderFor(title,rs.year||year);
-  const relData=`data-rel-title="${esc(title)}" data-rel-year="${esc(rs.year||year||"")}" data-rel-type="${esc(type)}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(dateLabelAr(rs.iso)):"موعد غير معلن بعد"}"`;
+  const relData=`data-rel-title="${esc(title)}" data-rel-year="${esc(rs.year||year||"")}" data-rel-type="${esc(type)}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(rs.wideIso?wideDateLabelAr(rs.iso):(rs.wideIso?wideDateLabelAr(rs.iso):dateLabelAr(rs.iso))):"موعد غير معلن بعد"}"`;
   const removeBtn=lib?(context==="library"
     ?actBtn(`data-lib-remove="${lib.id}" data-remove-title="${esc(title)}"`,"trash","إزالة","lib-remove",`إزالة ${esc(title)} من مكتبتي نهائيًا`)
     :actBtn(`data-watchlist-remove="${lib.id}"`,"trash","إزالة","lib-remove",`إزالة ${esc(title)} من قائمة المشاهدة فقط`)):"";
   let actions;
   if(extraAction) actions=(!released&&lib?.status!=="watched")
-    ?`${actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"bell",rem?"مفعّل ✓":"ذكّرني")}${rs.iso?showBtn(title,year,type,dateLabelAr(rs.iso),""):pendingDateBtn()}${extraAction}`
+    ?`${actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"bell",rem?"مفعّل ✓":"ذكّرني")}${rs.iso?showBtn(title,year,type,(rs.wideIso?wideDateLabelAr(rs.iso):dateLabelAr(rs.iso)),""):pendingDateBtn()}${extraAction}`
     :extraAction;
   else if(context==="watched"||lib?.status==="watched")
     actions=`${watchedBtn(title,year,type,lib)}${context==="watched"?"":removeBtn}`;
   else if(!released)
-    actions=`${actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"bell",rem?"مفعّل ✓":"ذكّرني")}${rs.iso?showBtn(title,year,type,dateLabelAr(rs.iso),""):pendingDateBtn()}${removeBtn}`;
+    actions=`${actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"bell",rem?"مفعّل ✓":"ذكّرني")}${rs.iso?showBtn(title,year,type,(rs.wideIso?wideDateLabelAr(rs.iso):dateLabelAr(rs.iso)),""):pendingDateBtn()}${removeBtn}`;
   else actions=`${watchedBtn(title,year,type)}${removeBtn}`;
   const tdir=/[\u0600-\u06FF]/.test(title)?"rtl":"ltr";
   return `<li class="condensed-row" data-card-title="${esc(title)}" data-card-year="${esc(year||"")}" data-card-type="${esc(type)}">
@@ -12656,7 +12942,7 @@ function libraryCard(m){
     const rs=releaseState(m.title,m.year,m);
     const released=rs.released;
     const rem=reminderFor(m.title,rs.year||m.year);
-    const relData=`data-rel-title="${esc(m.title)}" data-rel-year="${esc(rs.year||m.year||"")}" data-rel-type="${esc(m.type||"movie")}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(dateLabelAr(rs.iso)):"موعد غير معلن بعد"}"`;
+    const relData=`data-rel-title="${esc(m.title)}" data-rel-year="${esc(rs.year||m.year||"")}" data-rel-type="${esc(m.type||"movie")}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(rs.wideIso?wideDateLabelAr(rs.iso):(rs.wideIso?wideDateLabelAr(rs.iso):dateLabelAr(rs.iso))):"موعد غير معلن بعد"}"`;
     /* v111: his own library — no «ليس لي», no «أضفه». Unreleased
        gets reminder/showtimes instead of a meaningless «شاهدته». */
     const first=m.status==="watched"
@@ -12665,7 +12951,7 @@ function libraryCard(m){
       ?`<button type="button" class="btn lib-act" data-rel-remind="1" ${relData} aria-pressed="${!!rem}" aria-label="${rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور"}: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("bell")}</span><span class="lib-act-lb">${rem?"مفعّل ✓":"ذكّرني"}</span></button>`
       :`<button type="button" class="btn lib-act" data-mark-watched="${esc(m.title)}" data-watched-year="${esc(m.year||"")}" data-watched-type="${esc(m.type||"movie")}" aria-pressed="false" aria-label="شاهدته: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("eye")}</span><span class="lib-act-lb">شاهدته</span></button>`;
     const third=!released
-      ?(rs.iso?`<button type="button" class="btn lib-act" data-showtimes data-show-title="${esc(m.title)}" data-show-year="${esc(m.year||"")}" data-show-type="${esc(m.type||"movie")}" data-show-date="${esc(dateLabelAr(rs.iso))}" aria-label="مواعيد العرض: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("calendar")}</span><span class="lib-act-lb">مواعيد</span></button>`
+      ?(rs.iso?`<button type="button" class="btn lib-act" data-showtimes data-show-title="${esc(m.title)}" data-show-year="${esc(m.year||"")}" data-show-type="${esc(m.type||"movie")}" data-show-date="${esc((rs.wideIso?wideDateLabelAr(rs.iso):dateLabelAr(rs.iso)))}" aria-label="مواعيد العرض: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("calendar")}</span><span class="lib-act-lb">مواعيد</span></button>`
         :`<button type="button" class="btn lib-act" disabled aria-disabled="true" aria-label="موعد الصدور غير معلن بعد: ${esc(m.title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("calendar")}</span><span class="lib-act-lb">غير معلن</span></button>`)
       :""; /* v208: where-to-watch lives in the title page */
     const fourth=released&&showtimesEligible(m.title,m.year,m.type,m)
@@ -14501,8 +14787,8 @@ function openEpisodePage(m,data,season,episode,opts={}){
      the fetch lands (paintRatings, RT/LB only), and a failure
      settles honestly instead of loading forever. */
   if(epRatingsFetch)
-    fetchRatingsFor(m.title,m.year,m.type,null,true)
-      .catch(()=>finalizeDetailRatings(m.title,m.year));
+    fetchRatingsFor(m.title,m.year,m.type,m.imdbId||m.ext?.imdb||null,true,{need:["rt","lb"]})
+      .catch(()=>finalizeDetailRatings(m.title,m.year,["rt","lb"]));
   /* «تقييمي» للحلقة (Ahmad 2026-12-28 20:01): same gold star card
      as the work page, directly under the rating tiles, saved per
      episode on the series entry — never the series rating itself.
@@ -14856,7 +15142,7 @@ function wireRelatedCards(d,box){
     setReminder(title,year,b.dataset.relType,iso,b.dataset.relLabel||(iso?dateLabelAr(iso):"موعد غير معلن بعد"),b.dataset.relStage||null);
     scheduleReminderSectionRefresh(b);
     await requestNotifyPermission();
-    notify(iso?`🔔 سننبّهك عند صدور «${title}» (${dateLabelAr(iso)}).`
+    notify(iso?`🔔 سننبّهك عند صدور «${title}» (${normalizeWideDateLabel(b.dataset.relLabel||dateLabelAr(iso))}).`
       :`🔔 فُعِّل تذكير «${title}» — موعد صدوره غير معلن بعد، وسننبّهك حين يُعلن ويقترب.`); });
 }
 /* Dynamic detail sections (franchise/similar) paint AFTER the
@@ -15009,9 +15295,9 @@ function openDetail(m,restoring){
     ${genreChips(m.title,m)}
     ${versionIdentity(m.title,m.year)?.formAr?`<p class="detail-meta"><span class="badge match">${esc(versionIdentity(m.title,m.year).formAr)}</span></p>`:""}
     <p class="detail-meta"><span class="badge" style="background:rgba(0,0,0,.35);color:#f3efe6">${TYPE_AR[m.type]}</span>
-    ${watchedMark?'<span class="badge watched-meta">👁 شاهدته</span> ':""}${!_unreleased&&_relIso&&_relIso===localIsoDay()?'<span class="badge watched-meta">🎉 صدر اليوم</span> ':""}${_rs.limited?`<span class="badge watched-meta">🎬 صدر محدودًا</span> `:_unreleased?`<span class="badge watched-meta">🎬 ${_rs.known?"لم يصدر بعد":"لم يُؤكَّد صدوره بعد"}${_stageAr?" — "+_stageAr:""}</span> `:""}<span class="detail-meta-text"><span class="detail-fact">${m.year?`سنة الإنتاج: <b dir="ltr">${esc(m.year)}</b>`:"سنة الإنتاج: غير معلنة بعد"}</span>${_rs.limited?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">صدر محدودًا ${dateLabelAr(_rs.limitedIso)}</span>${_rs.wideIso?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">عام ${dateLabelAr(_rs.wideIso)}</span>`:""}`:_unreleased&&_relIso?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">يصدر ${dateLabelAr(_relIso)}</span>`:_unreleased?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">موعد الصدور غير معلن بعد</span>`:""}${m.seasons?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${m.seasons} موسم</span>`:""}${m.episodes?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${m.episodes} حلقة</span>`:""}${m.airStatus?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${m.airStatus==="ongoing"?"ما يزال يعمل":"منتهي"}</span>`:""}<span data-detail-runtime style="display:contents">${runtimeLabelAr(m,knownRuntimeMin(m,titleInfoCache[infoKey(m)]))}</span></span></p>
+    ${watchedMark?'<span class="badge watched-meta">👁 شاهدته</span> ':""}${!_unreleased&&_relIso&&_relIso===localIsoDay()?'<span class="badge watched-meta">🎉 صدر اليوم</span> ':""}${_rs.limited?`<span class="badge watched-meta">🎬 صدر محدودًا</span> `:_unreleased?`<span class="badge watched-meta">🎬 ${_rs.known?"لم يصدر بعد":"لم يُؤكَّد صدوره بعد"}${_stageAr?" — "+_stageAr:""}</span> `:""}<span class="detail-meta-text"><span class="detail-fact">${m.year?`سنة الإنتاج: <b dir="ltr">${esc(m.year)}</b>`:"سنة الإنتاج: غير معلنة بعد"}</span>${_rs.limited?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">صدر محدودًا ${dateLabelAr(_rs.limitedIso)}</span>${_rs.wideIso?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${wideDateLabelAr(_rs.wideIso)}</span>`:""}`:_unreleased&&_relIso?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">يصدر ${dateLabelAr(_relIso)}</span>`:_unreleased?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">موعد الصدور غير معلن بعد</span>`:""}${m.seasons?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${m.seasons} موسم</span>`:""}${m.episodes?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${m.episodes} حلقة</span>`:""}${m.airStatus?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${m.airStatus==="ongoing"?"ما يزال يعمل":"منتهي"}</span>`:""}<span data-detail-runtime style="display:contents">${runtimeLabelAr(m,knownRuntimeMin(m,titleInfoCache[infoKey(m)]))}</span></span></p>
   </div>
-  ${_rs.limited&&_rs.wideIso?`<div class="limited-date-stack"><p class="notice">📅 صدر محدودًا ${esc(dateLabelAr(_rs.limitedIso))}</p><p class="notice" data-remind-notice data-remind-base="عام ${esc(dateLabelAr(_rs.wideIso))} · ${countdownAr(_rs.wideIso)}">📅 عام ${esc(dateLabelAr(_rs.wideIso))} · ${countdownAr(_rs.wideIso)}${_rem?" · تذكير العام مفعّل ✓":""}</p></div>`:_unreleased&&_relIso&&_relDays>0?`<p class="notice" data-remind-notice data-remind-base="يصدر ${esc(dateLabelAr(_relIso))} · ${countdownAr(_relIso)}" style="margin-top:10px;text-align:center">📅 يصدر ${esc(dateLabelAr(_relIso))} · ${countdownAr(_relIso)}${_rem?" · التذكير مفعّل ✓":""}</p>`:""}
+  ${_rs.limited&&_rs.wideIso?`<div class="limited-date-stack"><p class="notice">📅 صدر محدودًا ${esc(dateLabelAr(_rs.limitedIso))}</p><p class="notice" data-remind-notice data-remind-base="${esc(wideDateLabelAr(_rs.wideIso))} · ${countdownAr(_rs.wideIso)}">📅 ${esc(wideDateLabelAr(_rs.wideIso))} · ${countdownAr(_rs.wideIso)}${_rem?" · تذكير العام مفعّل ✓":""}</p></div>`:_unreleased&&_relIso&&_relDays>0?`<p class="notice" data-remind-notice data-remind-base="يصدر ${esc(dateLabelAr(_relIso))} · ${countdownAr(_relIso)}" style="margin-top:10px;text-align:center">📅 يصدر ${esc(dateLabelAr(_relIso))} · ${countdownAr(_relIso)}${_rem?" · التذكير مفعّل ✓":""}</p>`:""}
   <div class="detail-states${watchedMark?" detail-states-2":""}" role="group" aria-label="إجراءات العنوان">
     ${`<button type="button" class="btn detail-state${m.status==="want"?" on":" btn-accent"}" id="dWantToggle"${watchedMark?" hidden":""} aria-pressed="${m.status==="want"}" title="${m.status==="want"?"في قائمة مشاهدتك — اضغط للإزالة":"أضفه إلى قائمة مشاهدتك"}" aria-label="${m.status==="want"?"في قائمتك — اضغط لإزالته من قائمة المشاهدة":"أضفه لقائمتي"}: ${esc(m.title)}"><span class="card-act-ic" aria-hidden="true">${actIcon(m.status==="want"?"check":"plus")}</span><span>${m.status==="want"?"في قائمتك":"أضفه لقائمتي"}</span></button>`}
     ${_unreleased
@@ -15090,7 +15376,7 @@ function openDetail(m,restoring){
      and the refresh shows instantly on reopen. Failure settles
      loading tiles to the honest unknown, never stuck loading. */
   if(_rFetch)
-    fetchRatingsFor(m.title,m.year,m.type,null,true)
+    fetchRatingsFor(m.title,m.year,m.type,m.imdbId||m.ext?.imdb||null,true)
       .catch(()=>finalizeDetailRatings(m.title,m.year));
   /* v138: detail poster/trailer thumb paint when they land, not
      only if cached at open (Jeungin showed an empty box + bare
@@ -15391,7 +15677,7 @@ function openDetail(m,restoring){
     setReminder(title,year,b.dataset.relType,iso,b.dataset.relLabel||(iso?dateLabelAr(iso):"موعد غير معلن بعد"),b.dataset.relStage||null);
     scheduleReminderSectionRefresh(b);
     await requestNotifyPermission();
-    notify(iso?`🔔 سننبّهك عند صدور «${title}» (${dateLabelAr(iso)}).`
+    notify(iso?`🔔 سننبّهك عند صدور «${title}» (${normalizeWideDateLabel(b.dataset.relLabel||dateLabelAr(iso))}).`
       :`🔔 فُعِّل تذكير «${title}» — موعد صدوره غير معلن بعد، وسننبّهك حين يُعلن ويقترب.`); });
   d.querySelectorAll("[data-watchlist-remove]").forEach(b=>b.onclick=()=>smoothCardAction(b,()=>removeFromWatchlist(b.dataset.watchlistRemove)));
   d.querySelectorAll("[data-lib-remove]").forEach(b=>b.onclick=()=>{
@@ -16827,8 +17113,8 @@ function miniCard({title,year,type,imdb,imdbRating,votes,releaseDate,stage,kind,
     status:lib?.status??evidence?.status,rating:lib?.rating??evidence?.rating});
   const released=rs.released;
   const rem=reminderFor(title,rs.year||year);
-  const relData=`data-rel-title="${esc(title)}" data-rel-year="${esc(rs.year||year||"")}" data-rel-type="${esc(type||"movie")}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(dateLabelAr(rs.iso)):"موعد غير معلن بعد"}"`;
-  const showOrPending=rs.iso?showBtn(title,year,type,dateLabelAr(rs.iso),venue||""):pendingDateBtn();
+  const relData=`data-rel-title="${esc(title)}" data-rel-year="${esc(rs.year||year||"")}" data-rel-type="${esc(type||"movie")}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(rs.wideIso?wideDateLabelAr(rs.iso):(rs.wideIso?wideDateLabelAr(rs.iso):dateLabelAr(rs.iso))):"موعد غير معلن بعد"}"`;
+  const showOrPending=rs.iso?showBtn(title,year,type,(rs.wideIso?wideDateLabelAr(rs.iso):dateLabelAr(rs.iso)),venue||""):pendingDateBtn();
   const remindBtn=actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور");
   const removeBtn=lib?actBtn(`data-watchlist-remove="${lib.id}"`,"🗑","إزالة","lib-remove",`إزالة ${esc(title)} من قائمة المشاهدة فقط`):"";
   /* v111 button logic per place (Ahmad 23:57-23:58): a button must
@@ -17135,7 +17421,7 @@ function paintTitleButtons(title,year){
           swap(b,watched
             ?`<button type="button" class="btn lib-act btn-watched-on" data-unmark-watched="${esc(title)}" data-watched-year="${esc(year||y||"")}" aria-pressed="true" title="شاهدته — اضغط للإلغاء" aria-label="شاهدته — اضغط للإلغاء وإخراجه من خانة شاهدته: ${esc(title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("eye")}</span><span class="lib-act-lb">شاهدته</span></button>`
             :(!rs.released
-              ?`<button type="button" class="btn lib-act" data-rel-remind="1" data-rel-title="${esc(title)}" data-rel-year="${esc(rs.year||year||y||"")}" data-rel-type="${esc(type)}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(dateLabelAr(rs.iso)):"موعد غير معلن بعد"}" aria-pressed="${!!rem}" aria-label="${rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور"}: ${esc(title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("bell")}</span><span class="lib-act-lb">${rem?"مفعّل ✓":"ذكّرني"}</span></button>`
+              ?`<button type="button" class="btn lib-act" data-rel-remind="1" data-rel-title="${esc(title)}" data-rel-year="${esc(rs.year||year||y||"")}" data-rel-type="${esc(type)}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(rs.wideIso?wideDateLabelAr(rs.iso):(rs.wideIso?wideDateLabelAr(rs.iso):dateLabelAr(rs.iso))):"موعد غير معلن بعد"}" aria-pressed="${!!rem}" aria-label="${rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور"}: ${esc(title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("bell")}</span><span class="lib-act-lb">${rem?"مفعّل ✓":"ذكّرني"}</span></button>`
               :`<button type="button" class="btn lib-act" data-mark-watched="${esc(title)}" data-watched-year="${esc(year||y||"")}" data-watched-type="${esc(type)}" aria-pressed="false" aria-label="شاهدته: ${esc(title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("eye")}</span><span class="lib-act-lb">شاهدته</span></button>`));
         }else swap(b,watchedBtn(title,year||y,type,lib));
       }
@@ -17237,7 +17523,7 @@ function upgradePendingReminders(){
     if(rs.year&&!r.year){ r.year=rs.year; changed=true; }
     if(rs.stage&&r.stage!==rs.stage){ r.stage=rs.stage; changed=true; }
     if(rs.iso&&r.iso!==rs.iso){
-      r.iso=rs.iso; r.dateLabel=dateLabelAr(rs.iso);
+      r.iso=rs.iso; r.dateLabel=rs.wideIso?wideDateLabelAr(rs.iso):(rs.wideIso?wideDateLabelAr(rs.iso):dateLabelAr(rs.iso));
       if(rs.iso>localIsoDay()) r.notifiedAt=null;
       changed=true;
     }
@@ -17264,7 +17550,7 @@ function checkReleaseReminders(){
   due.forEach(r=>{
     r.notifiedAt=new Date().toISOString();
     if(typeof Notification!=="undefined"&&Notification.permission==="granted"){
-      try{ new Notification("صدر الآن 🎬 — MMZ",{body:`«${r.title}» صدر${r.iso?` (${r.dateLabel||dateLabelAr(r.iso)})`:""}. افتح MMZ لمعرفة أين تشاهده.`,icon:"icon-192.png",tag:"mmz-release-"+normTitle(r.title)}); }catch{}
+      try{ new Notification("صدر الآن 🎬 — MMZ",{body:`«${r.title}» صدر${r.iso?` (${normalizeWideDateLabel(r.dateLabel||dateLabelAr(r.iso))})`:""}. افتح MMZ لمعرفة أين تشاهده.`,icon:"icon-192.png",tag:"mmz-release-"+normTitle(r.title)}); }catch{}
     }
   });
   state.reminders=activeReminders(); /* release-day grace over: expired go */
@@ -17276,6 +17562,7 @@ function checkReleaseReminders(){
 }
 function setReminder(title,year,type,iso,dateLabel,stage){
   title=canonTitle(title);
+  dateLabel=dateLabel?normalizeWideDateLabel(dateLabel):dateLabel;
   let r=reminderFor(title,year);
   if(!r){ r={title,year:year||null,type:type||"movie",iso:iso||null,
       dateLabel:dateLabel||(iso?dateLabelAr(iso):"موعد غير معلن بعد"),stage:stage||null,
@@ -17327,7 +17614,7 @@ async function checkNewInstallments(){
         const key=normTitle(x.title)+"|"+(x.iso||x.year||"")+"|"+kind;
         if(seen.has(key)) break;
         seen.add(key);
-        alerts.push({title:x.title,kind,iso:x.iso||null,dateLabel:x.dateLabel||(x.iso?dateLabelAr(x.iso):null),from:m.title});
+        alerts.push({title:x.title,kind,iso:x.iso||null,dateLabel:normalizeWideDateLabel(x.dateLabel||(x.iso?dateLabelAr(x.iso):null)),from:m.title});
         if(x.iso&&daysUntil(x.iso)>0) setReminder(x.title,x.year,x.type,x.iso,x.dateLabel);
         break;
       }
@@ -17350,8 +17637,8 @@ async function checkNewInstallments(){
     if(alerts.length){
       const shown=alerts.slice(0,3);
       if(typeof Notification!=="undefined"&&Notification.permission==="granted")
-        shown.forEach(a=>{ try{ new Notification("🔔 "+a.kind+" — MMZ",{body:`«${a.title}»${a.dateLabel?" · "+a.dateLabel:""}`,icon:"icon-192.png",tag:"mmz-inst-"+normTitle(a.title)}); }catch{} });
-      notify(`🔔 ${shown.map(a=>`${a.kind}: «${a.title}»${a.iso?(daysUntil(a.iso)>0?" — يصدر "+(a.dateLabel||a.iso):" — صدر "+(a.dateLabel||a.iso)):""}`).join(" · ")}${alerts.length>3?` · و${alerts.length-3} غيرها`:""} في «صدر حديثًا وقادم».`,
+        shown.forEach(a=>{ try{ new Notification("🔔 "+a.kind+" — MMZ",{body:`«${a.title}»${a.dateLabel?" · "+normalizeWideDateLabel(a.dateLabel):""}`,icon:"icon-192.png",tag:"mmz-inst-"+normTitle(a.title)}); }catch{} });
+      notify(`🔔 ${shown.map(a=>`${a.kind}: «${a.title}»${a.iso?(daysUntil(a.iso)>0?" — يصدر "+(normalizeWideDateLabel(a.dateLabel)||a.iso):" — صدر "+(normalizeWideDateLabel(a.dateLabel)||a.iso)):""}`).join(" · ")}${alerts.length>3?` · و${alerts.length-3} غيرها`:""} في «صدر حديثًا وقادم».`,
         {label:"افتح الإصدارات",run:()=>openViewAll("comingAll","صدر حديثًا وقادم قريبًا 🎬")});
     }
   }catch(e){ mmzDiag("installments",e); }
@@ -17365,11 +17652,11 @@ async function addComingSoon(u){
     :{releaseDate:iso,stage:u.stage||null,originalTitle:u.originalTitle||null,genres:u.genres||null,imdbId:u.imdbId||null,poster:u.poster||null};
   const m=addMovie(title,year,type,"want",null,Array.isArray(u)?null:(u.poster||null),meta);
   if(m&&iso&&!m.releaseDate){ m.releaseDate=iso; }
-  setReminder(title,m?.year||year,type,iso,iso?(dateLabel||dateLabelAr(iso)):"موعد غير معلن بعد",meta.stage);
+  setReminder(title,m?.year||year,type,iso,iso?normalizeWideDateLabel(dateLabel||dateLabelAr(iso)):"موعد غير معلن بعد",meta.stage);
   await requestNotifyPermission();
   commitActionSave(); scheduleRefreshHomes();
   notify(iso
-    ?`🔔 أُضيف «${title}» لقائمتك، وسننبّهك عند صدوره (${dateLabel||dateLabelAr(iso)}) — تنبيه داخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وإشعار على جهازك":""}.`
+    ?`🔔 أُضيف «${title}» لقائمتك، وسننبّهك عند صدوره (${normalizeWideDateLabel(dateLabel||dateLabelAr(iso))}) — تنبيه داخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وإشعار على جهازك":""}.`
     :`🔔 أُضيف «${title}» لقائمتك وفعّلنا تذكيره — موعد صدوره غير معلن بعد، وسننبّهك حين يُعلن الموعد ويقترب.`,
     {label:"افتح تقويمك",run:()=>openView("calendar","calendar")});
 }
@@ -17387,8 +17674,16 @@ const MONTHS_AR=["يناير","فبراير","مارس","أبريل","مايو",
 const dateLabelAr=iso=>{ if(!iso) return "موعد غير معلن بعد";
   const [y,m,d]=iso.split("-").map(Number);
   return d&&m?`${d} ${MONTHS_AR[m-1]} ${y}`:`${MONTHS_AR[(m||1)-1]} ${y}`; };
-/* v351 (Ahmad: «عام بدل التوسع»): wide-release wording is «عام»
-   on every limited-release surface. v344: ONE builder for limited-release dates everywhere they are
+/* v356 (Ahmad: «مش المفروض في اقواس بعد»): wide-release date is
+   ALWAYS date first, then (عام) in parentheses — symmetric with
+   «25 ديسمبر 2026 (محدود)». One normalizer heals every cached/
+   seed/reminder label written in the old «عام <date>» or
+   «التوسع <date>» order at read/use time. */
+const normalizeWideDateLabel=label=>String(label||"")
+  .replace(/(?:عام|التوسع)\s+(\d{1,2}\s+(?:يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر)\s+\d{4})/g,"$1 (عام)")
+  .replace(/(\d{1,2}\s+(?:يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر)\s+\d{4})\s*\(عام\)\s*\(عام\)/g,"$1 (عام)");
+const wideDateLabelAr=iso=>`${dateLabelAr(iso)} (عام)`;
+/* v344: ONE builder for limited-release dates everywhere they are
    carded — each date gets its own small date card, stacked, same
    shape as the single release-date card. A lone limited date (wide
    not announced yet) stays one card; no empty second card. */
@@ -17396,12 +17691,12 @@ function limitedDateBadges(limitedIso,wideIso){
   if(!limitedIso) return "";
   const first=`<span class="badge date-badge date-badge-limited"><span class="date-badge-line">📅 ${esc(dateLabelAr(limitedIso))} (محدود)</span></span>`;
   if(!wideIso) return first;
-  return first+`<span class="badge date-badge date-badge-wide"><span class="date-badge-line">عام ${esc(dateLabelAr(wideIso))} · ${esc(countdownAr(wideIso))}</span></span>`;
+  return first+`<span class="badge date-badge date-badge-wide"><span class="date-badge-line">${esc(wideDateLabelAr(wideIso))} · ${esc(countdownAr(wideIso))}</span></span>`;
 }
 function releasesItems(){
   const map=new Map();
   UPDATES.forEach((u,i)=>map.set(normTitle(u[0]),{
-    title:u[0],dateLabel:u[1],kind:u[2],why:u[3],year:u[4],venue:u[6]||null,
+    title:u[0],dateLabel:normalizeWideDateLabel(u[1]),kind:u[2],why:u[3],year:u[4],venue:u[6]||null,
     stage:u[7]||null,iso:RELEASE_ISO[u[0]]||null,
     limitedIso:/محدود|limited/i.test(u[1]||"")?RELEASE_ISO[u[0]]||null:null,
     wideIso:null,type:"movie",poster:null,genres:null,
@@ -17419,9 +17714,9 @@ function releasesItems(){
         ||(a.releaseDate?Number(a.releaseDate.slice(0,4)):null)||null,
       type:a.type||prev?.type||"movie",format:a.format||prev?.format||null,origin:a.origin||prev?.origin||null,
       iso:limitedIso||a.releaseDate||prev?.iso||null,limitedIso:limitedIso||null,wideIso:wideIso||null,
-      dateLabel:limitedIso&&wideIso?`${dateLabelAr(limitedIso)} (محدود) · عام ${dateLabelAr(wideIso)}`
+      dateLabel:limitedIso&&wideIso?`${dateLabelAr(limitedIso)} (محدود) · ${wideDateLabelAr(wideIso)}`
         :a.releaseDate&&!(limitedIso&&a.releaseDate===limitedIso)?dateLabelAr(a.releaseDate)
-        :((prev?.dateLabel||(a.releaseDate?dateLabelAr(a.releaseDate):"موعد غير معلن بعد")).replace("· التوسع ","· عام ")),
+        :normalizeWideDateLabel(prev?.dateLabel||(a.releaseDate?dateLabelAr(a.releaseDate):"موعد غير معلن بعد")),
       venue:a.venue||prev?.venue||null,
       stage:a.stage||prev?.stage||null,poster:a.poster||prev?.poster||null,
       posterBand:a.posterBand??prev?.posterBand??null,posterBlur:a.posterBlur??prev?.posterBlur??null,
@@ -17525,7 +17820,7 @@ function releaseWhy(x){
      a released title is not «منتظَر». Say when it came out instead;
      anticipation language only for genuinely unreleased titles. */
   const n=daysUntil(x.iso);
-  if(n!==null&&n<=0) return `${pre}صدر ${x.dateLabel||dateLabelAr(x.iso)}.`;
+  if(n!==null&&n<=0) return `${pre}صدر ${normalizeWideDateLabel(x.dateLabel||dateLabelAr(x.iso))}.`;
   if(x.kind==="recent"||x.stage==="released") return `${pre}صدر حديثًا.`;
   return `${pre}${x.stage==="post"?"في ما بعد الإنتاج الآن.":x.stage==="filming"?"جارٍ تصويره الآن.":x.stage==="pre"?"لم يبدأ تصويره بعد.":(x.anticipation&&x.anticipation<=20?"من أكثر العناوين انتظارًا الآن.":"موعد صدوره أو مرحلته غير معلنة بعد.")}`;
 }
@@ -17535,7 +17830,7 @@ function releaseCard(x,isNew){
   const rs=releaseState(x.title,x.year,x);
   isNew=!!isNew&&rs.released;
   const rem=reminderFor(x.title,rs.year||x.year);
-  const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${esc(rs.year||x.year||"")}" data-rel-type="${esc(x.type||"movie")}" data-rel-iso="${rs.wideIso||rs.iso||x.iso||""}" data-rel-stage="${rs.stage||x.stage||""}" data-rel-label="${esc(rs.wideIso?dateLabelAr(rs.wideIso):x.dateLabel||(rs.iso?dateLabelAr(rs.iso):"موعد غير معلن بعد"))}"`;
+  const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${esc(rs.year||x.year||"")}" data-rel-type="${esc(x.type||"movie")}" data-rel-iso="${rs.wideIso||rs.iso||x.iso||""}" data-rel-stage="${rs.stage||x.stage||""}" data-rel-label="${esc(rs.wideIso?wideDateLabelAr(rs.wideIso):normalizeWideDateLabel(x.dateLabel||(rs.iso?(rs.wideIso?wideDateLabelAr(rs.iso):dateLabelAr(rs.iso)):"موعد غير معلن بعد")))}"`;
   return `<li class="mini" data-rec-context="release" data-card-title="${esc(x.title)}" data-card-year="${esc(x.year||"")}" data-card-type="${esc(x.type||"movie")}">
     <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${esc(x.year||"")}" data-open-type="${esc(x.type||"movie")}" aria-label="صفحة ${esc(x.title)} والإعلان" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
       ${x.poster||posterFor(x.title)?`<span class="mini-fall font-display" dir="ltr" style="font-size:14px">${titleHtml(x.title)}</span>`:'<span class="mini-noposter-cover"><span aria-hidden="true">🎬</span><span>لم يُنشر ملصق رسمي بعد</span></span>'}
@@ -17546,7 +17841,7 @@ function releaseCard(x,isNew){
     ${x.originalTitle&&x.originalTitle!==x.title?`<span class="mini-meta mini-orig" dir="ltr">${esc(x.originalTitle)}</span>`:""}
     ${genreChips(x.title,x)}
     <button type="button" class="badge match badge-link" data-view-all="${isNew?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات">${rs.limited?"🆕 صدر محدودًا":isNew?"🆕 صدر حديثًا":releaseStatusBadge(x)}</button>
-    ${rs.limited&&rs.wideIso?limitedDateBadges(rs.limitedIso,rs.wideIso):`<span class="badge date-badge"><span class="date-badge-line">📅 ${esc(x.dateLabel||dateLabelAr(x.iso))}${isNew||!x.iso?"":" · "+esc(countdownAr(x.iso))}</span></span>`}
+    ${rs.limited&&rs.wideIso?limitedDateBadges(rs.limitedIso,rs.wideIso):`<span class="badge date-badge"><span class="date-badge-line">📅 ${esc(normalizeWideDateLabel(x.dateLabel||dateLabelAr(x.iso)))}${isNew||!x.iso?"":" · "+esc(countdownAr(x.iso))}</span></span>`}
     ${ratingsRow(x.title,x.imdbRating??null,x.year)}
     ${myRatingBox(x.title,x.year)}
     <span class="mini-why" dir="rtl">${whyHtml(releaseWhy(x))}</span>
@@ -17554,7 +17849,7 @@ function releaseCard(x,isNew){
       ${inLib?actBtn(`disabled data-inlib-title="${esc(x.title)}" data-inlib-year="${esc(x.year||"")}" data-inlib-type="${esc(x.type||"movie")}"`,"✓","في قائمتك"):actBtn(`data-rel-add="1" ${relData}`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${isNew?watchedBtn(x.title,x.year,x.type||"movie"):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
       ${rs.limited&&rs.wideIso?actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"تذكير العام مفعّل — اضغط لإلغائه":"ذكّرني عند العام"):""}
-      ${isNew?"":(rs.iso||x.iso)?showBtn(x.title,x.year,x.type||"movie",x.dateLabel,releaseVenue(x)||""):pendingDateBtn()}
+      ${isNew?"":(rs.iso||x.iso)?showBtn(x.title,x.year,x.type||"movie",normalizeWideDateLabel(x.dateLabel),releaseVenue(x)||""):pendingDateBtn()}
     </span></li>`;}
 function comingSoonSection(){
   const venueOf=x=>x.venue||null;
@@ -17588,7 +17883,7 @@ function comingSoonSection(){
   const due=dueReminders();
   const rems=activeReminders().sort((a,b)=>String(a.iso||"9999").localeCompare(String(b.iso||"9999")));
   const remBanner=rems.length===1
-    ?`<button type="button" class="badge match rem-banner" data-view="calendar" aria-label="تذكيرك: ${esc(rems[0].title)} — افتح تقويمك لإدارته">🔔 تذكير: <bdi dir="ltr">${esc(rems[0].title)}</bdi> · ${esc(rems[0].dateLabel||dateLabelAr(rems[0].iso))} · ${countdownAr(rems[0].iso)}</button>`
+    ?`<button type="button" class="badge match rem-banner" data-view="calendar" aria-label="تذكيرك: ${esc(rems[0].title)} — افتح تقويمك لإدارته">🔔 تذكير: <bdi dir="ltr">${esc(rems[0].title)}</bdi> · ${esc(normalizeWideDateLabel(rems[0].dateLabel||dateLabelAr(rems[0].iso)))} · ${countdownAr(rems[0].iso)}</button>`
     :rems.length?`<button type="button" class="badge match rem-banner" data-view="calendar" aria-label="تذكيراتك (${rems.length}) — افتح تقويمك">🔔 ${rems.length} تذكير: ${rems.slice(0,3).map(r=>`<bdi dir="ltr">${esc(r.title)}</bdi>`).join(" · ")}${rems.length>3?" …":""} — افتح تقويمك</button>`:"";
   const grp=(key,items,isNew,title)=>items.length?`<div class="row-head"><h3 class="row-title">${glueEmoji(title.split(" — ")[0])} (${items.length})</h3>${viewAllBtn(key,title)}</div><ul class="hrow">${items.map(x=>releaseCard(x,isNew)).join("")}</ul>`:"";
   const upd=state.releasesCache?.fetchedAt
@@ -17942,7 +18237,7 @@ function newsStageBody(x){
   paras.push(x.category==="post"
     ?`يؤكد IMDb أن «${x.title}» في مرحلة ما بعد الإنتاج الآن؛ أي أن التصوير الأساسي انتهى، والعمل يمرّ بمراحل المونتاج والمؤثرات البصرية وتصميم الصوت والموسيقى حتى يصبح جاهزًا للعرض.`
     :`يؤكد IMDb أن «${x.title}» جارٍ تصويره الآن؛ أي أن التصوير الأساسي للعمل قائم حاليًا، ولم يدخل بعد مراحل المونتاج والمؤثرات والصوت التي تسبق العرض.`);
-  if(x.iso) paras.push(`موعد الإصدار المعلن: ${x.dateLabel||dateLabelAr(x.iso)} (${countdownAr(x.iso)})${x.venue==="streaming"?"، ويصل عبر البثّ":x.venue==="cinema"?"، ويُعرض في السينما":""}. وقد تتغير المواعيد قبل الإصدار.`);
+  if(x.iso) paras.push(`موعد الإصدار المعلن: ${normalizeWideDateLabel(x.dateLabel||dateLabelAr(x.iso))} (${countdownAr(x.iso)})${x.venue==="streaming"?"، ويصل عبر البثّ":x.venue==="cinema"?"، ويُعرض في السينما":""}. وقد تتغير المواعيد قبل الإصدار.`);
   else paras.push(`لم يُعلن موعد إصدار نهائي بعد${x.year?`، والعمل مدرج لسنة ${x.year}`:""}؛ وسيظهر الموعد هنا فور تأكيده من المصدر.`);
   if(gs.length||x.year) paras.push(`العمل ${typeAr}${gs.length?` من نوع ${gs.join(" و")}`:""}${x.year?`، وسنة إنتاجه ${x.year}`:""}.`);
   if(x.why&&x.why!==x.summary) paras.push(x.why);
@@ -17966,7 +18261,7 @@ function openNewsDetail(x){
   if(x.source) facts.push(["المصدر",x.source==="/Film"?"SlashFilm":x.source]);
   facts.push(x.stageStatus?["الحالة","حالة إنتاج مؤكدة من IMDb"]:["النشر",newsDateLabel(x.publishedAt)]);
   if(x.stageStatus) facts.push(["المرحلة",x.category==="post"?"ما بعد الإنتاج":"التصوير"]);
-  if(x.iso) facts.push(["موعد الإصدار",`${x.dateLabel||dateLabelAr(x.iso)} · ${countdownAr(x.iso)}`]);
+  if(x.iso) facts.push(["موعد الإصدار",`${normalizeWideDateLabel(x.dateLabel||dateLabelAr(x.iso))} · ${countdownAr(x.iso)}`]);
   if(x.venue) facts.push(["مكان العرض",x.venue==="streaming"?"بثّ":"سينما"]);
   const relGenres=rel?genresFor(rel.title,rel):[];
   if(relGenres.length) facts.push(["الأنواع",relGenres.join(" · ")]);
@@ -18482,7 +18777,7 @@ function trendingCard(x){
   const rs=releaseState(x.title,x.year,x);
   const released=rs.released;
   const rem=reminderFor(x.title,rs.year||x.year);
-  const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${esc(rs.year||x.year||"")}" data-rel-type="${esc(x.type||"movie")}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(dateLabelAr(rs.iso)):"موعد غير معلن بعد"}"`;
+  const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${esc(rs.year||x.year||"")}" data-rel-type="${esc(x.type||"movie")}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(rs.wideIso?wideDateLabelAr(rs.iso):(rs.wideIso?wideDateLabelAr(rs.iso):dateLabelAr(rs.iso))):"موعد غير معلن بعد"}"`;
   return `<li class="mini trend-card" data-rec-context="trending" data-card-title="${esc(x.title)}" data-card-year="${esc(x.year||"")}" data-card-type="${esc(x.type||"movie")}">
     <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${esc(x.year||"")}" data-open-type="${esc(x.type||"movie")}" aria-label="صفحة ${esc(x.title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="ltr" style="font-size:14px">${titleHtml(x.title)}</span>
@@ -18498,14 +18793,14 @@ function trendingCard(x){
     ${x.buzzNews?(x.buzzNewsKey?`<button type="button" class="badge match badge-link" data-news-open="${esc(x.buzzNewsKey)}" aria-label="افتح الخبر مترجمًا داخل التطبيق عن ${esc(x.title)}${x.buzzNewsHeadline?`: ${esc(x.buzzNewsHeadline)}`:""}">💬 في الأخبار${x.buzzNews>1?` (${x.buzzNews})`:""}</button>`:`<button type="button" class="badge match badge-link" data-view-all="newsAll" data-view-all-title="نبض الشاشة" aria-label="افتح أخبار اليوم عن ${esc(x.title)}">💬 في الأخبار${x.buzzNews>1?` (${x.buzzNews})`:""}</button>`):""}
     ${x.buzzAwards?(x.buzzAwardsKey?`<button type="button" class="badge match badge-link" data-news-open="${esc(x.buzzAwardsKey)}" aria-label="افتح خبر الجوائز مترجمًا داخل التطبيق عن ${esc(x.title)}${x.buzzAwardsHeadline?`: ${esc(x.buzzAwardsHeadline)}`:""}">🏆 في حديث الجوائز</button>`:`<button type="button" class="badge match badge-link" data-view-all="awards-headlines" data-view-all-title="حديث الجوائز" aria-label="افتح حديث الجوائز">🏆 في حديث الجوائز</button>`):""}
     ${x.buzzBox?`<button type="button" class="badge match badge-link" data-view-all="boxoffice-race" data-view-all-title="سباق نهاية الأسبوع" aria-label="افتح شباك التذاكر — ${esc(x.title)} في مركز شباك التذاكر ${x.buzzBox}">🎟️ شباك التذاكر: المركز <bdi dir="ltr">#${x.buzzBox}</bdi></button>`:""}
-    ${x.relStatus==="limited"&&x.relLimitedIso&&x.relIso?`<button type="button" class="badge match badge-link" data-view-all="coming-released" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">🆕 ${esc(dateLabelAr(x.relLimitedIso))} (محدود)</button><button type="button" class="badge match badge-link" data-view-all="coming-released" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">📅 عام ${esc(dateLabelAr(x.relIso))} · ${esc(countdownAr(x.relIso))}</button>`:x.relStatus?`<button type="button" class="badge match badge-link" data-view-all="${x.relStatus==="recent"||x.relStatus==="limited"?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">${x.relStatus==="limited"?`🆕 صدر محدودًا · عام ${dateLabelAr(x.relIso)}`:x.relStatus==="recent"?`🆕 صدر حديثًا · ${dateLabelAr(x.relIso)}`:x.relStatus==="soon"?`📅 يصدر قريبًا · ${dateLabelAr(x.relIso)}`:x.relStatus==="future"?`📅 يصدر ${dateLabelAr(x.relIso)}`:"📅 لم يصدر بعد — موعده غير معلن"}</button>`:""}
+    ${x.relStatus==="limited"&&x.relLimitedIso&&x.relIso?`<button type="button" class="badge match badge-link" data-view-all="coming-released" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">🆕 ${esc(dateLabelAr(x.relLimitedIso))} (محدود)</button><button type="button" class="badge match badge-link" data-view-all="coming-released" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">📅 ${esc(wideDateLabelAr(x.relIso))} · ${esc(countdownAr(x.relIso))}</button>`:x.relStatus?`<button type="button" class="badge match badge-link" data-view-all="${x.relStatus==="recent"||x.relStatus==="limited"?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">${x.relStatus==="limited"?`🆕 صدر محدودًا · ${wideDateLabelAr(x.relIso)}`:x.relStatus==="recent"?`🆕 صدر حديثًا · ${dateLabelAr(x.relIso)}`:x.relStatus==="soon"?`📅 يصدر قريبًا · ${dateLabelAr(x.relIso)}`:x.relStatus==="future"?`📅 يصدر ${dateLabelAr(x.relIso)}`:"📅 لم يصدر بعد — موعده غير معلن"}</button>`:""}
     ${x.taste?`<span class="badge match">⭐ من أنواعك المفضلة</span>`:""}
     ${!x.buzzNews&&!x.buzzAwards&&!x.buzzBox&&!x.relStatus&&!x.taste&&x.move==null&&!x.isNew?`<span class="badge match">${x.chart==="anime"?"🎌 من متصدّري الأنمي الآن":"🔥 من الأكثر رواجًا الآن"}</span>`:""}</span>
 
     <span class="mini-actions">
       ${inLib?actBtn(`disabled data-inlib-title="${esc(x.title)}" data-inlib-year="${esc(x.year||"")}" data-inlib-type="${esc(x.type||"movie")}"`,"✓","في قائمتك"):actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${esc(x.year||"")}" data-mini-type="${esc(x.type||"movie")}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${released?watchedBtn(x.title,x.year,x.type||"movie",x):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
-      ${released?"":rs.iso?showBtn(x.title,x.year,x.type||"movie",dateLabelAr(rs.iso),x.venue||""):pendingDateBtn()}
+      ${released?"":rs.iso?showBtn(x.title,x.year,x.type||"movie",(rs.wideIso?wideDateLabelAr(rs.iso):dateLabelAr(rs.iso)),x.venue||""):pendingDateBtn()}
     </span></li>`;
 }
 function trendingSection(){
@@ -18717,7 +19012,7 @@ function awardCard(x){
   const rs=releaseState(x.title,x.year,x);
   const released=rs.released;
   const rem=reminderFor(x.title,rs.year||x.year);
-  const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${esc(rs.year||x.year||"")}" data-rel-type="${esc(x.type||"movie")}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(dateLabelAr(rs.iso)):"موعد غير معلن بعد"}"`;
+  const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${esc(rs.year||x.year||"")}" data-rel-type="${esc(x.type||"movie")}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(rs.wideIso?wideDateLabelAr(rs.iso):(rs.wideIso?wideDateLabelAr(rs.iso):dateLabelAr(rs.iso))):"موعد غير معلن بعد"}"`;
   const lines=[...(x.awards&&x.awards.length?x.awards:[{person:x.person||null,cat:x.cat,ceremony:x.ceremony,status:x.status}])].sort((a,b)=>{
     const rank=v=>(v.status==="winner"?0:100)+(/أفضل فيلم|أفضل مسلسل/.test(v.cat||"")?0:/مخرج/.test(v.cat||"")?1:/ممثل|ممثلة|تمثيل/.test(v.cat||"")?2:3);
     return rank(a)-rank(b);
@@ -20020,8 +20315,12 @@ function upNextSection(){
 function calendarItems(){
   upgradePendingReminders();
   const today=localIsoDay();
-  const fromUpdates=releasesItems().filter(x=>x.iso&&daysUntil(x.iso)>=0) /* release TODAY belongs in the calendar that day, not dropped */
-    .map(x=>({title:x.title,originalTitle:x.originalTitle||null,iso:x.iso,venue:x.venue,stage:x.stage||null,
+  const fromUpdates=releasesItems()
+    .filter(x=>(x.wideIso&&daysUntil(x.wideIso)>=0)||(x.iso&&daysUntil(x.iso)>=0))
+    .map(x=>({title:x.title,originalTitle:x.originalTitle||null,
+      iso:x.wideIso&&daysUntil(x.wideIso)>=0?x.wideIso:x.iso,
+      limitedIso:x.limitedIso||null,wideIso:x.wideIso||null,
+      dateLabel:normalizeWideDateLabel(x.dateLabel),venue:x.venue,stage:x.stage||null,
       year:x.year||Number(x.iso.slice(0,4)),type:x.type||"movie",poster:x.poster||null,genres:x.genres||null,
       imdbId:x.imdbId||x.ext?.imdb||null,ext:x.ext||null,releaseDate:x.releaseDate||x.iso||null}));
   const fromReminders=(state.reminders||[])
@@ -20030,7 +20329,8 @@ function calendarItems(){
       year:r.year||(r.iso?Number(r.iso.slice(0,4)):null),type:r.type||"movie",reminder:true}));
   const fromWant=state.movies.filter(m=>m.status==="want")
     .map(m=>{ const rs=releaseState(m.title,m.year,m);
-      return rs.released?null:{title:m.title,originalTitle:m.originalTitle||null,iso:rs.iso,venue:"",stage:rs.stage,
+      return rs.released&&!rs.wideIso?null:{title:m.title,originalTitle:m.originalTitle||null,iso:rs.iso,
+        limitedIso:rs.limitedIso||null,wideIso:rs.wideIso||null,venue:"",stage:rs.stage,
         year:rs.year,type:m.type||"movie",poster:m.poster||null,genres:m.genres||null,fromLibrary:true,
         imdbId:m.imdbId||m.ext?.imdb||null,ext:m.ext||null,releaseDate:m.releaseDate||rs.iso||null}; })
     .filter(x=>x&&(!x.iso||x.iso>=today));
@@ -20051,7 +20351,7 @@ function calendarItems(){
       &&((p.iso&&x.iso&&p.iso===x.iso)
         ||(!p.iso||!x.iso)&&(!p.year||!x.year||Math.abs(p.year-x.year)<=1)));
     if(!prev){ merged.push({...x}); continue; }
-    for(const f of ["poster","genres","originalTitle","venue","stage","iso","type","imdbId","ext","releaseDate"])
+    for(const f of ["poster","genres","originalTitle","venue","stage","iso","limitedIso","wideIso","dateLabel","type","imdbId","ext","releaseDate"])
       if((prev[f]==null||prev[f]==="")&&x[f]!=null&&x[f]!=="") prev[f]=x[f];
     if(x.fromLibrary&&x.year) prev.year=x.year;
     if(x.reminder) prev.reminder=true;
@@ -20073,7 +20373,8 @@ function calendarSection(){
   const monthLabel=k=>k==="pending"?"⏳ موعد غير معلن بعد":(()=>{ const [y,m]=k.split("-").map(Number); return `${MONTHS_AR[m-1]} ${y}`; })();
   const row=x=>{
     const rem=reminderFor(x.title,x.year);
-    const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${esc(x.year||"")}" data-rel-type="${esc(x.type||"movie")}" data-rel-iso="${x.iso||""}" data-rel-label="${esc(dateLabelAr(x.iso))}"`;
+    const calLabel=x.iso?(x.wideIso&&x.iso===x.wideIso?wideDateLabelAr(x.iso):dateLabelAr(x.iso)):"موعد غير معلن بعد";
+    const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${esc(x.year||"")}" data-rel-type="${esc(x.type||"movie")}" data-rel-iso="${x.iso||""}" data-rel-label="${esc(calLabel)}"`;
     return `<li class="cal-row" data-card-title="${esc(x.title)}" data-card-year="${esc(x.year||"")}" data-card-type="${esc(x.type||"movie")}" data-card-imdb="${esc(x.imdbId||"")}">
       <button type="button" class="cal-poster" data-open-title="${esc(x.title)}" data-open-year="${esc(x.year||"")}" data-open-type="${esc(x.type||"movie")}" aria-label="صفحة ${esc(x.title)}" style="background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
         ${posterFor(x.title,x)?`<span class="mini-fall font-display" dir="ltr">${titleHtml(x.title)}</span>`:`<span class="mini-noposter-cover"><span aria-hidden="true">🎬</span><span>لم يُنشر ملصق رسمي بعد</span><span class="noposter-title" dir="auto">${titleHtml(x.title)}</span></span>`}
@@ -20083,9 +20384,9 @@ function calendarSection(){
         <button type="button" class="cal-title" dir="auto" data-open-title="${esc(x.title)}" data-open-year="${esc(x.year||"")}" data-open-type="${esc(x.type||"movie")}">${esc(x.title)}${x.year?` <span class="dim" dir="ltr">(${x.year})</span>`:""}</button>
         ${x.originalTitle&&x.originalTitle!==x.title?`<span class="dim cal-orig" dir="ltr">${esc(x.originalTitle)}</span>`:""}
         ${genreChips(x.title,x)}
-        <span class="cal-date"><span class="cal-when">📅 <bdi>${esc(x.iso?Number(x.iso.slice(8,10))+" "+MONTHS_AR[Number(x.iso.slice(5,7))-1]:dateLabelAr(x.iso))}</bdi></span>${x.iso?`<span class="cal-count">${countdownAr(x.iso)}</span>${x.venue==="streaming"||((x.type==="series"||x.type==="anime")&&x.venue!=="cinema")?`<span class="cal-venue">📺 بثّ</span>`:x.venue==="cinema"&&x.type==="movie"?`<span class="cal-venue">🎟️ سينما</span>`:""}`:`<span class="cal-count">سننبّهك حين يُعلن الموعد ويقترب</span>`}</span>
+        <span class="cal-date"><span class="cal-when">📅 <bdi>${esc(x.iso?Number(x.iso.slice(8,10))+" "+MONTHS_AR[Number(x.iso.slice(5,7))-1]+(x.wideIso&&x.iso===x.wideIso?" (عام)":""):dateLabelAr(x.iso))}</bdi></span>${x.iso?`<span class="cal-count">${countdownAr(x.iso)}</span>${x.venue==="streaming"||((x.type==="series"||x.type==="anime")&&x.venue!=="cinema")?`<span class="cal-venue">📺 بثّ</span>`:x.venue==="cinema"&&x.type==="movie"?`<span class="cal-venue">🎟️ سينما</span>`:""}`:`<span class="cal-count">سننبّهك حين يُعلن الموعد ويقترب</span>`}</span>
         <span class="cal-actions">
-          ${x.iso?`<button type="button" class="btn" data-showtimes data-show-title="${esc(x.title)}" data-show-year="${esc(x.year||"")}" data-show-type="${esc(x.type||"movie")}" data-show-date="${esc(dateLabelAr(x.iso))}" data-show-venue="${x.venue||""}">🗓 مواعيد العرض</button>`:""}
+          ${x.iso?`<button type="button" class="btn" data-showtimes data-show-title="${esc(x.title)}" data-show-year="${esc(x.year||"")}" data-show-type="${esc(x.type||"movie")}" data-show-date="${esc(calLabel)}" data-show-venue="${x.venue||""}">🗓 مواعيد العرض</button>`:""}
           <button type="button" class="btn${rem?" btn-accent":""}" data-rel-remind="1" ${relData} aria-pressed="${!!rem}" ${x.iso?"":'style="grid-column:1/-1"'} aria-label="${rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور"}: ${esc(x.title)}">🔔 <span class="card-act-lb">${rem?"مفعّل ✓":"ذكّرني"}</span></button>
         </span>
       </div>
@@ -20252,7 +20553,7 @@ function listsSection(){
     <button type="button" class="follow-poster" data-open-title="${esc(it.title)}" data-open-year="${esc(it.year||"")}" data-open-type="${esc(it.type||"movie")}" aria-label="صفحة ${esc(it.title)}">${posterImg(it.title,"follow-img",{...(libByTitle(it.title,it.year)||{}),year:it.year,type:it.type,poster:libByTitle(it.title,it.year)?.poster||it.poster||null})}<span class="tile-letter" dir="ltr">${esc(it.title[0]||"?")}</span></button>
     <span class="follow-meta"><button type="button" class="font-display" dir="ltr" data-open-title="${esc(it.title)}" data-open-year="${esc(it.year||"")}" data-open-type="${esc(it.type||"movie")}" style="background:none;border:0;color:inherit;font-size:17px;cursor:pointer;padding:0;text-align:left">${esc(it.title)}</button>
     <small>${it.year||""}${it.year?" · ":""}${TYPE_AR[it.type]||"فيلم"}${genreChips(it.title,it)}</small></span>
-    ${!rs.released?`<button type="button" class="btn follow-add" data-rel-remind="1" data-rel-title="${esc(it.title)}" data-rel-year="${esc(rs.year||it.year||"")}" data-rel-type="${esc(it.type||"movie")}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(dateLabelAr(rs.iso)):"موعد غير معلن بعد"}" aria-pressed="${!!rem}" aria-label="${rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور"}: ${esc(it.title)}">🔔 <span class="card-act-lb">${rem?"مفعّل ✓":"ذكّرني"}</span></button>`:""}
+    ${!rs.released?`<button type="button" class="btn follow-add" data-rel-remind="1" data-rel-title="${esc(it.title)}" data-rel-year="${esc(rs.year||it.year||"")}" data-rel-type="${esc(it.type||"movie")}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(rs.wideIso?wideDateLabelAr(rs.iso):(rs.wideIso?wideDateLabelAr(rs.iso):dateLabelAr(rs.iso))):"موعد غير معلن بعد"}" aria-pressed="${!!rem}" aria-label="${rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور"}: ${esc(it.title)}">🔔 <span class="card-act-lb">${rem?"مفعّل ✓":"ذكّرني"}</span></button>`:""}
     ${l?`<button type="button" class="btn follow-add" data-list-remove="${l.id}:${i}" aria-label="إزالة ${esc(it.title)} من قائمة «${esc(l.name)}» فقط">🗑 إزالة</button>`:""}</li>`; };
   if(open){
     const inList=new Set(open.items.map(x=>normTitle(x.title)));
@@ -20548,7 +20849,7 @@ function proxyImportUrl(key,account){
    users' titles to hosts they never chose and could win with
    stale/empty payloads. LEGACY_PROXY_URL remains only to migrate
    a stored old-default value to the current default. */
-const PROXY_ENDPOINTS=new Set(["/health","/resolve","/watchlist","/ratings","/list","/letterboxd","/rottentomatoes","/tmdb","/trakt","/anilist","/mal","/ratings-lookup","/resolve-user","/where","/poster","/trailer","/watched","/search","/releases","/news","/news-article","/trending","/awards","/boxoffice","/onthisday","/title-info","/person","/episodes","/genre","/translate","/reviews","/related","/cards","/detail"]);
+const PROXY_ENDPOINTS=new Set(["/health","/resolve","/watchlist","/ratings","/list","/letterboxd","/rottentomatoes","/tmdb","/trakt","/anilist","/mal","/ratings-lookup","/ratings-batch","/resolve-user","/where","/poster","/trailer","/watched","/search","/releases","/news","/news-article","/trending","/awards","/boxoffice","/onthisday","/title-info","/person","/episodes","/genre","/translate","/reviews","/related","/cards","/detail"]);
 function proxyHostChain(url){
   let origin=""; try{origin=normalizeProxyUrl(new URL(url).origin)}catch{}
   return [origin||proxyBase()];
@@ -20723,7 +21024,7 @@ async function fetchProxyJson(url,timeoutMs=20000,opts={}){
        where/episodes. Root: while detail/person is open it owns
        the network — every non-detail heavy proxy read waits for
        close; detail calls queue by priority, bundle first. */
-    if(!opts.detail&&["/cards","/poster","/genre","/releases","/news","/trending","/awards","/boxoffice","/onthisday","/ratings-lookup","/title-info","/episodes","/where","/reviews","/related"].includes(parsed.pathname)){
+    if(!opts.detail&&!opts.foreground&&["/cards","/poster","/genre","/releases","/news","/trending","/awards","/boxoffice","/onthisday","/ratings-lookup","/ratings-batch","/title-info","/episodes","/where","/reviews","/related"].includes(parsed.pathname)){
       const _gate0=Date.now();
       while(detailIsOpen(document.querySelector("#detail"))&&!opts.signal?.aborted&&Date.now()-_gate0<15000)
         await new Promise(r=>setTimeout(r,1000)); /* bounded gate: background never starves/deadlocks indefinitely */
@@ -20732,7 +21033,7 @@ async function fetchProxyJson(url,timeoutMs=20000,opts={}){
        slow bundle/section starve every later section until تعذّر.
        Detail sections run parallel, each own Worker budget; bundle
        is one call, fallbacks race it after 15s (detailSection). */
-    if(opts.detail&&["/title-info","/where","/episodes","/ratings-lookup","/reviews","/related"].includes(parsed.pathname)){
+    if(opts.detail&&!opts.foreground&&["/title-info","/where","/episodes","/ratings-lookup","/reviews","/related"].includes(parsed.pathname)){
       const prev=_detailHeavyChain; let release; _detailHeavyChain=new Promise(r=>release=r);
       try{ await prev.catch(()=>{}); return await oneHost(host); }
       finally{ release(); }
@@ -20776,147 +21077,110 @@ function ratingsUniverse(){
  const map=new Map();
  const add=(title,year,type,prio,alt)=>{ if(!title)return; const k=ratingsKey(title,year,type);
    const old=map.get(k); if(!old||prio<old.prio) map.set(k,{title:canonTitle(title),year:year||null,type:type||"movie",prio,alt:alt||old?.alt||null}); };
- /* v123 (Ahmad 01:44): auto-feed releases (Frisco King, Give Me Some
-    Sugah, Ted Animated, Unaccustomed Earth) were NEVER in the ratings
-    queue — only the embedded UPDATES seed was — so their RT/LB stayed
-    «—» although the proxy already returns them. Queue every displayed
-    release first, recent before upcoming. */
+ /* v356 background attention order (visible/next-row work is
+    visibleDirect, detail is tier 1): library/list/following works
+    and watched/diary first, then home sections likely reached,
+    then deep unseen inventory only at idle. DOM cards are not
+    scanned here: displayed cards already entered visibleDirect,
+    and news/person rows must not consume ratings work. */
+ state.movies.forEach(m=>add(m.title,m.year,m.type,2,m.originalTitle));
+ (state.customLists||[]).forEach(l=>(l.items||[]).forEach(x=>add(x.title,x.year,x.type,2,x.originalTitle)));
+ (state.watchedSet||[]).forEach(x=>add(x.title,x.year,x.type,2,x.originalTitle));
+ (state.diary||[]).forEach(x=>add(x.title,x.year,x.type,2,x.originalTitle));
+ (state.top4||[]).forEach(x=>add(x?.title,x?.year,x?.type,2,x?.originalTitle));
  try{ const today=localIsoDay();
-   releasesItems().forEach(x=>add(x.title,x.year,x.type,x.iso&&x.iso<=today?0:1,x.originalTitle)); }catch{}
- UPDATES.forEach(u=>add(u[0],u[4],"movie",1));
- state.movies.forEach(m=>add(m.title,m.year,m.type,2));
- (state.recs||[]).forEach(r=>add(r.title,r.year,r.type,2));
- Object.values(REC_POOL).flat().forEach(([t,y,ty])=>add(t,y,ty,3));
- CATALOG.forEach(([t,y,ty])=>add(t,y,ty,4));
- ARAB_ASIAN_POOL.forEach(([t,y,ty])=>add(t,y,ty,4));
- ANIMATION_POOL.forEach(([t,y,ty])=>add(t,y,ty,4));
- ONBOARD_FAVS.forEach(([t,y,ty])=>add(t,y,ty,4));
- (state.customLists||[]).forEach(l=>(l.items||[]).forEach(x=>add(x.title,x.year,x.type,3)));
- (state.watchedSet||[]).forEach(x=>add(x.title,x.year,x.type,3));
- /* v168 (Ahmad 16:21 «ومفيش تقييم»): awards/trending titles were
-    NEVER in the ratings queue (Sinners, Possible Love, All of a
-    Sudden stayed «—» forever). General rule: every title the app
-    can display enters the queue — awards record, trending charts,
-    and literally every card currently in the DOM, visible first. */
- try{ mergeAwardTitles(AWARDS_RECORD).forEach(x=>add(x.title,x.year,x.type,0)); }catch{}
+   releasesItems().forEach(x=>add(x.title,x.year,x.type,x.iso&&x.iso<=today?3:4,x.originalTitle)); }catch{}
+ UPDATES.forEach(u=>add(u[0],u[4],"movie",4));
+ (state.recs||[]).forEach(r=>add(r.title,r.year,r.type,3,r.originalTitle));
+ try{ mergeAwardTitles(AWARDS_RECORD).forEach(x=>add(x.title,x.year,x.type,4)); }catch{}
  try{ const tc=state.trendingCache||{};
    [...(tc.movies||[]),...(tc.series||[]),...(tc.anime||[])]
-     .forEach(x=>add(x.title,x.year,x.type,0)); }catch{}
- try{ boxOfficeItems().forEach(x=>add(x.title,x.year,"movie",0)); }catch{}
- try{ onThisDayItems().forEach(x=>add(x.title,x.year,x.type,0)); }catch{}
- try{ document.querySelectorAll("[data-card-title]").forEach(el=>
-   add(el.dataset.cardTitle,Number(el.dataset.cardYear)||null,el.dataset.cardType||"movie",0)); }catch{}
+     .forEach(x=>add(x.title,x.year,x.type,4,x.originalTitle)); }catch{}
+ try{ boxOfficeItems().forEach(x=>add(x.title,x.year,"movie",4)); }catch{}
+ try{ onThisDayItems().forEach(x=>add(x.title,x.year,x.type,4)); }catch{}
+ Object.values(REC_POOL).flat().forEach(([t,y,ty])=>add(t,y,ty,4));
+ CATALOG.forEach(([t,y,ty])=>add(t,y,ty,5));
+ ARAB_ASIAN_POOL.forEach(([t,y,ty])=>add(t,y,ty,5));
+ ANIMATION_POOL.forEach(([t,y,ty])=>add(t,y,ty,5));
+ ONBOARD_FAVS.forEach(([t,y,ty])=>add(t,y,ty,5));
  return [...map.values()];
 }
 async function fillRtLb(){
  if(rtLbRunning||!navigator.onLine)return;
- if(window.__mmzMotionBusy&&window.__mmzMotionBusy(900)){ scheduleRtLb(1500); return; } /* visible ratings already served by visibleDirect; this scan never fights scroll */
- if(detailIsOpen(document.querySelector("#detail"))){ scheduleRtLb(15000); return; } /* background ratings scan starved detail sections */
+ if(window.__mmzMotionBusy&&window.__mmzMotionBusy(900)){ scheduleRtLb(1500); return; }
+ if(detailIsOpen(document.querySelector("#detail"))){ scheduleRtLb(15000); return; }
  const now=Date.now();
- /* Visible fast lane BEFORE the 1261-title universe scan: Chef /
-    Ted Lasso sat «—» behind the whole pool although their ratings
-    exist. What Ahmad sees fetches first, paints in place. */
- try{ const vh0=window.innerHeight||800, seen0=new Set(), vis=[];
-   document.querySelectorAll("[data-card-title]").forEach(el=>{
-     const t=el.dataset.cardTitle,y=Number(el.dataset.cardYear)||null,ty=el.dataset.cardType||"movie";
-     const k=ratingsKey(t,y,ty); if(!t||seen0.has(k)) return;
-     const r=el.getBoundingClientRect();
-     if(r.bottom<0||r.top>vh0+200||r.right<0||r.left>(window.innerWidth||400)) return;
-     const m=mergedRatings(t,y); if(m.imdb!=null&&m.rt!=null&&m.lb!=null) return;
-     const c=ratingsCacheEntry(t,y,ty);
-     /* an all-null checked stamp (transient/partial miss) must not
-        lock a visible card at «—» for 30 minutes: Chef/Ted Lasso
-        ratings exist live. One bypass per title per session. */
-     const allNull=m.imdb==null&&m.rt==null&&m.lb==null;
-     window.__mmzRatingsBypass=window.__mmzRatingsBypass||new Set();
-     if(c?.checked&&now-c.checked<30*60e3&&c.v>=222
-       &&(!allNull||window.__mmzRatingsBypass.has(k))) return;
-     if(allNull) window.__mmzRatingsBypass.add(k);
-     seen0.add(k); vis.push({t,y,ty,imdb:el.dataset.cardImdb||null,d:Math.abs((r.top+r.bottom)/2-vh0/2)}); });
-   vis.sort((a,b)=>a.d-b.d);
-   const lane=vis.slice(0,24);
-   if(lane.length){ rtLbRunning=true; let li=0;
-     const lw=async()=>{ while(li<lane.length){ const x=lane[li++];
-       await fetchRatingsFor(x.t,x.y,x.ty,x.imdb).catch(()=>null); } };
-     await Promise.all([lw(),lw(),lw(),lw()]); rtLbRunning=false; }
- }catch{ rtLbRunning=false; }
- const need=x=>{
-   const r=mergedRatings(x.title,x.year);
-   if(r.imdb!=null&&r.rt!=null&&r.lb!=null
-     &&r.imdbVotes!=null&&r.rtVotes!=null&&r.lbVotes!=null){
-     const c=ratingsCacheEntry(x.title,x.year,x.type);
-     return !c||!c.checked||now-c.checked>30*864e5; }
-   /* score present, rater count missing (RT count was null from the
-      old proxy): fall through to the missing-data retry cadence
-      instead of locking the tile count-less for 30 days. */
-   const c=ratingsCacheEntry(x.title,x.year,x.type);
-   const lib=libByTitle(x.title,x.year);
-   const checked=Math.max(c?.checked||0,(lib?.rtLbV>=222&&lib?.rtLbChecked)||0);
-   /* v123: stored missing retried at once; very new releases gain
-      scores within hours, so missing there retries every 6h. */
-   /* v170: missing locked 24h for library — one transient miss =
-      «—» all day. Retry 30min visible/library, 6h deep pool. */
-   return !checked||c?.v<222||now-checked>(x.prio<=2?30*60e3:6*3600e3); };
- /* 2026-12-25 ratings late: fetching is async and painting is
-    in-place per title — deferring the whole batch while Ahmad
-    scrolls only made visible «—» linger. Scan stays chunked. */
+ const idleDeep=now-(window.__mmzLastInteractAt||0)>15000;
  const universe=ratingsUniverse(), all=[];
- for(let s=0;s<universe.length;s+=250){ /* v140 chunked scan */
-   for(const x of universe.slice(s,s+250)) if(need(x)) all.push(x);
+ for(let s=0;s<universe.length;s+=250){
+   for(const x of universe.slice(s,s+250)){
+     if(x.prio>=5&&!idleDeep) continue;
+     const absentMs=x.prio<=2?30*60e3:x.prio<=4?2*3600e3:6*3600e3;
+     const failedMs=x.prio<=2?30*60e3:x.prio<=4?2*3600e3:6*3600e3;
+     const need=missingRatingSources(x.title,x.year,x.type,null,
+       {votes:x.prio<=2,absentMs,failedMs});
+     /* Legacy all-null checked stamps must not lock library/home
+        works forever; source-state entries govern new retries. */
+     const c=ratingsCacheEntry(x.title,x.year,x.type);
+     const legacyDue=!c?.sourceStates&&(!c?.checked||c.v<222
+       ||now-c.checked>(x.prio<=2?30*60e3:6*3600e3));
+     if(need.length&&(legacyDue||c?.sourceStates))
+       all.push({...x,need,absentMs,failedMs});
+   }
    if(s+250<universe.length){ await yieldFrame();
      if(window.__mmzMotionBusy&&window.__mmzMotionBusy(900)){
        scheduleRtLb(1500); return; } } }
- if(!all.length){rtLbProgress(0,0);scheduleRtLb(60000);return;}
- /* v123 visible-first by viewport distance, like posters/synopses */
- const vh=window.innerHeight||800, dist=new Map();
- document.querySelectorAll("[data-card-title]").forEach(el=>{ const r=el.getBoundingClientRect();
-   if(r.bottom<-600||r.top>vh+600) return;
-   const k=normTitle(el.dataset.cardTitle), d=Math.abs(r.top-vh/2);
-   if(!dist.has(k)||d<dist.get(k)) dist.set(k,d); });
- const todo=[...all].sort((a,b)=>{
-   const da=dist.get(normTitle(a.title)), db=dist.get(normTitle(b.title));
-   if(da!=null||db!=null) return (da??1e9)-(db??1e9);
-   return a.prio-b.prio; }).slice(0,8); /* v341: deep-pool background ratings are capped; visible lane above stays foreground */
- rtLbRunning=true; let changed=false,done=0,failed=false;
- rtLbProgress(0,todo.length); /* batch progress, not 12/1262 universe flood */
- const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
- let i=0;
- const worker=async()=>{
-  while(i<todo.length){ /* one failure never stops the batch */
-   const x=todo[i++];
-   try{
-    const lib0=libByTitle(x.title,x.year);
-    const primary=titleAliases(x.title)[1]||x.title;
-    const altName=x.alt||lib0?.originalTitle||(primary!==x.title?x.title:null); const altQ=altName&&altName!==primary?`&alt=${enc(altName)}`:"";
-    const j=await fetchProxyJson(`${base}/ratings-lookup?title=${enc(primary)}&year=${x.year||""}&type=${x.type||"movie"}${altQ}&id=${enc(imdbIdOf(lib0)||"")}`,30000);
-    const k=ratingsKey(x.title,x.year,x.type,lib0);
-    const c=ratingsCacheEntry(x.title,x.year,x.type,lib0)||{};
-    applyRatingsPayload(c,j);
-    c.checked=proxyPartial(j)?now-(6*3600e3-30*60e3)
-      :(j.imdb==null&&j.rt==null&&j.lb==null)?now-(6*3600e3-30*60e3):now;
-    c.partial=proxyPartial(j); if(c.partial)c.partialAt=now; else delete c.partialAt;
-    c.v=222; ratingsCache[k]=c; aliasRatingsEntry(x.title,x.year,x.type,c);
-    const lib=libByTitle(x.title,x.year);
-    if(lib){ if(j.imdb!=null)lib.imdb=j.imdb;
-      if(j.rt!=null){lib.rt=j.rt;lib.rtKind=j.rtKind||"critics";} if(j.lb!=null)lib.lb=j.lb;
-      if(j.ext)lib.ext={...(lib.ext||{}),...j.ext};
-      lib.rtLbChecked=now; lib.rtLbV=222; }
-    changed=true;
-    paintRatings(x.title,x.year); // v83: in place, per title, as it lands
-   }catch{ failed=true; }
-   done++; rtLbProgress(done,todo.length);
-  }
- };
- await Promise.all([worker(),worker(),worker(),worker()]);
- rtLbRunning=false;
- /* v83 (Ahmad): NEVER re-render for fetched ratings — values were
-    already painted in place above; persist silently only. Scroll,
-    focus, keyboard and open dialogs are untouched. */
- if(changed){ persistRatingsCache(); saveKeys({movies:state.movies}); } /* v138: no full save/merge per batch */
- setTimeout(()=>{if(!rtLbRunning)rtLbProgress(0,0);},2500);
- /* background scan yields while visible cards still miss ratings:
-    flooding 1262 titles starved the visible Chef/Ted Lasso fetch */
- scheduleRtLb(all.length>todo.length?(document.querySelector("[data-card-title]")?15000:700):60000);
+ if(!all.length){rtLbProgress(0,0);scheduleRtLb(idleDeep?60000:15000);return;}
+ all.sort((a,b)=>a.prio-b.prio);
+ const todo=all.slice(0,24);
+ rtLbRunning=true;
+ rtLbProgress(0,todo.length);
+ let doneWorks=new Set();
+ try{
+   /* Background lanes are source-separated too: one slow source
+      never delays painting the other two, and only missing
+      sources travel. */
+   await Promise.all(RATING_SOURCES.map(async source=>{
+     const queue=todo.filter(x=>x.need.includes(source));
+     let rest=queue;
+     for(let round=0;round<3&&rest.length;round++){
+       const batch=rest.slice(0,12);
+       try{
+         const out=await fetchRatingsBatch(source,batch,
+           {failedMs:batch[0]?.failedMs,absentMs:batch[0]?.absentMs});
+         const answered=out.answered||new Set();
+         batch.forEach(x=>{ if(answered.has(posterIdentityKey(x.title,x.year,x.type)))
+           doneWorks.add(posterIdentityKey(x.title,x.year,x.type)); });
+         rest=[...batch.filter(x=>
+           !answered.has(posterIdentityKey(x.title,x.year,x.type))),
+           ...rest.slice(batch.length)];
+       }catch{ break; }
+       if(detailIsOpen(document.querySelector("#detail"))
+         ||(window.__mmzMotionBusy&&window.__mmzMotionBusy(900))) break;
+     }
+   }));
+   /* Alternate-name chase is bounded background healing: at most
+      two library/home works per cycle, missing source only. */
+   let chases=0;
+   for(const x of todo){
+     if(chases>=2||x.prio>4) break;
+     for(const source of x.need){
+       const c=ratingsCacheEntry(x.title,x.year,x.type)||{};
+       if(c.sourceStates?.[source]==="failed"
+         &&(c.sourceFails?.[source]||0)>=2&&chases<2){
+         chases++;
+         await fetchRatingsFor(x.title,x.year,x.type,null,false,
+           {need:[source],skipBatch:true,force:true,
+            failedMs:x.failedMs,absentMs:x.absentMs}).catch(()=>null);
+       }
+     }
+   }
+ }finally{
+   rtLbRunning=false;
+   rtLbProgress(doneWorks.size,todo.length);
+   setTimeout(()=>{if(!rtLbRunning)rtLbProgress(0,0);},2500);
+ }
+ scheduleRtLb(all.length>todo.length?15000:idleDeep?60000:15000);
 }
 let rtLbTimer=null;
 function scheduleRtLb(ms){ clearTimeout(rtLbTimer);
@@ -22010,7 +22274,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       ?`<button type="button" class="btn lib-act btn-watched-on" data-unmark-watched="${esc(title)}" data-watched-year="${esc(year)}" aria-pressed="true" title="شاهدته — اضغط للإلغاء" aria-label="شاهدته — اضغط للإلغاء وإخراجه من خانة شاهدته: ${esc(title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("eye")}</span><span class="lib-act-lb">شاهدته</span></button>`
       :(!releaseState(title,year?Number(year):null).released
         ?(()=>{ const rs=releaseState(title,year?Number(year):null), rem=reminderFor(title,rs.year||(year?Number(year):null));
-          return `<button type="button" class="btn lib-act" data-rel-remind="1" data-rel-title="${esc(title)}" data-rel-year="${esc(rs.year||year)}" data-rel-type="${esc(type)}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(dateLabelAr(rs.iso)):"موعد غير معلن بعد"}" aria-pressed="${!!rem}" aria-label="${rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور"}: ${esc(title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("bell")}</span><span class="lib-act-lb">${rem?"مفعّل ✓":"ذكّرني"}</span></button>`; })()
+          return `<button type="button" class="btn lib-act" data-rel-remind="1" data-rel-title="${esc(title)}" data-rel-year="${esc(rs.year||year)}" data-rel-type="${esc(type)}" data-rel-iso="${rs.iso||""}" data-rel-stage="${rs.stage||""}" data-rel-label="${rs.iso?esc(rs.wideIso?wideDateLabelAr(rs.iso):(rs.wideIso?wideDateLabelAr(rs.iso):dateLabelAr(rs.iso))):"موعد غير معلن بعد"}" aria-pressed="${!!rem}" aria-label="${rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور"}: ${esc(title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("bell")}</span><span class="lib-act-lb">${rem?"مفعّل ✓":"ذكّرني"}</span></button>`; })()
         :`<button type="button" class="btn lib-act" data-mark-watched="${esc(title)}" data-watched-year="${esc(year)}" data-watched-type="${esc(type)}" aria-pressed="false" aria-label="شاهدته: ${esc(title)}"><span class="lib-act-ic" aria-hidden="true">${actIcon("eye")}</span><span class="lib-act-lb">شاهدته</span></button>`);
     const fresh=tmp.firstElementChild; b.replaceWith(fresh); wire(card);
     const badge=card.querySelector(".watched-badge");
@@ -23809,9 +24073,9 @@ idleLater(()=>mmzGuard("cal-notice",()=>{ if(!sessionStorage.getItem("mmz-cal-no
       return n!==null&&n>=-1&&n<=14; })
     .sort((a,b)=>String(a.iso).localeCompare(String(b.iso)));
   if(soon.length){ const nx=soon[0], n=daysUntil(nx.iso);
-    const head=n===0?`🎉 صدر اليوم في تقويمك: ${nx.title} · ${dateLabelAr(nx.iso)}`
-      :n===-1?`🎉 صدر أمس في تقويمك: ${nx.title} · ${dateLabelAr(nx.iso)}`
-      :`📅 قريبًا في تقويمك: ${nx.title} · ${dateLabelAr(nx.iso)} · ${countdownAr(nx.iso)}`;
+    const head=n===0?`🎉 صدر اليوم في تقويمك: ${nx.title} · ${nx.wideIso&&nx.iso===nx.wideIso?wideDateLabelAr(nx.iso):dateLabelAr(nx.iso)}`
+      :n===-1?`🎉 صدر أمس في تقويمك: ${nx.title} · ${nx.wideIso&&nx.iso===nx.wideIso?wideDateLabelAr(nx.iso):dateLabelAr(nx.iso)}`
+      :`📅 قريبًا في تقويمك: ${nx.title} · ${nx.wideIso&&nx.iso===nx.wideIso?wideDateLabelAr(nx.iso):dateLabelAr(nx.iso)} · ${countdownAr(nx.iso)}`;
     setTimeout(()=>notify(`${head}${soon.length>1?` · و${soon.length-1} أخرى`:""}`,
     {label:"افتح تقويمك",run:()=>openView("calendar","calendar")}),900); }
 } }),6000);
