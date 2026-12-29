@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v351-2026-12-29";
+const VERSION = "v352-2026-12-29";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -411,7 +411,7 @@ body.drawer-open{overscroll-behavior:none}
 .where-sheet{z-index:910!important}
 .hrow,.list2{touch-action:pan-x pan-y}
 .mini,.pcard{content-visibility:visible}
-.lib-card,.watched-card{content-visibility:auto;contain-intrinsic-size:auto 540px}
+.lib-card,.watched-card{content-visibility:visible} /* v352: estimated 540px intrinsic size changed card shape mid-scroll */
 .card-leaving{overflow:hidden!important}
 .card-collapse{transition:width .24s ease,min-width .24s ease,max-width .24s ease,height .24s ease,padding .24s ease,margin .24s ease,opacity .2s ease!important}
 @media(prefers-reduced-motion:reduce){.card-collapse{transition:none!important}}
@@ -908,7 +908,7 @@ details>summary{color:#ffe1a0}
 .award-card .award-badge{flex:0 0 26px;height:26px;min-height:26px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
 .award-card .award-cats{flex:1 1 auto;display:flex;flex-direction:column;gap:5px}
 .award-card .award-cat-line{flex:1 1 0;justify-content:center}
-.award-card .genre-chips.genre-empty{display:flex!important;flex:0 0 22px!important;height:22px!important;min-height:22px!important}
+.award-card .genre-chips.genre-empty{display:flex!important;flex:0 0 30px!important;height:30px!important;min-height:30px!important} /* v352: same reserved height as arrived genre chips */
 .award-card .card-syn,.award-card:has(>.my-rating-box)>.card-syn{flex:0 0 54px!important;height:54px!important;min-height:54px!important;max-height:54px!important;-webkit-line-clamp:3!important;line-clamp:3!important}
 .award-card .mini-actions,.sec-grid .award-card .mini-actions,.hrow .award-card .mini-actions{margin-top:0!important}
 /* v175 (Ahmad 20:00-20:02, Sentimental Value + Widow's Bay):
@@ -4446,6 +4446,38 @@ function restoreScrollAnchor(a){
     return 1; /* pixel fallback only; card may still land */
   }catch{ return false; }
 }
+/* v352 (Ahmad 2026-12-29 «في عناصر بيتم اعادة رسمها شكلها بيتغير
+   وبتعمل لاج»): a feed landing rebuilt its whole section even when
+   the generated HTML was byte-identical — every poster img was
+   recreated (decode + fit queues), titles refitted, shape flickered.
+   One signature guard for every section/view-all repaint, and when
+   content DID change, loaded poster nodes transplant as-is so no
+   poster re-decodes or changes shape in front of the user. */
+const _mmzHtmlSig=html=>{ let h=5381; const t=String(html||"");
+  for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0;
+  return t.length+":"+(h>>>0).toString(36); };
+function _mmzTransplantPosters(oldRoot,fresh){
+  try{
+    const key=img=>[img.dataset.posterTitle||"",img.dataset.posterYear||"",
+      img.dataset.posterType||"",img.getAttribute("src")||""].join("|");
+    const pool=new Map();
+    oldRoot.querySelectorAll("img[data-poster-title]").forEach(img=>{
+      if(!img.complete||!img.naturalWidth) return;
+      const k=key(img); if(!pool.has(k)) pool.set(k,[]); pool.get(k).push(img); });
+    if(!pool.size) return;
+    fresh.querySelectorAll("img[data-poster-title]").forEach(img=>{
+      const q=pool.get(key(img)); if(q&&q.length) img.replaceWith(q.shift()); });
+  }catch{} }
+function repaintViewAllBody(body){
+  if(!body) return false;
+  const html=viewAllSection(), sig=_mmzHtmlSig(html);
+  if(body.dataset.mmzSig===sig) return false;
+  const st=body.scrollTop;
+  const tmp=document.createElement("div"); tmp.innerHTML=html;
+  _mmzTransplantPosters(body,tmp);
+  body.replaceChildren(...tmp.childNodes);
+  body.dataset.mmzSig=sig; wire(body); body.scrollTop=st;
+  return true; }
 function refreshSectionById(id,htmlFn,opts){
   const el=document.getElementById(id);
   if(!el){
@@ -4471,8 +4503,11 @@ function refreshSectionById(id,htmlFn,opts){
      first visible card changed that key and the row snapped back
      to scrollLeft 0 — the first card of the list. */ 
   const rowScrolls=anchor?[...el.querySelectorAll(".hrow")].map(r=>r.scrollLeft):null;
-  const tmp=document.createElement("div"); tmp.innerHTML=htmlFn();
+  const _html=htmlFn(), _sig=_mmzHtmlSig(_html);
+  if(el.dataset.mmzSig===_sig) return true; /* identical: no redraw at all */
+  const tmp=document.createElement("div"); tmp.innerHTML=_html;
   const fresh=tmp.firstElementChild; if(!fresh) return false;
+  fresh.dataset.mmzSig=_sig; _mmzTransplantPosters(el,fresh);
   el.replaceWith(fresh); purgeExcludedCards(fresh); wire(fresh);
   if(rowScrolls) fresh.querySelectorAll(".hrow").forEach((r,i)=>{
     if(rowScrolls[i]) r.scrollLeft=rowScrolls[i]; });
@@ -6631,12 +6666,13 @@ function updateStatsInPlace(){
   const rated=state.movies.filter(m=>m.rating);
   const avg=rated.length?(rated.reduce((a,m)=>a+m.rating,0)/rated.length).toFixed(1):"—";
   const set=(nav,val,label)=>{ const b=document.querySelector(`[data-stat-nav="${nav}"]`);
-    if(!b) return; const v=b.querySelector("b"); if(v) v.textContent=val;
+    if(!b) return; const v=b.querySelector("b");
+    if(v&&v.textContent!==String(val)) v.textContent=val;
     if(label) b.setAttribute("aria-label",label); };
   set("watched",watchedCount(),`شاهدته: ${watchedCount()} — انتقل إلى خانة شاهدته`);
   set("want",state.movies.filter(m=>m.status==="want").length,`في قائمة المشاهدة: ${state.movies.filter(m=>m.status==="want").length} — انتقل إلى قائمة المشاهدة`);
   const prof=document.querySelector('[data-stat-nav="profile"] b');
-  if(prof) prof.textContent=avg;
+  if(prof&&prof.textContent!==avg) prof.textContent=avg;
   set("rated",rated.length,`قيّمتها: ${rated.length} — افتح العناوين التي قيّمتها`);
   const pending=state.showSyncBadge?state.sync.filter(i=>i.status==="pending").length:0;
   const gear=document.querySelector(".top-gear");
@@ -6650,7 +6686,8 @@ function updateStatsInPlace(){
     if(tb){ if(pending) tb.textContent=pending; else tb.remove(); }
     tab.setAttribute("aria-label",pending?`المزامنة — ${pending} في الانتظار`:"المزامنة"); }
   const wc=document.querySelector("#watched .card-head-count, #watched h2 + b");
-  if(wc) wc.textContent=`${watchedCount()} عنوان`;
+  if(wc){ const _wt=`${watchedCount()} عنوان`;
+    if(wc.textContent!==_wt) wc.textContent=_wt; }
 }
 /* Refresh ONE home section (watched/library) in place. If it sits
    above the viewport, compensate scroll by its height delta in the
@@ -6661,8 +6698,11 @@ function refreshSectionInPlace(id,htmlFn,actedCard){
   if(el.hasAttribute("data-defer-section")) return false; // boot fill will paint fresh state
   const beforeH=el.offsetHeight, beforeTop=el.getBoundingClientRect().top;
   const rowScrolls=[...el.querySelectorAll(".hrow")].map(r=>r.scrollLeft);
-  const tmp=document.createElement("div"); tmp.innerHTML=htmlFn();
+  const _html=htmlFn(), _sig=_mmzHtmlSig(_html);
+  if(el.dataset.mmzSig===_sig) return false;
+  const tmp=document.createElement("div"); tmp.innerHTML=_html;
   const fresh=tmp.firstElementChild; if(!fresh) return false;
+  fresh.dataset.mmzSig=_sig; _mmzTransplantPosters(el,fresh);
   el.replaceWith(fresh);
   fresh.querySelectorAll(".hrow").forEach((r,i)=>{ if(rowScrolls[i]) r.scrollLeft=rowScrolls[i]; });
   const delta=fresh.offsetHeight-beforeH;
@@ -10012,7 +10052,8 @@ function paintRatings(title,year){
       const key=cell.dataset.rateService, val=ratingText(key,r), b=cell.querySelector("[data-rate-value]");
       const shown=val.replace(/^★/,""); if(b&&b.textContent!==shown) b.textContent=shown;
       const label=key==="imdb"?"IMDb من 10":key==="rottentomatoes"?"Rotten Tomatoes":"Letterboxd من 5";
-      cell.setAttribute("aria-label",label+": "+val);
+      const _al=label+": "+val;
+      if(cell.getAttribute("aria-label")!==_al) cell.setAttribute("aria-label",_al);
     });
   });
   document.querySelectorAll(`[data-detail-ratings-title=${JSON.stringify(t)}]`).forEach(box=>{
@@ -10045,7 +10086,8 @@ function paintRatings(title,year){
     if(normTitle(canonTitle(cell.dataset.filmRateTitle))!==t) return;
     const y=cell.dataset.filmRateYear;
     if(y&&year&&Number(y)!==Number(year)) return;
-    if(r.imdb!=null){ cell.innerHTML=`${brandIcon("imdb")}<b>★ ${Number(r.imdb).toFixed(1)}/10</b>`;
+    if(r.imdb!=null){ const _h=`${brandIcon("imdb")}<b>★ ${Number(r.imdb).toFixed(1)}/10</b>`;
+      if(cell.innerHTML!==_h) cell.innerHTML=_h;
       cell.setAttribute("aria-label",`تقييم IMDb ${Number(r.imdb).toFixed(1)} من 10`); } });
   /* Episode page (Ahmad 2026-12-28 20:03): tiles match the work
      page — IMDb is the EPISODE's own rating, Rotten Tomatoes and
@@ -17647,7 +17689,7 @@ function repaintNewsSurfaces(){
   if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
   if(state.view==="viewAll"&&String(state.viewAll?.key||"").startsWith("news")){
     const body=$("#sideViewBody"); if(!body) return;
-    const st=body.scrollTop; body.innerHTML=viewAllSection(); wire(body); body.scrollTop=st;
+    repaintViewAllBody(body);
     idleLater(()=>loadPosters(),400); return;
   }
   if(!state.drawer&&!state.view&&!detailIsOpen(document.querySelector("#detail")))
@@ -18202,7 +18244,7 @@ async function translateAwardsTitles(){
     if(changed){ store.set("awards-cache",state.awardsCache);
       if(state.view==="viewAll"&&String(state.viewAll?.key||"").startsWith("awards")){
         const body=$("#sideViewBody");
-        if(body){ const st=body.scrollTop; body.innerHTML=viewAllSection(); wire(body); body.scrollTop=st; }
+        if(body){ repaintViewAllBody(body); }
       }else if(!state.drawer&&!state.view&&!detailIsOpen(document.querySelector("#detail")))
         refreshSectionById("awards",awardsSection,{anchor:true}); }
     if((state.awardsCache.items||[]).some(x=>x.title&&!x.titleAr))
@@ -18320,7 +18362,7 @@ async function refreshBoxOffice(manual){
     const ae=document.activeElement;
     if(state.view==="viewAll"&&String(state.viewAll?.key||"").startsWith("boxoffice")){
       const body=$("#sideViewBody");
-      if(body){ const st=body.scrollTop; body.innerHTML=viewAllSection(); wire(body); body.scrollTop=st; }
+      if(body){ repaintViewAllBody(body); }
     }else if(!state.drawer&&!state.view&&!detailIsOpen(document.querySelector("#detail"))
        &&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))
       refreshSectionById("boxoffice",boxOfficeSection,{anchor:true});
@@ -18402,7 +18444,7 @@ async function refreshOnThisDay(manual){
     const ae=document.activeElement;
     if(state.view==="viewAll"&&String(state.viewAll?.key||"").startsWith("onday")){
       const body=$("#sideViewBody");
-      if(body){ const st=body.scrollTop; body.innerHTML=viewAllSection(); wire(body); body.scrollTop=st; }
+      if(body){ repaintViewAllBody(body); }
     }else if(!state.drawer&&!state.view&&!detailIsOpen(document.querySelector("#detail"))
        &&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))
       refreshSectionById("onday",onThisDaySection,{anchor:true});
@@ -21472,7 +21514,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       const body=document.querySelector("#sideViewBody");
       if(body){ const ctrl=body.querySelector(".list-controls");
         const ctrlTop=ctrl?ctrl.getBoundingClientRect().top:null;
-        body.innerHTML=viewAllSection(); wire(body);
+        repaintViewAllBody(body);
         const next=body.querySelector(".list-controls");
         if(next&&ctrlTop!=null){ const delta=next.getBoundingClientRect().top-ctrlTop;
           if(Math.abs(delta)>1) body.scrollTop+=delta; }
@@ -21707,7 +21749,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
          numeric scrollTop while the filtered list shrank/grew threw
          Ahmad up or down the page. */
       const chipTop=b.getBoundingClientRect().top;
-      body.innerHTML=viewAllSection(); wire(body);
+      repaintViewAllBody(body);
       const next=body.querySelector(`[data-view-all-category="${cat}"]`);
       if(next){ const delta=next.getBoundingClientRect().top-chipTop;
         if(Math.abs(delta)>1) body.scrollTop+=delta;
