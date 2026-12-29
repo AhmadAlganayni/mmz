@@ -53,11 +53,10 @@ window.addEventListener("appinstalled",function(){window.__mmzDeferredInstall=nu
 if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"})
     .then(function(reg){ try{reg.update();}catch(e){} }).catch(function(){});
-  var __mmzCtrlReloaded=false;
-  navigator.serviceWorker.addEventListener("controllerchange",function(){
-    if(__mmzCtrlReloaded||window.__mmzBooted) return;
-    __mmzCtrlReloaded=true; location.reload();
-  });
+  /* v342 boot root: a controller change must never reload a page
+     whose shell/app download is still in flight. The loaded page
+     keeps booting; the new worker controls the next navigation,
+     and a manual update reloads only after activation proof. */
 }
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -70,7 +69,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=341" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=344" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -4712,6 +4711,10 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 #coming .badge.match{height:auto!important;max-height:none!important;min-height:26px!important;flex:0 0 auto!important}
 #coming .date-badge,.date-badge{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;align-self:stretch!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;min-height:26px!important;flex:0 0 auto!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;box-sizing:border-box!important;line-height:1.35!important}
 .date-badge-line{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+/* v344 (Ahmad 2026-12-29 «كل واحد في كارت تحت بعض»): limited + wide dates are two separate small date cards stacked, never two lines crammed in one badge. */
+.date-badge+.date-badge{margin-top:6px!important}
+.limited-date-stack{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.limited-date-stack .notice{margin:0!important;text-align:center}
 /* 2026-12-27 app-wide audit of the same three roots: sec/lib grids
    also equalised EVERY row to the tallest (one long synopsis stretched
    the whole library with dead space) — rows size to their own content,
@@ -4838,50 +4841,46 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
 </div></div></div></main>
 <dialog id="detail"></dialog>
 <script>
-/* v102 watchdog + v133 exhaustive self-heal (Ahmad 11:42: no random
-   stop ever). Captures the real error + boot stage, retries a
-   stalled app.js download once with cache-bust, auto-repairs ONCE
-   (cache/SW only, data untouched), then shows a repair screen WITH
-   diagnostics instead of a silent black/splash screen. */
+/* v342 boot root (Ahmad 2026-12-29 17:04, stage storage-preload,
+   SW uncontrolled, 0.84KB/s in screenshot): slow is not failed.
+   The old 9s watchdog declared failure while the 544KB-gzip app
+   was still downloading, auto-repair UNREGISTERED the service
+   worker (destroying the cached-shell path), and the reload then
+   had to fetch everything over the weak network again — a loop.
+   Now: explicit app.js errors retry once in place; slowness only
+   updates the shell message and keeps waiting; repair NEVER
+   unregisters the worker or touches IndexedDB/local data. */
 (function(){
   window.__mmzErrors=window.__mmzErrors||[];
-  window.addEventListener("error",function(e){
-    try{ window.__mmzErrors.push("error: "+((e&&e.message)||"unknown")); }catch{}
-    if(!window.__mmzBooted) setTimeout(fail,1800);
-  });
-  window.addEventListener("unhandledrejection",function(e){
-    try{ window.__mmzErrors.push("promise: "+((e&&e.reason&&e.reason.message)||e.reason||"unknown")); }catch{}
-  });
+  window.__mmzBootStartedAt=Date.now();
+  var failTimer=null, slowTimer=null, shown=false;
   function diag(){
     var ls="?",sw="?";
     try{ var n=0,b=0; for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i);
       if(k&&k.indexOf("mmz-")===0){ n++; b+=(localStorage.getItem(k)||"").length; } }
       ls=n+" علامة محلية، "+Math.round(b/1024)+"KB + IndexedDB"; }catch(e){ ls="تعذّرت القراءة"; }
-    try{ sw=("serviceWorker" in navigator)?(navigator.serviceWorker.controller?"يعمل":"غير مسيطر"):"غير مدعوم"; }catch(e){}
+    try{ sw=("serviceWorker" in navigator)?(navigator.serviceWorker.controller?"يعمل":"غير مسيطر بعد"):"غير مدعوم"; }catch(e){}
     return "المرحلة: "+(window.__mmzStage||"قبل بدء app.js")+
       " · الاتصال: "+(navigator.onLine?"متصل":"غير متصل")+
       " · عامل الخدمة: "+sw+" · التخزين: "+ls+
       ((window.__mmzErrors||[]).length?" · آخر خطأ: "+String(window.__mmzErrors[window.__mmzErrors.length-1]).slice(0,180):"");
   }
-  function clearCaches(all){
-    var jobs=[];
-    try{ if("serviceWorker" in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));})); }catch(e){}
-    /* Quran lesson: repair unregisters the worker only — the
-       offline shell and data caches are NEVER deleted, so an
-       offline reopen still serves the shell, never ERR_FAILED. */
-    return Promise.all(jobs);
+  function shellMsg(text){
+    var m=document.getElementById("mmzShellMsg");
+    if(m&&document.getElementById("mmzShell")) m.textContent=text;
   }
-  var repaired=false;
-  function fail(){
-    if(window.__mmzBooted||repaired) return;
-    var tried=false;
-    try{ tried=!!sessionStorage.getItem("mmz-auto-repair"); }catch(e){}
-    if(!tried){
-      repaired=true;
-      try{ sessionStorage.setItem("mmz-auto-repair","1"); }catch(e){}
-      var go=function(){ location.replace(location.pathname+"?repair="+Date.now()); };
-      clearCaches(false).then(go,go); setTimeout(go,2500); return;
-    }
+  function armTimers(){
+    clearTimeout(slowTimer); clearTimeout(failTimer);
+    slowTimer=setTimeout(function(){
+      if(!window.__mmzBooted) shellMsg("الاتصال بطيء وما زال التحميل جاريًا… بياناتك محفوظة، لا تغلق التطبيق.");
+    },12000);
+    /* Diagnostic only after a genuinely long wait; the primary
+       action there is continue waiting, never destructive repair. */
+    failTimer=setTimeout(function(){ fail(false); },90000);
+  }
+  function fail(explicit){
+    if(window.__mmzBooted||shown) return;
+    shown=true; clearTimeout(slowTimer); clearTimeout(failTimer);
     var m=document.getElementById("mmzShellMsg");
     if(!m||!document.getElementById("mmzShell")){
       m=document.createElement("div"); m.id="mmzShellMsg";
@@ -4890,39 +4889,55 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
     }
     m.innerHTML="";
     var msg=document.createElement("div");
-    msg.textContent="تعذّر بدء التطبيق. بياناتك محفوظة على جهازك كما هي.";
+    msg.textContent=explicit
+      ?"تعذّر تحميل ملف التطبيق. بياناتك محفوظة على جهازك كما هي."
+      :"التحميل بطيء جدًا ولم يكتمل بعد. بياناتك محفوظة على جهازك كما هي.";
     var dg=document.createElement("span");
     dg.style.cssText="font-size:12px;color:#a79fb5"; dg.textContent=diag();
+    var wait=document.createElement("button"); wait.type="button";
+    wait.style.cssText="margin-top:14px;padding:12px 22px;border:0;border-radius:999px;background:#e8b34b;color:#241a05;font-weight:800;font-size:15px";
+    wait.textContent="متابعة الانتظار";
     var rb=document.createElement("button"); rb.type="button"; rb.id="mmzRepair";
-    rb.style.cssText="margin-top:14px;padding:12px 22px;border:0;border-radius:999px;background:#e8b34b;color:#241a05;font-weight:800;font-size:15px";
-    rb.textContent="إصلاح وإعادة المحاولة";
-    var nb=document.createElement("button"); nb.type="button"; nb.id="mmzNoSw";
-    nb.style.cssText="margin-top:10px;padding:10px 18px;border:1px solid #a79fb5;border-radius:999px;background:transparent;color:#f5efe0;font-weight:700;font-size:14px";
-    nb.textContent="فتح دون ذاكرة التطبيق";
-    m.append(msg,dg,document.createElement("br"),rb,document.createElement("br"),nb);
-    var b=document.getElementById("mmzRepair");
-    if(b) b.addEventListener("click",function(){
-      b.disabled=true; b.textContent="جارٍ الإصلاح…";
-      try{ sessionStorage.removeItem("mmz-auto-repair"); }catch(e){}
-      var done=function(){ location.replace(location.pathname+"?repair="+Date.now()); };
-      clearCaches(true).then(done,done); setTimeout(done,3000);
+    rb.style.cssText="margin-top:10px;padding:10px 18px;border:1px solid #a79fb5;border-radius:999px;background:transparent;color:#f5efe0;font-weight:700;font-size:14px";
+    rb.textContent="إعادة المحاولة دون مسح البيانات";
+    m.append(msg,dg,document.createElement("br"),wait,document.createElement("br"),rb);
+    wait.addEventListener("click",function(){
+      shown=false;
+      m.innerHTML=""; m.textContent="جارٍ التحميل… بياناتك محفوظة، لا تغلق التطبيق.";
+      armTimers();
     });
-    var n=document.getElementById("mmzNoSw");
-    if(n) n.addEventListener("click",function(){
-      var done=function(){ location.replace(location.pathname+"?nosw="+Date.now()); };
-      clearCaches(true).then(done,done); setTimeout(done,3000);
+    rb.addEventListener("click",function(){
+      rb.disabled=true; rb.textContent="جارٍ إعادة المحاولة…";
+      /* Re-register/update only. NEVER unregister: the worker and
+         its shell cache are the fastest safe boot path, and
+         IndexedDB user data is not touched by repair. */
+      var go=function(){ try{ var u=new URL(location.href);
+          u.searchParams.delete("repair"); u.searchParams.delete("nosw");
+          location.replace(u.pathname+u.search); }
+        catch(e){ location.replace(location.pathname); } };
+      try{
+        if("serviceWorker" in navigator){
+          navigator.serviceWorker.register("sw.js",{updateViaCache:"none"})
+            .then(function(reg){ try{return reg.update();}catch(e){} })
+            .then(go,go);
+          setTimeout(go,4000); return;
+        }
+      }catch(e){}
+      go();
     });
   }
-  window.__mmzBootFail=function(){ setTimeout(fail,800); };
-  /* app.js download stalled (never even parsed): one cache-bust retry */
-  setTimeout(function(){
-    if(window.__mmzBooted||window.__mmzStage) return;
-    try{ var s=document.createElement("script");
-      s.src="app.js?v=341&retry="+Date.now();
-      s.onerror=function(){ setTimeout(fail,600); };
-      document.body.appendChild(s); }catch(e){ fail(); }
-  },5000);
-  setTimeout(fail,9000);
+  window.addEventListener("error",function(e){
+    try{ window.__mmzErrors.push("error: "+((e&&e.message)||"unknown")); }catch(_){}
+    /* Only an error in app.js itself is a boot failure. A stray
+       resource/other-script error must not kill a slow boot. */
+    if(!window.__mmzBooted&&e&&/app\.js/.test(String(e.filename||"")))
+      setTimeout(function(){ fail(true); },800);
+  });
+  window.addEventListener("unhandledrejection",function(e){
+    try{ window.__mmzErrors.push("promise: "+((e&&e.reason&&e.reason.message)||e.reason||"unknown")); }catch(_){}
+  });
+  window.__mmzBootFail=function(){ fail(true); };
+  armTimers();
 })();
 </script>
 <noscript><div style="padding:24px;text-align:center">MMZ يحتاج تفعيل JavaScript ليعمل.</div></noscript>
@@ -4932,37 +4947,56 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
    IndexedDB BEFORE app.js executes, so state initialises from the
    real data — never defaults that could overwrite it. Derived
    caches hydrate behind boot as before. app.js downloads in
-   parallel via the preload link; only its execution waits. */
+   parallel via the preload link; only its execution waits.
+   v342: the deadline is ABSOLUTE from preload start. The old
+   timer was cleared when the DB merely opened, so a hung
+   getAllKeys/transaction left stage=storage-preload forever and
+   app.js never even requested. On deadline we hand app.js a
+   blocked (not partial, not unavailable) preload: its storage
+   gate holds interaction and boot defaults are dropped when the
+   stored state hydrates, so user data cannot be overwritten. */
 (function(){
   window.__mmzStage="storage-preload";
-  var loaded=false;
+  var loaded=false, finished=false, appTries=0;
   function loadApp(){
-    if(loaded) return; loaded=true;
+    if(loaded) return; loaded=true; appTries++;
+    window.__mmzStage="app-download";
     var s=document.createElement("script");
-    s.src="app.js?v=341";
-    s.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
+    s.src="app.js?v=344";
+    s.onload=function(){ if(!window.__mmzBooted) window.__mmzStage="app-parse"; };
+    s.onerror=function(){
+      /* One in-place cache-bust retry on an EXPLICIT load error.
+         No reload, no SW unregister, no data touch. */
+      if(appTries<2){
+        loaded=false;
+        var r=document.createElement("script");
+        r.src="app.js?v=344&retry="+Date.now(); appTries++;
+        r.onload=function(){ if(!window.__mmzBooted) window.__mmzStage="app-parse"; };
+        r.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
+        document.body.appendChild(r); return;
+      }
+      if(window.__mmzBootFail) window.__mmzBootFail();
+    };
     document.body.appendChild(s);
   }
+  function finish(preload){
+    if(finished) return; finished=true; clearTimeout(deadline);
+    window.__mmzIdbPreload=preload;
+    loadApp();
+  }
+  var deadline=setTimeout(function(){
+    finish({ok:false,blocked:true,values:{}});
+  },5000);
   /* identical to app.js MMZ_REBUILDABLE; poster-canon seals preload deliberately */
   var REBUILDABLE=/^(posters|avail-cache|ratings-cache|titleInfo|releases-cache|news-cache|news-article-cache|trending-cache|awards-cache|boxoffice-cache|onthisday-cache|tr-cache|reviews-cache-v\d+|personPages\d*|titlePeople\d*|episodes\d*|proxy-health|poster-(?:verified-v\d+|anime-verified|variant-v\d+|variant-try|en-checked|shape-v\d+)|related-cache-v\d+|genre-feed)$/;
   try{
     if(!window.indexedDB) throw new Error("no indexedDB");
     var rq=indexedDB.open("mmz-cache",1);
-    var preloadTimer=setTimeout(function(){
-      if(loaded) return;
-      window.__mmzIdbPreload={ok:false,blocked:true,values:{}};
-      loadApp(); },4000);
     rq.onupgradeneeded=function(){ try{rq.result.createObjectStore("kv");}catch(e){} };
-    rq.onblocked=function(){
-      clearTimeout(preloadTimer);
-      window.__mmzIdbPreload={ok:false,blocked:true,values:{}};
-      loadApp(); };
-    rq.onerror=function(){
-      clearTimeout(preloadTimer);
-      window.__mmzIdbPreload={ok:false,unavailable:true,values:{}};
-      loadApp(); };
+    rq.onblocked=function(){ finish({ok:false,blocked:true,values:{}}); };
+    rq.onerror=function(){ finish({ok:false,unavailable:true,values:{}}); };
     rq.onsuccess=function(){
-      clearTimeout(preloadTimer);
+      if(finished) return; /* deadline already handed off safely */
       var db=rq.result;
       try{
         var tx=db.transaction("kv","readonly"), os=tx.objectStore("kv");
@@ -4976,20 +5010,15 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
               if(typeof gr.result==="string") values[k]=gr.result; };
           });
         };
-        tx.oncomplete=function(){
-          window.__mmzIdbPreload={ok:true,db:db,values:values};
-          loadApp(); };
+        tx.oncomplete=function(){ finish({ok:true,db:db,values:values}); };
         tx.onerror=tx.onabort=function(){
-          window.__mmzIdbPreload={ok:false,unavailable:true,values:{}};
-          loadApp(); };
-      }catch(e){
-        window.__mmzIdbPreload={ok:false,unavailable:true,values:{}};
-        loadApp(); }
+          /* A failed read is not proof data is gone: blocked, so
+             app.js gates and retries instead of treating defaults
+             as authoritative over stored user data. */
+          finish({ok:false,blocked:true,values:{}}); };
+      }catch(e){ finish({ok:false,blocked:true,values:{}}); }
     };
-  }catch(e){
-    window.__mmzIdbPreload={ok:false,unavailable:true,values:{}};
-    loadApp();
-  }
+  }catch(e){ finish({ok:false,unavailable:true,values:{}}); }
 })();
 </script>
 </body>

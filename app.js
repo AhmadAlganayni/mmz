@@ -1,4 +1,5 @@
 "use strict";
+try{ window.__mmzStage="app-parse"; }catch{}
 /* MMZ — My Movie Zone (standalone website, GitHub Pages ready)
    Data lives in IndexedDB on this device (no app-imposed storage caps). v70 (Ahmad): watched /
    remove / rate / add execute LOCALLY and instantly, and NEVER open
@@ -9,7 +10,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v341-2026-12-29";
+const VERSION = "v344-2026-12-29";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2440,6 +2441,10 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 #coming .badge.match{height:auto!important;max-height:none!important;min-height:26px!important;flex:0 0 auto!important}
 #coming .date-badge,.date-badge{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;align-self:stretch!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;min-height:26px!important;flex:0 0 auto!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;box-sizing:border-box!important;line-height:1.35!important}
 .date-badge-line{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+/* v344 (Ahmad 2026-12-29 «كل واحد في كارت تحت بعض»): limited + wide dates are two separate small date cards stacked, never two lines crammed in one badge. */
+.date-badge+.date-badge{margin-top:6px!important}
+.limited-date-stack{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.limited-date-stack .notice{margin:0!important;text-align:center}
 /* 2026-12-27 app-wide audit of the same three roots: sec/lib grids
    also equalised EVERY row to the tallest (one long synopsis stretched
    the whole library with dead space) — rows size to their own content,
@@ -3323,7 +3328,12 @@ function _idbPut(k,raw){
 }
 function _idbDel(k){
   _idbPending.delete(k); _idbFailed.delete(k);
-  try{ localStorage.removeItem("mmz-"+k); }catch{}
+  /* v342: before hydration a non-rebuildable delete is a boot-time
+     default, not a user action (interaction is gated). Keep the
+     legacy local copy until stored state is known; the merge
+     below drops such deletes when the key exists in IndexedDB. */
+  if(_idbHydrated||MMZ_REBUILDABLE.test(k))
+    try{ localStorage.removeItem("mmz-"+k); }catch{}
   if(_idbUnavailable) return true;
   if(!_idbHydrated||!_idbDb){ _idbPendingDeletes.add(k); _idbOpen(); return true; }
   try{ _idbDb.transaction("kv","readwrite").objectStore("kv").delete(k); return true; }
@@ -3589,6 +3599,8 @@ const _hydrateIdb=()=>{ _idbOpen().then(db=>{ if(!db){
         const storedKeys=new Set(keys.filter((k,i)=>typeof vals[i]==="string"));
         for(const [k] of [..._idbPending])
           if(!MMZ_REBUILDABLE.test(k)&&storedKeys.has(k)) _idbPending.delete(k);
+        for(const k of [..._idbPendingDeletes])
+          if(!MMZ_REBUILDABLE.test(k)&&storedKeys.has(k)) _idbPendingDeletes.delete(k);
         _idbHydrated=true; _removeStorageGate();
       }
       keys.forEach((k,i)=>{ const raw=vals[i];
@@ -3644,7 +3656,8 @@ const _hydrateIdb=()=>{ _idbOpen().then(db=>{ if(!db){
           loadPosters(); scheduleRtLb(200);
         },{delay:400,gap:500}); }catch{} }
     }catch{} };
-  }catch{} };
+    tx.onerror=tx.onabort=()=>{ if(!_idbHydrated) setTimeout(_hydrateIdb,3000); };
+  }catch{ if(!_idbHydrated) setTimeout(_hydrateIdb,3000); } };
   if(window.__mmzBooted) idleLater(_fullMerge,2500);
   else setTimeout(_fullMerge,1200);
   }); };
@@ -8888,7 +8901,7 @@ const POSTERS={
  "Severance": "https://image.tmdb.org/t/p/w500/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg",
  "Dark": "https://image.tmdb.org/t/p/w500/wiiyc3m6HKaQhFBYeuM7ySCNQsG.jpg",
  /* v20: verified HEAD 200 on 2026-12-22 (Wikimedia / official-poster press CDN) */
- "Artificial": "https://image.tmdb.org/t/p/w500/2bz0HPE8OFOqnyvl8sCdVDIg1KX.jpg",
+ "Artificial": "https://tampatheatre.org/wp-content/uploads/2026/12/Artificial_Poster.png",
  "Behemoth!": "https://image.tmdb.org/t/p/w500/bcyGYWfcXr0GnXewaE5gkvYy1iQ.jpg",
  "Tender Loving Care": "https://image.tmdb.org/t/p/w500/ritUkpIiQU1IofeQdG4RFMrSu9J.jpg",
  "Love & War": "https://image.tmdb.org/t/p/w500/eNNsYveQyZduWb37KG8WMOlaVgJ.jpg",
@@ -10151,8 +10164,8 @@ const posterVariantRetryDue=(title,year,type)=>{
   if(!v||v.epoch!==POSTER_POLICY_EPOCH) return true; /* tries recorded before TMDB went live never block healing */
   const at=v.at||0, ms=v.ms||7*864e5;
   return Date.now()-at>=ms; };
-const markPosterVariantChecked=(title,year,type,band,width)=>{
-  posterVariantCheckedAt[posterIdentityKey(title,year,type)]={at:Date.now(),epoch:POSTER_POLICY_EPOCH,band:band??null,width:width||0};
+const markPosterVariantChecked=(title,year,type,band,width,url)=>{
+  posterVariantCheckedAt[posterIdentityKey(title,year,type)]={at:Date.now(),epoch:POSTER_POLICY_EPOCH,band:band??null,width:width||0,url:url?posterCanon(url):null};
   delete posterVariantTriedAt[posterIdentityKey(title,year,type)];
   try{ store.set("poster-canon-v278",posterVariantCheckedAt);
        store.set("poster-variant-try",posterVariantTriedAt); }catch{} };
@@ -10236,12 +10249,27 @@ const posterUiScreenshot=u=>{ try{ return UI_SCREENSHOT_ART_RE.test(decodeURICom
    (Artificial 2026: Save/Delete crowd teaser rejected as UI art;
    NEON theatrical forest poster 800x1200 exact 2:3 inspected). */
 const CLEAN_POSTER_PINS=[
- {title:"Artificial",year:2026,type:"movie",
+ {title:"Artificial",year:2026,type:"movie",director:"Luca Guadagnino",
   poster:"https://tampatheatre.org/wp-content/uploads/2026/12/Artificial_Poster.png"},
 ];
-const cleanPosterPin=(title,year,type)=>CLEAN_POSTER_PINS.find(p=>
- normTitle(canonTitle(p.title))===normTitle(canonTitle(title))
- &&Number(year)===p.year&&(type||"movie")===p.type)?.poster||null;
+/* Identity year is the work/production year, never a release-scope
+   year: Artificial's wide expansion (2027) relabelled the 2026 work
+   and the exact-year pin missed, so Save/Delete painted again.
+   A shifted ±1 label matches only with corroborating evidence —
+   the limited opening in the pin year, or the pinned director —
+   never title+adjacent-year alone (same-name neighbour guard). */
+const cleanPosterPin=(title,year,type,movie)=>CLEAN_POSTER_PINS.find(p=>{
+ if(normTitle(canonTitle(p.title))!==normTitle(canonTitle(title))
+   ||(type||"movie")!==p.type) return false;
+ const y=Number(year)||null;
+ if(y===p.year) return true;
+ if(!y||Math.abs(y-p.year)>1) return false;
+ const limitedYear=Number(String(movie?.limitedIso||movie?.limitedReleaseDate||"").slice(0,4))||null;
+ const directors=[movie?.director,...(Array.isArray(movie?.directors)?movie.directors:[])]
+   .map(d=>typeof d==="string"?d:d?.name).filter(Boolean)
+   .map(d=>normTitle(canonTitle(d)));
+ return limitedYear===p.year
+   ||(!!p.director&&directors.includes(normTitle(canonTitle(p.director)))); })?.poster||null;
 const posterWikiUnproven=u=>{ if(!/wikimedia\.org/i.test(String(u||""))) return false;
   let f=String(u); try{ f=decodeURIComponent(f); }catch{}
   return WRONG_ART_FILE_RE.test(f)||!WIKI_POSTER_FILE_RE.test(f); };
@@ -10277,7 +10305,7 @@ const posterCandidates=(title,movie)=>{
     ?posterCache[posterIdentityKey(title,movie?.year,movie?.type)]:null;
   /* No legacy title-only cache candidate: same-name works shared
      that slot and the wrong poster painted before any decision. */
-  const cleanPin=cleanPosterPin(title,movie?.year,movie?.type);
+  const cleanPin=cleanPosterPin(title,movie?.year,movie?.type,movie);
   return [cleanPin,idCached,embedded,movie?.poster]
     .filter((u,i)=>i<2?!!u&&!posterPrintCover(u)&&!posterUiScreenshot(u):posterAllowed(title,u,movie)); };
 const rawPosterFor=(title,movie)=>posterCandidates(title,movie).find(u=>!brokenPosterUrls.has(posterCanon(u)))||null;
@@ -10559,9 +10587,13 @@ let _posterGateTimer=0;
 function posterGateDecided(title,movie,u){
   if(!u) return true;
   if(movie?.posterBand!=null&&posterCanon(movie.poster||u)===posterCanon(u)) return true;
-  if(cleanPosterPin(title,movie?.year,movie?.type)
-     &&posterCanon(cleanPosterPin(title,movie?.year,movie?.type))===posterCanon(u)) return true;
-  if(posterVariantFresh(title,movie?.year,movie?.type)) return true;
+  const _pin=cleanPosterPin(title,movie?.year,movie?.type,movie);
+  if(_pin&&posterCanon(_pin)===posterCanon(u)) return true;
+  const _seal=posterVariantCheckedAt[posterIdentityKey(title,movie?.year,movie?.type)];
+  if(_seal&&_seal.epoch===POSTER_POLICY_EPOCH&&_seal.url
+     &&_seal.url===posterCanon(u)&&_seal.band!=null&&_seal.band<=0.012) return true;
+  const _knownBand=window.__mmzPosterBand?.get(posterCanon(u));
+  if(_knownBand!=null&&_knownBand<=0.012) return true;
   if(posterBlurDecision(title,movie?.year,movie?.type,u)) return true;
   try{ const e=window.__mmzPosterShownEntry(title,movie?.year||"",movie?.type||"",
     movie?.imdbId||movie?.ext?.imdb||"");
@@ -10571,12 +10603,23 @@ function releasePosterGate(title,year,type,failed){
   const k=posterIdentityKey(title,year,type),g=_posterGatePending.get(k);
   if(g){ clearTimeout(g.timer); _posterGatePending.delete(k); }
   if(failed){ _posterGateFailed.add(k);
-    const u=g?.url||rawPosterFor(title,{year,type});
+    /* release the STRONGEST known art, never the provisional
+       weaker URL that armed the gate */
+    const u=cleanPosterPin(title,year,type,null)
+      ||rawPosterFor(title,{year,type})||g?.url;
     if(u) paintPoster(title,u,year,type); } }
 function armPosterGate(title,movie,u){
   const k=posterIdentityKey(title,movie?.year,movie?.type);
   if(!_posterGatePending.has(k)){
-    const timer=setTimeout(()=>releasePosterGate(title,movie?.year,movie?.type,true),3500);
+    /* Blur is proven absence of a full variant, never a timeout:
+       measured-barred provisional art holds for the decision
+       (ratings-first batches on weak network outlived 3.5s and
+       barred art released as blur although full existed).
+       Unknown art keeps the short deadline; decided/full art
+       never reaches here. */
+    const _b=window.__mmzPosterBand?.get(posterCanon(u));
+    const timer=setTimeout(()=>releasePosterGate(title,movie?.year,movie?.type,true),
+      _b!=null&&_b>0.012?12000:3500);
     _posterGatePending.set(k,{url:u,timer}); }
   clearTimeout(_posterGateTimer);
   _posterGateTimer=setTimeout(()=>{ try{ visibleDirect({force:true}); }catch{} },80); }
@@ -10658,7 +10701,9 @@ const seedIdentityPoster=(title,year,type,url,imdbId)=>{
    ratings «—» through v297 however the queues were tuned. */
 const seedFeedCard=x=>{
   if(!x?.title) return false;
-  const year=x.year||(x.releaseDate?Number(String(x.releaseDate).slice(0,4)):null)||null;
+  const year=x.year||x.productionYear
+    ||Number(String(x.limitedIso||x.limitedReleaseDate||"").slice(0,4))
+    ||(x.releaseDate?Number(String(x.releaseDate).slice(0,4)):null)||null;
   const type=x.type||"movie"; let did=false;
   /* A decided payload never overwrites a different already-known
      frame-true poster in cache: that only moved the visible swap
@@ -10667,14 +10712,26 @@ const seedFeedCard=x=>{
   const _cachedPoster=posterCache[posterIdentityKey(x.title,year,type)];
   const _cachedBand=_cachedPoster
     ?window.__mmzPosterBand?.get(posterCanon(_cachedPoster)):null;
+  const _seal=posterVariantCheckedAt[posterIdentityKey(x.title,year,type)];
+  const _sealBand=_seal&&_seal.epoch===POSTER_POLICY_EPOCH?_seal.band:null;
+  const _pin=cleanPosterPin(x.title,year,type,x);
+  /* Decision strength is monotonic: a proven full poster (cached
+     measured band or sealed band) is never overwritten/sealed over
+     by a weaker blur/barred payload, and a clean pin is never
+     overwritten by non-pin art. Full->full (latest official) and
+     barred->full still heal. */
+  const _existingFullBand=[_cachedBand,_sealBand]
+    .filter(v=>v!=null&&v<=0.012).sort((a,b)=>a-b)[0]??null;
+  const _weaker=_existingFullBand!=null&&x.posterBand!=null
+    &&x.posterBand>_existingFullBand;
   if(x.poster&&!posterUiScreenshot(x.poster)&&x.posterBand!=null&&(x.posterBand<=0.012||x.posterBlur)
-     &&!(_cachedPoster&&posterCanon(_cachedPoster)!==posterCanon(x.poster)
-       &&_cachedBand!=null&&_cachedBand<=0.012)
+     &&!_weaker
+     &&!(_pin&&posterCanon(_pin)!==posterCanon(x.poster))
      &&!(posterVariantFresh(x.title,year,type)
        &&posterCache[posterIdentityKey(x.title,year,type)]===x.poster)){
     posterCache[posterIdentityKey(x.title,year,type)]=x.poster;
     markPosterVerified(x.title,year,type);
-    markPosterVariantChecked(x.title,year,type,x.posterBand,x.posterWidth||0);
+    markPosterVariantChecked(x.title,year,type,x.posterBand,x.posterWidth||0,x.poster);
     try{ window.__mmzPosterBand.set(posterCanon(x.poster),x.posterBand); }catch{}
     if(x.posterBlur) markPosterBlurDecision(x.title,year,type,x.poster,x.posterBand);
     else clearPosterBlurDecision(x.title,year,type);
@@ -10840,7 +10897,7 @@ async function fetchPoster(title,year,type,opts={}){
   const hit=rawPosterFor(title,{year,type});
   /* A verified clean pin is the decision: an older server/feed
      UI-motif variant must never replace it while measuring. */
-  const cleanPin=cleanPosterPin(title,year,type);
+  const cleanPin=cleanPosterPin(title,year,type,opts.movie||opts.src||null);
   if(cleanPin&&!bypass.has(posterCanon(cleanPin))) return cleanPin;
   /* known feed art is authoritative identity data (releases/
      trending/box-office/onday carry the IMDb poster + id): a
@@ -10874,7 +10931,7 @@ async function fetchPoster(title,year,type,opts={}){
       posterCache[posterIdentityKey(title,year,type)]=knownPoster; schedulePosterCacheSave();
       markPosterVerified(title,year,type);
       if(km.band<=0.004&&km.width>=420&&!posterVariantFresh(title,year,type))
-        markPosterVariantChecked(title,year,type,km.band,km.width);
+        markPosterVariantChecked(title,year,type,km.band,km.width,knownPoster);
       return knownPoster; } }
   /* non-authority feed art stays a measured fallback candidate
      below; it never short-circuits the canonical decision */
@@ -10985,18 +11042,18 @@ async function fetchPoster(title,year,type,opts={}){
       const hitM=hit?await posterMeasure(hit):null;
       /* never visibly downgrade showing frame-true art */
       if(hit&&hit!==chosen&&hitM?.band!=null&&hitM.band<=0.012
-        &&(band==null||band>hitM.band+0.01)) return hit;
+        &&(band==null||band>hitM.band)) return hit; /* monotonic: full never seals/paint weaker */
       if(anim) markAnimePosterVerified(chosen);
       /* Only a measured frame-true winner, or a proven-blur winner,
          may seal/cache/verify. Unknown or barred-unproven art never
          overwrites showing art and never seals (oscillation root). */
       if(band!=null&&band<=0.012){ clearPosterBlurDecision(title,year,type);
-        markPosterVariantChecked(title,year,type,band,m?.width||j.width||0);
+        markPosterVariantChecked(title,year,type,band,m?.width||j.width||0,chosen);
         posterCache[posterIdentityKey(title,year,type)]=chosen; schedulePosterCacheSave();
         markPosterVerified(title,year,type); return chosen; }
       if(j.blur&&band!=null&&band>0.012){
         markPosterBlurDecision(title,year,type,chosen,band);
-        markPosterVariantChecked(title,year,type,band,m?.width||0);
+        markPosterVariantChecked(title,year,type,band,m?.width||0,chosen);
         posterCache[posterIdentityKey(title,year,type)]=chosen; schedulePosterCacheSave();
         markPosterVerified(title,year,type); return chosen; }
       markPosterVariantTried(title,year,type,3e5);
@@ -11544,10 +11601,13 @@ function visibleDirect(opts){
     const j=await fetchProxyJson(`${base}/cards?items=${param}`,25000,{attempts:1,cacheBust:false});
     for(const x of j?.items||[]){ if(!x?.title) continue;
       seedFeedCard(x);
-      if(x.poster&&x.posterBand!=null){ releasePosterGate(x.title,x.year,x.type,false);
+      const _accepted=x.poster&&posterCache[posterIdentityKey(x.title,x.year,x.type)]
+        &&posterCanon(posterCache[posterIdentityKey(x.title,x.year,x.type)])===posterCanon(x.poster);
+      if(x.poster&&x.posterBand!=null&&_accepted){ releasePosterGate(x.title,x.year,x.type,false);
         paintPoster(x.title,x.poster,x.year,x.type); }
-      else { releasePosterGate(x.title,x.year,x.type,true);
-        _visibleDirectAt.set("c|"+posterIdentityKey(x.title,x.year,x.type),Date.now()-4*60e3); } /* undecided: known art releases once, retry ~1 min */
+      else { /* undecided is not proven blur: gate holds to its
+           deadline/decision, batch retries ~1 min */
+        _visibleDirectAt.set("c|"+posterIdentityKey(x.title,x.year,x.type),Date.now()-4*60e3); }
       paintRatings(x.title,x.year);
       /* partial ratings retry in ~1 min, not the 5-min batch stamp:
          a direct miss (Black Clover/Bluey) must heal while visible */
@@ -14256,7 +14316,7 @@ function openDetail(m,restoring){
     <p class="detail-meta"><span class="badge" style="background:rgba(0,0,0,.35);color:#f3efe6">${TYPE_AR[m.type]}</span>
     ${watchedMark?'<span class="badge watched-meta">👁 شاهدته</span> ':""}${!_unreleased&&_relIso&&_relIso===localIsoDay()?'<span class="badge watched-meta">🎉 صدر اليوم</span> ':""}${_rs.limited?`<span class="badge watched-meta">🎬 صدر محدودًا</span> `:_unreleased?`<span class="badge watched-meta">🎬 ${_rs.known?"لم يصدر بعد":"لم يُؤكَّد صدوره بعد"}${_stageAr?" — "+_stageAr:""}</span> `:""}<span class="detail-meta-text"><span class="detail-fact">${m.year?`سنة الإنتاج: <b dir="ltr">${esc(m.year)}</b>`:"سنة الإنتاج: غير معلنة بعد"}</span>${_rs.limited?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">صدر محدودًا ${dateLabelAr(_rs.limitedIso)}</span>${_rs.wideIso?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">التوسع العام ${dateLabelAr(_rs.wideIso)}</span>`:""}`:_unreleased&&_relIso?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">يصدر ${dateLabelAr(_relIso)}</span>`:_unreleased?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">موعد الصدور غير معلن بعد</span>`:""}${m.seasons?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${m.seasons} موسم</span>`:""}${m.episodes?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${m.episodes} حلقة</span>`:""}${m.airStatus?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${m.airStatus==="ongoing"?"ما يزال يعمل":"منتهي"}</span>`:""}<span data-detail-runtime style="display:contents">${runtimeLabelAr(m,knownRuntimeMin(m,titleInfoCache[infoKey(m)]))}</span></span></p>
   </div>
-  ${_rs.limited&&_rs.wideIso?`<p class="notice" data-remind-notice data-remind-base="التوسع العام ${esc(dateLabelAr(_rs.wideIso))} · ${countdownAr(_rs.wideIso)}" style="margin-top:10px;text-align:center">📅 صدر محدودًا ${esc(dateLabelAr(_rs.limitedIso))} · التوسع العام ${esc(dateLabelAr(_rs.wideIso))} · ${countdownAr(_rs.wideIso)}${_rem?" · تذكير التوسع مفعّل ✓":""}</p>`:_unreleased&&_relIso&&_relDays>0?`<p class="notice" data-remind-notice data-remind-base="يصدر ${esc(dateLabelAr(_relIso))} · ${countdownAr(_relIso)}" style="margin-top:10px;text-align:center">📅 يصدر ${esc(dateLabelAr(_relIso))} · ${countdownAr(_relIso)}${_rem?" · التذكير مفعّل ✓":""}</p>`:""}
+  ${_rs.limited&&_rs.wideIso?`<div class="limited-date-stack"><p class="notice">📅 صدر محدودًا ${esc(dateLabelAr(_rs.limitedIso))}</p><p class="notice" data-remind-notice data-remind-base="التوسع العام ${esc(dateLabelAr(_rs.wideIso))} · ${countdownAr(_rs.wideIso)}">📅 التوسع العام ${esc(dateLabelAr(_rs.wideIso))} · ${countdownAr(_rs.wideIso)}${_rem?" · تذكير التوسع مفعّل ✓":""}</p></div>`:_unreleased&&_relIso&&_relDays>0?`<p class="notice" data-remind-notice data-remind-base="يصدر ${esc(dateLabelAr(_relIso))} · ${countdownAr(_relIso)}" style="margin-top:10px;text-align:center">📅 يصدر ${esc(dateLabelAr(_relIso))} · ${countdownAr(_relIso)}${_rem?" · التذكير مفعّل ✓":""}</p>`:""}
   <div class="detail-states${watchedMark?" detail-states-2":""}" role="group" aria-label="إجراءات العنوان">
     ${`<button type="button" class="btn detail-state${m.status==="want"?" on":" btn-accent"}" id="dWantToggle"${watchedMark?" hidden":""} aria-pressed="${m.status==="want"}" title="${m.status==="want"?"في قائمة مشاهدتك — اضغط للإزالة":"أضفه إلى قائمة مشاهدتك"}" aria-label="${m.status==="want"?"في قائمتك — اضغط لإزالته من قائمة المشاهدة":"أضفه لقائمتي"}: ${esc(m.title)}"><span class="card-act-ic" aria-hidden="true">${actIcon(m.status==="want"?"check":"plus")}</span><span>${m.status==="want"?"في قائمتك":"أضفه لقائمتي"}</span></button>`}
     ${_unreleased
@@ -16573,6 +16633,16 @@ const MONTHS_AR=["يناير","فبراير","مارس","أبريل","مايو",
 const dateLabelAr=iso=>{ if(!iso) return "موعد غير معلن بعد";
   const [y,m,d]=iso.split("-").map(Number);
   return d&&m?`${d} ${MONTHS_AR[m-1]} ${y}`:`${MONTHS_AR[(m||1)-1]} ${y}`; };
+/* v344: ONE builder for limited-release dates everywhere they are
+   carded — each date gets its own small date card, stacked, same
+   shape as the single release-date card. A lone limited date (wide
+   not announced yet) stays one card; no empty second card. */
+function limitedDateBadges(limitedIso,wideIso){
+  if(!limitedIso) return "";
+  const first=`<span class="badge date-badge date-badge-limited"><span class="date-badge-line">📅 ${esc(dateLabelAr(limitedIso))} (محدود)</span></span>`;
+  if(!wideIso) return first;
+  return first+`<span class="badge date-badge date-badge-wide"><span class="date-badge-line">التوسع ${esc(dateLabelAr(wideIso))} · ${esc(countdownAr(wideIso))}</span></span>`;
+}
 function releasesItems(){
   const map=new Map();
   UPDATES.forEach((u,i)=>map.set(normTitle(u[0]),{
@@ -16589,7 +16659,9 @@ function releasesItems(){
     const wideIso=a.wideReleaseDate||prev?.wideIso
       ||(limitedIso&&a.releaseDate&&a.releaseDate>limitedIso?a.releaseDate:null);
     map.set(k,{...(prev||{}),title:a.title,originalTitle:a.originalTitle||prev?.originalTitle||null,
-      year:(a.releaseDate?Number(a.releaseDate.slice(0,4)):null)||a.year||prev?.year||null,
+      year:a.year||a.productionYear||prev?.year
+        ||Number(String(limitedIso||"").slice(0,4))
+        ||(a.releaseDate?Number(a.releaseDate.slice(0,4)):null)||null,
       type:a.type||prev?.type||"movie",format:a.format||prev?.format||null,origin:a.origin||prev?.origin||null,
       iso:limitedIso||a.releaseDate||prev?.iso||null,limitedIso:limitedIso||null,wideIso:wideIso||null,
       dateLabel:limitedIso&&wideIso?`${dateLabelAr(limitedIso)} (محدود) · التوسع ${dateLabelAr(wideIso)}`
@@ -16642,7 +16714,9 @@ async function refreshReleases(manual){
     _releaseIndexCache=null; upgradePendingReminders(); checkReleaseReminders();
     checkNewInstallments(); /* v162 sequel/season alerts on fresh feed */
     /* posters/genres from the source paint instantly on next build */
-    [...j.recent,...j.upcoming].forEach(x=>{ const y=x.year||(x.releaseDate?Number(x.releaseDate.slice(0,4)):null);
+    [...j.recent,...j.upcoming].forEach(x=>{ const y=x.year||x.productionYear
+      ||Number(String(x.limitedIso||x.limitedReleaseDate||"").slice(0,4))
+      ||(x.releaseDate?Number(x.releaseDate.slice(0,4)):null);
       if(seedFeedCard(x)||seedIdentityPoster(x.title,y,x.type,x.poster,x.imdbId||x.ext?.imdb)) return;
       if(x.poster&&posterAllowed(x.title,x.poster,x)
         &&!posterCache[posterIdentityKey(x.title,y,x.type)])
@@ -16717,7 +16791,7 @@ function releaseCard(x,isNew){
     ${x.originalTitle&&x.originalTitle!==x.title?`<span class="mini-meta mini-orig" dir="ltr">${esc(x.originalTitle)}</span>`:""}
     ${genreChips(x.title,x)}
     <button type="button" class="badge match badge-link" data-view-all="${isNew?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات">${rs.limited?"🆕 صدر محدودًا":isNew?"🆕 صدر حديثًا":releaseStatusBadge(x)}</button>
-    <span class="badge date-badge">${rs.limited&&rs.wideIso?`<span class="date-badge-line">📅 ${esc(dateLabelAr(rs.limitedIso))} (محدود)</span><span class="date-badge-line">التوسع ${esc(dateLabelAr(rs.wideIso))} · ${esc(countdownAr(rs.wideIso))}</span>`:`<span class="date-badge-line">📅 ${esc(x.dateLabel||dateLabelAr(x.iso))}${isNew||!x.iso?"":" · "+esc(countdownAr(x.iso))}</span>`}</span>
+    ${rs.limited&&rs.wideIso?limitedDateBadges(rs.limitedIso,rs.wideIso):`<span class="badge date-badge"><span class="date-badge-line">📅 ${esc(x.dateLabel||dateLabelAr(x.iso))}${isNew||!x.iso?"":" · "+esc(countdownAr(x.iso))}</span></span>`}
     ${ratingsRow(x.title,x.imdbRating??null,x.year)}
     ${myRatingBox(x.title,x.year)}
     <span class="mini-why" dir="rtl">${whyHtml(releaseWhy(x))}</span>
@@ -17666,7 +17740,7 @@ function trendingCard(x){
     ${x.buzzNews?(x.buzzNewsKey?`<button type="button" class="badge match badge-link" data-news-open="${esc(x.buzzNewsKey)}" aria-label="افتح الخبر مترجمًا داخل التطبيق عن ${esc(x.title)}${x.buzzNewsHeadline?`: ${esc(x.buzzNewsHeadline)}`:""}">💬 في الأخبار${x.buzzNews>1?` (${x.buzzNews})`:""}</button>`:`<button type="button" class="badge match badge-link" data-view-all="newsAll" data-view-all-title="نبض الشاشة" aria-label="افتح أخبار اليوم عن ${esc(x.title)}">💬 في الأخبار${x.buzzNews>1?` (${x.buzzNews})`:""}</button>`):""}
     ${x.buzzAwards?(x.buzzAwardsKey?`<button type="button" class="badge match badge-link" data-news-open="${esc(x.buzzAwardsKey)}" aria-label="افتح خبر الجوائز مترجمًا داخل التطبيق عن ${esc(x.title)}${x.buzzAwardsHeadline?`: ${esc(x.buzzAwardsHeadline)}`:""}">🏆 في حديث الجوائز</button>`:`<button type="button" class="badge match badge-link" data-view-all="awards-headlines" data-view-all-title="حديث الجوائز" aria-label="افتح حديث الجوائز">🏆 في حديث الجوائز</button>`):""}
     ${x.buzzBox?`<button type="button" class="badge match badge-link" data-view-all="boxoffice-race" data-view-all-title="سباق نهاية الأسبوع" aria-label="افتح شباك التذاكر — ${esc(x.title)} في مركز شباك التذاكر ${x.buzzBox}">🎟️ شباك التذاكر: المركز <bdi dir="ltr">#${x.buzzBox}</bdi></button>`:""}
-    ${x.relStatus?`<button type="button" class="badge match badge-link" data-view-all="${x.relStatus==="recent"||x.relStatus==="limited"?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">${x.relStatus==="limited"?`🆕 صدر محدودًا · التوسع ${dateLabelAr(x.relIso)}`:x.relStatus==="recent"?`🆕 صدر حديثًا · ${dateLabelAr(x.relIso)}`:x.relStatus==="soon"?`📅 يصدر قريبًا · ${dateLabelAr(x.relIso)}`:x.relStatus==="future"?`📅 يصدر ${dateLabelAr(x.relIso)}`:"📅 لم يصدر بعد — موعده غير معلن"}</button>`:""}
+    ${x.relStatus==="limited"&&x.relLimitedIso&&x.relIso?`<button type="button" class="badge match badge-link" data-view-all="coming-released" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">🆕 ${esc(dateLabelAr(x.relLimitedIso))} (محدود)</button><button type="button" class="badge match badge-link" data-view-all="coming-released" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">📅 التوسع ${esc(dateLabelAr(x.relIso))} · ${esc(countdownAr(x.relIso))}</button>`:x.relStatus?`<button type="button" class="badge match badge-link" data-view-all="${x.relStatus==="recent"||x.relStatus==="limited"?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">${x.relStatus==="limited"?`🆕 صدر محدودًا · التوسع ${dateLabelAr(x.relIso)}`:x.relStatus==="recent"?`🆕 صدر حديثًا · ${dateLabelAr(x.relIso)}`:x.relStatus==="soon"?`📅 يصدر قريبًا · ${dateLabelAr(x.relIso)}`:x.relStatus==="future"?`📅 يصدر ${dateLabelAr(x.relIso)}`:"📅 لم يصدر بعد — موعده غير معلن"}</button>`:""}
     ${x.taste?`<span class="badge match">⭐ من أنواعك المفضلة</span>`:""}
     ${!x.buzzNews&&!x.buzzAwards&&!x.buzzBox&&!x.relStatus&&!x.taste&&x.move==null&&!x.isNew?`<span class="badge match">${x.chart==="anime"?"🎌 من متصدّري الأنمي الآن":"🔥 من الأكثر رواجًا الآن"}</span>`:""}</span>
 
@@ -22348,10 +22422,21 @@ async function applyPendingUpdate(manual){
          landed back on the old shell and fed the update loop. */
       const w=reg.installing||reg.waiting;
       if(w){ if(reg.waiting) reg.waiting.postMessage("SKIP_WAITING");
-        await Promise.race([
-          new Promise(res=>{ const chk=()=>{ if(w.state==="activated"||w.state==="redundant") res(); };
+        const activated=await Promise.race([
+          new Promise(res=>{ const chk=()=>{ if(w.state==="activated") res(true);
+              else if(w.state==="redundant") res(false); };
             w.addEventListener("statechange",chk); chk(); }),
-          new Promise(res=>setTimeout(res,10000))]); }
+          new Promise(res=>setTimeout(()=>res(false),30000))]);
+        /* v342 boot root: never reload into a half-precached shell.
+           On a weak network the old 10s race reloaded anyway, the
+           new index waited on an uncached 544KB-gzip app.js, and
+           the watchdog called it a boot failure. Keep running the
+           current version; the update applies next cold open. */
+        if(!activated){ pendingUpdateVersion=v;
+          try{ sessionStorage.removeItem("mmz-updated-to");
+            sessionStorage.removeItem("mmz-update-tries:"+v); }catch{}
+          notify("التحديث ما زال يُحمَّل على الاتصال الحالي — التطبيق يعمل بنسخته الحالية وسيُطبَّق عند الفتح التالي.");
+          return; } }
     } }catch{}
   saveOverlayForReload();
   setTimeout(()=>location.reload(),300);
