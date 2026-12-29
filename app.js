@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v335-2026-12-29";
+const VERSION = "v337-2026-12-29";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2433,7 +2433,13 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    whole. ===== */
 .detail-hero .detail-meta{display:flex!important;align-items:center!important;justify-content:center!important;flex-wrap:wrap!important;gap:6px!important;text-align:center!important}
 .detail-hero .detail-meta .badge{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:30px!important;line-height:1.25!important;vertical-align:middle!important}
-.detail-meta-text{display:inline-flex!important;align-items:center!important;min-height:30px!important;line-height:1.45!important}
+.detail-meta-text{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:center!important;gap:2px 6px!important;max-width:100%!important;min-width:0!important;min-height:30px!important;line-height:1.45!important;text-align:center!important}
+.detail-fact{display:inline-flex!important;align-items:center!important;gap:4px!important;white-space:nowrap!important;max-width:100%!important}
+.detail-fact-sep{opacity:.65}
+.mini .badge{max-width:100%!important;box-sizing:border-box!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.35!important}
+#coming .badge.match{height:auto!important;max-height:none!important;min-height:26px!important;flex:0 0 auto!important}
+#coming .date-badge,.date-badge{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;align-self:stretch!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;min-height:26px!important;flex:0 0 auto!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;box-sizing:border-box!important;line-height:1.35!important}
+.date-badge-line{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 /* 2026-12-27 app-wide audit of the same three roots: sec/lib grids
    also equalised EVERY row to the tallest (one long synopsis stretched
    the whole library with dead space) — rows size to their own content,
@@ -4348,6 +4354,11 @@ function refreshSectionById(id,htmlFn,opts){
      Fill the placeholder in place instead — same position, boot
      queue later finds no placeholder for this key and skips it. */
   const anchor=opts?.anchor===false?null:captureScrollAnchor();
+  const chip=opts?.keepChip||null;
+  const chipTop=chip?chip.getBoundingClientRect().top:null;
+  const chipSel=chip?Object.keys(chip.dataset||{}).map(k=>{
+    const attr="data-"+k.replace(/[A-Z]/g,c=>"-"+c.toLowerCase());
+    return `[${attr}="${String(chip.dataset[k]).replace(/"/g,"") }"]`;}).join(""):"";
   /* rows keyed by INDEX, never by first card: adding/removing the
      first visible card changed that key and the row snapped back
      to scrollLeft 0 — the first card of the list. */ 
@@ -4357,7 +4368,12 @@ function refreshSectionById(id,htmlFn,opts){
   el.replaceWith(fresh); purgeExcludedCards(fresh); wire(fresh);
   if(rowScrolls) fresh.querySelectorAll(".hrow").forEach((r,i)=>{
     if(rowScrolls[i]) r.scrollLeft=rowScrolls[i]; });
-  restoreScrollAnchor(anchor);
+  if(chipSel){
+    const nextChip=fresh.querySelector(chipSel);
+    if(nextChip){ const delta=nextChip.getBoundingClientRect().top-chipTop;
+      if(Math.abs(delta)>1) window.scrollBy({top:delta,behavior:"instant"}); }
+    else restoreScrollAnchor(anchor);
+  } else restoreScrollAnchor(anchor);
   if(typeof scheduleIdleWork==="function") scheduleIdleWork("section-posters",()=>loadPosters(),{delay:500,gap:500});
   else idleLater(()=>loadPosters(),800);
   return true;
@@ -7492,7 +7508,7 @@ function _releaseNavRestoreGuard(){
 ["pointerdown","touchmove","wheel","keydown"].forEach(ev=>
   document.addEventListener(ev,()=>{ if(_navRestoreGuard) _releaseNavRestoreGuard(); },
     {passive:true,capture:true}));
-function saveNavNow(){
+function saveNavNow(closed){
   try{
     if(_navRestoreGuard){
       if(Date.now()>_navRestoreGuard.until) _navRestoreGuard=null;
@@ -7507,7 +7523,7 @@ function saveNavNow(){
     }
     const d=$("#detail"), body=$("#sideViewBody"), dr=$("#drawer"), inp=$("#titleInput");
     const frames=[...detailStack.map(f=>_frameSnap(f)),...(currentFrame&&detailIsOpen(d)?[_frameSnap(currentFrame,captureDetailPlace(d))]:[])].filter(Boolean);
-    const snap={at:Date.now(),backgrounded:document.hidden||!!window.__mmzBackgrounded,
+    const snap={at:Date.now(),closed:!!closed,backgrounded:document.hidden||!!window.__mmzBackgrounded,
       homeScroll:window.scrollY||0,
       search:inp?inp.value:"",view:state.view||null,viewScroll:body?body.scrollTop:0,
       genreBrowse:state.genreBrowse||null,statsList:state.statsList||null,viewAll:state.viewAll||null,viewAllCategory:state.viewAllCategory||"all",viewAllLimit:state.pageLimits.viewAll||30,
@@ -7550,7 +7566,12 @@ document.addEventListener("visibilitychange",()=>{
      false, so a second process kill before the next hide was
      misread as a deliberate fresh launch home. */
 });
-window.addEventListener("pagehide",()=>{ window.__mmzBackgrounded=true; saveNavNow(); });
+window.addEventListener("pagehide",e=>{ window.__mmzBackgrounded=true;
+  /* Deliberate close (swipe away / close tab) unloads the page:
+     pagehide persisted=false. Temporary exit/process kill goes
+     through hidden/freeze without unload. Reload also unloads,
+     but boot sees navigation type reload and restores place. */
+  saveNavNow(!e.persisted); });
 document.addEventListener("freeze",()=>{ window.__mmzBackgrounded=true; saveNavNow(); });
 ["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,()=>{
   if(!document.hidden) window.__mmzBackgrounded=false; },{passive:true,capture:true}));
@@ -12245,7 +12266,7 @@ const runtimeMinutesOf=(...xs)=>{ for(const x of xs){ if(!x) continue;
 const knownRuntimeMin=(m,cached)=>runtimeMinutesOf(m,cached,
   typeof state!=="undefined"?state.movies?.find(x=>normTitle(x.title)===normTitle(m.title)&&(!m.year||!x.year||x.year===m.year)):null,
   typeof peopleCache!=="undefined"?peopleCache[infoKey({...m,title:canonTitle(m.title)})]?.data:null);
-const runtimeLabelAr=(m,min)=>min?` · ${m.type==="series"?"مدة الحلقة":"المدة"}: <b dir="ltr">${min}</b> دقيقة`:"";
+const runtimeLabelAr=(m,min)=>min?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${m.type==="series"?"مدة الحلقة":"المدة"}: <b dir="ltr">${min}</b> دقيقة</span>`:"";
 function paintDetailRuntime(d,m,info){ const el=d?.querySelector?.("[data-detail-runtime]");
   if(!el||!detailShowing(m)) return;
   const min=runtimeMinutesOf(info)||knownRuntimeMin(m); if(min) el.innerHTML=runtimeLabelAr(m,min); }
@@ -13630,7 +13651,7 @@ function openEpisodePage(m,data,season,episode,opts={}){
     <span class="font-display detail-title" dir="${epTitle?"ltr":"rtl"}">${epTitle?titleHtml(epTitle):"اسم الحلقة غير معلن بعد"}</span>
     <div class="ep-chips">${genreChips(m.title,m)}<span class="badge" style="background:rgba(0,0,0,.35);color:#f3efe6">${m.type==="anime"?"أنمي":"مسلسل"}</span></div>
     <p class="detail-meta">
-    ${on?'<span class="badge watched-meta">👁 شاهدتها</span> ':""}${upcoming?`<span class="badge watched-meta">لم تُعرض بعد · تُعرض في ${esc(dateLabelAr(ep.airDate))}</span> `:""}<span class="detail-meta-text">الموسم <b dir="ltr">${esc(season)}</b> · الحلقة <b dir="ltr">${esc(episode)}</b>${ep.airDate?` · ${esc(dateLabelAr(ep.airDate))}`:" · موعد غير معلن"}${ep.runtimeMin?` · المدة: ${esc(ep.runtimeMin)} دقيقة`:""}</span></p>
+    ${on?'<span class="badge watched-meta">👁 شاهدتها</span> ':""}${upcoming?`<span class="badge watched-meta">لم تُعرض بعد · تُعرض في ${esc(dateLabelAr(ep.airDate))}</span> `:""}<span class="detail-meta-text"><span class="detail-fact">الموسم <b dir="ltr">${esc(season)}</b></span><span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">الحلقة <b dir="ltr">${esc(episode)}</b></span><span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${ep.airDate?esc(dateLabelAr(ep.airDate)):"موعد غير معلن"}</span>${ep.runtimeMin?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">المدة: <b dir="ltr">${esc(ep.runtimeMin)}</b> دقيقة</span>`:""}</span></p>
   </div>
   <div class="detail-states" role="group" aria-label="إجراءات الحلقة">
     <button type="button" class="btn detail-state${on?" on":" btn-accent"}" id="epWatched" aria-pressed="${on}"${upcoming?" disabled aria-disabled=\"true\"":""} title="${upcoming?"لم تُعرض بعد":on?"شاهدتها — اضغط للإلغاء":"علّم بأنك شاهدتها"}"><span class="card-act-ic" aria-hidden="true">${actIcon("eye")}</span><span>شاهدتها</span></button>
@@ -14196,7 +14217,7 @@ function openDetail(m,restoring){
     ${genreChips(m.title,m)}
     ${versionIdentity(m.title,m.year)?.formAr?`<p class="detail-meta"><span class="badge match">${esc(versionIdentity(m.title,m.year).formAr)}</span></p>`:""}
     <p class="detail-meta"><span class="badge" style="background:rgba(0,0,0,.35);color:#f3efe6">${TYPE_AR[m.type]}</span>
-    ${watchedMark?'<span class="badge watched-meta">👁 شاهدته</span> ':""}${!_unreleased&&_relIso&&_relIso===localIsoDay()?'<span class="badge watched-meta">🎉 صدر اليوم</span> ':""}${_rs.limited?`<span class="badge watched-meta">🎬 صدر محدودًا</span> `:_unreleased?`<span class="badge watched-meta">🎬 ${_rs.known?"لم يصدر بعد":"لم يُؤكَّد صدوره بعد"}${_stageAr?" — "+_stageAr:""}</span> `:""}<span class="detail-meta-text">${m.year?`سنة الإنتاج: <b dir="ltr">${esc(m.year)}</b>`:"سنة الإنتاج: غير معلنة بعد"}${_rs.limited?` · صدر محدودًا ${dateLabelAr(_rs.limitedIso)}${_rs.wideIso?` · التوسع العام ${dateLabelAr(_rs.wideIso)}`:""}`:_unreleased&&_relIso?` · يصدر ${dateLabelAr(_relIso)}`:_unreleased?" · موعد الصدور غير معلن بعد":""}${m.seasons?` · ${m.seasons} موسم`:""}${m.episodes?` · ${m.episodes} حلقة`:""}${m.airStatus?m.airStatus==="ongoing"?" · ما يزال يعمل":" · منتهي":""}<span data-detail-runtime>${runtimeLabelAr(m,knownRuntimeMin(m,titleInfoCache[infoKey(m)]))}</span></span></p>
+    ${watchedMark?'<span class="badge watched-meta">👁 شاهدته</span> ':""}${!_unreleased&&_relIso&&_relIso===localIsoDay()?'<span class="badge watched-meta">🎉 صدر اليوم</span> ':""}${_rs.limited?`<span class="badge watched-meta">🎬 صدر محدودًا</span> `:_unreleased?`<span class="badge watched-meta">🎬 ${_rs.known?"لم يصدر بعد":"لم يُؤكَّد صدوره بعد"}${_stageAr?" — "+_stageAr:""}</span> `:""}<span class="detail-meta-text"><span class="detail-fact">${m.year?`سنة الإنتاج: <b dir="ltr">${esc(m.year)}</b>`:"سنة الإنتاج: غير معلنة بعد"}</span>${_rs.limited?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">صدر محدودًا ${dateLabelAr(_rs.limitedIso)}</span>${_rs.wideIso?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">التوسع العام ${dateLabelAr(_rs.wideIso)}</span>`:""}`:_unreleased&&_relIso?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">يصدر ${dateLabelAr(_relIso)}</span>`:_unreleased?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">موعد الصدور غير معلن بعد</span>`:""}${m.seasons?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${m.seasons} موسم</span>`:""}${m.episodes?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${m.episodes} حلقة</span>`:""}${m.airStatus?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${m.airStatus==="ongoing"?"ما يزال يعمل":"منتهي"}</span>`:""}<span data-detail-runtime style="display:contents">${runtimeLabelAr(m,knownRuntimeMin(m,titleInfoCache[infoKey(m)]))}</span></span></p>
   </div>
   ${_rs.limited&&_rs.wideIso?`<p class="notice" data-remind-notice data-remind-base="التوسع العام ${esc(dateLabelAr(_rs.wideIso))} · ${countdownAr(_rs.wideIso)}" style="margin-top:10px;text-align:center">📅 صدر محدودًا ${esc(dateLabelAr(_rs.limitedIso))} · التوسع العام ${esc(dateLabelAr(_rs.wideIso))} · ${countdownAr(_rs.wideIso)}${_rem?" · تذكير التوسع مفعّل ✓":""}</p>`:_unreleased&&_relIso&&_relDays>0?`<p class="notice" data-remind-notice data-remind-base="يصدر ${esc(dateLabelAr(_relIso))} · ${countdownAr(_relIso)}" style="margin-top:10px;text-align:center">📅 يصدر ${esc(dateLabelAr(_relIso))} · ${countdownAr(_relIso)}${_rem?" · التذكير مفعّل ✓":""}</p>`:""}
   <div class="detail-states${watchedMark?" detail-states-2":""}" role="group" aria-label="إجراءات العنوان">
@@ -16653,7 +16674,7 @@ function releaseCard(x,isNew){
     ${x.originalTitle&&x.originalTitle!==x.title?`<span class="mini-meta mini-orig" dir="ltr">${esc(x.originalTitle)}</span>`:""}
     ${genreChips(x.title,x)}
     <button type="button" class="badge match badge-link" data-view-all="${isNew?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات">${rs.limited?"🆕 صدر محدودًا":isNew?"🆕 صدر حديثًا":releaseStatusBadge(x)}</button>
-    <span class="badge date-badge">📅 ${esc(rs.limited&&rs.wideIso?`${dateLabelAr(rs.limitedIso)} (محدود) · عام ${dateLabelAr(rs.wideIso)}`:x.dateLabel||dateLabelAr(x.iso))}${rs.limited&&rs.wideIso?" · "+countdownAr(rs.wideIso):isNew||!x.iso?"":" · "+countdownAr(x.iso)}</span>
+    <span class="badge date-badge">${rs.limited&&rs.wideIso?`<span class="date-badge-line">📅 ${esc(dateLabelAr(rs.limitedIso))} (محدود)</span><span class="date-badge-line">عام ${esc(dateLabelAr(rs.wideIso))} · ${esc(countdownAr(rs.wideIso))}</span>`:`<span class="date-badge-line">📅 ${esc(x.dateLabel||dateLabelAr(x.iso))}${isNew||!x.iso?"":" · "+esc(countdownAr(x.iso))}</span>`}</span>
     ${ratingsRow(x.title,x.imdbRating??null,x.year)}
     ${myRatingBox(x.title,x.year)}
     <span class="mini-why" dir="rtl">${whyHtml(releaseWhy(x))}</span>
@@ -21165,7 +21186,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     await requestNotifyPermission();
     notify(`🔔 سننبّهك عند صدور «${u[0]}» (${u[1]}) — داخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وبإشعار على جهازك":""}.`,
       {label:"افتح تقويمك",run:()=>openView("calendar","calendar")}); });
-  root.querySelectorAll("[data-upd-filter]").forEach(b=>b.onclick=()=>{ state.updFilter=b.dataset.updFilter; refreshSectionById("coming",comingSoonSection); });
+  root.querySelectorAll("[data-upd-filter]").forEach(b=>b.onclick=()=>{ state.updFilter=b.dataset.updFilter; refreshSectionById("coming",comingSoonSection,{keepChip:b}); });
   root.querySelectorAll("[data-rel-add]").forEach(b=>b.onclick=()=>smoothCardAction(b,()=>addComingSoon({title:b.dataset.relTitle,year:b.dataset.relYear?Number(b.dataset.relYear):null,type:b.dataset.relType,iso:b.dataset.relIso||null,stage:b.dataset.relStage||null,dateLabel:b.dataset.relLabel})));
   root.querySelectorAll("[data-rel-remind]").forEach(b=>b.onclick=async()=>{
     const title=b.dataset.relTitle, year=b.dataset.relYear?Number(b.dataset.relYear):null, existing=reminderFor(title,year);
@@ -21183,14 +21204,14 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       ?`🔔 سننبّهك عند صدور «${title}» (${label}) — داخل التطبيق عند الفتح${typeof Notification!=="undefined"&&Notification.permission==="granted"?" وبإشعار على جهازك":""}.`
       :`🔔 فُعِّل تذكير «${title}» — موعد صدوره غير معلن بعد، وسننبّهك حين يُعلن الموعد ويقترب.`,
       {label:"افتح تقويمك",run:()=>openView("calendar","calendar")}); });
-  root.querySelectorAll("[data-trend-filter]").forEach(b=>b.onclick=()=>{ state.trendFilter=b.dataset.trendFilter; refreshSectionById("trending",trendingSection); });
-  root.querySelectorAll("[data-award-filter]").forEach(b=>b.onclick=()=>{ state.awardFilter=b.dataset.awardFilter; refreshSectionById("awards",awardsSection); });
-  root.querySelectorAll("[data-box-filter]").forEach(b=>b.onclick=()=>{ state.boxFilter=b.dataset.boxFilter; refreshSectionById("boxoffice",boxOfficeSection); });
+  root.querySelectorAll("[data-trend-filter]").forEach(b=>b.onclick=()=>{ state.trendFilter=b.dataset.trendFilter; refreshSectionById("trending",trendingSection,{keepChip:b}); });
+  root.querySelectorAll("[data-award-filter]").forEach(b=>b.onclick=()=>{ state.awardFilter=b.dataset.awardFilter; refreshSectionById("awards",awardsSection,{keepChip:b}); });
+  root.querySelectorAll("[data-box-filter]").forEach(b=>b.onclick=()=>{ state.boxFilter=b.dataset.boxFilter; refreshSectionById("boxoffice",boxOfficeSection,{keepChip:b}); });
   root.querySelectorAll("[data-scope-filter]").forEach(b=>b.onclick=()=>{ const [s,k]=b.dataset.scopeFilter.split(":");
     state.scopeFilters={...(state.scopeFilters||{}),[s]:k};
     const fn={trending:trendingSection,news:newsSection,awards:awardsSection,boxoffice:boxOfficeSection,onday:onThisDaySection}[s];
-    if(fn) refreshSectionById(s,fn); });
-  root.querySelectorAll("[data-onday-filter]").forEach(b=>b.onclick=()=>{ state.ondayFilter=b.dataset.ondayFilter; refreshSectionById("onday",onThisDaySection); });
+    if(fn) refreshSectionById(s,fn,{keepChip:b}); });
+  root.querySelectorAll("[data-onday-filter]").forEach(b=>b.onclick=()=>{ state.ondayFilter=b.dataset.ondayFilter; refreshSectionById("onday",onThisDaySection,{keepChip:b}); });
   /* empty-filter escape, every section: one tap back to the full
      list (filter + scope reset together), never a dead empty box */
   root.querySelectorAll("[data-section-reset]").forEach(b=>b.onclick=()=>{
@@ -21206,7 +21227,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const fn={coming:comingSoonSection,onday:onThisDaySection,trending:trendingSection,
       awards:awardsSection,boxoffice:boxOfficeSection,news:newsSection,
       arabAsian:arabAsianSection,animation:animationSection}[s];
-    if(fn) refreshSectionById(s,fn);
+    if(fn) refreshSectionById(s,fn,{keepChip:b});
   });
   const sc=$("#showClose"); if(sc) sc.onclick=()=>closeShow(false);
   backdropTap($("#showBackdrop"),()=>closeShow(false));
@@ -22491,7 +22512,7 @@ try{
      with no background marker — a deliberate close/reopen — still
      opens home from the top. */
   const bgSnap=(()=>{ const s=readNavSnap();
-    return s&&s.backgrounded&&Date.now()-(s.at||0)<=864e5?s:null; })();
+    return s&&s.backgrounded&&!s.closed&&Date.now()-(s.at||0)<=864e5?s:null; })();
   /* Any reload is the same viewing (manual, controllerchange
      shell repair, update) and a discarded tab is a return — both
      restore the exact place even when the last snapshot was saved

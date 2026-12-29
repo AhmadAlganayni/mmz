@@ -70,7 +70,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=335" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=337" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -4705,7 +4705,13 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    whole. ===== */
 .detail-hero .detail-meta{display:flex!important;align-items:center!important;justify-content:center!important;flex-wrap:wrap!important;gap:6px!important;text-align:center!important}
 .detail-hero .detail-meta .badge{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:30px!important;line-height:1.25!important;vertical-align:middle!important}
-.detail-meta-text{display:inline-flex!important;align-items:center!important;min-height:30px!important;line-height:1.45!important}
+.detail-meta-text{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:center!important;gap:2px 6px!important;max-width:100%!important;min-width:0!important;min-height:30px!important;line-height:1.45!important;text-align:center!important}
+.detail-fact{display:inline-flex!important;align-items:center!important;gap:4px!important;white-space:nowrap!important;max-width:100%!important}
+.detail-fact-sep{opacity:.65}
+.mini .badge{max-width:100%!important;box-sizing:border-box!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.35!important}
+#coming .badge.match{height:auto!important;max-height:none!important;min-height:26px!important;flex:0 0 auto!important}
+#coming .date-badge,.date-badge{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;align-self:stretch!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;min-height:26px!important;flex:0 0 auto!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;box-sizing:border-box!important;line-height:1.35!important}
+.date-badge-line{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 /* 2026-12-27 app-wide audit of the same three roots: sec/lib grids
    also equalised EVERY row to the tallest (one long synopsis stretched
    the whole library with dead space) — rows size to their own content,
@@ -4912,7 +4918,7 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=335&retry="+Date.now();
+      s.src="app.js?v=337&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -4933,7 +4939,7 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
   function loadApp(){
     if(loaded) return; loaded=true;
     var s=document.createElement("script");
-    s.src="app.js?v=335";
+    s.src="app.js?v=337";
     s.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
     document.body.appendChild(s);
   }
