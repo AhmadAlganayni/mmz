@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v328-2026-12-29";
+const VERSION = "v329-2026-12-29";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2530,7 +2530,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 .poster-blur-fill>*:not(img){z-index:3!important}
 .poster-thin-cover,.poster-pad-shift{position:relative!important;overflow:hidden!important;contain:paint!important}
 .poster-thin-cover.poster-thin-cover>img,.poster-pad-shift.poster-pad-shift>img{transform:translate(var(--poster-tx,0),var(--poster-ty,0)) scale(var(--poster-scale,1))!important;transform-origin:center!important}
-img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,0))!important;transform-origin:center!important}
+img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,0)) scale(var(--poster-scale,1))!important;transform-origin:center!important}
 .poster-blur-frame{display:block!important;position:relative!important;overflow:hidden!important;width:100%!important;aspect-ratio:2/3!important;box-sizing:border-box!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important}
 .poster-blur-frame--detail{width:min(100%,420px)!important;margin-inline:auto!important;border:var(--gold-w-poster,2px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:16px!important}
 .poster-blur-frame--sug{flex:0 0 44px!important;width:44px!important;height:66px!important;border:var(--gold-w-thumb,1.5px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:10px!important}
@@ -2579,6 +2579,37 @@ try{
     full variant for thin art (visibleDirect thin>0.4%). */
  const posterBandMode=band=>band==null?"blur":band<=0.004?"full":band<=0.04?"thin":"blur";
  const posterThinScale=band=>Math.min(1.042,1/Math.max(0.96,1-band));
+ /* Black seam between poster and blur (Ahmad 2026-12-29 «وايه
+    الحزام الاسود بين البوستر والبلر»): centring alone left the
+    baked pad INSIDE the sharp img, painting as a solid black
+    belt between content and blur fill. Root fix: clip the
+    measured pad out of the img (clip-path on the rendered
+    contain rect, +0.15% fringe where pad exists), then scale/
+    translate so the clipped CONTENT is centred at contain size
+    (cover only in thin mode). Symmetric pad counts too — it
+    previously got no treatment at all. One geometry for every
+    surface: cards/detail/episode/search/library/person works
+    (applyPosterBlur), news (__mmzNewsFit), trailer backdrop /
+    news-detail / person hero (__mmzContentShiftFit). */
+ const posterPadGeometry=(pad,r,fr,mode)=>{
+   if(!pad||!r||!fr) return null;
+   const t=pad.t||0,b=pad.b||0,l=pad.l||0,rr=pad.r||0;
+   if(Math.max(t,b,l,rr)<=0.002) return null;
+   const cwF=Math.max(0.05,1-l-rr), chF=Math.max(0.05,1-t-b);
+   const cr=r*cwF/chF;
+   const iw=r>fr?1:r/fr, ih=r>fr?fr/r:1;
+   const dw=mode==="thin"?Math.max(1,cr/fr):Math.min(1,cr/fr);
+   const dh=mode==="thin"?Math.max(1,fr/cr):Math.min(1,fr/cr);
+   const scale=Math.min(1.6,dw/(iw*cwF));
+   const cx=(1-iw)/2+iw*(l+cwF/2), cy=(1-ih)/2+ih*(t+chF/2);
+   const eps=v=>v>0.002?0.0015:0;
+   const clip="inset("+(((1-ih)/2+ih*t+eps(t))*100).toFixed(3)+"% "
+     +((1-((1-iw)/2+iw*(1-rr))+eps(rr))*100).toFixed(3)+"% "
+     +((1-((1-ih)/2+ih*(1-b))+eps(b))*100).toFixed(3)+"% "
+     +(((1-iw)/2+iw*l+eps(l))*100).toFixed(3)+"% round 12px)";
+   return {scale,tx:(0.5-cx)*scale*100,ty:(0.5-cy)*scale*100,clip,
+     contentW:dw,contentH:dh}; };
+ window.__mmzPosterPadGeometry=posterPadGeometry;
  const applyPosterBlur=(img,src)=>{
   try{
    if(!img||!src) return;
@@ -2613,7 +2644,7 @@ try{
       to shift inside. */
    let _pad=null; try{ const _ck3=window.__mmzPosterCanon?window.__mmzPosterCanon(src):src;
      _pad=window.__mmzPosterPad&&window.__mmzPosterPad.get(_ck3)||null; }catch{}
-   const _asym=!!_pad&&(Math.abs(_pad.t-_pad.b)>0.002||Math.abs(_pad.l-_pad.r)>0.002);
+   const _asym=!!_pad&&Math.max(_pad.t,_pad.b,_pad.l,_pad.r)>0.002; /* any baked pad, symmetric too: it paints the black seam */
    let wrap=img.parentElement;
    let frameWrap=wrap&&wrap.matches&&wrap.matches(".mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster,.news-img.is-poster,[data-poster-frame-title],.poster-blur-frame")?wrap:null;
    if((blur||_mode==="thin"||_asym)&&!frameWrap&&img.parentNode){
@@ -2647,17 +2678,18 @@ try{
      frameWrap.classList.toggle("poster-blur-fill",blur);
      frameWrap.classList.toggle("poster-thin-cover",_mode==="thin");
      frameWrap.classList.toggle("poster-pad-shift",_asym);
-     if(_mode==="thin") img.style.setProperty("--poster-scale",posterThinScale(_band).toFixed(4));
-     else img.style.removeProperty("--poster-scale");
-     if(_asym&&img.naturalWidth&&img.naturalHeight){
-       const _r2=img.naturalWidth/img.naturalHeight, _sc=_mode==="thin"?posterThinScale(_band):1;
-       const _iw=_r2>2/3?1:_r2/(2/3), _ih=_r2>2/3?(2/3)/_r2:1;
-       /* content centre sits +(l-r)/2,+(t-b)/2 from file centre:
-          shift BACK by that much (sign was inverted — top pad
-          pushed art further down, widening the top belt) */
-       img.style.setProperty("--poster-tx",(-(_pad.l-_pad.r)/2*_iw*_sc*100).toFixed(3)+"%");
-       img.style.setProperty("--poster-ty",(-(_pad.t-_pad.b)/2*_ih*_sc*100).toFixed(3)+"%");
-     } else { img.style.removeProperty("--poster-tx"); img.style.removeProperty("--poster-ty"); }
+     const _geo=_asym&&img.naturalWidth&&img.naturalHeight
+       ?posterPadGeometry(_pad,img.naturalWidth/img.naturalHeight,2/3,_mode):null;
+     if(_geo){
+       img.style.setProperty("--poster-scale",_geo.scale.toFixed(4));
+       img.style.setProperty("--poster-tx",_geo.tx.toFixed(3)+"%");
+       img.style.setProperty("--poster-ty",_geo.ty.toFixed(3)+"%");
+       img.style.clipPath=_geo.clip;
+     } else {
+       if(_mode==="thin") img.style.setProperty("--poster-scale",posterThinScale(_band).toFixed(4));
+       else img.style.removeProperty("--poster-scale");
+       img.style.removeProperty("--poster-tx"); img.style.removeProperty("--poster-ty");
+       img.style.clipPath=""; }
      /* --poster-bg is NEVER removed: it is the fill source, and
         removing it was what left navy bands. Full art covers it.
         Tiny variant only (posterBlurSrc) — never the full file. */
@@ -16974,16 +17006,21 @@ window.__mmzNewsFit=img=>{
     const mode=band<=0.004?"full":band<=0.04?"thin":"blur";
     frame.classList.toggle("poster-blur-fill",mode==="blur");
     frame.classList.toggle("poster-thin-cover",mode==="thin");
-    frame.classList.toggle("poster-pad-shift",!!pad&&(Math.abs(pad.t-pad.b)>0.002||Math.abs(pad.l-pad.r)>0.002));
-    const sc=mode==="thin"?Math.min(1.042,1/Math.max(0.96,1-band)):1;
-    if(mode==="thin") img.style.setProperty("--poster-scale",sc.toFixed(4));
-    else img.style.removeProperty("--poster-scale");
-    if(pad&&(Math.abs(pad.t-pad.b)>0.002||Math.abs(pad.l-pad.r)>0.002)){
-      const iw=r>fr?1:r/fr, ih=r>fr?fr/r:1;
-      img.style.setProperty("--poster-tx",(-(pad.l-pad.r)/2*iw*sc*100).toFixed(3)+"%");
-      img.style.setProperty("--poster-ty",(-(pad.t-pad.b)/2*ih*sc*100).toFixed(3)+"%");
-    } else { img.style.removeProperty("--poster-tx");
-      img.style.removeProperty("--poster-ty"); }
+    const geo=window.__mmzPosterPadGeometry
+      ?window.__mmzPosterPadGeometry(pad,r,fr,mode):null;
+    frame.classList.toggle("poster-pad-shift",!!geo);
+    if(geo){
+      img.style.setProperty("--poster-scale",geo.scale.toFixed(4));
+      img.style.setProperty("--poster-tx",geo.tx.toFixed(3)+"%");
+      img.style.setProperty("--poster-ty",geo.ty.toFixed(3)+"%");
+      img.style.clipPath=geo.clip;
+    } else {
+      const sc=mode==="thin"?Math.min(1.042,1/Math.max(0.96,1-band)):1;
+      if(mode==="thin") img.style.setProperty("--poster-scale",sc.toFixed(4));
+      else img.style.removeProperty("--poster-scale");
+      img.style.removeProperty("--poster-tx");
+      img.style.removeProperty("--poster-ty");
+      img.style.clipPath=""; }
     if(mode==="blur"){ const bg=window.__mmzPosterBlurSrc
         ?window.__mmzPosterBlurSrc(img.currentSrc||img.src)
         :(img.currentSrc||img.src);
@@ -17006,15 +17043,21 @@ window.__mmzContentShiftFit=img=>{
         if(m&&m.band!=null&&img.isConnected) window.__mmzContentShiftFit(img); }).catch(()=>{});
       if(window.requestIdleCallback) requestIdleCallback(run,{timeout:4000});
       else setTimeout(run,1200); }
-    const asym=!!pad&&(Math.abs(pad.t-pad.b)>0.002||Math.abs(pad.l-pad.r)>0.002);
-    img.classList.toggle("poster-content-shift",asym);
-    if(!asym){ img.style.removeProperty("--poster-tx");
-      img.style.removeProperty("--poster-ty"); return; }
     const r=img.naturalWidth/img.naturalHeight;
     const fr=parseFloat(img.dataset.contentFrame)||r;
-    const iw=r>fr?1:r/fr, ih=r>fr?fr/r:1;
-    img.style.setProperty("--poster-tx",(-(pad.l-pad.r)/2*iw*100).toFixed(3)+"%");
-    img.style.setProperty("--poster-ty",(-(pad.t-pad.b)/2*ih*100).toFixed(3)+"%");
+    const geo=window.__mmzPosterPadGeometry
+      ?window.__mmzPosterPadGeometry(pad,r,fr,"blur"):null;
+    img.classList.toggle("poster-content-shift",!!geo);
+    if(!geo){ img.style.removeProperty("--poster-tx");
+      img.style.removeProperty("--poster-ty");
+      img.style.removeProperty("--poster-scale");
+      img.style.clipPath=""; return; }
+    img.style.setProperty("--poster-scale",geo.scale.toFixed(4));
+    img.style.setProperty("--poster-tx",geo.tx.toFixed(3)+"%");
+    img.style.setProperty("--poster-ty",geo.ty.toFixed(3)+"%");
+    /* person hero keeps its rounded corners under the clip */
+    img.style.clipPath=img.classList.contains("person-hero-photo")
+      ?geo.clip.replace("round 12px","round 18px") : geo.clip;
   }catch{}
 };
 window.__mmzNewsDetailFail=img=>{
