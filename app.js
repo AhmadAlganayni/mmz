@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v327-2026-12-29";
+const VERSION = "v328-2026-12-29";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2528,8 +2528,9 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 .poster-blur-fill.poster-blur-fill::before{content:""!important;position:absolute!important;inset:-14%!important;z-index:0!important;background-image:var(--poster-bg)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;filter:blur(30px) brightness(.75) saturate(1.12)!important;transform:scale(1.12)!important;pointer-events:none!important}
 .poster-blur-fill.poster-blur-fill>img.poster-full,.poster-blur-fill.poster-blur-fill>img{position:relative!important;z-index:1!important;object-fit:contain!important;object-position:center!important;background:transparent!important;background-image:none!important;filter:none!important}
 .poster-blur-fill>*:not(img){z-index:3!important}
-.poster-thin-cover{position:relative!important;overflow:hidden!important;contain:paint!important}
+.poster-thin-cover,.poster-pad-shift{position:relative!important;overflow:hidden!important;contain:paint!important}
 .poster-thin-cover.poster-thin-cover>img,.poster-pad-shift.poster-pad-shift>img{transform:translate(var(--poster-tx,0),var(--poster-ty,0)) scale(var(--poster-scale,1))!important;transform-origin:center!important}
+img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,0))!important;transform-origin:center!important}
 .poster-blur-frame{display:block!important;position:relative!important;overflow:hidden!important;width:100%!important;aspect-ratio:2/3!important;box-sizing:border-box!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important}
 .poster-blur-frame--detail{width:min(100%,420px)!important;margin-inline:auto!important;border:var(--gold-w-poster,2px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:16px!important}
 .poster-blur-frame--sug{flex:0 0 44px!important;width:44px!important;height:66px!important;border:var(--gold-w-thumb,1.5px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:10px!important}
@@ -2605,9 +2606,17 @@ try{
      _band=1-Math.min(_r,2/3)/Math.max(_r,2/3); }
    const _mode=posterBandMode(_band);
    const blur=_mode==="blur";
+   /* Content centring generalised (Ahmad 2026-12-29 «اتعمم»):
+      asymmetric baked pad shifts in EVERY mode — full included —
+      on every surface. Pad lookup must precede the frameless-wrap
+      decision or detail/episode/search full art never got a frame
+      to shift inside. */
+   let _pad=null; try{ const _ck3=window.__mmzPosterCanon?window.__mmzPosterCanon(src):src;
+     _pad=window.__mmzPosterPad&&window.__mmzPosterPad.get(_ck3)||null; }catch{}
+   const _asym=!!_pad&&(Math.abs(_pad.t-_pad.b)>0.002||Math.abs(_pad.l-_pad.r)>0.002);
    let wrap=img.parentElement;
    let frameWrap=wrap&&wrap.matches&&wrap.matches(".mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster,.news-img.is-poster,[data-poster-frame-title],.poster-blur-frame")?wrap:null;
-   if((blur||_mode==="thin")&&!frameWrap&&img.parentNode){
+   if((blur||_mode==="thin"||_asym)&&!frameWrap&&img.parentNode){
      /* frameless contexts (detail hero, search suggestion, direct
         film-card img): wrap ONCE in a dedicated 2:3 frame so the
         blur has somewhere to live that is not the whole row/hero.
@@ -2616,6 +2625,9 @@ try{
      span.className="poster-blur-frame"
        +(img.classList.contains("pimg-detail")?" poster-blur-frame--detail"
          :img.classList.contains("sug-poster")?" poster-blur-frame--sug":"");
+     /* episode hero poster is narrower than detail's: wrapping must
+        not enlarge it (full-mode asym wrap is new) */
+     if(img.closest&&img.closest(".ep-page-hero")){ span.style.width="min(72%,300px)"; span.style.marginInline="auto"; }
      img.parentNode.insertBefore(span,img); span.appendChild(img); frameWrap=span;
    }
    /* perf: refits/scans re-applied the same class + custom property
@@ -2627,8 +2639,6 @@ try{
       one edge only left a one-sided belt. Measured pad fractions
       shift the art so its CONTENT centre is the frame centre —
       blur bands become symmetric, thin-cover crops pad not content. */
-   let _pad=null; try{ const _ck3=window.__mmzPosterCanon?window.__mmzPosterCanon(src):src;
-     _pad=window.__mmzPosterPad&&window.__mmzPosterPad.get(_ck3)||null; }catch{}
    const _bk=src+"|"+_mode+"|"+(_mode==="thin"?posterThinScale(_band).toFixed(4):"")
      +"|"+(_pad?[_pad.t,_pad.b,_pad.l,_pad.r].map(v=>v.toFixed(3)).join(","):"");
    if(img.dataset.blurKey===_bk&&frameWrap) return;
@@ -2636,14 +2646,17 @@ try{
    if(frameWrap){
      frameWrap.classList.toggle("poster-blur-fill",blur);
      frameWrap.classList.toggle("poster-thin-cover",_mode==="thin");
-     frameWrap.classList.toggle("poster-pad-shift",!!_pad&&(blur||_mode==="thin"));
+     frameWrap.classList.toggle("poster-pad-shift",_asym);
      if(_mode==="thin") img.style.setProperty("--poster-scale",posterThinScale(_band).toFixed(4));
      else img.style.removeProperty("--poster-scale");
-     if(_pad&&(blur||_mode==="thin")&&img.naturalWidth&&img.naturalHeight){
+     if(_asym&&img.naturalWidth&&img.naturalHeight){
        const _r2=img.naturalWidth/img.naturalHeight, _sc=_mode==="thin"?posterThinScale(_band):1;
        const _iw=_r2>2/3?1:_r2/(2/3), _ih=_r2>2/3?(2/3)/_r2:1;
-       img.style.setProperty("--poster-tx",((_pad.l-_pad.r)/2*_iw*_sc*100).toFixed(3)+"%");
-       img.style.setProperty("--poster-ty",((_pad.t-_pad.b)/2*_ih*_sc*100).toFixed(3)+"%");
+       /* content centre sits +(l-r)/2,+(t-b)/2 from file centre:
+          shift BACK by that much (sign was inverted — top pad
+          pushed art further down, widening the top belt) */
+       img.style.setProperty("--poster-tx",(-(_pad.l-_pad.r)/2*_iw*_sc*100).toFixed(3)+"%");
+       img.style.setProperty("--poster-ty",(-(_pad.t-_pad.b)/2*_ih*_sc*100).toFixed(3)+"%");
      } else { img.style.removeProperty("--poster-tx"); img.style.removeProperty("--poster-ty"); }
      /* --poster-bg is NEVER removed: it is the fill source, and
         removing it was what left navy bands. Full art covers it.
@@ -2676,6 +2689,10 @@ try{
                try{ const es=el.currentSrc||el.src;
                  if(es&&(window.__mmzPosterCanon?window.__mmzPosterCanon(es):es)===_ck2
                     &&window.__mmzNewsFit) window.__mmzNewsFit(el); }catch{} });
+             document.querySelectorAll("[data-poster-bg-art],.news-detail-img img,img.person-hero-photo").forEach(el=>{
+               try{ const es=el.currentSrc||el.src;
+                 if(es&&(window.__mmzPosterCanon?window.__mmzPosterCanon(es):es)===_ck2
+                    &&window.__mmzContentShiftFit) window.__mmzContentShiftFit(el); }catch{} });
            } }).catch(()=>{}); };
          if(window.requestIdleCallback) requestIdleCallback(run,{timeout:4000});
          else setTimeout(run,1200); } } }catch{}
@@ -12894,7 +12911,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
     :String(data.name||"").toLowerCase().trim()===String(name||"").toLowerCase().trim());
   const cached=personIdentityOk(personCache[cacheKey]?.data)?personCache[cacheKey].data:null;
   const hero=(stateHtml)=>`<button type="button" class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
-    <div class="person-hero">${photoHint?`<img src="${esc(posterSized(photoHint,600))}" alt="" onerror="this.outerHTML='<span class=person-fall>🎭</span>'" decoding="async" style="border-radius:18px;object-fit:contain;object-position:center">`:`<span class="person-fall">🎭</span>`}
+    <div class="person-hero">${photoHint?`<img class="person-hero-photo" src="${esc(posterSized(photoHint,600))}" alt="" onload="window.__mmzContentShiftFit&&window.__mmzContentShiftFit(this)" onerror="this.outerHTML='<span class=person-fall>🎭</span>'" decoding="async" style="border-radius:18px;object-fit:contain;object-position:center">`:`<span class="person-fall">🎭</span>`}
     <h2 dir="ltr">${esc(name||"")}</h2>${stateHtml}</div>`;
   /* v127: ONE state at a time — loading OR error+retry, never both
      (Ozu showed «جارٍ الجلب» above the error, empty and floating).
@@ -12968,7 +12985,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
     .forEach(t=>{ if(!upcomingById.has(t.imdbId||t.title)) upcomingById.set(t.imdbId||t.title,t); });
   const upcoming=[...upcomingById.values()].sort((x,y)=>(x.year||9999)-(y.year||9999));
   d.innerHTML=`<button type="button" class="btn detail-close" id="pClose" aria-label="رجوع" style="position:absolute;top:10px;inset-inline-end:10px;z-index:2">×</button>
-    <div class="person-hero">${data.photo?`<img src="${esc(posterSized(data.photo,600))}" alt="" onerror="this.outerHTML='<span class=person-fall>🎭</span>'" decoding="async" style="border-radius:18px;object-fit:contain;object-position:center">`:`<span class="person-fall">🎭</span>`}
+    <div class="person-hero">${data.photo?`<img class="person-hero-photo" src="${esc(posterSized(data.photo,600))}" alt="" onload="window.__mmzContentShiftFit&&window.__mmzContentShiftFit(this)" onerror="this.outerHTML='<span class=person-fall>🎭</span>'" decoding="async" style="border-radius:18px;object-fit:contain;object-position:center">`:`<span class="person-fall">🎭</span>`}
     <h2 dir="ltr">${esc(data.name)}</h2>
     <p class="dim" style="margin:0">${[...new Set((data.professions||[]).map(p=>profAr(p,personGender(data))).filter(Boolean))].join(" · ")}</p>
     ${data.birthDate?`<p class="dim person-fact">${personGender(data)==="f"?"وُلدت":personGender(data)==="m"?"وُلد":"تاريخ الميلاد:"} ${esc(personDateAr(data.birthDate))}</p>`:""}
@@ -13994,7 +14011,7 @@ function openDetail(m,restoring){
   <h3>الإعلان 🎬</h3>
   <div id="dTrailer" style="position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000">
     <button type="button" id="dTrailerPlay" aria-label="تشغيل الإعلان داخل الصفحة" style="position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;cursor:pointer;background:linear-gradient(160deg,${hue(m.title)},#000 140%)">
-      ${titleInfoCache[infoKey(m)]?.trailerThumb?`<img src="${esc(titleInfoCache[infoKey(m)].trailerThumb)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85">`:(_dPoster?`<img src="${esc(posterSized(_dPoster,500))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;opacity:.55">`:"")}
+      ${titleInfoCache[infoKey(m)]?.trailerThumb?`<img src="${esc(titleInfoCache[infoKey(m)].trailerThumb)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85">`:(_dPoster?`<img data-poster-bg-art data-content-frame="1.7778" onload="window.__mmzContentShiftFit&&window.__mmzContentShiftFit(this)" src="${esc(posterSized(_dPoster,500))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;opacity:.55">`:"")}
       <span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><span style="width:68px;height:68px;border-radius:50%;background:var(--crimson);color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 8px 24px rgba(0,0,0,.5)">▶</span></span>
     </button>
   </div>
@@ -14063,7 +14080,7 @@ function openDetail(m,restoring){
     if(hero){ const _ex=window.__mmzPosterBest(u,1000);
       hero.outerHTML=`<img src="${esc(_ex||posterSized(u,1200))}" loading="eager" decoding="${_ex?"sync":"async"}" fetchpriority="high" onload="this.classList.add('loaded')" class="pimg-detail${_ex?" loaded":""}" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" data-poster-year="${esc(m.year||"")}" data-poster-type="${esc(m.type||"")}" data-poster-imdb="${esc(m.imdbId||m.ext?.imdb||"")}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`; }
     const pb=$("#dTrailerPlay",d);
-    if(pb&&!pb.querySelector("img")) pb.insertAdjacentHTML("afterbegin",`<img src="${esc(posterSized(u,500))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;opacity:.55">`);
+    if(pb&&!pb.querySelector("img")) pb.insertAdjacentHTML("afterbegin",`<img data-poster-bg-art data-content-frame="1.7778" onload="window.__mmzContentShiftFit&&window.__mmzContentShiftFit(this)" src="${esc(posterSized(u,500))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;opacity:.55">`);
   }).catch(()=>{ const h=d.querySelector(".detail-hero .detail-noposter small"); if(h) h.textContent=navigator.onLine===false?"تعذّر جلب الملصق الآن — تحقق من الاتصال":"لا ملصق رسمي متاح بعد"; }); }
   { const _info0=titleInfoCache[infoKey(m)]||{};
     if(!_info0.trailerThumb) fetchTrailerId(m,_info0,infoKey(m)).then(id=>{
@@ -16817,7 +16834,7 @@ function openNewsDetail(x){
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
       <button type="button" class="btn" data-news-close aria-label="رجوع">رجوع</button>
       <span class="badge match">${cat}</span></div>
-    ${x.image?`<figure class="news-detail-img" style="width:fit-content;max-width:100%;margin:14px auto 4px;border:1.5px solid var(--gold-edge,rgba(232,179,75,.65));border-radius:16px;overflow:hidden;background:linear-gradient(160deg,#1b1630,#0d0b18)"><img src="${esc(posterSized(x.image,780))}" alt="" style="display:block;width:auto;max-width:100%;max-height:42vh;object-fit:contain;object-position:center" referrerpolicy="no-referrer" onerror="window.__mmzNewsDetailFail&&window.__mmzNewsDetailFail(this)"></figure>`:""}
+    ${x.image?`<figure class="news-detail-img" style="width:fit-content;max-width:100%;margin:14px auto 4px;border:1.5px solid var(--gold-edge,rgba(232,179,75,.65));border-radius:16px;overflow:hidden;background:linear-gradient(160deg,#1b1630,#0d0b18)"><img src="${esc(posterSized(x.image,780))}" alt="" style="display:block;width:auto;max-width:100%;max-height:42vh;object-fit:contain;object-position:center" referrerpolicy="no-referrer" onload="window.__mmzContentShiftFit&&window.__mmzContentShiftFit(this)" onerror="window.__mmzNewsDetailFail&&window.__mmzNewsDetailFail(this)"></figure>`:""}
     <h2 dir="auto" style="line-height:1.5;margin:12px 0 6px">${esc(headline)}</h2>
     ${headlineAr&&headlineAr!==x.title?`<p class="dim" dir="ltr" style="margin:0 0 8px">${esc(x.title)}</p>`:""}
     <p class="dim" style="margin:0 0 16px"><bdi dir="ltr">${esc(x.source==="/Film"?"SlashFilm":(x.source||""))}</bdi> · ${x.stageStatus?"حالة إنتاج مؤكدة من IMDb":esc(newsDateLabel(x.publishedAt))}</p>
@@ -16957,20 +16974,47 @@ window.__mmzNewsFit=img=>{
     const mode=band<=0.004?"full":band<=0.04?"thin":"blur";
     frame.classList.toggle("poster-blur-fill",mode==="blur");
     frame.classList.toggle("poster-thin-cover",mode==="thin");
-    frame.classList.toggle("poster-pad-shift",!!pad&&mode!=="full");
+    frame.classList.toggle("poster-pad-shift",!!pad&&(Math.abs(pad.t-pad.b)>0.002||Math.abs(pad.l-pad.r)>0.002));
     const sc=mode==="thin"?Math.min(1.042,1/Math.max(0.96,1-band)):1;
     if(mode==="thin") img.style.setProperty("--poster-scale",sc.toFixed(4));
     else img.style.removeProperty("--poster-scale");
-    if(pad&&mode!=="full"){
+    if(pad&&(Math.abs(pad.t-pad.b)>0.002||Math.abs(pad.l-pad.r)>0.002)){
       const iw=r>fr?1:r/fr, ih=r>fr?fr/r:1;
-      img.style.setProperty("--poster-tx",((pad.l-pad.r)/2*iw*sc*100).toFixed(3)+"%");
-      img.style.setProperty("--poster-ty",((pad.t-pad.b)/2*ih*sc*100).toFixed(3)+"%");
+      img.style.setProperty("--poster-tx",(-(pad.l-pad.r)/2*iw*sc*100).toFixed(3)+"%");
+      img.style.setProperty("--poster-ty",(-(pad.t-pad.b)/2*ih*sc*100).toFixed(3)+"%");
     } else { img.style.removeProperty("--poster-tx");
       img.style.removeProperty("--poster-ty"); }
     if(mode==="blur"){ const bg=window.__mmzPosterBlurSrc
         ?window.__mmzPosterBlurSrc(img.currentSrc||img.src)
         :(img.currentSrc||img.src);
       frame.style.setProperty("--poster-bg",`url("${String(bg).replace(/"/g,"%22")}")`); }
+  }catch{}
+};
+/* Content centring for frameless/natural surfaces (trailer poster
+   backdrop 16:9, news-detail figure, person hero photo): same
+   measured pad, same shift-back geometry as cards/news. Frame
+   ratio from data-content-frame, else the image's own ratio. */
+window.__mmzContentShiftFit=img=>{
+  try{
+    if(!img||!img.naturalWidth) return;
+    const src0=img.currentSrc||img.src; if(!src0) return;
+    let pad=null; try{ pad=window.__mmzPosterPad
+      &&window.__mmzPosterPad.get(posterCanon(src0))||null; }catch{}
+    if(!pad&&typeof posterMeasure==="function"&&!img.dataset.contentMeasured){
+      img.dataset.contentMeasured="1";
+      const run=()=>posterMeasure(src0).then(m=>{
+        if(m&&m.band!=null&&img.isConnected) window.__mmzContentShiftFit(img); }).catch(()=>{});
+      if(window.requestIdleCallback) requestIdleCallback(run,{timeout:4000});
+      else setTimeout(run,1200); }
+    const asym=!!pad&&(Math.abs(pad.t-pad.b)>0.002||Math.abs(pad.l-pad.r)>0.002);
+    img.classList.toggle("poster-content-shift",asym);
+    if(!asym){ img.style.removeProperty("--poster-tx");
+      img.style.removeProperty("--poster-ty"); return; }
+    const r=img.naturalWidth/img.naturalHeight;
+    const fr=parseFloat(img.dataset.contentFrame)||r;
+    const iw=r>fr?1:r/fr, ih=r>fr?fr/r:1;
+    img.style.setProperty("--poster-tx",(-(pad.l-pad.r)/2*iw*100).toFixed(3)+"%");
+    img.style.setProperty("--poster-ty",(-(pad.t-pad.b)/2*ih*100).toFixed(3)+"%");
   }catch{}
 };
 window.__mmzNewsDetailFail=img=>{
