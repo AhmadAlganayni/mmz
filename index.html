@@ -70,7 +70,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=325" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=326" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -4613,6 +4613,11 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 .mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster,.news-img.is-poster,.poster-full-wrap{position:relative!important;overflow:hidden!important;clip-path:inset(0 round 12px)!important}
 .mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.diary-poster img,.follow-poster img,.condensed-poster img,.top-rated-poster img,.film-card img,.news-img.is-poster img,img.rel-poster,img.sug-poster{display:block!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;border:0!important;box-sizing:border-box!important}
 .detail-hero img.pimg-detail{overflow:hidden!important;clip-path:inset(0 round 16px)!important}
+/* Detail/episode hero single-frame (Ahmad 2026-12-29 Evil screenshot:
+   hero panel + gold poster border read as two frames). Panel is the
+   frame; poster art fills it with no second border. Cards keep gold. */
+#detail .hero.detail-hero img.pimg-detail,#detail .hero.detail-hero .detail-noposter{border:0!important;box-shadow:none!important}
+
 /* ===== 2026-12-27 placeholder fits its frame (Ahmad calendar
    screenshots: Ringleader cover title clipped at the frame bottom,
    icon sheared at top): a long title in an 88px thumb overflowed
@@ -4796,6 +4801,8 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 .poster-blur-fill.poster-blur-fill::before{content:""!important;position:absolute!important;inset:-14%!important;z-index:0!important;background-image:var(--poster-bg)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;filter:blur(30px) brightness(.75) saturate(1.12)!important;transform:scale(1.12)!important;pointer-events:none!important}
 .poster-blur-fill.poster-blur-fill>img.poster-full,.poster-blur-fill.poster-blur-fill>img{position:relative!important;z-index:1!important;object-fit:contain!important;object-position:center!important;background:transparent!important;background-image:none!important;filter:none!important}
 .poster-blur-fill>*:not(img){z-index:3!important}
+.poster-thin-cover{position:relative!important;overflow:hidden!important;contain:paint!important}
+.poster-thin-cover>img{transform:scale(var(--poster-scale,1))!important;transform-origin:center!important}
 .poster-blur-frame{display:block!important;position:relative!important;overflow:hidden!important;width:100%!important;aspect-ratio:2/3!important;box-sizing:border-box!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important}
 .poster-blur-frame--detail{width:min(100%,420px)!important;margin-inline:auto!important;border:var(--gold-w-poster,2px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:16px!important}
 .poster-blur-frame--sug{flex:0 0 44px!important;width:44px!important;height:66px!important;border:var(--gold-w-thumb,1.5px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:10px!important}
@@ -4902,7 +4909,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=325&retry="+Date.now();
+      s.src="app.js?v=326&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -4923,7 +4930,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
   function loadApp(){
     if(loaded) return; loaded=true;
     var s=document.createElement("script");
-    s.src="app.js?v=325";
+    s.src="app.js?v=326";
     s.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
     document.body.appendChild(s);
   }

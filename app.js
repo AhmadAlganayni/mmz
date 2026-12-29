@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v325-2026-12-29";
+const VERSION = "v326-2026-12-29";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2341,6 +2341,11 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 .mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster,.news-img.is-poster,.poster-full-wrap{position:relative!important;overflow:hidden!important;clip-path:inset(0 round 12px)!important}
 .mini-poster img,.pwrap img,.lib-poster img,.cal-poster img,.diary-poster img,.follow-poster img,.condensed-poster img,.top-rated-poster img,.film-card img,.news-img.is-poster img,img.rel-poster,img.sug-poster{display:block!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;border:0!important;box-sizing:border-box!important}
 .detail-hero img.pimg-detail{overflow:hidden!important;clip-path:inset(0 round 16px)!important}
+/* Detail/episode hero single-frame (Ahmad 2026-12-29 Evil screenshot:
+   hero panel + gold poster border read as two frames). Panel is the
+   frame; poster art fills it with no second border. Cards keep gold. */
+#detail .hero.detail-hero img.pimg-detail,#detail .hero.detail-hero .detail-noposter{border:0!important;box-shadow:none!important}
+
 /* ===== 2026-12-27 placeholder fits its frame (Ahmad calendar
    screenshots: Ringleader cover title clipped at the frame bottom,
    icon sheared at top): a long title in an 88px thumb overflowed
@@ -2523,6 +2528,8 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 .poster-blur-fill.poster-blur-fill::before{content:""!important;position:absolute!important;inset:-14%!important;z-index:0!important;background-image:var(--poster-bg)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;filter:blur(30px) brightness(.75) saturate(1.12)!important;transform:scale(1.12)!important;pointer-events:none!important}
 .poster-blur-fill.poster-blur-fill>img.poster-full,.poster-blur-fill.poster-blur-fill>img{position:relative!important;z-index:1!important;object-fit:contain!important;object-position:center!important;background:transparent!important;background-image:none!important;filter:none!important}
 .poster-blur-fill>*:not(img){z-index:3!important}
+.poster-thin-cover{position:relative!important;overflow:hidden!important;contain:paint!important}
+.poster-thin-cover>img{transform:scale(var(--poster-scale,1))!important;transform-origin:center!important}
 .poster-blur-frame{display:block!important;position:relative!important;overflow:hidden!important;width:100%!important;aspect-ratio:2/3!important;box-sizing:border-box!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important}
 .poster-blur-frame--detail{width:min(100%,420px)!important;margin-inline:auto!important;border:var(--gold-w-poster,2px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:16px!important}
 .poster-blur-frame--sug{flex:0 0 44px!important;width:44px!important;height:66px!important;border:var(--gold-w-thumb,1.5px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:10px!important}
@@ -2559,6 +2566,18 @@ try{
    if(/s4\.anilist\.co/.test(u)) return u.replace(/\/cover\/(?:extraLarge|large)\//,"/cover/medium/");
    if(/i\.ytimg\.com/.test(u)) return u.replace(/\/(?:hqdefault|maxresdefault|sddefault)\.jpg/,"/mqdefault.jpg");
    return u; }catch{ return src; } };
+ /* Thin black belt (Ahmad 2026-12-29 «دايما في بوسترات في حزام
+    اسود رفيع خالص»): band<=1.2% was called full, yet contain in
+    the 2/3 frame still left a 1-3px dark-gradient belt top/bottom
+    (or sides), and a just-over-threshold band left a thin dark
+    blur strip reading as the same belt. Presentation now:
+    <=0.4% truly full; 0.4-4% thin band scales the whole art by
+    1/(1-band) (<=4.2%, crops at most ~2% of an edge — the belt
+    itself, never visible content) so no belt can paint; >4%
+    keeps the approved blur fill. Decision still seeks a true
+    full variant for thin art (visibleDirect thin>0.4%). */
+ const posterBandMode=band=>band==null?"blur":band<=0.004?"full":band<=0.04?"thin":"blur";
+ const posterThinScale=band=>Math.min(1.042,1/Math.max(0.96,1-band));
  const applyPosterBlur=(img,src)=>{
   try{
    if(!img||!src) return;
@@ -2584,10 +2603,11 @@ try{
    if(_band==null&&img.naturalWidth&&img.naturalHeight){
      const _r=img.naturalWidth/img.naturalHeight;
      _band=1-Math.min(_r,2/3)/Math.max(_r,2/3); }
-   const blur=!(_band!=null&&_band<=0.012);
+   const _mode=posterBandMode(_band);
+   const blur=_mode==="blur";
    let wrap=img.parentElement;
    let frameWrap=wrap&&wrap.matches&&wrap.matches(".mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.follow-poster,.condensed-poster,.top-rated-poster,.news-img.is-poster,[data-poster-frame-title],.poster-blur-frame")?wrap:null;
-   if(blur&&!frameWrap&&img.parentNode){
+   if((blur||_mode==="thin")&&!frameWrap&&img.parentNode){
      /* frameless contexts (detail hero, search suggestion, direct
         film-card img): wrap ONCE in a dedicated 2:3 frame so the
         blur has somewhere to live that is not the whole row/hero.
@@ -2602,17 +2622,36 @@ try{
       on every poster, invalidating style/paint mid-scroll. Same art
       + same blur verdict = no DOM write at all. A later band
       measurement changes the verdict, so the key changes with it. */
-   const _bk=src+"|"+(blur?1:0);
+   const _bk=src+"|"+_mode+"|"+(_mode==="thin"?posterThinScale(_band).toFixed(4):"");
    if(img.dataset.blurKey===_bk&&frameWrap) return;
    img.dataset.blurKey=_bk;
    if(frameWrap){
      frameWrap.classList.toggle("poster-blur-fill",blur);
+     frameWrap.classList.toggle("poster-thin-cover",_mode==="thin");
+     if(_mode==="thin") img.style.setProperty("--poster-scale",posterThinScale(_band).toFixed(4));
+     else img.style.removeProperty("--poster-scale");
      /* --poster-bg is NEVER removed: it is the fill source, and
         removing it was what left navy bands. Full art covers it.
         Tiny variant only (posterBlurSrc) — never the full file. */
      if(blur) frameWrap.style.setProperty("--poster-bg",`url("${posterBlurSrc(src).replace(/"/g,"%22")}")`);
    }
    img.classList.toggle("poster-blur-main",blur);
+   /* Baked belt inside a 2/3 file is invisible to file ratio and
+      to payload band (metadata only): every shown poster gets one
+      idle pixel measurement per canon; a measured pad changes the
+      band verdict and repaints thin-cover/blur. Idle + capped so
+      scroll never competes (scroll-lag rule). */
+   try{ const _ck2=window.__mmzPosterCanon?window.__mmzPosterCanon(src):src;
+     if(!(window.__mmzPosterPixelMeasured&&window.__mmzPosterPixelMeasured.has(_ck2))
+        &&typeof posterMeasure==="function"&&img.naturalWidth){
+       window.__mmzPosterMeasureQueue=window.__mmzPosterMeasureQueue||new Set();
+       if(!window.__mmzPosterMeasureQueue.has(_ck2)){
+         window.__mmzPosterMeasureQueue.add(_ck2);
+         const run=()=>{ window.__mmzPosterMeasureQueue.delete(_ck2);
+           posterMeasure(src).then(m=>{ if(m&&m.band!=null&&img.isConnected){
+             delete img.dataset.blurKey; applyPosterBlur(img,src); } }).catch(()=>{}); };
+         if(window.requestIdleCallback) requestIdleCallback(run,{timeout:4000});
+         else setTimeout(run,1200); } } }catch{}
   }catch{} };
  window.__mmzApplyPosterBlur=applyPosterBlur;
  const fitPoster=img=>{
@@ -10440,11 +10479,18 @@ const posterMeasure=u=>{ const k=posterCanon(u);
         g.drawImage(im,0,0,W,H);
         const d=g.getImageData(0,0,W,H).data;
         const px=(x,y)=>{ const i=(y*W+x)*4; return [d[i],d[i+1],d[i+2]]; };
-        const lineStats=(fixed,horiz)=>{ let mn=[255,255,255],mx=[0,0,0],sum=[0,0,0],n=0;
+        const lineStats=(fixed,horiz)=>{ let sum=[0,0,0]; const pts=[];
           const len=horiz?W:H, step=Math.max(1,Math.floor(len/60));
-          for(let s=0;s<len;s+=step){ const p=horiz?px(s,fixed):px(fixed,s); n++;
-            for(let ch=0;ch<3;ch++){ mn[ch]=Math.min(mn[ch],p[ch]); mx[ch]=Math.max(mx[ch],p[ch]); sum[ch]+=p[ch]; } }
-          return {mean:sum.map(v=>v/n),range:Math.max(...mx.map((v,ch)=>v-mn[ch]))}; };
+          for(let s=0;s<len;s+=step){ const p=horiz?px(s,fixed):px(fixed,s); pts.push(p);
+            for(let ch=0;ch<3;ch++) sum[ch]+=p[ch]; }
+          const mean=sum.map(v=>v/Math.max(1,pts.length));
+          /* uniform = >=85% of sampled pixels near the line mean:
+             a thin baked belt row carries JPEG noise / stray text
+             specks that blew the old strict range>20 test, so the
+             belt measured as content and sealed frame-true. */
+          const near=pts.filter(p=>Math.max(...p.map((v,ch)=>Math.abs(v-mean[ch])))<=24).length;
+          const uniform=pts.length?near/pts.length>=0.85:false;
+          return {mean,range:uniform?0:99,uniform}; };
         const dist=(a,b)=>Math.max(...a.map((v,ch)=>Math.abs(v-b[ch])));
         const edgeRun=(horiz,fromStart)=>{
           const len=horiz?H:W, cap=Math.floor(len*0.25);
@@ -10467,7 +10513,9 @@ const posterMeasure=u=>{ const k=posterCanon(u);
         const imgW=ratio>2/3?1:ratio/(2/3), imgH=ratio>2/3?(2/3)/ratio:1;
         band=1-Math.min(imgW*cwFrac,imgH*chFrac);
       }catch{ band=null; }
-      if(band!=null){ try{ window.__mmzPosterBand.set(k,band); }catch{} }
+      if(band!=null){ try{ window.__mmzPosterBand.set(k,band);
+        window.__mmzPosterPixelMeasured=window.__mmzPosterPixelMeasured||new Set();
+        window.__mmzPosterPixelMeasured.add(k); }catch{} }
       finish({ratio,contentRatio,band,pad,width:im.naturalWidth,height:im.naturalHeight,unknown:band==null});
     }catch{ finish(null); } };
     im.onerror=()=>finish(null);
