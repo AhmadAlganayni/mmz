@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v348-2026-12-29";
+const VERSION = "v351-2026-12-29";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2605,9 +2605,18 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
 .news-card .news-title{display:-webkit-box!important;-webkit-line-clamp:4;line-clamp:4;-webkit-box-orient:vertical;overflow:hidden!important}
 .news-card .news-orig{display:-webkit-box!important;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden!important}
 .news-card:has(.news-img.is-wide) .news-copy{flex:0 0 auto!important;height:calc(4*21.75px + 3*15.53px + 3px)!important;justify-content:center!important}
-.mini .badge,.mini .badge-link,.news-badge{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:clamp(8px,5.6cqw,11px)!important;line-height:1.3!important}
-.mini .date-badge{white-space:nowrap!important}
-.mini .date-badge-line{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:clamp(7.5px,5cqw,11px)!important}
+/* v349 (Ahmad 2026-12-29 screenshot: «ليه الخط بتاع تاريخ الصدور
+   اصغار»). Root: v348 sized date badges at 5cqw, other card badges
+   at 5.6cqw and genre chips at a fixed 11px, so one card carried
+   three badge font sizes. Fix generally: ONE shared card-badge font
+   token for every badge/chip on the card (status, date, genre, news,
+   award, on-this-day, trending), date badges reclaim horizontal
+   padding instead of shrinking type, so the longest date line fits
+   one line at the same size as its neighbours. Identical app/index. */
+.mini{--mmz-card-badge-font:clamp(9.8px,5.9cqw,10.8px)}
+.mini .badge,.mini .badge-link,.news-badge,.mini .genre-chip{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:var(--mmz-card-badge-font,10.5px)!important;line-height:1.3!important}
+.mini .date-badge{white-space:nowrap!important;padding-inline:2px!important}
+.mini .date-badge-line{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:var(--mmz-card-badge-font,10.5px)!important}
 
 `;
 document.head.appendChild(_cs); }catch{}
@@ -4470,7 +4479,12 @@ function refreshSectionById(id,htmlFn,opts){
   if(chipSel){
     const nextChip=fresh.querySelector(chipSel);
     if(nextChip){ const delta=nextChip.getBoundingClientRect().top-chipTop;
-      if(Math.abs(delta)>1) window.scrollBy({top:delta,behavior:"instant"}); }
+      /* v350: the chip may live in the side-page scroller, not the
+         window — scrolling the window there moved nothing and the
+         list jumped up/down as its height changed under the finger. */
+      if(Math.abs(delta)>1){ const side=fresh.closest("#sideViewBody");
+        if(side) side.scrollTop+=delta;
+        else window.scrollBy({top:delta,behavior:"instant"}); } }
     else restoreScrollAnchor(anchor);
   } else restoreScrollAnchor(anchor);
   if(typeof scheduleIdleWork==="function") scheduleIdleWork("section-posters",()=>loadPosters(),{delay:500,gap:500});
@@ -14431,9 +14445,9 @@ function openDetail(m,restoring){
     ${genreChips(m.title,m)}
     ${versionIdentity(m.title,m.year)?.formAr?`<p class="detail-meta"><span class="badge match">${esc(versionIdentity(m.title,m.year).formAr)}</span></p>`:""}
     <p class="detail-meta"><span class="badge" style="background:rgba(0,0,0,.35);color:#f3efe6">${TYPE_AR[m.type]}</span>
-    ${watchedMark?'<span class="badge watched-meta">👁 شاهدته</span> ':""}${!_unreleased&&_relIso&&_relIso===localIsoDay()?'<span class="badge watched-meta">🎉 صدر اليوم</span> ':""}${_rs.limited?`<span class="badge watched-meta">🎬 صدر محدودًا</span> `:_unreleased?`<span class="badge watched-meta">🎬 ${_rs.known?"لم يصدر بعد":"لم يُؤكَّد صدوره بعد"}${_stageAr?" — "+_stageAr:""}</span> `:""}<span class="detail-meta-text"><span class="detail-fact">${m.year?`سنة الإنتاج: <b dir="ltr">${esc(m.year)}</b>`:"سنة الإنتاج: غير معلنة بعد"}</span>${_rs.limited?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">صدر محدودًا ${dateLabelAr(_rs.limitedIso)}</span>${_rs.wideIso?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">التوسع العام ${dateLabelAr(_rs.wideIso)}</span>`:""}`:_unreleased&&_relIso?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">يصدر ${dateLabelAr(_relIso)}</span>`:_unreleased?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">موعد الصدور غير معلن بعد</span>`:""}${m.seasons?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${m.seasons} موسم</span>`:""}${m.episodes?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${m.episodes} حلقة</span>`:""}${m.airStatus?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${m.airStatus==="ongoing"?"ما يزال يعمل":"منتهي"}</span>`:""}<span data-detail-runtime style="display:contents">${runtimeLabelAr(m,knownRuntimeMin(m,titleInfoCache[infoKey(m)]))}</span></span></p>
+    ${watchedMark?'<span class="badge watched-meta">👁 شاهدته</span> ':""}${!_unreleased&&_relIso&&_relIso===localIsoDay()?'<span class="badge watched-meta">🎉 صدر اليوم</span> ':""}${_rs.limited?`<span class="badge watched-meta">🎬 صدر محدودًا</span> `:_unreleased?`<span class="badge watched-meta">🎬 ${_rs.known?"لم يصدر بعد":"لم يُؤكَّد صدوره بعد"}${_stageAr?" — "+_stageAr:""}</span> `:""}<span class="detail-meta-text"><span class="detail-fact">${m.year?`سنة الإنتاج: <b dir="ltr">${esc(m.year)}</b>`:"سنة الإنتاج: غير معلنة بعد"}</span>${_rs.limited?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">صدر محدودًا ${dateLabelAr(_rs.limitedIso)}</span>${_rs.wideIso?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">عام ${dateLabelAr(_rs.wideIso)}</span>`:""}`:_unreleased&&_relIso?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">يصدر ${dateLabelAr(_relIso)}</span>`:_unreleased?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">موعد الصدور غير معلن بعد</span>`:""}${m.seasons?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${m.seasons} موسم</span>`:""}${m.episodes?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${m.episodes} حلقة</span>`:""}${m.airStatus?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${m.airStatus==="ongoing"?"ما يزال يعمل":"منتهي"}</span>`:""}<span data-detail-runtime style="display:contents">${runtimeLabelAr(m,knownRuntimeMin(m,titleInfoCache[infoKey(m)]))}</span></span></p>
   </div>
-  ${_rs.limited&&_rs.wideIso?`<div class="limited-date-stack"><p class="notice">📅 صدر محدودًا ${esc(dateLabelAr(_rs.limitedIso))}</p><p class="notice" data-remind-notice data-remind-base="التوسع العام ${esc(dateLabelAr(_rs.wideIso))} · ${countdownAr(_rs.wideIso)}">📅 التوسع العام ${esc(dateLabelAr(_rs.wideIso))} · ${countdownAr(_rs.wideIso)}${_rem?" · تذكير التوسع مفعّل ✓":""}</p></div>`:_unreleased&&_relIso&&_relDays>0?`<p class="notice" data-remind-notice data-remind-base="يصدر ${esc(dateLabelAr(_relIso))} · ${countdownAr(_relIso)}" style="margin-top:10px;text-align:center">📅 يصدر ${esc(dateLabelAr(_relIso))} · ${countdownAr(_relIso)}${_rem?" · التذكير مفعّل ✓":""}</p>`:""}
+  ${_rs.limited&&_rs.wideIso?`<div class="limited-date-stack"><p class="notice">📅 صدر محدودًا ${esc(dateLabelAr(_rs.limitedIso))}</p><p class="notice" data-remind-notice data-remind-base="عام ${esc(dateLabelAr(_rs.wideIso))} · ${countdownAr(_rs.wideIso)}">📅 عام ${esc(dateLabelAr(_rs.wideIso))} · ${countdownAr(_rs.wideIso)}${_rem?" · تذكير العام مفعّل ✓":""}</p></div>`:_unreleased&&_relIso&&_relDays>0?`<p class="notice" data-remind-notice data-remind-base="يصدر ${esc(dateLabelAr(_relIso))} · ${countdownAr(_relIso)}" style="margin-top:10px;text-align:center">📅 يصدر ${esc(dateLabelAr(_relIso))} · ${countdownAr(_relIso)}${_rem?" · التذكير مفعّل ✓":""}</p>`:""}
   <div class="detail-states${watchedMark?" detail-states-2":""}" role="group" aria-label="إجراءات العنوان">
     ${`<button type="button" class="btn detail-state${m.status==="want"?" on":" btn-accent"}" id="dWantToggle"${watchedMark?" hidden":""} aria-pressed="${m.status==="want"}" title="${m.status==="want"?"في قائمة مشاهدتك — اضغط للإزالة":"أضفه إلى قائمة مشاهدتك"}" aria-label="${m.status==="want"?"في قائمتك — اضغط لإزالته من قائمة المشاهدة":"أضفه لقائمتي"}: ${esc(m.title)}"><span class="card-act-ic" aria-hidden="true">${actIcon(m.status==="want"?"check":"plus")}</span><span>${m.status==="want"?"في قائمتك":"أضفه لقائمتي"}</span></button>`}
     ${_unreleased
@@ -16750,7 +16764,8 @@ const MONTHS_AR=["يناير","فبراير","مارس","أبريل","مايو",
 const dateLabelAr=iso=>{ if(!iso) return "موعد غير معلن بعد";
   const [y,m,d]=iso.split("-").map(Number);
   return d&&m?`${d} ${MONTHS_AR[m-1]} ${y}`:`${MONTHS_AR[(m||1)-1]} ${y}`; };
-/* v344: ONE builder for limited-release dates everywhere they are
+/* v351 (Ahmad: «عام بدل التوسع»): wide-release wording is «عام»
+   on every limited-release surface. v344: ONE builder for limited-release dates everywhere they are
    carded — each date gets its own small date card, stacked, same
    shape as the single release-date card. A lone limited date (wide
    not announced yet) stays one card; no empty second card. */
@@ -16758,7 +16773,7 @@ function limitedDateBadges(limitedIso,wideIso){
   if(!limitedIso) return "";
   const first=`<span class="badge date-badge date-badge-limited"><span class="date-badge-line">📅 ${esc(dateLabelAr(limitedIso))} (محدود)</span></span>`;
   if(!wideIso) return first;
-  return first+`<span class="badge date-badge date-badge-wide"><span class="date-badge-line">التوسع ${esc(dateLabelAr(wideIso))} · ${esc(countdownAr(wideIso))}</span></span>`;
+  return first+`<span class="badge date-badge date-badge-wide"><span class="date-badge-line">عام ${esc(dateLabelAr(wideIso))} · ${esc(countdownAr(wideIso))}</span></span>`;
 }
 function releasesItems(){
   const map=new Map();
@@ -16781,9 +16796,9 @@ function releasesItems(){
         ||(a.releaseDate?Number(a.releaseDate.slice(0,4)):null)||null,
       type:a.type||prev?.type||"movie",format:a.format||prev?.format||null,origin:a.origin||prev?.origin||null,
       iso:limitedIso||a.releaseDate||prev?.iso||null,limitedIso:limitedIso||null,wideIso:wideIso||null,
-      dateLabel:limitedIso&&wideIso?`${dateLabelAr(limitedIso)} (محدود) · التوسع ${dateLabelAr(wideIso)}`
+      dateLabel:limitedIso&&wideIso?`${dateLabelAr(limitedIso)} (محدود) · عام ${dateLabelAr(wideIso)}`
         :a.releaseDate&&!(limitedIso&&a.releaseDate===limitedIso)?dateLabelAr(a.releaseDate)
-        :((prev?.dateLabel||(a.releaseDate?dateLabelAr(a.releaseDate):"موعد غير معلن بعد")).replace("· عام ","· التوسع ")),
+        :((prev?.dateLabel||(a.releaseDate?dateLabelAr(a.releaseDate):"موعد غير معلن بعد")).replace("· التوسع ","· عام ")),
       venue:a.venue||prev?.venue||null,
       stage:a.stage||prev?.stage||null,poster:a.poster||prev?.poster||null,
       posterBand:a.posterBand??prev?.posterBand??null,posterBlur:a.posterBlur??prev?.posterBlur??null,
@@ -16915,7 +16930,7 @@ function releaseCard(x,isNew){
     <span class="mini-actions">
       ${inLib?actBtn(`disabled data-inlib-title="${esc(x.title)}" data-inlib-year="${esc(x.year||"")}" data-inlib-type="${esc(x.type||"movie")}"`,"✓","في قائمتك"):actBtn(`data-rel-add="1" ${relData}`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${isNew?watchedBtn(x.title,x.year,x.type||"movie"):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
-      ${rs.limited&&rs.wideIso?actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"تذكير التوسع العام مفعّل — اضغط لإلغائه":"ذكّرني عند التوسع العام"):""}
+      ${rs.limited&&rs.wideIso?actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"تذكير العام مفعّل — اضغط لإلغائه":"ذكّرني عند العام"):""}
       ${isNew?"":(rs.iso||x.iso)?showBtn(x.title,x.year,x.type||"movie",x.dateLabel,releaseVenue(x)||""):pendingDateBtn()}
     </span></li>`;}
 function comingSoonSection(){
@@ -17860,7 +17875,7 @@ function trendingCard(x){
     ${x.buzzNews?(x.buzzNewsKey?`<button type="button" class="badge match badge-link" data-news-open="${esc(x.buzzNewsKey)}" aria-label="افتح الخبر مترجمًا داخل التطبيق عن ${esc(x.title)}${x.buzzNewsHeadline?`: ${esc(x.buzzNewsHeadline)}`:""}">💬 في الأخبار${x.buzzNews>1?` (${x.buzzNews})`:""}</button>`:`<button type="button" class="badge match badge-link" data-view-all="newsAll" data-view-all-title="نبض الشاشة" aria-label="افتح أخبار اليوم عن ${esc(x.title)}">💬 في الأخبار${x.buzzNews>1?` (${x.buzzNews})`:""}</button>`):""}
     ${x.buzzAwards?(x.buzzAwardsKey?`<button type="button" class="badge match badge-link" data-news-open="${esc(x.buzzAwardsKey)}" aria-label="افتح خبر الجوائز مترجمًا داخل التطبيق عن ${esc(x.title)}${x.buzzAwardsHeadline?`: ${esc(x.buzzAwardsHeadline)}`:""}">🏆 في حديث الجوائز</button>`:`<button type="button" class="badge match badge-link" data-view-all="awards-headlines" data-view-all-title="حديث الجوائز" aria-label="افتح حديث الجوائز">🏆 في حديث الجوائز</button>`):""}
     ${x.buzzBox?`<button type="button" class="badge match badge-link" data-view-all="boxoffice-race" data-view-all-title="سباق نهاية الأسبوع" aria-label="افتح شباك التذاكر — ${esc(x.title)} في مركز شباك التذاكر ${x.buzzBox}">🎟️ شباك التذاكر: المركز <bdi dir="ltr">#${x.buzzBox}</bdi></button>`:""}
-    ${x.relStatus==="limited"&&x.relLimitedIso&&x.relIso?`<button type="button" class="badge match badge-link" data-view-all="coming-released" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">🆕 ${esc(dateLabelAr(x.relLimitedIso))} (محدود)</button><button type="button" class="badge match badge-link" data-view-all="coming-released" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">📅 التوسع ${esc(dateLabelAr(x.relIso))} · ${esc(countdownAr(x.relIso))}</button>`:x.relStatus?`<button type="button" class="badge match badge-link" data-view-all="${x.relStatus==="recent"||x.relStatus==="limited"?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">${x.relStatus==="limited"?`🆕 صدر محدودًا · التوسع ${dateLabelAr(x.relIso)}`:x.relStatus==="recent"?`🆕 صدر حديثًا · ${dateLabelAr(x.relIso)}`:x.relStatus==="soon"?`📅 يصدر قريبًا · ${dateLabelAr(x.relIso)}`:x.relStatus==="future"?`📅 يصدر ${dateLabelAr(x.relIso)}`:"📅 لم يصدر بعد — موعده غير معلن"}</button>`:""}
+    ${x.relStatus==="limited"&&x.relLimitedIso&&x.relIso?`<button type="button" class="badge match badge-link" data-view-all="coming-released" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">🆕 ${esc(dateLabelAr(x.relLimitedIso))} (محدود)</button><button type="button" class="badge match badge-link" data-view-all="coming-released" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">📅 عام ${esc(dateLabelAr(x.relIso))} · ${esc(countdownAr(x.relIso))}</button>`:x.relStatus?`<button type="button" class="badge match badge-link" data-view-all="${x.relStatus==="recent"||x.relStatus==="limited"?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">${x.relStatus==="limited"?`🆕 صدر محدودًا · عام ${dateLabelAr(x.relIso)}`:x.relStatus==="recent"?`🆕 صدر حديثًا · ${dateLabelAr(x.relIso)}`:x.relStatus==="soon"?`📅 يصدر قريبًا · ${dateLabelAr(x.relIso)}`:x.relStatus==="future"?`📅 يصدر ${dateLabelAr(x.relIso)}`:"📅 لم يصدر بعد — موعده غير معلن"}</button>`:""}
     ${x.taste?`<span class="badge match">⭐ من أنواعك المفضلة</span>`:""}
     ${!x.buzzNews&&!x.buzzAwards&&!x.buzzBox&&!x.relStatus&&!x.taste&&x.move==null&&!x.isNew?`<span class="badge match">${x.chart==="anime"?"🎌 من متصدّري الأنمي الآن":"🔥 من الأكثر رواجًا الآن"}</span>`:""}</span>
 
@@ -18773,15 +18788,35 @@ function openViewAll(key,title,context){
   if(String(key).startsWith("onday")) refreshOnThisDay(false);
   fetchGenreFeed("animation",false); /* v340: endless anime pages grow from server feed, not local pool alone */
 }
+/* v350 (Ahmad: «الانتقال بقيت تحس بتقل ولاج»): identity dedupe was
+   O(n²) — every candidate ran sameWork (identity keys rebuilt) against
+   every accepted title, inside the tap that opens the list. Same
+   semantics, indexed: candidates only meet accepted titles sharing an
+   identity bucket (IMDb/AniList id or a work identity key). */
 function vaDedupPush(out,seen,list,pass){
+  if(!seen._buckets){ seen._buckets=new Map();
+    const put=y=>{ for(const k of vaIdentityBuckets(y)){
+      if(!seen._buckets.has(k)) seen._buckets.set(k,[]);
+      seen._buckets.get(k).push(y); } };
+    out.forEach(put); seen._put=put; }
   for(const x of list||[]){ if(!x||!x.title) continue;
     /* v178: identity dedupe, not exact title+year — The Boy and
        the Heron arrived twice (2023 pool + feed copy under a
        territory year / original title, different poster). */
-    if(out.some(y=>sameWork(y,x))) continue;
+    const cands=new Set();
+    for(const k of vaIdentityBuckets(x))
+      for(const y of seen._buckets.get(k)||[]) cands.add(y);
+    if([...cands].some(y=>sameWork(y,x))) continue;
     if(pass&&!pass(x)) continue;
-    seen.add(normTitle(canonTitle(x.title))+"|"+(x.year||"")); out.push(x); }
+    seen.add(normTitle(canonTitle(x.title))+"|"+(x.year||"")); out.push(x); seen._put(x); }
   return out;
+}
+function vaIdentityBuckets(x){
+  const keys=[];
+  const iid=typeof imdbIdOf==="function"?imdbIdOf(x):null; if(iid) keys.push("imdb:"+iid);
+  const aid=typeof anilistIdOf==="function"?anilistIdOf(x):null; if(aid) keys.push("anilist:"+aid);
+  for(const k of workIdentityKeys(x)) keys.push("t:"+k);
+  return keys;
 }
 function vaEndless(primary,useDiscFilter,onlyFn,opts){
   const seen=new Set(), out=[];
@@ -18830,7 +18865,27 @@ function vaEndless(primary,useDiscFilter,onlyFn,opts){
   vaDedupPush(out,seen,feedTitles,pass);
   return opts?.proportion===false?out:globalTasteOrder(out);
 }
+/* v350: opening/filtering a list recomputed its whole universe
+   (vaEndless over every pool + feed) inside the tap. Memoize the
+   computed data per key; any library/feed/filter change that can
+   alter it is in the stamp, so a stale list can never be served. */
+let _vaDataMemo=new Map();
 function viewAllData(key){
+  const stamp=[key,dataVersion,state.movies.length,(state.watchedSet||[]).length,
+    (state.notForMe||[]).length,state.mood||"",state.updFilter||"",
+    state.discFilter?.type||"",state.discFilter?.minRating||0,
+    state.viewAllCategory||"all",state.viewAll?.context||"",
+    state.newsCache?.at||0,state.trendingCache?.at||0,state.awardsCache?.at||0,
+    state.boxOfficeCache?.at||0,state.onThisDayCache?.at||0,state.releasesCache?.at||0,
+    JSON.stringify(listPrefs())].join("|");
+  const hit=_vaDataMemo.get(stamp);
+  if(hit) return hit;
+  const data=viewAllDataCompute(key);
+  if(_vaDataMemo.size>24) _vaDataMemo.clear();
+  _vaDataMemo.set(stamp,data);
+  return data;
+}
+function viewAllDataCompute(key){
   const rec=(items,note)=>({items,kind:"mini",context:null,endless:true,note});
   if(key==="want"){
     const items=sortPersonalList(state.movies.filter(m=>m.status==="want"&&!isWatchedTitle(m.title,m.year))
@@ -21415,7 +21470,13 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     else if(scope==="stats"){ state.pageLimits.stats=PAGE_SIZE; refreshOrRender("statsList",statsListSection); }
     else if(scope==="viewAll"){ state.pageLimits.viewAll=PAGE_SIZE;
       const body=document.querySelector("#sideViewBody");
-      if(body){ const st=body.scrollTop; body.innerHTML=viewAllSection(); wire(body); body.scrollTop=st; idleLater(()=>loadPosters(),200); } }
+      if(body){ const ctrl=body.querySelector(".list-controls");
+        const ctrlTop=ctrl?ctrl.getBoundingClientRect().top:null;
+        body.innerHTML=viewAllSection(); wire(body);
+        const next=body.querySelector(".list-controls");
+        if(next&&ctrlTop!=null){ const delta=next.getBoundingClientRect().top-ctrlTop;
+          if(Math.abs(delta)>1) body.scrollTop+=delta; }
+        idleLater(()=>loadPosters(),200); } }
     else render();
   };
   root.querySelectorAll("[data-list-sort]").forEach(sel=>sel.onchange=()=>{
@@ -21446,15 +21507,15 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     state.notForMe=state.notForMe.filter(x=>x!==b.dataset.unhide);
     saveKeys({"not-for-me":state.notForMe}); markRecsDirty();
     b.classList.add("card-leaving"); setTimeout(()=>b.remove(),200); });
-  root.querySelectorAll("[data-arab-asian-filter]").forEach(b=>b.onclick=()=>{ state.arabAsianFilter=b.dataset.arabAsianFilter; state.pageLimits.arabAsian=PAGE_SIZE; refreshSectionById("arabAsian",arabAsianSection); });
-  root.querySelectorAll("[data-animation-filter]").forEach(b=>b.onclick=()=>{ state.animationFilter=b.dataset.animationFilter; state.pageLimits.animation=PAGE_SIZE; refreshSectionById("animation",animationSection); });
+  root.querySelectorAll("[data-arab-asian-filter]").forEach(b=>b.onclick=()=>{ state.arabAsianFilter=b.dataset.arabAsianFilter; state.pageLimits.arabAsian=PAGE_SIZE; refreshSectionById("arabAsian",arabAsianSection,{keepChip:b}); });
+  root.querySelectorAll("[data-animation-filter]").forEach(b=>b.onclick=()=>{ state.animationFilter=b.dataset.animationFilter; state.pageLimits.animation=PAGE_SIZE; refreshSectionById("animation",animationSection,{keepChip:b}); });
   /* v157 filter logic, explicit: type chips are one-choice («الكل»
      = all types, resets the TYPE only — the rating toggle stays,
      and the summary line says so); rating is an independent toggle
      that ANDs with the type; reset clears both. */
-  root.querySelectorAll("[data-disc-type]").forEach(b=>b.onclick=()=>{ state.discFilter.type=b.dataset.discType; refreshSectionById("discover",discoverySection); });
-  const dr=root.querySelector("[data-disc-rating]"); if(dr) dr.onclick=()=>{ state.discFilter.minRating=state.discFilter.minRating?0:8; refreshSectionById("discover",discoverySection); };
-  root.querySelectorAll("[data-disc-reset]").forEach(b=>b.onclick=()=>{ state.discFilter={type:"all",minRating:0}; refreshSectionById("discover",discoverySection); });
+  root.querySelectorAll("[data-disc-type]").forEach(b=>b.onclick=()=>{ state.discFilter.type=b.dataset.discType; refreshSectionById("discover",discoverySection,{keepChip:b}); });
+  const dr=root.querySelector("[data-disc-rating]"); if(dr) dr.onclick=()=>{ state.discFilter.minRating=state.discFilter.minRating?0:8; refreshSectionById("discover",discoverySection,{keepChip:dr}); };
+  root.querySelectorAll("[data-disc-reset]").forEach(b=>b.onclick=()=>{ state.discFilter={type:"all",minRating:0}; refreshSectionById("discover",discoverySection,{keepChip:b}); });
   root.querySelectorAll("[data-next-ep]").forEach(b=>b.onclick=()=>{
     const m=state.movies.find(x=>String(x.id)===b.dataset.nextEp); if(m) bumpEpisode(m); });
   root.querySelectorAll("[data-genre-pref]").forEach(b=>b.onclick=()=>{
@@ -21642,8 +21703,15 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     if(!["all","movie","series","anime"].includes(cat)||state.viewAllCategory===cat) return;
     state.viewAllCategory=cat; state.pageLimits.viewAll=PAGE_SIZE;
     const body=document.querySelector("#sideViewBody");
-    if(body){ const st=body.scrollTop; body.innerHTML=viewAllSection(); wire(body); body.scrollTop=st;
-      body.querySelector(`[data-view-all-category="${cat}"]`)?.focus({preventScroll:true});
+    if(body){ /* v350: anchor the pressed chip itself — preserving the
+         numeric scrollTop while the filtered list shrank/grew threw
+         Ahmad up or down the page. */
+      const chipTop=b.getBoundingClientRect().top;
+      body.innerHTML=viewAllSection(); wire(body);
+      const next=body.querySelector(`[data-view-all-category="${cat}"]`);
+      if(next){ const delta=next.getBoundingClientRect().top-chipTop;
+        if(Math.abs(delta)>1) body.scrollTop+=delta;
+        next.focus({preventScroll:true}); }
       idleLater(()=>loadPosters(),120); }
     saveNavSoon();
   });
@@ -22477,7 +22545,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
   const sld=$("#sharedListDismiss");
   if(sld) sld.onclick=()=>{ state.sharedList=null; render(); };
   /* Library */
-  root.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{ state.filter=b.dataset.filter; state.pageLimits.library=PAGE_SIZE; refreshSectionById("library",librarySection); });
+  root.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{ state.filter=b.dataset.filter; state.pageLimits.library=PAGE_SIZE; refreshSectionById("library",librarySection,{keepChip:b}); });
   const ls=$("#libSearch");
   let searchTimer=null;
   if(ls) wireOnce(ls,"input",()=>{ clearTimeout(searchTimer);
