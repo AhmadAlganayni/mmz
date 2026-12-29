@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v352-2026-12-29";
+const VERSION = "v354-2026-12-29";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2958,7 +2958,25 @@ try{
      img.loading="eager"; try{ img.fetchPriority="auto"; }catch{} }
  },{rootMargin:"360px 180px",threshold:0.01}):null; /* scroll-lag: 700px+high promoted a screenful of decodes ahead of the finger; 360px eager still arrives before the card, visible art keeps high priority via preloadVisiblePosters */
  const watchPoster=img=>{ if(_posterIO&&img&&!img.classList.contains("loaded")) _posterIO.observe(img); };
- const scanPosters=()=>{ try{ document.querySelectorAll(POSTER_SEL).forEach(img=>{
+ /* v354 deep scroll-freeze fix (Ahmad 2026-12-29 «وفي لاج وفريزنج
+    مع الاسكرول»): visibleDirect rect-read EVERY poster/button/card
+    on the page (thousands of elements) on each stillness pass, and
+    captureScrollAnchor rect-read every card above the viewport on
+    each nav save — synchronous layout walks landing right when he
+    pauses/resumes scrolling. One IntersectionObserver now keeps
+    the actually-visible candidate set; visibleDirect iterates only
+    that set (rect-checking ~a screenful), with the old full scan
+    as fallback when the set is empty (IO unsupported / just-opened
+    surface not yet delivered). */
+ window.__mmzVisibleEls=window.__mmzVisibleEls||new Set();
+ const _visibleIO=typeof IntersectionObserver==="function"?new IntersectionObserver(es=>{
+   for(const e of es){ if(e.isIntersecting) window.__mmzVisibleEls.add(e.target);
+     else window.__mmzVisibleEls.delete(e.target); }
+ },{rootMargin:"0px",threshold:0.01}):null;
+ window.__mmzWatchVisible=el=>{ try{ if(_visibleIO&&el&&el.nodeType===1) _visibleIO.observe(el); }catch{} };
+ const VISIBLE_SEL="img[data-poster-title],[data-open-title],[data-card-title],[data-poster-frame-title],[data-sug-letter]";
+ const scanPosters=()=>{ try{ document.querySelectorAll(VISIBLE_SEL).forEach(el=>window.__mmzWatchVisible(el));
+   document.querySelectorAll(POSTER_SEL).forEach(img=>{
    window.__mmzPosterGuardImg(img,false); presentPosterPrePaint(img);
    watchPoster(img); if(img.complete&&img.naturalWidth) fitPoster(img); }); }catch{} };
  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",scanPosters);
@@ -3009,13 +3027,14 @@ try{
    for(const mu of muts) for(const n of mu.addedNodes){ if(n.nodeType!==1) continue;
      /* one combined subtree scan per added node (was two full
         querySelectorAll walks — posters, then titles — per node) */
-     const _hit=el=>{ if(el.tagName==="IMG"&&el.matches?.(POSTER_SEL)){
+     const _hit=el=>{ if(el.matches?.(VISIBLE_SEL)) window.__mmzWatchVisible?.(el);
+       if(el.tagName==="IMG"&&el.matches?.(POSTER_SEL)){
          window.__mmzPosterGuardImg(el,true); presentPosterPrePaint(el);
          _fitQueue.add(el); watchPoster(el); }
        else if(el.tagName==="IMG"&&el.closest?.(".news-img")){
          if(el.complete&&el.naturalWidth&&window.__mmzNewsFit) window.__mmzNewsFit(el); }
        else if(el.matches?.(TITLE_SEL)) queueTitles([el]); };
-     _hit(n); n.querySelectorAll?.(POSTER_SEL+","+TITLE_SEL+",.news-img img").forEach(_hit); }
+     _hit(n); n.querySelectorAll?.(POSTER_SEL+","+TITLE_SEL+",.news-img img,"+VISIBLE_SEL).forEach(_hit); }
    if(!_fitQueue.size) return; clearTimeout(_fitT);
    _fitT=setTimeout(()=>{ const q=[..._fitQueue]; _fitQueue.clear();
      /* perf root: fitting hundreds of newly-added posters at once
@@ -3217,12 +3236,19 @@ const MMZ_ICON_PATHS={
 };
 const MMZ_ICON_RE=/(👨‍👩‍👧|👥|🎬|🎞|⭐|🔔|🎟|📺|📅|🗓|♥|👁|📚|🔗|🏆|🍿|⏳|🎭|🗞|🚫|🗑|🎉|🌍|🌏|👋|🌙|⚡|▶|🔥|🆕|🗺|📲|⚙|📔|🎨|💬|🎂|🧭|📤|📥|🎲|🔄|🔁|↻|🔎|🆓|🛒|🦉|🐺|🚀|📋|🔒|🔞|✅|🎙|🌸|✨|📈|🎌|🏁|🏛|✏|⚠|➕|✕|×|↩|↑|→|←|↗|⇅|▲|▼|▾|▴|✓|★|☆|○)️?/g;
 const MMZ_ICON_SKIP="script,style,textarea,input,select,option,[contenteditable],.mmz-ic,svg,[data-no-iconify],.mini-title,.ptitle,.top-rated-title,.person-title,.person-name,.lib-title,.diary-title,.detail-title,.film-title,.ep-title,.condensed-title,.cal-title,.news-title,.sync-entry-title,.profile-head-name,.acct-name,.qname";
+/* v353: one parsed template per glyph, cloned — innerHTML SVG
+   parsing per icon made a synchronous pre-paint flush expensive. */
+const _mmzIconTpl=new Map();
 function mmzIconSpan(glyph){
-  const cls=glyph==="⭐"?" mmz-ic-gold":glyph==="⚠"?" mmz-ic-warn":glyph==="✅"?" mmz-ic-ok":"";
-  const span=document.createElement("span");
-  span.className="mmz-ic"+cls; span.setAttribute("aria-hidden","true");
-  span.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false">${MMZ_ICON_PATHS[glyph]||""}</svg>`;
-  return span;
+  let tpl=_mmzIconTpl.get(glyph);
+  if(!tpl){
+    const cls=glyph==="⭐"?" mmz-ic-gold":glyph==="⚠"?" mmz-ic-warn":glyph==="✅"?" mmz-ic-ok":"";
+    tpl=document.createElement("span");
+    tpl.className="mmz-ic"+cls; tpl.setAttribute("aria-hidden","true");
+    tpl.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false">${MMZ_ICON_PATHS[glyph]||""}</svg>`;
+    _mmzIconTpl.set(glyph,tpl);
+  }
+  return tpl.cloneNode(true);
 }
 function iconifyTextNode(node){
   const text=node.nodeValue||"";
@@ -3270,28 +3296,29 @@ try{
     while((n=walker.nextNode())){ MMZ_ICON_RE.lastIndex=0;
       if(MMZ_ICON_RE.test(n.nodeValue||"")) _iconNodes.push(n); }
   };
-  const _flushIcons=()=>{ if(window.__mmzMotionBusy&&window.__mmzMotionBusy(300)){
-      setTimeout(_flushIcons,300); return; } /* icon swaps wait for stillness */
-    _iconQueued=false; const roots=[..._iconQueue]; _iconQueue.clear();
+  /* v353 (Ahmad 2026-12-29 «في اماكن ظهر فيها ايموجيز بدل الرسومات
+     الsvg لحظيا واختفت»): the flush used to wait for stillness
+     (motion-busy retry every 300ms) and then replace icons under a
+     4ms/frame budget — every deferred slice painted raw emoji
+     first, exactly the momentary flash, worst while scrolling.
+     MutationObserver callbacks and the queued microtask both run
+     before the next paint, so completing the whole queue in that
+     microtask means no emoji ever paints; cloned templates (above)
+     and linear queue handling keep that flush cheap. */
+  const _flushIcons=()=>{ _iconQueued=false;
+    const roots=[..._iconQueue]; _iconQueue.clear();
     /* drop roots already covered by a queued ancestor — one walk */
-    roots.filter(r=>{ const set=new Set(roots); let p=r.parentNode; while(p){ if(set.has(p)) return false; p=p.parentNode; } return true; })
+    const rootSet=new Set(roots);
+    roots.filter(r=>{ let p=r.parentNode; while(p){ if(rootSet.has(p)) return false; p=p.parentNode; } return true; })
       .forEach(_collectIconNodes);
-    /* 2026-12-25 perf root: iconifying a whole boot section in one
-       microtask blocked first paint/scroll. Same drawn icons, but
-       replacements run under a strict 4ms/frame budget and resume
-       next frame; detached nodes from a re-render are skipped. */
-    const deadline=performance.now()+4;
-    while(_iconNodes.length){
-      const node=_iconNodes.shift();
+    for(let i=0;i<_iconNodes.length;i++){
+      const node=_iconNodes[i];
       if(node.isConnected!==false&&node.parentElement) iconifyTextNode(node);
-      if(_iconNodes.length&&performance.now()>=deadline){
-        if(!_iconQueued){ _iconQueued=true; requestAnimationFrame(_flushIcons); }
-        break;
-      }
-    } };
+    }
+    _iconNodes.length=0; };
   const _queueIcons=root=>{ if(!root) return; _iconQueue.add(root);
     if(!_iconQueued){ _iconQueued=true;
-      /* microtask: first slice lands before paint, no emoji flash */
+      /* microtask: whole queue lands before paint, no emoji flash */
       if(typeof queueMicrotask==="function") queueMicrotask(_flushIcons);
       else setTimeout(_flushIcons,0); } };
   new MutationObserver(muts=>{
@@ -4407,6 +4434,20 @@ function captureScrollAnchor(){
     const inSide=!!(side&&state.view&&side.offsetParent!==null);
     const root=inSide?side:document;
     const vh=window.innerHeight||800;
+    /* v354: elementFromPoint finds the anchor card in O(1) instead
+       of rect-reading every card above the viewport (deep scroll =
+       hundreds of rects per nav save). Same returned shape; the
+       full walk below remains the fallback. */
+    try{ const vw=window.innerWidth||400;
+      for(const y of [120,Math.round(vh/2),Math.max(121,vh-120)]){
+        const hit=document.elementFromPoint(Math.round(vw/2),y);
+        const c=hit&&hit.closest?hit.closest("[data-card-title]"):null;
+        if(!c||(inSide&&!side.contains(c))) continue;
+        const r=c.getBoundingClientRect();
+        if(r.bottom>72&&r.top<vh) return {title:c.dataset.cardTitle,
+          year:c.dataset.cardYear||"",top:r.top,inSide,
+          sec:c.closest("section")?.id||"",
+          y:window.scrollY||0,sideY:side?side.scrollTop:0}; } }catch{}
     for(const c of root.querySelectorAll("[data-card-title]")){
       const r=c.getBoundingClientRect();
       if(r.bottom>72&&r.top<vh) return {title:c.dataset.cardTitle,
@@ -5385,7 +5426,10 @@ function getTitleIndex(){
   (state.sync||[]).forEach(i=>{ if(i.title&&/watched|rating/.test(i.action||"")
     &&!tombWins(i.title,i.year,i.at)) addWatched(i.title,i.year); });
   const notForMeKeys=new Set((state.notForMe||[]).map(t=>titleKey(t)));
-  titleIndex={n,watchedYears,libraryYears,libraryIds,watchedIds,notForMeKeys};
+  /* v354: rated-norm set in the index — isTrendExcluded used to
+     scan every movie with normTitle per trending card per purge */
+  const ratedNorm=new Set(state.movies.filter(m=>m.rating).map(m=>normTitle(m.title)));
+  titleIndex={n,watchedYears,libraryYears,libraryIds,watchedIds,notForMeKeys,ratedNorm};
   return titleIndex;
 }
 function isWatchedTitle(title,year,src){
@@ -5455,7 +5499,7 @@ function cleanupEmptyRows(root){
    scope/category/buzz filters and this DOM purge removed cards
    afterwards, leaving holes. */
 const isTrendExcluded=x=>isWatchedTitle(x.title,x.year,x)
-  ||state.movies.some(m=>m.rating&&normTitle(m.title)===normTitle(x.title));
+  ||getTitleIndex().ratedNorm.has(normTitle(x.title));
 /* Badge label is a property of the LIST, not the title (Ahmad
    2026-12-25): «الكل يتحدث عنه» = «ضجة #N» (talk strength); the
    former «صاعد الآن — أفلام» and series/anime «رواج» lists are
@@ -7503,13 +7547,20 @@ function armDetailPlaceRestore(d,place){
    for a killed process), re-applied as content lands until he
    himself touches/scrolls. Detail/person already had this model
    above; this is its home/side/drawer twin. */
-function _appRowKey(r,rows){
+function _appRowBase(r){
   const sec=r.closest("section,[id]"); const head=r.previousElementSibling;
-  const base=(sec?.id||"")+"|"+(head?head.textContent.trim().slice(0,60):"")+"|"+r.className;
-  const same=(rows||[]).filter(x=>{ const s=x.closest("section,[id]"); const hd=x.previousElementSibling;
-    return ((s?.id||"")+"|"+(hd?hd.textContent.trim().slice(0,60):"")+"|"+x.className)===base; });
-  return base+"|"+Math.max(0,same.indexOf(r));
+  return (sec?.id||"")+"|"+(head?head.textContent.trim().slice(0,60):"")+"|"+r.className;
 }
+function _appRowKeys(rows){ /* v354: one pass; the old key recomputed
+   every row's base (closest+textContent) for every row — O(n^2)
+   on each nav save/restore */
+  const counts=new Map(), out=new Map();
+  for(const r of rows){ const base=_appRowBase(r);
+    const i=counts.get(base)||0; counts.set(base,i+1);
+    out.set(r,base+"|"+i); }
+  return out;
+}
+function _appRowKey(r,rows){ return _appRowKeys(rows||[r]).get(r); }
 function captureAppPlace(){
   try{
     const rowEls=[...document.querySelectorAll("#app .hrow,#app .people-row")];
@@ -7518,7 +7569,8 @@ function captureAppPlace(){
     const newsOv=document.querySelector("#newsDetail");
     return {homeY:window.scrollY||0,
       anchor:(typeof captureScrollAnchor==="function")?captureScrollAnchor():null,
-      rows:rowEls.map(r=>({key:_appRowKey(r,rowEls),left:r.scrollLeft||0})),
+      rows:(()=>{ const keys=_appRowKeys(rowEls);
+        return rowEls.map(r=>({key:keys.get(r),left:r.scrollLeft||0})); })(),
       sideY:$("#sideViewBody")?.scrollTop||0,
       drawerY:$("#drawer")?.scrollTop||0,
       suggestY:sug?sug.scrollTop||0:0,
@@ -7543,8 +7595,9 @@ function _applyAppPlace(p){
     if(!anchored&&p.homeY&&Math.abs((window.scrollY||0)-p.homeY)>1)
       window.scrollTo({top:p.homeY,behavior:"instant"});
     const rowEls=[...document.querySelectorAll("#app .hrow,#app .people-row")];
+    const rowByKey=new Map(); _appRowKeys(rowEls).forEach((k,r)=>rowByKey.set(k,r));
     for(const saved of p.rows||[]){
-      const row=rowEls.find(r=>_appRowKey(r,rowEls)===saved.key);
+      const row=rowByKey.get(saved.key);
       if(row&&saved.left&&Math.abs(row.scrollLeft-saved.left)>1) row.scrollLeft=saved.left;
     }
     const side=$("#sideViewBody");
@@ -8318,15 +8371,27 @@ function trapFocus(container,ev){
   const first=f[0],last=f[f.length-1];
   if(ev.shiftKey&&document.activeElement===first){ ev.preventDefault(); last.focus(); }
   else if(!ev.shiftKey&&document.activeElement===last){ ev.preventDefault(); first.focus(); } }
-function modalOpen(){ return !!(window.__mmzAvatarCrop||window.__mmzRatePop||state.drawer||state.view||state.where||state.show
-  ||detailIsOpen(document.querySelector("#detail"))); }
+let _modalDetailEl=null;
+function modalOpen(){ if(!_modalDetailEl||!_modalDetailEl.isConnected)
+    _modalDetailEl=document.querySelector("#detail");
+  return !!(window.__mmzAvatarCrop||window.__mmzRatePop||state.drawer||state.view||state.where||state.show
+  ||detailIsOpen(_modalDetailEl)); }
 function backgroundRender(){
   /* v150: exclusion purge is instant even when the rebuild must
-     wait — a watched/rated card never lingers in an open section. */
+     wait — a watched/rated card never lingers in an open section.
+     v354: but not under a moving finger/momentum — the purge scan
+     landing mid-scroll was a freeze; it runs at stillness with
+     the rebuild (interval below), <2s later, never dropped. */
+  if(overlayPointerDown||Date.now()-lastScrollAt<900){
+    pendingBackgroundRender=true; return; }
   purgeExcludedCards();
   /* v116: never rebuild under a scrolling finger — that was the
-     light bounce back up while scrolling down. Wait for stillness. */
-  if(modalOpen()||overlayPointerDown||Date.now()-lastScrollAt<900){
+     light bounce back up while scrolling down. Wait for stillness.
+     v354: 1600ms, not 900 — a pause mid-scroll used to land the
+     full #app rebuild exactly as he resumed, freezing the fling.
+     Ratings/posters paint in place meanwhile; only the refill
+     rebuild waits. */
+  if(modalOpen()||Date.now()-lastScrollAt<1600){
     pendingBackgroundRender=true; return; }
   render();
 }
@@ -8337,8 +8402,8 @@ document.addEventListener("scroll",()=>{ lastInteractAt=Date.now(); mmzLastInter
   window.__mmzLastScrollAt=lastScrollAt; window.__mmzLastInteractAt=lastScrollAt; },{capture:true,passive:true});
 setInterval(()=>{
   if(pendingBackgroundRender&&!modalOpen()&&!overlayPointerDown
-    &&Date.now()-lastScrollAt>900){
-    pendingBackgroundRender=false; render(); }
+    &&Date.now()-lastScrollAt>1600){
+    pendingBackgroundRender=false; purgeExcludedCards(); render(); }
   /* 2026-12-28 (Ahmad: return landed on loading screen, then home
      top): this 1s timer applied a pending update by RELOADING the
      live session once idle — undoing the resume rule above. A live
@@ -11695,7 +11760,12 @@ function visibleDirect(opts){
      cards), each rect-reading the whole page and querySelector-ing
      inside every frame before even checking visibility — the
      heaviest synchronous work that could land mid-scroll. */
-  for(const el of root.querySelectorAll("img[data-poster-title],[data-open-title],[data-card-title],[data-poster-frame-title],[data-sug-letter]")){
+  let _cands=null;
+  try{ const vis=[...window.__mmzVisibleEls].filter(el=>{
+      if(!el.isConnected){ window.__mmzVisibleEls.delete(el); return false; }
+      return root===document||root.contains(el); });
+    if(vis.length) _cands=vis; }catch{}
+  for(const el of (_cands||root.querySelectorAll("img[data-poster-title],[data-open-title],[data-card-title],[data-poster-frame-title],[data-sug-letter]"))){
     if(!inForegroundCards(el)) continue;
     const r=el.getBoundingClientRect();
     if(r.bottom<0||r.top>vh||r.right<0||r.left>vw) continue; /* horizontal-row cards far off-screen are not visible work */
@@ -22730,7 +22800,7 @@ window.addEventListener("pageshow",e=>{ if(e.persisted) scheduleResumeWork("page
    ↑ shows while scrolling down and auto-hides ~1.8s after scrolling
    stops, so it never permanently covers numbers/controls. Hidden
    outright while drawer/side page/detail/sheet is open. */
-let toTopTimer=null, toTopLastY={}, _toTopBtn=null;
+let toTopTimer=null, toTopLastY={}, _toTopBtn=null, _toTopDetail=null;
 const toTopBtn=()=>{ if(!_toTopBtn||!_toTopBtn.isConnected) _toTopBtn=$("#toTopBtn"); return _toTopBtn; };
 function hideToTop(){ const b=toTopBtn(); if(b) b.classList.remove("show");
   clearTimeout(toTopTimer); }
@@ -22743,8 +22813,9 @@ let _toTopTimerAt=0;
 function pokeToTop(y,src){
   const b=toTopBtn(); if(!b) return; /* was a querySelector per scroll event */
   const key=src||"page", prev=toTopLastY[key]??y; toTopLastY[key]=y;
+  if(!_toTopDetail||!_toTopDetail.isConnected) _toTopDetail=document.querySelector("#detail");
   const blocked=state.drawer||state.where||state.show
-    ||detailIsOpen(document.querySelector("#detail"));
+    ||detailIsOpen(_toTopDetail); /* v354: cached — was a querySelector per scroll event */
   const show=!blocked&&y>600&&y<prev-4;
   const keep=!blocked&&y>600&&Math.abs(y-prev)<=4&&b.classList.contains("show");
   if(show||keep){
