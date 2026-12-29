@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v323-2026-12-29";
+const VERSION = "v324-2026-12-29";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -58,16 +58,78 @@ window.__mmzPosterBest=(u,minW)=>{ if(!u) return null;
    outright. The better decision still seals in cache and paints
    first on the next open; barred session art keeps its blur fill.
    Placeholder/broken (nothing loaded yet) still receives art. */
-window.__mmzPosterShown=window.__mmzPosterShown||new Map();
-window.__mmzPosterShownKey=(t,y,ty)=>String(t||"").trim().toLowerCase()
-  +"|"+(y||"")+"|"+(ty||"movie");
-window.__mmzPosterShownFor=(t,y,ty,u)=>{
-  const keys=[window.__mmzPosterShownKey(t,y,ty)];
-  if(ty==="anime") keys.push(window.__mmzPosterShownKey(t,y,"series"));
-  if(ty==="series") keys.push(window.__mmzPosterShownKey(t,y,"anime"));
-  for(const k of keys){ const s=window.__mmzPosterShown.get(k);
-    if(s) return (!u||window.__mmzPosterCanon(s)!==window.__mmzPosterCanon(u))?s:u; }
-  return u; };
+/* 2026-12-29 barred+blur -> complete in front of Ahmad (Bad Day /
+   Violent Night 2 / awards cards): the v323 freeze key was the RAW
+   title|exact-year|type, weaker than the work identity used
+   everywhere else (canonTitle/normTitle, year +-1 in paintPoster,
+   IMDb id). The same work re-rendered from another section with a
+   missing/shifted year, an alias title, or anime-vs-movie labelling
+   missed the registry and painted the sealed full art = visible
+   swap. The registry now matches by identity, generally: IMDb id
+   when both sides know it, else canon/normalised title with
+   compatible year (missing or +-1) and compatible type
+   (anime/series interchangeable; anime/movie only at exact year,
+   an animated film's two labels). First loaded art still wins. */
+window.__mmzPosterShown=window.__mmzPosterShown||new Map(); /* normTitle -> [entries] */
+window.__mmzPosterShownNorm=t=>{ let s=String(t||"").trim();
+  try{ if(typeof canonTitle==="function") s=canonTitle(s); }catch{}
+  try{ s=s.normalize("NFD").replace(/[\u0300-\u036f]/g,""); }catch{}
+  return s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim().replace(/\s+/g," "); };
+window.__mmzPosterShownKey=t=>window.__mmzPosterShownNorm(t);
+window.__mmzPosterShownMatch=(e,t,y,ty,imdb)=>{
+  const id=/^tt\d+$/.test(String(imdb||""))?String(imdb):"";
+  if(id&&e.imdb) return e.imdb===id;
+  if(e.norm!==window.__mmzPosterShownNorm(t)) return false;
+  const ey=Number(e.year)||null, qy=Number(y)||null;
+  if(ey&&qy&&Math.abs(ey-qy)>1) return false;
+  const et=e.type||"movie", qt=ty||"movie";
+  if(et===qt) return true;
+  if((et==="anime"||et==="series")&&(qt==="anime"||qt==="series")) return true;
+  if(((et==="anime"&&qt==="movie")||(et==="movie"&&qt==="anime"))
+     &&ey&&qy&&ey===qy) return true;
+  return false; };
+window.__mmzPosterShownEntry=(t,y,ty,imdb)=>{
+  const id=/^tt\d+$/.test(String(imdb||""))?String(imdb):"";
+  if(id) for(const list of window.__mmzPosterShown.values())
+    for(const e of list) if(e.imdb===id) return e;
+  const list=window.__mmzPosterShown.get(window.__mmzPosterShownNorm(t))||[];
+  return list.find(e=>window.__mmzPosterShownMatch(e,t,y,ty,imdb))||null; };
+window.__mmzPosterShownPersist=()=>{ try{
+  const all=[...window.__mmzPosterShown.values()].flat().slice(-400);
+  sessionStorage.setItem("mmz-poster-shown-v324",JSON.stringify(all)); }catch{} };
+window.__mmzPosterShownRegister=(t,y,ty,url,imdb)=>{
+  if(!t||!url) return null;
+  const hit=window.__mmzPosterShownEntry(t,y,ty,imdb);
+  if(hit){ /* first art wins; only enrich identity evidence */
+    const id=/^tt\d+$/.test(String(imdb||""))?String(imdb):"";
+    let ch=false;
+    if(id&&!hit.imdb){ hit.imdb=id; ch=true; }
+    if(!hit.year&&Number(y)){ hit.year=Number(y); ch=true; }
+    if(ch) window.__mmzPosterShownPersist();
+    return hit; }
+  const e={norm:window.__mmzPosterShownNorm(t),title:String(t),
+    year:Number(y)||null,type:ty||"movie",
+    imdb:/^tt\d+$/.test(String(imdb||""))?String(imdb):"",url:String(url)};
+  const list=window.__mmzPosterShown.get(e.norm)||[];
+  list.push(e); window.__mmzPosterShown.set(e.norm,list);
+  window.__mmzPosterShownPersist(); return e; };
+window.__mmzPosterShownFor=(t,y,ty,u,imdb)=>{
+  const e=window.__mmzPosterShownEntry(t,y,ty,imdb);
+  if(!e) return u;
+  return (!u||window.__mmzPosterCanon(e.url)!==window.__mmzPosterCanon(u))?e.url:u; };
+/* A reload (manual, or the idle/background update apply) is the
+   SAME viewing, not the next open: restore the session posters so
+   the sealed better decision cannot swap in front of Ahmad across
+   the reload. A cold open clears them — full art paints first. */
+try{ const _nav=(performance.getEntriesByType?.("navigation")||[])[0];
+  if(_nav&&_nav.type==="reload"){
+    const saved=JSON.parse(sessionStorage.getItem("mmz-poster-shown-v324")||"[]");
+    if(Array.isArray(saved)) for(const e of saved.slice(-400)){
+      if(!e||!e.norm||!e.url) continue;
+      const list=window.__mmzPosterShown.get(e.norm)||[];
+      list.push(e); window.__mmzPosterShown.set(e.norm,list); }
+  } else sessionStorage.removeItem("mmz-poster-shown-v324");
+}catch{}
 /* v165: MMZ restores every place itself; browser auto-restoration
    on history.back() (rating popup) jumped home to the top. */
 try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
@@ -2532,9 +2594,9 @@ try{
    /* first real art loaded for this identity = session poster
       (Heidi swap root above); later decisions seal for next open */
    try{ const _t=img.dataset.posterTitle;
-     if(_t){ const _k=window.__mmzPosterShownKey(_t,img.dataset.posterYear||"",img.dataset.posterType||"");
-       if(!window.__mmzPosterShown.has(_k))
-         window.__mmzPosterShown.set(_k,img.currentSrc||img.src); } }catch{}
+     if(_t) window.__mmzPosterShownRegister(_t,img.dataset.posterYear||"",
+       img.dataset.posterType||"",img.currentSrc||img.src,img.dataset.posterImdb||"");
+   }catch{}
    const _src0=img.currentSrc||img.src;
    if(img.dataset.fitSrc===_src0){ applyPosterBlur(img,_src0); return; } /* v180 perf: refitting every poster on every DOM mutation forced layout reads (clientWidth) mid-scroll — freeze/lag; blur state can still arrive with the sealed decision */
    img.dataset.fitSrc=_src0;
@@ -2610,6 +2672,35 @@ try{
    applyPosterBlur(img,src);
   }catch{}
  };
+ /* Prebuilt-HTML race (2026-12-29): a section string built before
+    the barred art loaded/registered, then inserted after the full
+    decision sealed, painted full art over the showing barred+blur
+    copy. The MutationObserver below runs as a microtask before
+    paint, so guarding insertion rewrites any poster img whose art
+    differs from the session poster BEFORE it can show. An img
+    already loaded+visible outside that moment is never swapped
+    back (that would be a second visible swap). */
+ window.__mmzPosterGuardImg=(img,prePaint)=>{
+  try{
+   const t=img?.dataset?.posterTitle; if(!t) return false;
+   const cur=img.currentSrc||img.src; if(!cur) return false;
+   const shown=window.__mmzPosterShownFor(t,img.dataset.posterYear||"",
+     img.dataset.posterType||"",cur,img.dataset.posterImdb||"");
+   if(!shown||window.__mmzPosterCanon(shown)===window.__mmzPosterCanon(cur))
+     return false;
+   if(!prePaint&&img.naturalWidth&&img.classList.contains("loaded"))
+     return false;
+   const exact=window.__mmzPosterBest(shown,500);
+   if(exact){ img.removeAttribute("srcset"); img.removeAttribute("sizes"); }
+   else{ try{ const m=posterSrcset(shown).match(/srcset="([^"]*)" sizes="([^"]*)"/);
+     if(m){ img.srcset=m[1]; img.sizes=m[2]; }
+     else{ img.removeAttribute("srcset"); img.removeAttribute("sizes"); } }
+     catch{ img.removeAttribute("srcset"); img.removeAttribute("sizes"); } }
+   delete img.dataset.fitSrc;
+   img.src=exact||posterSized(shown,500);
+   if(exact) img.classList.add("loaded"); else img.classList.remove("loaded");
+   return true;
+  }catch{ return false; } };
  document.addEventListener("load",e=>{ const t=e.target;
    if(t&&t.tagName==="IMG"&&t.matches&&t.matches(POSTER_SEL)) fitPoster(t); },true);
  /* 2026-12-27 poster speed (Ahmad): lazy posters waited for the
@@ -2624,6 +2715,7 @@ try{
  },{rootMargin:"700px 350px",threshold:0.01}):null;
  const watchPoster=img=>{ if(_posterIO&&img&&!img.classList.contains("loaded")) _posterIO.observe(img); };
  const scanPosters=()=>{ try{ document.querySelectorAll(POSTER_SEL).forEach(img=>{
+   window.__mmzPosterGuardImg(img,false);
    watchPoster(img); if(img.complete&&img.naturalWidth) fitPoster(img); }); }catch{} };
  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",scanPosters);
  else scanPosters();
@@ -2664,8 +2756,10 @@ try{
  let _fitT=0; const _fitQueue=new Set();
  new MutationObserver(muts=>{ /* v180 perf: fit ONLY newly added posters; rescanning+measuring every poster on each mutation batch was a scroll-freeze source */
    for(const mu of muts) for(const n of mu.addedNodes){ if(n.nodeType!==1) continue;
-     if(n.tagName==="IMG"&&n.matches?.(POSTER_SEL)){ _fitQueue.add(n); watchPoster(n); }
-     else n.querySelectorAll?.(POSTER_SEL).forEach(i=>{ _fitQueue.add(i); watchPoster(i); });
+     if(n.tagName==="IMG"&&n.matches?.(POSTER_SEL)){
+       window.__mmzPosterGuardImg(n,true); _fitQueue.add(n); watchPoster(n); }
+     else n.querySelectorAll?.(POSTER_SEL).forEach(i=>{
+       window.__mmzPosterGuardImg(i,true); _fitQueue.add(i); watchPoster(i); });
      if(n.matches?.(TITLE_SEL)) queueTitles([n]);
      n.querySelectorAll?.(TITLE_SEL).forEach(el=>queueTitles([el])); }
    if(!_fitQueue.size) return; clearTimeout(_fitT);
@@ -10126,12 +10220,12 @@ const posterImg=(title,cls,movie)=>{
   else if(movie?.poster) seedIdentityPoster(title,movie.year,movie.type,movie.poster,movie.imdbId||movie.ext?.imdb||null);
   /* session poster wins over a later sealed decision on re-render:
      the art Ahmad already saw never changes in front of him */
-  const u=window.__mmzPosterShownFor(title,movie?.year||"",movie?.type||"",posterFor(title,movie));
+  const _imdb=movie?.imdbId||movie?.ext?.imdb||"";
+  const u=window.__mmzPosterShownFor(title,movie?.year||"",movie?.type||"",posterFor(title,movie),_imdb);
   if(!u) return "";
   const exact=window.__mmzPosterBest(u,500); /* exact decoded file >= card width: memory-cache instant */
   const known=!!exact;
   const eager=posterEagerBudget-->0; /* first viewport only; IO promotes near posters */
-  const _imdb=movie?.imdbId||movie?.ext?.imdb||"";
   return `<img class="${cls}${known?" loaded":""}" style="object-fit:contain;object-position:center" src="${esc(exact||posterSized(u,500))}"${exact?"":posterSrcset(u)} alt="ملصق ${esc(title)}" loading="${eager?"eager":"lazy"}" ${eager?'fetchpriority="high"':""} decoding="async" referrerpolicy="no-referrer"${posterCors(u)} data-poster-title="${esc(title)}" data-poster-year="${esc(movie?.year||"")}" data-poster-type="${esc(movie?.type||"")}" data-poster-imdb="${esc(_imdb)}" data-poster-original="${esc(movie?.originalTitle||"")}" onload="this.classList.add('loaded')" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`;};
 try{ if(!store.get("poster-en-v170",false)){ let ch=false;
   NON_ENGLISH_ORIGINALS.forEach(t=>{ if(posterCache[t]){ delete posterCache[t]; ch=true; } });
@@ -10544,6 +10638,16 @@ async function fetchPoster(title,year,type,opts={}){
    so its onerror retry chain still runs. Same-canon = no swap. */
 const swapPosterSrc=(img,url,width)=>{
   if(!img||!url) return;
+  /* 2026-12-29 bypass: this choke point only asked whether THIS
+     img had loaded. Another copy of the same work could already
+     be showing barred+blur while this copy was still loading
+     (lazy/off-screen/weak network), and the decision swapped THIS
+     copy to full art — complete after barred, across surfaces.
+     The session poster is the only art any copy may receive. */
+  try{ const _shown=window.__mmzPosterShownFor(img.dataset.posterTitle,
+      img.dataset.posterYear||"",img.dataset.posterType||"",url,
+      img.dataset.posterImdb||"");
+    if(_shown) url=_shown; }catch{}
   const want=posterSized(url,width||500);
   if(posterCanon(img.currentSrc||img.src)===posterCanon(url)){
     if(img.naturalWidth) img.classList.add("loaded"); return; }
@@ -10576,6 +10680,12 @@ const swapPosterSrc=(img,url,width)=>{
     /* race: the showing poster finished loading while the
        replacement preloaded — it is visible now, so it stays */
     if(img.naturalWidth&&img.naturalHeight) return;
+    /* race: another copy loaded+registered the session poster
+       while this replacement preloaded — paint that, never full */
+    try{ const _shownNow=window.__mmzPosterShownFor(title0,year0,type0,url,
+        img.dataset.posterImdb||"");
+      if(_shownNow&&posterCanon(_shownNow)!==posterCanon(url)){
+        swapPosterSrc(img,_shownNow,width); return; } }catch{}
     window.__mmzPosterRegister(want,pre.naturalWidth);
     const ss=(width||500)>=1000?posterDetailSrcset(url):posterSrcset(url);
     const m=ss.match(/srcset="([^"]*)" sizes="([^"]*)"/);
@@ -10584,6 +10694,10 @@ const swapPosterSrc=(img,url,width)=>{
     img.src=want; img.classList.add("loaded"); };
   pre.onload=()=>{ if(pre.decode) pre.decode().then(apply).catch(apply); else apply(); };
   pre.onerror=()=>{ if(still()&&!img.naturalWidth){
+    try{ const _shownNow=window.__mmzPosterShownFor(title0,year0,type0,url,
+        img.dataset.posterImdb||"");
+      if(_shownNow&&posterCanon(_shownNow)!==posterCanon(url)){
+        swapPosterSrc(img,_shownNow,width); return; } }catch{}
     img.removeAttribute("srcset"); img.src=want; } };
   pre.src=want; };
 /* Broken image -> fetch a replacement and swap it in, never blank. */
@@ -10727,19 +10841,27 @@ window.__mmzSugPosterRetry=async img=>{
   letter.style.background=`linear-gradient(160deg,${hue(title)},#120e1a 140%)`;
   letter.textContent=title[0]||"?"; img.replaceWith(letter);
   const _sy=Number(img.dataset.sugYear)||null,_st=img.dataset.sugType||null,_si=img.dataset.sugImdb||"";
-  const u=await fetchPoster(title,_sy,_st,{bypass:broken,imdbId:_si||undefined}).catch(()=>null);
+  let u=await fetchPoster(title,_sy,_st,{bypass:broken,imdbId:_si||undefined}).catch(()=>null);
+  try{ u=window.__mmzPosterShownFor(title,_sy||"",_st||"",u,_si)||u; }catch{}
   if(u&&letter.isConnected){ const n=document.createElement("img");
     n.className="sug-poster"; n.style.objectFit="contain"; n.style.objectPosition="center";
     n.src=window.__mmzPosterBest(u,185)||posterSized(u,185); n.alt=""; n.loading="eager";
     n.decoding="async"; n.referrerPolicy="no-referrer"; n.dataset.sugPoster=title;
     n.dataset.sugYear=_sy||""; n.dataset.sugType=_st||""; n.dataset.sugImdb=_si;
     n.dataset.posterTitle=title; n.dataset.posterYear=_sy||""; n.dataset.posterType=_st||"";
+    n.dataset.posterImdb=_si;
     n.onerror=()=>window.__mmzSugPosterRetry(n); letter.replaceWith(n); }
 };
 /* v83: a fetched poster swaps into its card in place — background
    enrichment never re-renders the page under the user's finger. */
 function paintPoster(title,url,year,type){
   if(!url) return;
+  /* Session poster wins at this choke point too (2026-12-29):
+     placeholder/empty slots below (addImg, detail slot) paint
+     directly and bypassed swapPosterSrc's loaded check, so a
+     decision could fill them with full art while another copy
+     already showed barred+blur. They now fill with session art. */
+  try{ url=window.__mmzPosterShownFor(title,year||"",type||"",url)||url; }catch{}
   /* v178: paint ONLY the same work/version — title alone painted
      the 2026 live-action Look Back art onto the 2024 anime card. */
   const idOk=(y,t)=>{ const yy=Number(y)||null;
@@ -11546,7 +11668,7 @@ function statsGenresOf(m){
     .map(genreLabel).filter(Boolean))];
 }
 function libraryCard(m){
-    const poster=window.__mmzPosterShownFor(m.title,m.year||"",m.type||"",posterFor(m.title,m));
+    const poster=window.__mmzPosterShownFor(m.title,m.year||"",m.type||"",posterFor(m.title,m),m.imdbId||m.ext?.imdb||"");
     const imdb=m.imdb??metaFor(m.title).imdb;
     const rs=releaseState(m.title,m.year,m);
     const released=rs.released;
@@ -13124,14 +13246,14 @@ function openEpisodePage(m,data,season,episode,opts={}){
   const lbState=epTileState(seriesRatings.lb,seriesRatings.lbVotes);
   const epRatingsLoading=rtState==="loading"||lbState==="loading";
   const myEpRating=episodeRatingOf(findMovie(m.title,m.year)||m,season,episode);
-  const poster=window.__mmzPosterShownFor(m.title,m.year||"",m.type||"",posterFor(m.title,m));
+  const poster=window.__mmzPosterShownFor(m.title,m.year||"",m.type||"",posterFor(m.title,m),m.imdbId||m.ext?.imdb||"");
   const navBtn=(e,kind,label)=>e
     ?`<button type="button" class="ep-nav-${kind}" data-ep-nav="${esc(e.season)}-${esc(e.episode)}" aria-label="${esc(label)}: الحلقة ${esc(e.episode)} من الموسم ${esc(e.season)}${e.title?": "+esc(e.title):""}"><small>${esc(label)}</small><b dir="auto">${esc(e.title&&!/^(?:episode\s*#|tba$)/i.test(e.title)?e.title:"اسم الحلقة غير معلن بعد")}</b><span class="ep-nav-meta">الموسم <bdi dir="ltr">${esc(e.season)}</bdi> · الحلقة <bdi dir="ltr">${esc(e.episode)}</bdi></span></button>`
     :`<button type="button" class="ep-nav-${kind}" disabled aria-disabled="true"><small>${esc(label)}</small><b>${kind==="prev"?"لا حلقة سابقة":"لا حلقة تالية"}</b></button>`;
   d.innerHTML=`
   <div class="hero detail-hero ep-page-hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
     <button type="button" class="btn detail-close" id="epClose" aria-label="رجوع">×</button>
-    ${poster?`<img src="${esc(posterSized(poster,500))}" loading="eager" decoding="async" fetchpriority="low" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" data-poster-year="${esc(m.year||"")}" data-poster-type="${esc(m.type||"")}" style="object-fit:contain;object-position:center" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:""}
+    ${poster?`<img src="${esc(posterSized(poster,500))}" loading="eager" decoding="async" fetchpriority="low" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" data-poster-year="${esc(m.year||"")}" data-poster-type="${esc(m.type||"")}" data-poster-imdb="${esc(m.imdbId||m.ext?.imdb||"")}" style="object-fit:contain;object-position:center" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:""}
     <span class="ep-page-series" dir="auto">${titleHtml(displayTitle(m.title))}</span>
     <span class="font-display detail-title" dir="${epTitle?"ltr":"rtl"}">${epTitle?titleHtml(epTitle):"اسم الحلقة غير معلن بعد"}</span>
     <div class="ep-chips">${genreChips(m.title,m)}<span class="badge" style="background:rgba(0,0,0,.35);color:#f3efe6">${m.type==="anime"?"أنمي":"مسلسل"}</span></div>
@@ -13691,7 +13813,7 @@ function openDetail(m,restoring){
   const _peopleHit=peopleCache[infoKey({...m,title:canonTitle(m.title)})];
   const _wid0=imdbIdOf(m);
   const _people0=_peopleHit?.data?.found&&(!_wid0||!_peopleHit.data.imdbId||_peopleHit.data.imdbId===_wid0)?_peopleHit.data:null;
-  const _dPoster=window.__mmzPosterShownFor(m.title,m.year||"",m.type||"",posterFor(m.title,m)); /* was 6 posterFor walks per detail open; session poster never changes on reopen */
+  const _dPoster=window.__mmzPosterShownFor(m.title,m.year||"",m.type||"",posterFor(m.title,m),m.imdbId||m.ext?.imdb||""); /* was 6 posterFor walks per detail open; session poster never changes on reopen */
   const _dExact=_dPoster?window.__mmzPosterBest(_dPoster,1000):null;
   d.innerHTML=`
   <div class="hero detail-hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
@@ -13734,7 +13856,7 @@ function openDetail(m,restoring){
   <h3>الإعلان 🎬</h3>
   <div id="dTrailer" style="position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000">
     <button type="button" id="dTrailerPlay" aria-label="تشغيل الإعلان داخل الصفحة" style="position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;cursor:pointer;background:linear-gradient(160deg,${hue(m.title)},#000 140%)">
-      ${titleInfoCache[infoKey(m)]?.trailerThumb?`<img src="${esc(titleInfoCache[infoKey(m)].trailerThumb)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85">`:(posterFor(m.title,m)?`<img src="${esc(posterSized(posterFor(m.title,m),500))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;opacity:.55">`:"")}
+      ${titleInfoCache[infoKey(m)]?.trailerThumb?`<img src="${esc(titleInfoCache[infoKey(m)].trailerThumb)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85">`:(_dPoster?`<img src="${esc(posterSized(_dPoster,500))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;opacity:.55">`:"")}
       <span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><span style="width:68px;height:68px;border-radius:50%;background:var(--crimson);color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 8px 24px rgba(0,0,0,.5)">▶</span></span>
     </button>
   </div>
@@ -13794,13 +13916,14 @@ function openDetail(m,restoring){
       if(h&&detailShowing(m,_gen)&&!rawPosterFor(m.title,m))
         h.textContent=navigator.onLine===false?"تعذّر جلب الملصق الآن — تحقق من الاتصال":"لا ملصق رسمي متاح بعد";
     },8000);
-    fetchPoster(m.title,m.year,m.type,{movie:m}).then(u=>{ clearTimeout(_posterDeadline);
+    fetchPoster(m.title,m.year,m.type,{movie:m}).then(u0=>{ clearTimeout(_posterDeadline);
+    const u=window.__mmzPosterShownFor(m.title,m.year||"",m.type||"",u0,m.imdbId||m.ext?.imdb||"")||u0;
     if(!u){ const h=d.querySelector(".detail-hero .detail-noposter small");
       if(h&&detailShowing(m,_gen)) h.textContent=navigator.onLine===false?"تعذّر جلب الملصق الآن — تحقق من الاتصال":"لا ملصق رسمي متاح بعد"; return; }
     if(!detailShowing(m)) return;
     const hero=d.querySelector(".detail-hero .detail-noposter");
     if(hero){ const _ex=window.__mmzPosterBest(u,1000);
-      hero.outerHTML=`<img src="${esc(_ex||posterSized(u,1200))}" loading="eager" decoding="${_ex?"sync":"async"}" fetchpriority="high" onload="this.classList.add('loaded')" class="pimg-detail${_ex?" loaded":""}" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" data-poster-year="${esc(m.year||"")}" data-poster-type="${esc(m.type||"")}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`; }
+      hero.outerHTML=`<img src="${esc(_ex||posterSized(u,1200))}" loading="eager" decoding="${_ex?"sync":"async"}" fetchpriority="high" onload="this.classList.add('loaded')" class="pimg-detail${_ex?" loaded":""}" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" data-poster-year="${esc(m.year||"")}" data-poster-type="${esc(m.type||"")}" data-poster-imdb="${esc(m.imdbId||m.ext?.imdb||"")}" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`; }
     const pb=$("#dTrailerPlay",d);
     if(pb&&!pb.querySelector("img")) pb.insertAdjacentHTML("afterbegin",`<img src="${esc(posterSized(u,500))}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;opacity:.55">`);
   }).catch(()=>{ const h=d.querySelector(".detail-hero .detail-noposter small"); if(h) h.textContent=navigator.onLine===false?"تعذّر جلب الملصق الآن — تحقق من الاتصال":"لا ملصق رسمي متاح بعد"; }); }
@@ -20974,7 +21097,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
         list.hidden=false; titleInput.setAttribute("aria-expanded","true"); }
       else { list.hidden=true; titleInput.setAttribute("aria-expanded","false"); }
       return; }
-    list.innerHTML=items.map((s,i)=>{const pu=window.__mmzPosterShownFor(s.title,s.year||"",s.type||"",posterFor(s.title,{...(libByTitle(s.title,s.year)||{}),year:s.year,type:s.type,poster:s.poster||libByTitle(s.title,s.year)?.poster||null})); /* canonical gate: no provisional thumb that later swaps */
+    list.innerHTML=items.map((s,i)=>{const pu=window.__mmzPosterShownFor(s.title,s.year||"",s.type||"",posterFor(s.title,{...(libByTitle(s.title,s.year)||{}),year:s.year,type:s.type,poster:s.poster||libByTitle(s.title,s.year)?.poster||null}),s.imdbId||s.ext?.imdb||""); /* canonical gate: no provisional thumb that later swaps */
       /* «في مكتبتك» lives on the add button itself (✓, as right
          after adding) instead of eating the meta line's width and
          starving the genre chips into clipping. */
@@ -20988,8 +21111,17 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
        the letter tile for the real poster as soon as it arrives. */
     items.forEach(sg=>{ if(!posterFor(sg.title,{year:sg.year,type:sg.type,poster:sg.poster||null})) fetchPoster(sg.title,sg.year,sg.type,{movie:sg}).then(u=>{
       if(!u) return; sg.poster=u;
+      const shownU=window.__mmzPosterShownFor(sg.title,sg.year||"",sg.type||"",u,sg.imdbId||sg.ext?.imdb||"")||u;
       list.querySelectorAll("[data-sug-letter]").forEach(el=>{ if(sameWork({title:el.dataset.sugLetter,year:Number(el.dataset.sugYear)||null,type:el.dataset.sugType||"movie"},sg)){
-        const img=document.createElement("img"); img.className="sug-poster"; img.src=u; img.alt=""; img.loading="lazy"; img.referrerPolicy="no-referrer"; el.replaceWith(img); }});
+        const img=document.createElement("img"); img.className="sug-poster";
+        img.src=window.__mmzPosterBest(shownU,185)||posterSized(shownU,185);
+        img.alt=""; img.loading="lazy"; img.referrerPolicy="no-referrer";
+        img.dataset.sugPoster=sg.title; img.dataset.sugYear=sg.year||"";
+        img.dataset.sugType=sg.type||"movie"; img.dataset.sugImdb=sg.imdbId||sg.ext?.imdb||"";
+        img.dataset.posterTitle=sg.title; img.dataset.posterYear=sg.year||"";
+        img.dataset.posterType=sg.type||"movie"; img.dataset.posterImdb=sg.imdbId||sg.ext?.imdb||"";
+        img.onerror=()=>window.__mmzSugPosterRetry&&window.__mmzSugPosterRetry(img);
+        el.replaceWith(img); }});
     }); });
     list.hidden=false; titleInput.setAttribute("aria-expanded","true");
     fitSuggestMeta();
