@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v329-2026-12-29";
+const VERSION = "v331-2026-12-29";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2525,8 +2525,8 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    the visible region and never repeat. The main poster itself
    stays whole, contain, unfiltered and sharp above it. */
 .poster-blur-fill{position:relative!important;overflow:hidden!important;isolation:isolate!important;contain:paint!important}
-.poster-blur-fill.poster-blur-fill::before{content:""!important;position:absolute!important;inset:-14%!important;z-index:0!important;background-image:var(--poster-bg)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;filter:blur(30px) brightness(.75) saturate(1.12)!important;transform:scale(1.12)!important;pointer-events:none!important}
-.poster-blur-fill.poster-blur-fill>img.poster-full,.poster-blur-fill.poster-blur-fill>img{position:relative!important;z-index:1!important;object-fit:contain!important;object-position:center!important;background:transparent!important;background-image:none!important;filter:none!important}
+.poster-blur-fill.poster-blur-fill.poster-blur-fill.poster-blur-fill::before{content:""!important;position:absolute!important;inset:-14%!important;z-index:0!important;background-image:var(--poster-bg)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;filter:blur(30px) brightness(.75) saturate(1.12)!important;transform:scale(1.12)!important;pointer-events:none!important;opacity:1!important} /* v331: news ::before kill rule (3 classes) outranked blur (2) — Rookie/Panic dark bars, blur never painted in news; 4-class blur wins every frame */
+.poster-blur-fill.poster-blur-fill.poster-blur-fill.poster-blur-fill>img.poster-full,.poster-blur-fill.poster-blur-fill.poster-blur-fill.poster-blur-fill>img{position:relative!important;z-index:1!important;object-fit:contain!important;object-position:center!important;background:transparent!important;background-image:none!important;filter:none!important} /* v331: opaque news img gradient must not cover blur fill */
 .poster-blur-fill>*:not(img){z-index:3!important}
 .poster-thin-cover,.poster-pad-shift{position:relative!important;overflow:hidden!important;contain:paint!important}
 .poster-thin-cover.poster-thin-cover>img,.poster-pad-shift.poster-pad-shift>img{transform:translate(var(--poster-tx,0),var(--poster-ty,0)) scale(var(--poster-scale,1))!important;transform-origin:center!important}
@@ -4318,7 +4318,7 @@ function restoreScrollAnchor(a){
           if(a.inSide&&side) side.scrollTop+=delta;
           else window.scrollBy({top:delta,behavior:"instant"});
         }
-        return true;
+        return 2; /* card itself found at its exact offset */
       }
     }
     /* anchor card left the list (rated out of recommendations):
@@ -4327,7 +4327,7 @@ function restoreScrollAnchor(a){
       if(side&&Math.abs(side.scrollTop-a.sideY)>1) side.scrollTop=a.sideY; }
     else if(Math.abs((window.scrollY||0)-a.y)>1)
       window.scrollTo({top:a.y,behavior:"instant"});
-    return true;
+    return 1; /* pixel fallback only; card may still land */
   }catch{ return false; }
 }
 function refreshSectionById(id,htmlFn,opts){
@@ -7236,8 +7236,29 @@ function captureDetailPlace(d){
   }
   return {scroll:d.scrollTop||0,rows,anchor};
 }
+function _placeSpacer(el,target){
+  /* Reserve scrollable height while async sections are still
+     landing, so the saved scroll is reachable at once instead of
+     being clamped to a short page (exit/return defect 2026-12-29).
+     The spacer is removed by the restore owner once the place is
+     achieved, the user interacts after achievement, or it times
+     out; real content replaces it invisibly. */
+  if(!el||!(target>0)) return;
+  const need=target+(el.clientHeight||0)+80;
+  if((el.scrollHeight||0)>=need) return;
+  let sp=el.querySelector(":scope > [data-mmz-place-spacer]");
+  if(!sp){ sp=document.createElement("div"); sp.dataset.mmzPlaceSpacer="1";
+    sp.setAttribute("aria-hidden","true"); sp.style.cssText="height:0;pointer-events:none";
+    el.appendChild(sp); }
+  const extra=need-(el.scrollHeight||0);
+  if(extra>0) sp.style.height=((parseFloat(sp.style.height)||0)+extra)+"px";
+}
+function _clearPlaceSpacers(scope){
+  try{ (scope||document).querySelectorAll("[data-mmz-place-spacer]").forEach(el=>el.remove()); }catch{}
+}
 function _applyDetailPlace(d,place){
-  if(!d||!place||!detailIsOpen(d)) return;
+  if(!d||!place||!detailIsOpen(d)) return false;
+  _placeSpacer(d,Number(place.scroll)||0);
   const rows=[...d.querySelectorAll(".hrow,.people-row,.filmography,.director-row")];
   for(const saved of place.rows||[]){
     const i=rows.findIndex((row,j)=>_detailRowKey(row,j,rows)===saved.key);
@@ -7259,27 +7280,35 @@ function _applyDetailPlace(d,place){
   }
   target=Math.max(0,target);
   if(Math.abs(d.scrollTop-target)>1) d.scrollTop=target;
+  const anchorOk=!a||!!d.querySelector("[data-card-title],[data-film-title],[data-person-id],[data-ep-row]");
+  return Math.abs(d.scrollTop-target)<=2&&anchorOk;
 }
 function cancelDetailPlaceRestore(){
   _detailPlaceToken++;
   if(_detailPlaceObserver){ _detailPlaceObserver.disconnect(); _detailPlaceObserver=null; }
   if(_detailPlaceTimer){ clearTimeout(_detailPlaceTimer); _detailPlaceTimer=null; }
+  _clearPlaceSpacers(document.querySelector("#detail"));
 }
 function armDetailPlaceRestore(d,place){
   cancelDetailPlaceRestore();
   if(!d||!place||(!(Number(place.scroll)>0)&&!place.anchor)) return;
   const token=_detailPlaceToken;
-  const apply=()=>{ if(token===_detailPlaceToken) _applyDetailPlace(d,place); };
+  let achieved=false;
+  const apply=()=>{ if(token===_detailPlaceToken&&_applyDetailPlace(d,place)) achieved=true; };
   apply(); requestAnimationFrame(apply);
   if(typeof MutationObserver==="function"){
     _detailPlaceObserver=new MutationObserver(()=>requestAnimationFrame(apply));
     _detailPlaceObserver.observe(d,{childList:true,subtree:true});
   }
   const stop=()=>{ if(token===_detailPlaceToken) cancelDetailPlaceRestore(); };
-  d.addEventListener("pointerdown",stop,{once:true,passive:true});
-  d.addEventListener("touchstart",stop,{once:true,passive:true});
-  d.addEventListener("wheel",stop,{once:true,passive:true});
-  d.addEventListener("keydown",stop,{once:true});
+  /* A touch before the saved place is actually reached must not
+     cancel restoration (that stranded him near the top); once
+     achieved, his own touch/scroll ends it so we never fight him. */
+  const userStop=()=>{ if(achieved) stop(); };
+  d.addEventListener("pointerdown",userStop,{passive:true});
+  d.addEventListener("touchmove",userStop,{passive:true});
+  d.addEventListener("wheel",userStop,{passive:true});
+  d.addEventListener("keydown",userStop);
   _detailPlaceTimer=setTimeout(stop,15000);
 }
 /* 2026-12-27 background exit/return exact place, every context
@@ -7304,20 +7333,31 @@ function captureAppPlace(){
     const rowEls=[...document.querySelectorAll("#app .hrow,#app .people-row")];
     const sug=document.querySelector(".suggest");
     const sheet=document.querySelector(".where-sheet,.show-sheet");
+    const newsOv=document.querySelector("#newsDetail");
     return {homeY:window.scrollY||0,
       anchor:(typeof captureScrollAnchor==="function")?captureScrollAnchor():null,
       rows:rowEls.map(r=>({key:_appRowKey(r,rowEls),left:r.scrollLeft||0})),
       sideY:$("#sideViewBody")?.scrollTop||0,
       drawerY:$("#drawer")?.scrollTop||0,
       suggestY:sug?sug.scrollTop||0:0,
-      sheetY:sheet?sheet.scrollTop||0:0};
+      sheetY:sheet?sheet.scrollTop||0:0,
+      newsY:(newsOv&&!newsOv.hidden)?newsOv.scrollTop||0:0};
   }catch{ return null; }
 }
 function _applyAppPlace(p){
-  if(!p) return;
+  if(!p) return false;
   try{
+    /* Reserve home height first: boot placeholders are zero-height,
+       so without this the saved scroll clamps near the top and a
+       touch before sections land used to cancel restoration. */
+    const appEl=document.querySelector("#app");
+    if(appEl&&(p.homeY>0||p.anchor?.y>0))
+      appEl.style.minHeight=Math.max(parseFloat(appEl.style.minHeight)||0,
+        (p.homeY||p.anchor?.y||0)+(window.innerHeight||800)+80)+"px";
+    const side0=$("#sideViewBody"); if(side0&&state.view) _placeSpacer(side0,p.sideY||0);
+    const dr0=$("#drawer"); if(dr0&&state.drawer) _placeSpacer(dr0,p.drawerY||0);
     const anchored=p.anchor&&typeof restoreScrollAnchor==="function"
-      &&restoreScrollAnchor(p.anchor);
+      ?restoreScrollAnchor(p.anchor):0;
     if(!anchored&&p.homeY&&Math.abs((window.scrollY||0)-p.homeY)>1)
       window.scrollTo({top:p.homeY,behavior:"instant"});
     const rowEls=[...document.querySelectorAll("#app .hrow,#app .people-row")];
@@ -7332,20 +7372,35 @@ function _applyAppPlace(p){
     const sug=document.querySelector(".suggest");
     if(sug&&p.suggestY&&Math.abs(sug.scrollTop-p.suggestY)>1) sug.scrollTop=p.suggestY;
     const sheet=document.querySelector(".where-sheet,.show-sheet");
-    if(sheet&&p.sheetY&&Math.abs(sheet.scrollTop-p.sheetY)>1) sheet.scrollTop=p.sheetY;
-  }catch{}
+    if(sheet){ _placeSpacer(sheet,p.sheetY||0);
+      if(p.sheetY&&Math.abs(sheet.scrollTop-p.sheetY)>1) sheet.scrollTop=p.sheetY; }
+    const newsOv=document.querySelector("#newsDetail");
+    if(newsOv&&!newsOv.hidden){ _placeSpacer(newsOv,p.newsY||0);
+      if(p.newsY&&Math.abs(newsOv.scrollTop-p.newsY)>1) newsOv.scrollTop=p.newsY; }
+    const homeOk=anchored===2||Math.abs((window.scrollY||0)-(p.homeY||0))<=2
+      ||(p.anchor&&Math.abs((window.scrollY||0)-(p.anchor.y||0))<=2);
+    const sideOk=!state.view||!(p.sideY>0)||(!!side&&Math.abs(side.scrollTop-p.sideY)<=2);
+    const drawerOk=!state.drawer||!(p.drawerY>0)||(!!dr&&Math.abs(dr.scrollTop-p.drawerY)<=2);
+    const sheetOk=!(p.sheetY>0)||(!!sheet&&Math.abs(sheet.scrollTop-p.sheetY)<=2);
+    const newsOk=!(p.newsY>0)||(!!newsOv&&!newsOv.hidden&&Math.abs(newsOv.scrollTop-p.newsY)<=2);
+    return !!(homeOk&&sideOk&&drawerOk&&sheetOk&&newsOk);
+  }catch{ return false; }
 }
 let _appPlaceToken=0,_appPlaceObserver=null,_appPlaceTimer=null,_bgPlace=null;
 function cancelAppPlaceRestore(){
   _appPlaceToken++;
   if(_appPlaceObserver){ _appPlaceObserver.disconnect(); _appPlaceObserver=null; }
   if(_appPlaceTimer){ clearTimeout(_appPlaceTimer); _appPlaceTimer=null; }
+  _clearPlaceSpacers(document);
+  const appEl=document.querySelector("#app");
+  if(appEl&&!bootSectionsPending) appEl.style.minHeight="";
 }
 function armAppPlaceRestore(p){
   if(!p) return;
   cancelAppPlaceRestore();
   const token=++_appPlaceToken;
-  const apply=()=>{ if(token===_appPlaceToken) _applyAppPlace(p); };
+  let achieved=false;
+  const apply=()=>{ if(token===_appPlaceToken&&_applyAppPlace(p)) achieved=true; };
   apply(); requestAnimationFrame(apply);
   if(typeof MutationObserver==="function"){
     const appEl=document.querySelector("#app");
@@ -7353,11 +7408,13 @@ function armAppPlaceRestore(p){
       _appPlaceObserver.observe(appEl,{childList:true,subtree:true}); }
   }
   const stop=()=>{ if(token===_appPlaceToken) cancelAppPlaceRestore(); };
-  /* a mere touch on return must not cancel restoration before
-     async sections land; only real scroll intent ends it */
-  document.addEventListener("touchmove",stop,{once:true,passive:true,capture:true});
-  document.addEventListener("wheel",stop,{once:true,passive:true,capture:true});
-  document.addEventListener("keydown",stop,{once:true,capture:true});
+  /* A touch/scroll before the saved place is actually reached must
+     not cancel restoration; once achieved, his own scroll ends it
+     so restoration never fights him. */
+  const userStop=()=>{ if(achieved) stop(); };
+  document.addEventListener("touchmove",userStop,{passive:true,capture:true});
+  document.addEventListener("wheel",userStop,{passive:true,capture:true});
+  document.addEventListener("keydown",userStop,{capture:true});
   _appPlaceTimer=setTimeout(stop,15000);
 }
 document.addEventListener("visibilitychange",()=>{
@@ -7365,6 +7422,8 @@ document.addEventListener("visibilitychange",()=>{
   else if(_bgPlace){ const p=_bgPlace; _bgPlace=null; armAppPlaceRestore(p); }
 });
 window.addEventListener("pagehide",()=>{ _bgPlace=captureAppPlace(); });
+document.addEventListener("freeze",()=>{ _bgPlace=captureAppPlace();
+  if(typeof saveNavNow==="function") saveNavNow(); });
 window.addEventListener("pageshow",e=>{
   if(e.persisted&&_bgPlace){ const p=_bgPlace; _bgPlace=null; armAppPlaceRestore(p); }
 });
@@ -7408,8 +7467,42 @@ function _frameSnap(f,place){
   return {kind:"movie",title:m.title,year:m.year||null,type:m.type||"movie",
     originalTitle:m.originalTitle||null,imdbId:imdbIdOf(m),anilistId:anilistIdOf(m),scroll:p.scroll||0,place:p};
 }
+/* Restore guard (exit/return defect 2026-12-29): restoreNav used
+   to schedule a save 1.4s later, while boot sections / side
+   content / detail sections / the episode fetch were still
+   landing — the half-restored, clamped place overwrote (or
+   cleared) the very snapshot being restored, so the NEXT return
+   landed home. While a restore is pending and Ahmad has not
+   interacted, saves are held; hiding mid-restore re-writes the
+   ORIGINAL snapshot as backgrounded. His first real interaction
+   (or 20s) releases the guard and current state saves normally. */
+let _navRestoreGuard=null,_navRestoreTimer=null;
+function _armNavRestoreGuard(snap){
+  _navRestoreGuard={snap,until:Date.now()+20000};
+  clearTimeout(_navRestoreTimer);
+  _navRestoreTimer=setTimeout(_releaseNavRestoreGuard,20000);
+}
+function _releaseNavRestoreGuard(){
+  if(!_navRestoreGuard) return;
+  _navRestoreGuard=null; clearTimeout(_navRestoreTimer);
+  _navLast=""; saveNavSoon();
+}
+["pointerdown","touchmove","wheel","keydown"].forEach(ev=>
+  document.addEventListener(ev,()=>{ if(_navRestoreGuard) _releaseNavRestoreGuard(); },
+    {passive:true,capture:true}));
 function saveNavNow(){
   try{
+    if(_navRestoreGuard){
+      if(Date.now()>_navRestoreGuard.until) _navRestoreGuard=null;
+      else if(document.hidden||window.__mmzBackgrounded){
+        const keep={..._navRestoreGuard.snap,at:Date.now(),backgrounded:true};
+        _navRestoreGuard.snap=keep;
+        store.set(NAV_KEY,keep);
+        try{ localStorage.setItem("mmz-nav-rescue",JSON.stringify(keep)); }catch{}
+        try{ _flushIdbPending(); }catch{}
+        return;
+      } else return; /* half-restored place must not overwrite */
+    }
     const d=$("#detail"), body=$("#sideViewBody"), dr=$("#drawer"), inp=$("#titleInput");
     const frames=[...detailStack.map(f=>_frameSnap(f)),...(currentFrame&&detailIsOpen(d)?[_frameSnap(currentFrame,captureDetailPlace(d))]:[])].filter(Boolean);
     const snap={at:Date.now(),backgrounded:document.hidden||!!window.__mmzBackgrounded,
@@ -7418,9 +7511,21 @@ function saveNavNow(){
       genreBrowse:state.genreBrowse||null,statsList:state.statsList||null,viewAll:state.viewAll||null,viewAllCategory:state.viewAllCategory||"all",viewAllLimit:state.pageLimits.viewAll||30,
       animationFilter:state.animationFilter||"all",arabAsianFilter:state.arabAsianFilter||"all",
       drawer:!!state.drawer,drawerTab:state.drawerTab||null,drawerScroll:dr?dr.scrollTop:0,
+      where:state.where||null,show:state.show||null,
+      news:(()=>{ const ov=document.querySelector("#newsDetail");
+        const x=window.__mmzNewsCurrent;
+        if(!ov||ov.hidden||!x||!x.title) return null;
+        const {title,link,source,image,category,publishedAt,summary,summaryAr,summaryArV,
+          titleAr,titleArV,stageStatus,iso,dateLabel,venue,year,type,why,_headline,
+          originalTitle,relTitle,relYear,relType,imdbId,poster,genres,stage}=x;
+        return {title,link,source,image,category,publishedAt,summary,summaryAr,summaryArV,
+          titleAr,titleArV,stageStatus,iso,dateLabel,venue,year,type,why,_headline,
+          originalTitle,relTitle,relYear,relType,imdbId,poster,genres,stage}; })(),
+      moreOpen:!!window.__mmzMoreOpen,
       place:captureAppPlace(),
       frames};
-    const empty=!snap.view&&!snap.drawer&&!frames.length&&!snap.search&&snap.homeScroll<40;
+    const empty=!snap.view&&!snap.drawer&&!frames.length&&!snap.search
+      &&!snap.where&&!snap.show&&!snap.news&&!snap.moreOpen&&snap.homeScroll<40;
     const key=JSON.stringify({...snap,at:0});
     if(key===_navLast) return; _navLast=key;
     if(empty) clearNavSnap();
@@ -7438,13 +7543,21 @@ document.addEventListener("input",saveNavSoon,true);
 document.addEventListener("scroll",saveNavSoon,{capture:true,passive:true});
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden){ window.__mmzBackgrounded=true; saveNavNow(); }
-  else window.__mmzBackgrounded=false; });
+  /* On return the marker stays until he actually interacts: a
+     no-interaction visible save used to downgrade backgrounded to
+     false, so a second process kill before the next hide was
+     misread as a deliberate fresh launch home. */
+});
 window.addEventListener("pagehide",()=>{ window.__mmzBackgrounded=true; saveNavNow(); });
+document.addEventListener("freeze",()=>{ window.__mmzBackgrounded=true; saveNavNow(); });
+["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,()=>{
+  if(!document.hidden) window.__mmzBackgrounded=false; },{passive:true,capture:true}));
 /* perf: no periodic nav write — click/input/scroll-end/hide/pagehide cover every real change */
 function restoreNav(){
   const snap=readNavSnap();
   if(!snap||Date.now()-(snap.at||0)>864e5){ clearNavSnap(); return false; }
   if(/[?&](u|listdata)=/.test(location.search)) return false; /* shared link wins */
+  _armNavRestoreGuard(snap);
   try{
     if(snap.genreBrowse) state.genreBrowse=snap.genreBrowse;
     if(snap.statsList) state.statsList=snap.statsList;
@@ -7461,6 +7574,7 @@ function restoreNav(){
       if(window.__mmzArmSearchBack) window.__mmzArmSearchBack(); }
     if(snap.view&&SIDE_VIEWS[snap.view]) openView(snap.view,snap.view);
     if(snap.drawer&&typeof openDrawer==="function") openDrawer(snap.drawerTab||"settings",snap.drawerTab||"settings");
+    if(snap.moreOpen&&typeof openMoreShortcuts==="function") openMoreShortcuts();
     armAppPlaceRestore(snap.place||{homeY:snap.homeScroll||0,anchor:null,rows:[],
       sideY:snap.viewScroll||0,drawerY:snap.drawerScroll||0,suggestY:0,sheetY:0});
     const frames=(snap.frames||[]).filter(f=>f&&(f.kind==="person"?f.id:f.kind==="episode"?(f.title&&f.season&&f.episode):f.title));
@@ -7475,6 +7589,8 @@ function restoreNav(){
       const lastPlace=last.place||{scroll:last.scroll||0,rows:[],anchor:null};
       if(last.kind==="person") openPerson(last.id,last.name,null,lastPlace,true,last.photo||null);
       else if(last.kind==="episode"){ const f=toFrame(last);
+        currentFrame=f; /* frame exists during the fetch: a save/kill
+           mid-restore keeps the episode, never drops to home */
         const cachedEp=episodesCache[infoKey({...f.movie,title:canonTitle(f.movie.title)})]?.data;
         if(cachedEp?.seasons?.length) openEpisodePage(f.movie,cachedEp,f.season,f.episode,{restoring:true,place:lastPlace});
         else fetchEpisodes(f.movie).then(data=>{
@@ -7483,7 +7599,13 @@ function restoreNav(){
         }).catch(()=>openDetail(f.movie,lastPlace)); }
       else { const f=toFrame(last); openDetail(f.movie,lastPlace); }
     }
-    _navLast=""; saveNavSoon();
+    /* layers above the detail stack, in the order they were opened */
+    if(snap.news&&snap.news.title&&typeof openNewsDetail==="function")
+      openNewsDetail(snap.news);
+    if(snap.where&&snap.where.title) openWhere(snap.where.title,snap.where.year,snap.where.type,snap.where.syncId);
+    if(snap.show&&snap.show.title) openShow(snap.show.title,snap.show.year,snap.show.type,snap.show.dateLabel,snap.show.venue);
+    armAppPlaceRestore(snap.place||{homeY:snap.homeScroll||0,anchor:null,rows:[],
+      sideY:snap.viewScroll||0,drawerY:snap.drawerScroll||0,suggestY:0,sheetY:0,newsY:0});
     return true;
   }catch(e){ console.error(e); return false; }
 }
@@ -7503,10 +7625,10 @@ function detailBackInternal(){
   if(prev.kind==="person"){ openPerson(prev.id,prev.name,null,place,true,prev.photo||null); }
   else if(prev.kind==="episode"){
     if(prev.data?.seasons?.length) openEpisodePage(prev.movie,prev.data,prev.season,prev.episode,{restoring:true,place});
-    else fetchEpisodes(prev.movie).then(data=>{
+    else { currentFrame=prev; fetchEpisodes(prev.movie).then(data=>{
       if(data?.seasons?.length) openEpisodePage(prev.movie,data,prev.season,prev.episode,{restoring:true,place});
       else openDetail(prev.movie,place);
-    }).catch(()=>openDetail(prev.movie,place)); }
+    }).catch(()=>openDetail(prev.movie,place)); } }
   else { openDetail(prev.movie,place); }
   saveNavSoon();
 }
@@ -8132,7 +8254,7 @@ window.addEventListener("popstate",()=>{
   if(state.where){ closeWhere(true); return; }
   const det=$("#detail"); if(detailIsOpen(det)){ detailBackInternal(); return; }
   const newsOv=document.querySelector("#newsDetail");
-  if(newsOv&&!newsOv.hidden){ newsOv.hidden=true; return; }
+  if(newsOv&&!newsOv.hidden){ newsOv.hidden=true; window.__mmzNewsCurrent=null; return; }
   if(state.editingAccount){ closeAcctCard(true); return; }
   if(state.view==="stats"){ closeView(true); return; } /* v107: stats list sits above settings */
   if(state.drawer){ closeDrawer(true); return; }
@@ -16840,6 +16962,7 @@ function openNewsDetail(x){
     ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true");
     ov.style.cssText="position:fixed;inset:0;z-index:120;overflow:auto;background:var(--bg,#0b1026);padding:18px 16px calc(24px + env(safe-area-inset-bottom))";
     document.body.appendChild(ov); }
+  window.__mmzNewsCurrent=x;
   const token=String(Date.now())+"|"+normTitle(x.title); ov.dataset.newsToken=token;
   const alive=()=>!ov.hidden&&ov.dataset.newsToken===token;
   mergeCachedNewsArticle(x);
@@ -16890,7 +17013,7 @@ function openNewsDetail(x){
   </div>`;
   ov.hidden=false; ov.scrollTop=0;
   try{ history.pushState({mmzNews:true},""); }catch{}
-  ov.querySelector("[data-news-close]").onclick=()=>{ ov.hidden=true;
+  ov.querySelector("[data-news-close]").onclick=()=>{ ov.hidden=true; window.__mmzNewsCurrent=null;
     window.__mmzNewsPopping=true; try{history.back();}catch{ window.__mmzNewsPopping=false; } };
   const workBtn=ov.querySelector("[data-news-work]");
   if(workBtn&&rel) workBtn.onclick=()=>openTitleDetail(rel.title,rel.year,rel.type,
@@ -21925,25 +22048,17 @@ function saveOverlayForReload(){
     else sessionStorage.removeItem("mmz-restore-overlay");
   }catch{}
 }
-let _pendingUpdateTimer=null;
-function schedulePendingUpdateApply(){
-  if(_pendingUpdateTimer||!pendingUpdateVersion) return;
-  const tick=()=>{ _pendingUpdateTimer=null;
-    if(!pendingUpdateVersion) return;
-    const ae=document.activeElement;
-    const idle=document.hidden||(!modalOpen()&&!state.undo
-      &&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))
-      &&Date.now()-lastInteractAt>6000&&Date.now()-lastScrollAt>6000);
-    if(idle){ applyPendingUpdate(false); return; }
-    _pendingUpdateTimer=setTimeout(tick,4000); };
-  _pendingUpdateTimer=setTimeout(tick,4000);
-}
+/* Exit/return root (Ahmad 2026-12-29 15:25 «لما خرجت ودخلت حالا
+   عمل اعادة تحميل ورجعني للرئيسيه»): a pending update used to
+   apply on ANY hide and after 6s idle, so a brief exit reloaded
+   the page and he returned to the boot splash / home. A live,
+   hidden, idle or resumed session is NEVER reloaded automatically
+   again: the pending version waits for the next cold open (boot
+   check before any place is restored) or his manual
+   «افحص التحديث الآن», which restores the exact place. */
+function schedulePendingUpdateApply(){ /* deliberate no-op: see above */ }
 document.addEventListener("visibilitychange",()=>{
-  /* Update delivery root (Ahmad v296 screenshots still barred):
-     pending update waited for a cold open that may never come while
-     the PWA stays alive. Leaving the app is the safe moment: save
-     exact place, apply in background, return already updated. */
-  if(document.hidden&&pendingUpdateVersion){ window.__mmzBackgrounded=true; saveNavNow(); applyPendingUpdate(false); }
+  if(document.hidden&&pendingUpdateVersion){ window.__mmzBackgrounded=true; saveNavNow(); }
 });
 async function applyPendingUpdate(manual){
   const v=pendingUpdateVersion; if(!v) return; pendingUpdateVersion=null;
@@ -21997,18 +22112,19 @@ async function checkUpdate(manual,opts={}){
          session is never reloaded by an automatic check: the update
          waits for the next cold open (boot check, before interaction)
          or a manual «افحص التحديث الآن». */
-      if(!manual&&!opts.boot){ pendingUpdateVersion=j.version;
+      if(!manual&&(!opts.boot||window.__mmzRestoredPlace)){ pendingUpdateVersion=j.version;
         let told=false; try{ told=sessionStorage.getItem("mmz-update-pending:"+j.version)==="1";
           sessionStorage.setItem("mmz-update-pending:"+j.version,"1"); }catch{}
-        if(!told) notify("توجد نسخة أحدث ("+j.version+") — ستُطبَّق تلقائيًا عند الخمول أو الخروج، وترجع مكانك.");
-        schedulePendingUpdateApply();
+        if(!told) notify("توجد نسخة أحدث ("+j.version+") — ستُطبَّق عند الفتح التالي، أو الآن من «افحص التحديث الآن» وترجع مكانك.");
         return; }
       /* v105: an auto-update reload must never yank the user out of
          settings/an overlay mid-scroll to the home page. Defer until
          overlays are closed and the user is idle; a manual check
          reloads at once but restores the overlay after reload. */
       pendingUpdateVersion=j.version;
-      if(!manual&&(modalOpen()||state.undo||Date.now()-lastInteractAt<3000||Date.now()-lastScrollAt<3000)){ schedulePendingUpdateApply(); return; }
+      if(!manual&&(modalOpen()||state.undo||Date.now()-lastInteractAt<3000||Date.now()-lastScrollAt<3000)){
+        notify("توجد نسخة أحدث ("+j.version+") — ستُطبَّق عند الفتح التالي، أو الآن من «افحص التحديث الآن» وترجع مكانك.");
+        return; }
       await applyPendingUpdate(manual);
     }else if(manual) notify("أنت على أحدث نسخة ✓ ("+VERSION+")");
   }catch{ if(manual) notify("تعذّر فحص التحديث الآن (ربما لا يوجد اتصال)."); }
@@ -22275,7 +22391,14 @@ try{
      opens home from the top. */
   const bgSnap=(()=>{ const s=readNavSnap();
     return s&&s.backgrounded&&Date.now()-(s.at||0)<=864e5?s:null; })();
-  const restorePlace=updateRestore||!!bgSnap;
+  /* Any reload is the same viewing (manual, controllerchange
+     shell repair, update) and a discarded tab is a return — both
+     restore the exact place even when the last snapshot was saved
+     while visible with no update flags. Only a deliberate fresh
+     navigate with no background evidence opens home from the top. */
+  const restorePlace=updateRestore||navType==="reload"
+    ||!!document.wasDiscarded||!!bgSnap;
+  window.__mmzRestoredPlace=restorePlace;
   if(!restorePlace){
     clearNavSnap();
     try{ sessionStorage.removeItem("mmz-restore-overlay"); }catch{}
