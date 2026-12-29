@@ -70,7 +70,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=331" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=335" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -4799,8 +4799,10 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    stays whole, contain, unfiltered and sharp above it. */
 .poster-blur-fill{position:relative!important;overflow:hidden!important;isolation:isolate!important;contain:paint!important}
 .poster-blur-fill.poster-blur-fill.poster-blur-fill.poster-blur-fill::before{content:""!important;position:absolute!important;inset:-14%!important;z-index:0!important;background-image:var(--poster-bg)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;filter:blur(30px) brightness(.75) saturate(1.12)!important;transform:scale(1.12)!important;pointer-events:none!important;opacity:1!important} /* v331: news ::before kill rule (3 classes) outranked blur (2) — Rookie/Panic dark bars, blur never painted in news; 4-class blur wins every frame */
-.poster-blur-fill.poster-blur-fill.poster-blur-fill.poster-blur-fill>img.poster-full,.poster-blur-fill.poster-blur-fill.poster-blur-fill.poster-blur-fill>img{position:relative!important;z-index:1!important;object-fit:contain!important;object-position:center!important;background:transparent!important;background-image:none!important;filter:none!important} /* v331: opaque news img gradient must not cover blur fill */
+.poster-blur-fill.poster-blur-fill.poster-blur-fill.poster-blur-fill>img.poster-full,.poster-blur-fill.poster-blur-fill.poster-blur-fill.poster-blur-fill>img{position:relative!important;z-index:2!important;object-fit:contain!important;object-position:center!important;background:transparent!important;background-image:none!important;filter:none!important} /* v331: opaque news img gradient must not cover blur fill */
 .poster-blur-fill>*:not(img){z-index:3!important}
+/* v333: news ::after gradient (z1) painted over the blur poster (img z1, ::after later in paint order) and Android rasterised it as a dark top-left tile — Ahmad Rookie/Panic «مربع غامق زي ما يكون بيحمل». No text sits over news art, so the overlay never applies to a blur-fill frame; img z2 also sits above it generally. */
+.news-card .news-img.poster-blur-fill::after{content:none!important;opacity:0!important}
 .poster-thin-cover,.poster-pad-shift{position:relative!important;overflow:hidden!important;contain:paint!important}
 .poster-thin-cover.poster-thin-cover>img,.poster-pad-shift.poster-pad-shift>img{transform:translate(var(--poster-tx,0),var(--poster-ty,0)) scale(var(--poster-scale,1))!important;transform-origin:center!important}
 img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,0)) scale(var(--poster-scale,1))!important;transform-origin:center!important}
@@ -4910,7 +4912,7 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
   setTimeout(function(){
     if(window.__mmzBooted||window.__mmzStage) return;
     try{ var s=document.createElement("script");
-      s.src="app.js?v=331&retry="+Date.now();
+      s.src="app.js?v=335&retry="+Date.now();
       s.onerror=function(){ setTimeout(fail,600); };
       document.body.appendChild(s); }catch(e){ fail(); }
   },5000);
@@ -4931,7 +4933,7 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
   function loadApp(){
     if(loaded) return; loaded=true;
     var s=document.createElement("script");
-    s.src="app.js?v=331";
+    s.src="app.js?v=335";
     s.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
     document.body.appendChild(s);
   }

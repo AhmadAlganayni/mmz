@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v331-2026-12-29";
+const VERSION = "v335-2026-12-29";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2526,8 +2526,10 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    stays whole, contain, unfiltered and sharp above it. */
 .poster-blur-fill{position:relative!important;overflow:hidden!important;isolation:isolate!important;contain:paint!important}
 .poster-blur-fill.poster-blur-fill.poster-blur-fill.poster-blur-fill::before{content:""!important;position:absolute!important;inset:-14%!important;z-index:0!important;background-image:var(--poster-bg)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;filter:blur(30px) brightness(.75) saturate(1.12)!important;transform:scale(1.12)!important;pointer-events:none!important;opacity:1!important} /* v331: news ::before kill rule (3 classes) outranked blur (2) — Rookie/Panic dark bars, blur never painted in news; 4-class blur wins every frame */
-.poster-blur-fill.poster-blur-fill.poster-blur-fill.poster-blur-fill>img.poster-full,.poster-blur-fill.poster-blur-fill.poster-blur-fill.poster-blur-fill>img{position:relative!important;z-index:1!important;object-fit:contain!important;object-position:center!important;background:transparent!important;background-image:none!important;filter:none!important} /* v331: opaque news img gradient must not cover blur fill */
+.poster-blur-fill.poster-blur-fill.poster-blur-fill.poster-blur-fill>img.poster-full,.poster-blur-fill.poster-blur-fill.poster-blur-fill.poster-blur-fill>img{position:relative!important;z-index:2!important;object-fit:contain!important;object-position:center!important;background:transparent!important;background-image:none!important;filter:none!important} /* v331: opaque news img gradient must not cover blur fill */
 .poster-blur-fill>*:not(img){z-index:3!important}
+/* v333: news ::after gradient (z1) painted over the blur poster (img z1, ::after later in paint order) and Android rasterised it as a dark top-left tile — Ahmad Rookie/Panic «مربع غامق زي ما يكون بيحمل». No text sits over news art, so the overlay never applies to a blur-fill frame; img z2 also sits above it generally. */
+.news-card .news-img.poster-blur-fill::after{content:none!important;opacity:0!important}
 .poster-thin-cover,.poster-pad-shift{position:relative!important;overflow:hidden!important;contain:paint!important}
 .poster-thin-cover.poster-thin-cover>img,.poster-pad-shift.poster-pad-shift>img{transform:translate(var(--poster-tx,0),var(--poster-ty,0)) scale(var(--poster-scale,1))!important;transform-origin:center!important}
 img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,0)) scale(var(--poster-scale,1))!important;transform-origin:center!important}
@@ -10111,7 +10113,7 @@ const posterVariantTriedAt=(()=>{ const v=store.get("poster-variant-try",{});
 const posterVariantFresh=(title,year,type)=>{
   const v=posterVariantCheckedAt[posterIdentityKey(title,year,type)];
   return !!v&&typeof v==="object"&&v.epoch===POSTER_POLICY_EPOCH; };
-const POSTER_POLICY_EPOCH="2026-12-28-content-bounds-audit"; /* seals/attempts from before content-bounds measuring never protect padded/barred art */
+const POSTER_POLICY_EPOCH="2026-12-29-latest-official-poster"; /* v334 latest-official default: old seals never protect an older poster; session freeze still prevents in-session swap */ /* seals/attempts from before content-bounds measuring never protect padded/barred art */
 const posterVariantRetryDue=(title,year,type)=>{
   const v=posterVariantTriedAt[posterIdentityKey(title,year,type)];
   if(!v||v.epoch!==POSTER_POLICY_EPOCH) return true; /* tries recorded before TMDB went live never block healing */
@@ -10194,11 +10196,24 @@ const animePosterTrusted=u=>!!u&&!posterPrintCover(u)
    are never posters. Screen-poster authorities (IMDb/TMDB/Amazon/
    iTunes US/AniList/TVMaze) are trusted by source semantics. */
 const WIKI_POSTER_FILE_RE=/(?:poster|theatrical|key[_ -]?art)/i;
-const WRONG_ART_FILE_RE=/(?:painting|mosaic|logo|wordmark|title[_ -]?card|screenshot|film[_ -]?still)/i;
+const WRONG_ART_FILE_RE=/(?:painting|mosaic|logo|wordmark|title[_ -]?card|screenshot|screen[_ -]?capture|film[_ -]?still|ui[_ -]?(?:overlay|screenshot|capture)|save[_ -]?delete)/i;
+const UI_SCREENSHOT_ART_RE=/(?:screenshot|screen[_ -]?capture|ui[_ -]?(?:overlay|screenshot|capture)|save[_ -]?delete)/i;
+const posterUiScreenshot=u=>{ try{ return UI_SCREENSHOT_ART_RE.test(decodeURIComponent(String(u||""))); }
+ catch{ return UI_SCREENSHOT_ART_RE.test(String(u||"")); } };
+/* Verified clean official art pinned by exact title+year+type
+   (Artificial 2026: Save/Delete crowd teaser rejected as UI art;
+   NEON theatrical forest poster 800x1200 exact 2:3 inspected). */
+const CLEAN_POSTER_PINS=[
+ {title:"Artificial",year:2026,type:"movie",
+  poster:"https://tampatheatre.org/wp-content/uploads/2026/12/Artificial_Poster.png"},
+];
+const cleanPosterPin=(title,year,type)=>CLEAN_POSTER_PINS.find(p=>
+ normTitle(canonTitle(p.title))===normTitle(canonTitle(title))
+ &&Number(year)===p.year&&(type||"movie")===p.type)?.poster||null;
 const posterWikiUnproven=u=>{ if(!/wikimedia\.org/i.test(String(u||""))) return false;
   let f=String(u); try{ f=decodeURIComponent(f); }catch{}
   return WRONG_ART_FILE_RE.test(f)||!WIKI_POSTER_FILE_RE.test(f); };
-const posterAllowed=(title,u,movie)=>!!u&&!posterPrintCover(u)
+const posterAllowed=(title,u,movie)=>!!u&&!posterPrintCover(u)&&!posterUiScreenshot(u)
   &&(!posterWikiUnproven(u)
     ||posterCanon(u)===posterCanon(POSTERS[title])
     ||posterCanon(u)===posterCanon(versionIdentity(title,movie?.year)?.poster))
@@ -10230,8 +10245,9 @@ const posterCandidates=(title,movie)=>{
     ?posterCache[posterIdentityKey(title,movie?.year,movie?.type)]:null;
   /* No legacy title-only cache candidate: same-name works shared
      that slot and the wrong poster painted before any decision. */
-  return [idCached,embedded,movie?.poster]
-    .filter((u,i)=>i===0?!!u&&!posterPrintCover(u):posterAllowed(title,u,movie)); };
+  const cleanPin=cleanPosterPin(title,movie?.year,movie?.type);
+  return [cleanPin,idCached,embedded,movie?.poster]
+    .filter((u,i)=>i<2?!!u&&!posterPrintCover(u)&&!posterUiScreenshot(u):posterAllowed(title,u,movie)); };
 const rawPosterFor=(title,movie)=>posterCandidates(title,movie).find(u=>!brokenPosterUrls.has(posterCanon(u)))||null;
 /* Canonical authority host per kind: art from it IS the decision
    source, so it may paint before the canonical pass seals it.
@@ -10492,6 +10508,42 @@ const posterSrcset=u=>{
 };
 const posterCors=u=>/image\.tmdb\.org|media\.themoviedb\.org|m\.media-amazon\.com|upload\.wikimedia\.org|thumb\.wikimedia\.org|\/poster-img\?/.test(u||"")?' crossorigin="anonymous"':"";
 let posterEagerBudget=4;
+/* v335 decision-before-first-paint, VISIBLE CARDS ONLY (cls pimg):
+   undecided provisional art (cache/feed/embedded/library) no longer
+   paints first and swaps later. The card placeholder holds until the
+   one server decision (/cards via visibleDirect) seals frame-true or
+   proven-blur art, or that decision settles failed/undecided/deadline,
+   when known art releases once and is session-frozen. Decided art
+   (payload band, fresh variant seal, blur seal, clean pin, session
+   art) and every non-card surface (detail/episode/search/library/
+   person/trailer/news-detail) paint exactly as before. Offline
+   paints known art: no decision can arrive. */
+const _posterGatePending=new Map(),_posterGateFailed=new Set();
+let _posterGateTimer=0;
+function posterGateDecided(title,movie,u){
+  if(!u) return true;
+  if(movie?.posterBand!=null&&posterCanon(movie.poster||u)===posterCanon(u)) return true;
+  if(cleanPosterPin(title,movie?.year,movie?.type)
+     &&posterCanon(cleanPosterPin(title,movie?.year,movie?.type))===posterCanon(u)) return true;
+  if(posterVariantFresh(title,movie?.year,movie?.type)) return true;
+  if(posterBlurDecision(title,movie?.year,movie?.type,u)) return true;
+  try{ const e=window.__mmzPosterShownEntry(title,movie?.year||"",movie?.type||"",
+    movie?.imdbId||movie?.ext?.imdb||"");
+    if(e&&posterCanon(e.url)===posterCanon(u)) return true; }catch{}
+  return false; }
+function releasePosterGate(title,year,type,failed){
+  const k=posterIdentityKey(title,year,type),g=_posterGatePending.get(k);
+  if(g){ clearTimeout(g.timer); _posterGatePending.delete(k); }
+  if(failed){ _posterGateFailed.add(k);
+    const u=g?.url||rawPosterFor(title,{year,type});
+    if(u) paintPoster(title,u,year,type); } }
+function armPosterGate(title,movie,u){
+  const k=posterIdentityKey(title,movie?.year,movie?.type);
+  if(!_posterGatePending.has(k)){
+    const timer=setTimeout(()=>releasePosterGate(title,movie?.year,movie?.type,true),3500);
+    _posterGatePending.set(k,{url:u,timer}); }
+  clearTimeout(_posterGateTimer);
+  _posterGateTimer=setTimeout(()=>{ try{ visibleDirect({force:true}); }catch{} },80); }
 const posterImg=(title,cls,movie)=>{
   /* identity-proven art paints in EVERY context, not only miniCard */
   if(movie?.posterBand!=null) seedFeedCard({title,year:movie.year,type:movie.type,poster:movie.poster,posterBand:movie.posterBand,posterBlur:movie.posterBlur,posterWidth:movie.posterWidth,imdbId:movie.imdbId||movie.ext?.imdb||null,ext:movie.ext||null});
@@ -10501,6 +10553,10 @@ const posterImg=(title,cls,movie)=>{
   const _imdb=movie?.imdbId||movie?.ext?.imdb||"";
   const u=window.__mmzPosterShownFor(title,movie?.year||"",movie?.type||"",posterFor(title,movie),_imdb);
   if(!u) return "";
+  if(cls==="pimg"&&navigator.onLine
+     &&!_posterGateFailed.has(posterIdentityKey(title,movie?.year,movie?.type))
+     &&!posterGateDecided(title,movie,u)){
+    armPosterGate(title,movie,u); return ""; }
   const exact=window.__mmzPosterBest(u,500); /* exact decoded file >= card width: memory-cache instant */
   const known=!!exact;
   const eager=posterEagerBudget-->0; /* first viewport only; IO promotes near posters */
@@ -10526,7 +10582,7 @@ function schedulePosterCacheSave(){ clearTimeout(posterCacheTimer);
    Unknown-provenance animation art stays rejected as before. */
 const SCREEN_POSTER_HOST_RE=/m\.media-amazon\.com|images-na\.ssl-images-amazon\.com|ia\.media-imdb\.com|image\.tmdb\.org|media\.themoviedb\.org|mzstatic\.com|static\.tvmaze\.com|s4\.anilist\.co|a\.ltrbxd\.com/i;
 const seedIdentityPoster=(title,year,type,url,imdbId)=>{
-  if(!title||!url||!/^tt\d+$/.test(String(imdbId||""))||posterPrintCover(url)||posterWikiUnproven(url)
+  if(!title||!url||!/^tt\d+$/.test(String(imdbId||""))||posterPrintCover(url)||posterUiScreenshot(url)||posterWikiUnproven(url)
      ||!SCREEN_POSTER_HOST_RE.test(url)||brokenPosterUrls.has(posterCanon(url))) return false;
   /* 2026-12-27 Possible Love: feed art seeded over the showing
      exact-ratio poster and the card visibly changed to square-ish
@@ -10573,7 +10629,7 @@ const seedFeedCard=x=>{
   const _cachedPoster=posterCache[posterIdentityKey(x.title,year,type)];
   const _cachedBand=_cachedPoster
     ?window.__mmzPosterBand?.get(posterCanon(_cachedPoster)):null;
-  if(x.poster&&x.posterBand!=null&&(x.posterBand<=0.012||x.posterBlur)
+  if(x.poster&&!posterUiScreenshot(x.poster)&&x.posterBand!=null&&(x.posterBand<=0.012||x.posterBlur)
      &&!(_cachedPoster&&posterCanon(_cachedPoster)!==posterCanon(x.poster)
        &&_cachedBand!=null&&_cachedBand<=0.012)
      &&!(posterVariantFresh(x.title,year,type)
@@ -10744,6 +10800,10 @@ async function fetchPoster(title,year,type,opts={}){
   const bypass=new Set([...[opts.bypass].flat().filter(Boolean).map(posterCanon),...brokenPosterUrls]);
   const wikiProven=new Set();
   const hit=rawPosterFor(title,{year,type});
+  /* A verified clean pin is the decision: an older server/feed
+     UI-motif variant must never replace it while measuring. */
+  const cleanPin=cleanPosterPin(title,year,type);
+  if(cleanPin&&!bypass.has(posterCanon(cleanPin))) return cleanPin;
   /* known feed art is authoritative identity data (releases/
      trending/box-office/onday carry the IMDb poster + id): a
      card whose img was removed must recover from the feed copy
@@ -11437,10 +11497,13 @@ function visibleDirect(opts){
     const j=await fetchProxyJson(`${base}/cards?items=${param}`,25000,{attempts:1,cacheBust:false});
     for(const x of j?.items||[]){ if(!x?.title) continue;
       seedFeedCard(x);
-      if(x.poster&&x.posterBand!=null) paintPoster(x.title,x.poster,x.year,x.type);
-      else _visibleDirectAt.set("c|"+posterIdentityKey(x.title,x.year,x.type),Date.now()-4*60e3); /* undecided: retry ~1 min */
+      if(x.poster&&x.posterBand!=null){ releasePosterGate(x.title,x.year,x.type,false);
+        paintPoster(x.title,x.poster,x.year,x.type); }
+      else { releasePosterGate(x.title,x.year,x.type,true);
+        _visibleDirectAt.set("c|"+posterIdentityKey(x.title,x.year,x.type),Date.now()-4*60e3); } /* undecided: known art releases once, retry ~1 min */
       paintRatings(x.title,x.year); }
-  }catch{ batch.forEach(({t,y,ty})=>_visibleDirectAt.set("c|"+posterIdentityKey(t,y,ty),Date.now()-4*60e3)); /* failed batch retries in ~1 min, never locked 5 */ }
+  }catch{ batch.forEach(({t,y,ty})=>{ releasePosterGate(t,y,ty,true);
+      _visibleDirectAt.set("c|"+posterIdentityKey(t,y,ty),Date.now()-4*60e3); }); /* failed batch: known art releases, retries in ~1 min */ }
   finally{ _visibleDirectBusy.delete(bk);
     if(want.size>batch.length) setTimeout(()=>{ try{visibleDirect();}catch{} },350); } })());
   return Promise.all(jobs);
@@ -14133,9 +14196,9 @@ function openDetail(m,restoring){
     ${genreChips(m.title,m)}
     ${versionIdentity(m.title,m.year)?.formAr?`<p class="detail-meta"><span class="badge match">${esc(versionIdentity(m.title,m.year).formAr)}</span></p>`:""}
     <p class="detail-meta"><span class="badge" style="background:rgba(0,0,0,.35);color:#f3efe6">${TYPE_AR[m.type]}</span>
-    ${watchedMark?'<span class="badge watched-meta">👁 شاهدته</span> ':""}${!_unreleased&&_relIso&&_relIso===localIsoDay()?'<span class="badge watched-meta">🎉 صدر اليوم</span> ':""}${_unreleased?`<span class="badge watched-meta">🎬 ${_rs.known?"لم يصدر بعد":"لم يُؤكَّد صدوره بعد"}${_stageAr?" — "+_stageAr:""}</span> `:""}<span class="detail-meta-text">${m.year?`سنة الإنتاج: <b dir="ltr">${esc(m.year)}</b>`:"سنة الإنتاج: غير معلنة بعد"}${_unreleased&&_relIso?` · يصدر ${dateLabelAr(_relIso)}`:_unreleased?" · موعد الصدور غير معلن بعد":""}${m.seasons?` · ${m.seasons} موسم`:""}${m.episodes?` · ${m.episodes} حلقة`:""}${m.airStatus?m.airStatus==="ongoing"?" · ما يزال يعمل":" · منتهي":""}<span data-detail-runtime>${runtimeLabelAr(m,knownRuntimeMin(m,titleInfoCache[infoKey(m)]))}</span></span></p>
+    ${watchedMark?'<span class="badge watched-meta">👁 شاهدته</span> ':""}${!_unreleased&&_relIso&&_relIso===localIsoDay()?'<span class="badge watched-meta">🎉 صدر اليوم</span> ':""}${_rs.limited?`<span class="badge watched-meta">🎬 صدر محدودًا</span> `:_unreleased?`<span class="badge watched-meta">🎬 ${_rs.known?"لم يصدر بعد":"لم يُؤكَّد صدوره بعد"}${_stageAr?" — "+_stageAr:""}</span> `:""}<span class="detail-meta-text">${m.year?`سنة الإنتاج: <b dir="ltr">${esc(m.year)}</b>`:"سنة الإنتاج: غير معلنة بعد"}${_rs.limited?` · صدر محدودًا ${dateLabelAr(_rs.limitedIso)}${_rs.wideIso?` · التوسع العام ${dateLabelAr(_rs.wideIso)}`:""}`:_unreleased&&_relIso?` · يصدر ${dateLabelAr(_relIso)}`:_unreleased?" · موعد الصدور غير معلن بعد":""}${m.seasons?` · ${m.seasons} موسم`:""}${m.episodes?` · ${m.episodes} حلقة`:""}${m.airStatus?m.airStatus==="ongoing"?" · ما يزال يعمل":" · منتهي":""}<span data-detail-runtime>${runtimeLabelAr(m,knownRuntimeMin(m,titleInfoCache[infoKey(m)]))}</span></span></p>
   </div>
-  ${_unreleased&&_relIso&&_relDays>0?`<p class="notice" data-remind-notice data-remind-base="يصدر ${esc(dateLabelAr(_relIso))} · ${countdownAr(_relIso)}" style="margin-top:10px;text-align:center">📅 يصدر ${esc(dateLabelAr(_relIso))} · ${countdownAr(_relIso)}${_rem?" · التذكير مفعّل ✓":""}</p>`:""}
+  ${_rs.limited&&_rs.wideIso?`<p class="notice" data-remind-notice data-remind-base="التوسع العام ${esc(dateLabelAr(_rs.wideIso))} · ${countdownAr(_rs.wideIso)}" style="margin-top:10px;text-align:center">📅 صدر محدودًا ${esc(dateLabelAr(_rs.limitedIso))} · التوسع العام ${esc(dateLabelAr(_rs.wideIso))} · ${countdownAr(_rs.wideIso)}${_rem?" · تذكير التوسع مفعّل ✓":""}</p>`:_unreleased&&_relIso&&_relDays>0?`<p class="notice" data-remind-notice data-remind-base="يصدر ${esc(dateLabelAr(_relIso))} · ${countdownAr(_relIso)}" style="margin-top:10px;text-align:center">📅 يصدر ${esc(dateLabelAr(_relIso))} · ${countdownAr(_relIso)}${_rem?" · التذكير مفعّل ✓":""}</p>`:""}
   <div class="detail-states${watchedMark?" detail-states-2":""}" role="group" aria-label="إجراءات العنوان">
     ${`<button type="button" class="btn detail-state${m.status==="want"?" on":" btn-accent"}" id="dWantToggle"${watchedMark?" hidden":""} aria-pressed="${m.status==="want"}" title="${m.status==="want"?"في قائمة مشاهدتك — اضغط للإزالة":"أضفه إلى قائمة مشاهدتك"}" aria-label="${m.status==="want"?"في قائمتك — اضغط لإزالته من قائمة المشاهدة":"أضفه لقائمتي"}: ${esc(m.title)}"><span class="card-act-ic" aria-hidden="true">${actIcon(m.status==="want"?"check":"plus")}</span><span>${m.status==="want"?"في قائمتك":"أضفه لقائمتي"}</span></button>`}
     ${_unreleased
@@ -14766,7 +14829,33 @@ function releaseState(title,year,src){
   if(y&&iso&&Math.abs(Number(String(iso).slice(0,4))-y)>1) iso=null;
   const stage=src?.stage||own?.stage||rel?.stage||null;
   const kind=src?.kind||rel?.kind||null;
-  const out=(released,known,reason)=>({released,known,iso,stage,year:y,kind,reason});
+  /* v333 limited vs wide (Ahmad Artificial: «ازاي قادم وصدر»):
+     a limited opening in the past + a wide expansion in the
+     future is ONE state — released (limited), wide upcoming —
+     never «صدر حديثًا» on the card and «لم يصدر بعد» in detail
+     because each surface picked a different single date. The
+     limited date is explicit evidence only: a limitedReleaseDate
+     field, a «(محدود)» date label, or the embedded seed label;
+     two bare dates alone never invent a limited opening. */
+  const embeddedLimited=(typeof UPDATES!=="undefined"?UPDATES:[])
+    .find(u=>normTitle(u[0])===normTitle(title)&&/محدود|limited/i.test(u[1]||""));
+  let limitedIso=src?.limitedReleaseDate||own?.limitedReleaseDate||rel?.limitedIso
+    ||(/محدود|limited/i.test(src?.dateLabel||rel?.dateLabel||"")?(rel?.iso||RELEASE_ISO[title]||null):null)
+    ||(embeddedLimited?RELEASE_ISO[title]||null:null);
+  const dateCands=[src?.wideReleaseDate,src?.releaseDate,src?.iso,own?.releaseDate,
+    rel?.wideIso,rel?.iso,RELEASE_ISO[title]]
+    .filter(d=>d&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&(!y||Math.abs(Number(d.slice(0,4))-y)<=1));
+  let wideIso=src?.wideReleaseDate||rel?.wideIso
+    ||(limitedIso?dateCands.filter(d=>d>limitedIso).sort()[0]||null:null);
+  if(limitedIso&&(!y||Math.abs(Number(limitedIso.slice(0,4))-y)>1)) limitedIso=null;
+  if(wideIso&&limitedIso&&wideIso<=limitedIso) wideIso=null;
+  const limited=!!(limitedIso&&limitedIso<=today);
+  const out=(released,known,reason)=>({released,known,
+    iso:limited&&wideIso?wideIso:iso,stage,year:y,kind,reason,
+    limited,limitedIso:limited?limitedIso:null,
+    wideIso:limited&&wideIso&&wideIso>today?wideIso:null});
+  if(limited) return out(true,true,wideIso&&wideIso>today
+    ?"limited-released-wide-upcoming":"limited-released");
   if(iso&&iso>today) return out(false,true,"future-date");
   const ratings=(typeof mergedRatings==="function")?mergedRatings(title,y,own):{};
   const positive=[src?.imdb,src?.imdbRating,src?.rt,src?.lb,own?.imdb,own?.rt,own?.lb,
@@ -16059,7 +16148,7 @@ const daysUntil=iso=>{ if(!iso) return null;
   return Math.round((d-today)/86400000); };
 /* v188 accuracy audit: «صدر حديثًا» is a DATE claim, everywhere —
    released within 60 days, never an old seed/feed title. */
-const isRecentRelease=x=>{ const n=daysUntil(x?.iso||x?.releaseDate); return n!==null&&n<=0&&n>=-60; };
+const isRecentRelease=x=>{ const n=daysUntil(x?.limitedIso||x?.iso||x?.releaseDate); return n!==null&&n<=0&&n>=-60; }; /* v333: limited opening counts as released-recent even while wide is future */
 const countdownAr=iso=>{ const n=daysUntil(iso);
   if(n===null) return "";
   if(n<0) return "صدر بالفعل 🎉";
@@ -16424,15 +16513,24 @@ function releasesItems(){
   const map=new Map();
   UPDATES.forEach((u,i)=>map.set(normTitle(u[0]),{
     title:u[0],dateLabel:u[1],kind:u[2],why:u[3],year:u[4],venue:u[6]||null,
-    stage:u[7]||null,iso:RELEASE_ISO[u[0]]||null,type:"movie",poster:null,genres:null,
+    stage:u[7]||null,iso:RELEASE_ISO[u[0]]||null,
+    limitedIso:/محدود|limited/i.test(u[1]||"")?RELEASE_ISO[u[0]]||null:null,
+    wideIso:null,type:"movie",poster:null,genres:null,
     anticipation:60+i,embedded:true}));
   const auto=[...(state.releasesCache?.recent||[]),...(state.releasesCache?.upcoming||[])];
   for(const a of auto){ if(!a?.title) continue;
     const k=normTitle(a.title), prev=map.get(k);
+    const limitedIso=a.limitedReleaseDate||prev?.limitedIso
+      ||(/محدود|limited/i.test(prev?.dateLabel||"")?prev?.iso||null:null);
+    const wideIso=a.wideReleaseDate||prev?.wideIso
+      ||(limitedIso&&a.releaseDate&&a.releaseDate>limitedIso?a.releaseDate:null);
     map.set(k,{...(prev||{}),title:a.title,originalTitle:a.originalTitle||prev?.originalTitle||null,
       year:(a.releaseDate?Number(a.releaseDate.slice(0,4)):null)||a.year||prev?.year||null,
-      type:a.type||prev?.type||"movie",format:a.format||prev?.format||null,origin:a.origin||prev?.origin||null,iso:a.releaseDate||prev?.iso||null,
-      dateLabel:a.releaseDate?dateLabelAr(a.releaseDate):(prev?.dateLabel||"موعد غير معلن بعد"),
+      type:a.type||prev?.type||"movie",format:a.format||prev?.format||null,origin:a.origin||prev?.origin||null,
+      iso:limitedIso||a.releaseDate||prev?.iso||null,limitedIso:limitedIso||null,wideIso:wideIso||null,
+      dateLabel:limitedIso&&wideIso?`${dateLabelAr(limitedIso)} (محدود) · عام ${dateLabelAr(wideIso)}`
+        :a.releaseDate&&!(limitedIso&&a.releaseDate===limitedIso)?dateLabelAr(a.releaseDate)
+        :(prev?.dateLabel||(a.releaseDate?dateLabelAr(a.releaseDate):"موعد غير معلن بعد")),
       venue:a.venue||prev?.venue||null,
       stage:a.stage||prev?.stage||null,poster:a.poster||prev?.poster||null,
       posterBand:a.posterBand??prev?.posterBand??null,posterBlur:a.posterBlur??prev?.posterBlur??null,
@@ -16544,7 +16642,7 @@ function releaseCard(x,isNew){
   const rs=releaseState(x.title,x.year,x);
   isNew=!!isNew&&rs.released;
   const rem=reminderFor(x.title,rs.year||x.year);
-  const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${esc(rs.year||x.year||"")}" data-rel-type="${esc(x.type||"movie")}" data-rel-iso="${rs.iso||x.iso||""}" data-rel-stage="${rs.stage||x.stage||""}" data-rel-label="${esc(x.dateLabel||(rs.iso?dateLabelAr(rs.iso):"موعد غير معلن بعد"))}"`;
+  const relData=`data-rel-title="${esc(x.title)}" data-rel-year="${esc(rs.year||x.year||"")}" data-rel-type="${esc(x.type||"movie")}" data-rel-iso="${rs.wideIso||rs.iso||x.iso||""}" data-rel-stage="${rs.stage||x.stage||""}" data-rel-label="${esc(rs.wideIso?dateLabelAr(rs.wideIso):x.dateLabel||(rs.iso?dateLabelAr(rs.iso):"موعد غير معلن بعد"))}"`;
   return `<li class="mini" data-rec-context="release" data-card-title="${esc(x.title)}" data-card-year="${esc(x.year||"")}" data-card-type="${esc(x.type||"movie")}">
     <button type="button" class="mini-poster" data-open-title="${esc(x.title)}" data-open-year="${esc(x.year||"")}" data-open-type="${esc(x.type||"movie")}" aria-label="صفحة ${esc(x.title)} والإعلان" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(x.title)},#120e1a 135%)">
       ${x.poster||posterFor(x.title)?`<span class="mini-fall font-display" dir="ltr" style="font-size:14px">${titleHtml(x.title)}</span>`:'<span class="mini-noposter-cover"><span aria-hidden="true">🎬</span><span>لم يُنشر ملصق رسمي بعد</span></span>'}
@@ -16554,14 +16652,15 @@ function releaseCard(x,isNew){
     <span class="mini-meta">${displayTypeAr(x.title,x.type,x)}${releaseVenue(x)?" · "+(releaseVenue(x)==="streaming"?"📺 بثّ":"🎟️ سينما"):""}${x.year?` · <span dir="ltr">${x.year}</span>`:""}</span>
     ${x.originalTitle&&x.originalTitle!==x.title?`<span class="mini-meta mini-orig" dir="ltr">${esc(x.originalTitle)}</span>`:""}
     ${genreChips(x.title,x)}
-    <button type="button" class="badge match badge-link" data-view-all="${isNew?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات">${isNew?"🆕 صدر حديثًا":releaseStatusBadge(x)}</button>
-    <span class="badge date-badge">📅 ${esc(x.dateLabel||dateLabelAr(x.iso))}${isNew||!x.iso?"":" · "+countdownAr(x.iso)}</span>
+    <button type="button" class="badge match badge-link" data-view-all="${isNew?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات">${rs.limited?"🆕 صدر محدودًا":isNew?"🆕 صدر حديثًا":releaseStatusBadge(x)}</button>
+    <span class="badge date-badge">📅 ${esc(rs.limited&&rs.wideIso?`${dateLabelAr(rs.limitedIso)} (محدود) · عام ${dateLabelAr(rs.wideIso)}`:x.dateLabel||dateLabelAr(x.iso))}${rs.limited&&rs.wideIso?" · "+countdownAr(rs.wideIso):isNew||!x.iso?"":" · "+countdownAr(x.iso)}</span>
     ${ratingsRow(x.title,x.imdbRating??null,x.year)}
     ${myRatingBox(x.title,x.year)}
     <span class="mini-why" dir="rtl">${whyHtml(releaseWhy(x))}</span>
     <span class="mini-actions">
       ${inLib?actBtn(`disabled data-inlib-title="${esc(x.title)}" data-inlib-year="${esc(x.year||"")}" data-inlib-type="${esc(x.type||"movie")}"`,"✓","في قائمتك"):actBtn(`data-rel-add="1" ${relData}`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${isNew?watchedBtn(x.title,x.year,x.type||"movie"):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
+      ${rs.limited&&rs.wideIso?actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"تذكير التوسع العام مفعّل — اضغط لإلغائه":"ذكّرني عند التوسع العام"):""}
       ${isNew?"":(rs.iso||x.iso)?showBtn(x.title,x.year,x.type||"movie",x.dateLabel,releaseVenue(x)||""):pendingDateBtn()}
     </span></li>`;}
 function comingSoonSection(){
@@ -17412,7 +17511,9 @@ function trendingItems(){
       :(["pre","filming","post","finished"].includes(x.stage||"")
         ||(x.year&&x.year>new Date().getFullYear())
         ||(chart==="anime"&&x.year>=new Date().getFullYear()&&!x.imdbRating));
-    const relStatus=ownDays!=null&&ownDays>21?"future"
+    const _lrs=typeof releaseState==="function"?releaseState(x.title,x.year,{...x,iso:relHit?.iso||x.iso||null,limitedIso:relHit?.limitedIso||null,wideIso:relHit?.wideIso||null,dateLabel:relHit?.dateLabel||null}):null;
+    const relStatus=_lrs?.limited?"limited"
+      :ownDays!=null&&ownDays>21?"future"
       :ownDays!=null&&ownDays>0?"soon"
       :ownDays!=null&&ownDays>=-60?"recent"
       :unreleased?"unreleased":null;
@@ -17420,7 +17521,7 @@ function trendingItems(){
     const buzzScore=buzzNews*3+buzzAwards*3+(boxHit?Math.max(1,11-(boxHit.rank||10)):0)
       +(buzzRelease?2:0)+(climb?2:0)+Math.max(0,11-Math.min(x.trueRank||99,11))*0.1;
     return {...x,chart,move,isNew,buzzNews,buzzAwards,buzzNewsKey:newsHits[0]?.item?registerNews(newsHits[0].item):"",buzzNewsHeadline:newsHits[0]?.headline||"",buzzAwardsKey:awardHits[0]?.item?registerNews(awardHits[0].item):"",buzzAwardsHeadline:awardHits[0]?.headline||"",
-      buzzBox:boxHit?(boxHit.rank||null):null,buzzRelease,relStatus,relIso:ownIso,buzzScore,
+      buzzBox:boxHit?(boxHit.rank||null):null,buzzRelease,relStatus,relIso:_lrs?.limited?_lrs.wideIso:ownIso,relLimitedIso:_lrs?.limitedIso||null,buzzScore,
       buzz:!!(buzzNews||buzzAwards||boxHit||buzzRelease||climb),
       taste:(x.genres||[]).some(g=>liked.has(g))};
   });
@@ -17501,7 +17602,7 @@ function trendingCard(x){
     ${x.buzzNews?(x.buzzNewsKey?`<button type="button" class="badge match badge-link" data-news-open="${esc(x.buzzNewsKey)}" aria-label="افتح الخبر مترجمًا داخل التطبيق عن ${esc(x.title)}${x.buzzNewsHeadline?`: ${esc(x.buzzNewsHeadline)}`:""}">💬 في الأخبار${x.buzzNews>1?` (${x.buzzNews})`:""}</button>`:`<button type="button" class="badge match badge-link" data-view-all="newsAll" data-view-all-title="نبض الشاشة" aria-label="افتح أخبار اليوم عن ${esc(x.title)}">💬 في الأخبار${x.buzzNews>1?` (${x.buzzNews})`:""}</button>`):""}
     ${x.buzzAwards?(x.buzzAwardsKey?`<button type="button" class="badge match badge-link" data-news-open="${esc(x.buzzAwardsKey)}" aria-label="افتح خبر الجوائز مترجمًا داخل التطبيق عن ${esc(x.title)}${x.buzzAwardsHeadline?`: ${esc(x.buzzAwardsHeadline)}`:""}">🏆 في حديث الجوائز</button>`:`<button type="button" class="badge match badge-link" data-view-all="awards-headlines" data-view-all-title="حديث الجوائز" aria-label="افتح حديث الجوائز">🏆 في حديث الجوائز</button>`):""}
     ${x.buzzBox?`<button type="button" class="badge match badge-link" data-view-all="boxoffice-race" data-view-all-title="سباق نهاية الأسبوع" aria-label="افتح شباك التذاكر — ${esc(x.title)} في مركز شباك التذاكر ${x.buzzBox}">🎟️ شباك التذاكر: المركز <bdi dir="ltr">#${x.buzzBox}</bdi></button>`:""}
-    ${x.relStatus?`<button type="button" class="badge match badge-link" data-view-all="${x.relStatus==="recent"?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">${x.relStatus==="recent"?`🆕 صدر حديثًا · ${dateLabelAr(x.relIso)}`:x.relStatus==="soon"?`📅 يصدر قريبًا · ${dateLabelAr(x.relIso)}`:x.relStatus==="future"?`📅 يصدر ${dateLabelAr(x.relIso)}`:"📅 لم يصدر بعد — موعده غير معلن"}</button>`:""}
+    ${x.relStatus?`<button type="button" class="badge match badge-link" data-view-all="${x.relStatus==="recent"||x.relStatus==="limited"?"coming-released":"comingAll"}" data-view-all-title="صدر حديثًا وقادم قريبًا" aria-label="افتح الإصدارات — ${esc(x.title)}">${x.relStatus==="limited"?`🆕 صدر محدودًا · عام ${dateLabelAr(x.relIso)}`:x.relStatus==="recent"?`🆕 صدر حديثًا · ${dateLabelAr(x.relIso)}`:x.relStatus==="soon"?`📅 يصدر قريبًا · ${dateLabelAr(x.relIso)}`:x.relStatus==="future"?`📅 يصدر ${dateLabelAr(x.relIso)}`:"📅 لم يصدر بعد — موعده غير معلن"}</button>`:""}
     ${x.taste?`<span class="badge match">⭐ من أنواعك المفضلة</span>`:""}
     ${!x.buzzNews&&!x.buzzAwards&&!x.buzzBox&&!x.relStatus&&!x.taste&&x.move==null&&!x.isNew?`<span class="badge match">${x.chart==="anime"?"🎌 من متصدّري الأنمي الآن":"🔥 من الأكثر رواجًا الآن"}</span>`:""}</span>
 
