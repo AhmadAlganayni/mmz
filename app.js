@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v326-2026-12-29";
+const VERSION = "v327-2026-12-29";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2529,7 +2529,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 .poster-blur-fill.poster-blur-fill>img.poster-full,.poster-blur-fill.poster-blur-fill>img{position:relative!important;z-index:1!important;object-fit:contain!important;object-position:center!important;background:transparent!important;background-image:none!important;filter:none!important}
 .poster-blur-fill>*:not(img){z-index:3!important}
 .poster-thin-cover{position:relative!important;overflow:hidden!important;contain:paint!important}
-.poster-thin-cover>img{transform:scale(var(--poster-scale,1))!important;transform-origin:center!important}
+.poster-thin-cover.poster-thin-cover>img,.poster-pad-shift.poster-pad-shift>img{transform:translate(var(--poster-tx,0),var(--poster-ty,0)) scale(var(--poster-scale,1))!important;transform-origin:center!important}
 .poster-blur-frame{display:block!important;position:relative!important;overflow:hidden!important;width:100%!important;aspect-ratio:2/3!important;box-sizing:border-box!important;background:linear-gradient(160deg,#1b1630,#0d0b18)!important}
 .poster-blur-frame--detail{width:min(100%,420px)!important;margin-inline:auto!important;border:var(--gold-w-poster,2px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:16px!important}
 .poster-blur-frame--sug{flex:0 0 44px!important;width:44px!important;height:66px!important;border:var(--gold-w-thumb,1.5px) solid var(--gold-edge,rgba(232,179,75,.65))!important;border-radius:10px!important}
@@ -2622,14 +2622,29 @@ try{
       on every poster, invalidating style/paint mid-scroll. Same art
       + same blur verdict = no DOM write at all. A later band
       measurement changes the verdict, so the key changes with it. */
-   const _bk=src+"|"+_mode+"|"+(_mode==="thin"?posterThinScale(_band).toFixed(4):"");
+   /* Asymmetric baked pad (Panic Carefully 2026-12-29: black belt
+      top, red blur bottom): band alone centres the FILE, so pad on
+      one edge only left a one-sided belt. Measured pad fractions
+      shift the art so its CONTENT centre is the frame centre —
+      blur bands become symmetric, thin-cover crops pad not content. */
+   let _pad=null; try{ const _ck3=window.__mmzPosterCanon?window.__mmzPosterCanon(src):src;
+     _pad=window.__mmzPosterPad&&window.__mmzPosterPad.get(_ck3)||null; }catch{}
+   const _bk=src+"|"+_mode+"|"+(_mode==="thin"?posterThinScale(_band).toFixed(4):"")
+     +"|"+(_pad?[_pad.t,_pad.b,_pad.l,_pad.r].map(v=>v.toFixed(3)).join(","):"");
    if(img.dataset.blurKey===_bk&&frameWrap) return;
    img.dataset.blurKey=_bk;
    if(frameWrap){
      frameWrap.classList.toggle("poster-blur-fill",blur);
      frameWrap.classList.toggle("poster-thin-cover",_mode==="thin");
+     frameWrap.classList.toggle("poster-pad-shift",!!_pad&&(blur||_mode==="thin"));
      if(_mode==="thin") img.style.setProperty("--poster-scale",posterThinScale(_band).toFixed(4));
      else img.style.removeProperty("--poster-scale");
+     if(_pad&&(blur||_mode==="thin")&&img.naturalWidth&&img.naturalHeight){
+       const _r2=img.naturalWidth/img.naturalHeight, _sc=_mode==="thin"?posterThinScale(_band):1;
+       const _iw=_r2>2/3?1:_r2/(2/3), _ih=_r2>2/3?(2/3)/_r2:1;
+       img.style.setProperty("--poster-tx",((_pad.l-_pad.r)/2*_iw*_sc*100).toFixed(3)+"%");
+       img.style.setProperty("--poster-ty",((_pad.t-_pad.b)/2*_ih*_sc*100).toFixed(3)+"%");
+     } else { img.style.removeProperty("--poster-tx"); img.style.removeProperty("--poster-ty"); }
      /* --poster-bg is NEVER removed: it is the fill source, and
         removing it was what left navy bands. Full art covers it.
         Tiny variant only (posterBlurSrc) — never the full file. */
@@ -2648,12 +2663,25 @@ try{
        if(!window.__mmzPosterMeasureQueue.has(_ck2)){
          window.__mmzPosterMeasureQueue.add(_ck2);
          const run=()=>{ window.__mmzPosterMeasureQueue.delete(_ck2);
-           posterMeasure(src).then(m=>{ if(m&&m.band!=null&&img.isConnected){
-             delete img.dataset.blurKey; applyPosterBlur(img,src); } }).catch(()=>{}); };
+           posterMeasure(src).then(m=>{ if(m&&m.band!=null){
+             /* repaint EVERY connected copy of this art, not only the
+                originating img: a re-render during the idle measure
+                left the new copy with the pre-measure verdict forever
+                (queue dedupe blocked its own measure). */
+             document.querySelectorAll("img[data-poster-title]").forEach(el=>{
+               try{ const es=el.currentSrc||el.src;
+                 if(es&&(window.__mmzPosterCanon?window.__mmzPosterCanon(es):es)===_ck2){
+                   delete el.dataset.blurKey; applyPosterBlur(el,es); } }catch{} });
+             document.querySelectorAll(".news-img img").forEach(el=>{
+               try{ const es=el.currentSrc||el.src;
+                 if(es&&(window.__mmzPosterCanon?window.__mmzPosterCanon(es):es)===_ck2
+                    &&window.__mmzNewsFit) window.__mmzNewsFit(el); }catch{} });
+           } }).catch(()=>{}); };
          if(window.requestIdleCallback) requestIdleCallback(run,{timeout:4000});
          else setTimeout(run,1200); } } }catch{}
   }catch{} };
  window.__mmzApplyPosterBlur=applyPosterBlur;
+ window.__mmzPosterBlurSrc=posterBlurSrc;
  const fitPoster=img=>{
   try{
    if(!img||!img.naturalWidth||!img.naturalHeight) return;
@@ -10514,6 +10542,9 @@ const posterMeasure=u=>{ const k=posterCanon(u);
         band=1-Math.min(imgW*cwFrac,imgH*chFrac);
       }catch{ band=null; }
       if(band!=null){ try{ window.__mmzPosterBand.set(k,band);
+        window.__mmzPosterPad=window.__mmzPosterPad||new Map();
+        window.__mmzPosterPad.set(k,{t:top/H,b:bot/H,l:left/W,r:right/W,
+          cw:cwFrac,ch:chFrac,contentRatio,ratio});
         window.__mmzPosterPixelMeasured=window.__mmzPosterPixelMeasured||new Set();
         window.__mmzPosterPixelMeasured.add(k); }catch{} }
       finish({ratio,contentRatio,band,pad,width:im.naturalWidth,height:im.naturalHeight,unknown:band==null});
@@ -16446,7 +16477,9 @@ function newsItems(){
       imdbRating:x.imdbRating??null,votes:x.votes??null,anticipation:x.anticipation??null,
       link:x.imdbId?`https://www.imdb.com/title/${x.imdbId}/`:`https://www.imdb.com/find/?q=${enc(x.title)}`,
       source:"IMDb",category:x.stage,publishedAt:null,stageStatus:true,
-      summary:releaseWhy(x),image:x.poster||posterFor(x.title)}));
+      summary:releaseWhy(x),image:x.poster||posterFor(x.title),
+      poster:x.poster||null,posterBand:x.posterBand??null,posterBlur:x.posterBlur??null,
+      posterWidth:x.posterWidth??null,ext:x.ext||null}));
   const seen=new Set(), out=[];
   for(const x of [...rss,...stage]){
     const k=normTitle(x.title)+"|"+x.category;
@@ -16900,6 +16933,44 @@ window.__mmzNewsFit=img=>{
        front of the reader. Art is contain in either frame. */
     img.classList.add("loaded");
     frame.style.setProperty("--news-bg",`url("${img.currentSrc||img.src}")`);
+    /* Decision consistency (Ahmad 2026-12-29 Rookie North): the
+       same barred art showed blur in «لم يصدر بعد» but dark navy
+       bars in «خلف الكاميرا» because news cards painted raw <img>
+       outside the poster presentation. Every news frame now gets
+       the same band verdict: full / thin-cover / blur fill with
+       the tiny same-art source — no dark bar on any surface. */
+    const fr=frame.classList.contains("is-poster")?2/3:16/9;
+    const r=img.naturalWidth/img.naturalHeight;
+    const src0=img.currentSrc||img.src;
+    let pad=null; try{ pad=window.__mmzPosterPad
+      &&window.__mmzPosterPad.get(posterCanon(src0))||null; }catch{}
+    /* baked pad is invisible to file ratio: measure pixels once
+       (idle) and re-fit, same as every poster surface */
+    if(!pad&&typeof posterMeasure==="function"&&!img.dataset.newsMeasured){
+      img.dataset.newsMeasured="1";
+      const run=()=>posterMeasure(src0).then(m=>{
+        if(m&&m.band!=null&&img.isConnected) window.__mmzNewsFit(img); }).catch(()=>{});
+      if(window.requestIdleCallback) requestIdleCallback(run,{timeout:4000});
+      else setTimeout(run,1200); }
+    const cr=pad?pad.contentRatio:r;
+    const band=1-Math.min(cr,fr)/Math.max(cr,fr);
+    const mode=band<=0.004?"full":band<=0.04?"thin":"blur";
+    frame.classList.toggle("poster-blur-fill",mode==="blur");
+    frame.classList.toggle("poster-thin-cover",mode==="thin");
+    frame.classList.toggle("poster-pad-shift",!!pad&&mode!=="full");
+    const sc=mode==="thin"?Math.min(1.042,1/Math.max(0.96,1-band)):1;
+    if(mode==="thin") img.style.setProperty("--poster-scale",sc.toFixed(4));
+    else img.style.removeProperty("--poster-scale");
+    if(pad&&mode!=="full"){
+      const iw=r>fr?1:r/fr, ih=r>fr?fr/r:1;
+      img.style.setProperty("--poster-tx",((pad.l-pad.r)/2*iw*sc*100).toFixed(3)+"%");
+      img.style.setProperty("--poster-ty",((pad.t-pad.b)/2*ih*sc*100).toFixed(3)+"%");
+    } else { img.style.removeProperty("--poster-tx");
+      img.style.removeProperty("--poster-ty"); }
+    if(mode==="blur"){ const bg=window.__mmzPosterBlurSrc
+        ?window.__mmzPosterBlurSrc(img.currentSrc||img.src)
+        :(img.currentSrc||img.src);
+      frame.style.setProperty("--poster-bg",`url("${String(bg).replace(/"/g,"%22")}")`); }
   }catch{}
 };
 window.__mmzNewsDetailFail=img=>{
@@ -16918,9 +16989,18 @@ function newsCard(x){
   const headline=headlineAr||x.title;
   const key=registerNews(x);
   const posterKind=!!x.stageStatus||x.category==="filming"||x.category==="post";
+  /* Stage news carries the WORK's poster: render it through the
+     one poster pipeline (session art + decided band/blur), never
+     raw x.image — same work, same presentation as every card.
+     RSS publisher art keeps the raw news image + NewsFit verdict. */
+  const stagePoster=x.stageStatus&&x.image?posterImg(x.title,"pimg",
+    {year:x.year,type:x.type,genres:x.genres,poster:x.poster||x.image,
+     posterBand:x.posterBand,posterBlur:x.posterBlur,posterWidth:x.posterWidth,
+     imdbId:x.imdbId||x.ext?.imdb||null,ext:x.ext||null,
+     originalTitle:x.originalTitle||null}):"";
   return `<li class="mini news-card" data-news-open="${esc(key)}" style="cursor:pointer" data-card-title="${esc(x.title)}" data-card-year="${esc(x.year||"")}" data-card-type="${esc(x.type||"movie")}">
     <button type="button" class="news-img ${posterKind?"is-poster":"is-wide"}" data-fall="${x.category==="trailer"?"▶️":"🎬"}" data-news-open="${esc(key)}" aria-label="${esc(headline)} — ${esc(x.source||"")}" style="border:0;padding:0;cursor:pointer">
-      ${x.image?`<span class="news-fall" aria-hidden="true">${x.category==="trailer"?"▶️":"🎬"}</span><img src="${esc(posterSized(x.image,500))}" alt="" style="object-fit:contain;object-position:center" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="window.__mmzNewsFit&&window.__mmzNewsFit(this)" onerror="window.__mmzNewsFail&&window.__mmzNewsFail(this)">`:`<span class="news-fall" aria-hidden="true">${x.category==="trailer"?"▶️":"🎬"}</span>`}
+      ${stagePoster?`<span class="news-fall" aria-hidden="true">🎬</span>${stagePoster}`:x.image?`<span class="news-fall" aria-hidden="true">${x.category==="trailer"?"▶️":"🎬"}</span><img src="${esc(posterSized(x.image,500))}" alt="" style="object-fit:contain;object-position:center" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="window.__mmzNewsFit&&window.__mmzNewsFit(this)" onerror="window.__mmzNewsFail&&window.__mmzNewsFail(this)">`:`<span class="news-fall" aria-hidden="true">${x.category==="trailer"?"▶️":"🎬"}</span>`}
     </button>
     <button type="button" class="badge match news-badge badge-link" data-news-open="${esc(key)}" aria-label="افتح الخبر: ${esc(headline)}">${cat}</button>
     <span class="news-copy card-flex-zone"><span class="news-title" dir="auto">${esc(headline)}</span>
