@@ -9,7 +9,7 @@
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v324-2026-12-29";
+const VERSION = "v325-2026-12-29";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -329,7 +329,7 @@ function openDetailDialog(d){
 }
 function closeDetailDialog(d){
   if(!detailIsOpen(d)) return;
-  setTimeout(()=>{ try{ visibleDirect(); }catch{} try{ scheduleRtLb(800); }catch{} },400); /* background work deferred for detail resumes */
+  setTimeout(()=>{ try{ visibleDirect({force:true}); }catch{} try{ scheduleRtLb(800); }catch{} },400); /* background work deferred for detail resumes */
   try{ if(typeof d.close==="function"&&d.open){ d.close(); return; } }catch{}
   d.removeAttribute("open"); d.classList.remove("dialog-fallback");
   try{ d.dispatchEvent(new Event("close")); }catch{}
@@ -2519,7 +2519,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    interior shows — poster borders/title text edges are outside
    the visible region and never repeat. The main poster itself
    stays whole, contain, unfiltered and sharp above it. */
-.poster-blur-fill{position:relative!important;overflow:hidden!important;isolation:isolate!important}
+.poster-blur-fill{position:relative!important;overflow:hidden!important;isolation:isolate!important;contain:paint!important}
 .poster-blur-fill.poster-blur-fill::before{content:""!important;position:absolute!important;inset:-14%!important;z-index:0!important;background-image:var(--poster-bg)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;filter:blur(30px) brightness(.75) saturate(1.12)!important;transform:scale(1.12)!important;pointer-events:none!important}
 .poster-blur-fill.poster-blur-fill>img.poster-full,.poster-blur-fill.poster-blur-fill>img{position:relative!important;z-index:1!important;object-fit:contain!important;object-position:center!important;background:transparent!important;background-image:none!important;filter:none!important}
 .poster-blur-fill>*:not(img){z-index:3!important}
@@ -2538,6 +2538,27 @@ try{
    if(window.requestIdleCallback) requestIdleCallback(run,{timeout:2500}); else setTimeout(run,900); };
  /* Blur fill is the default presentation (root redesign
     2026-12-28): only proven full-content 2:3 art skips it. */
+ /* Scroll-lag root (Ahmad 2026-12-29 «البرنامج بيعلق شويه وانا
+    بسكرول»): the blur fill painted the FULL poster file again as a
+    filtered background on every barred card — a second large decode
+    + raster per card competing with scroll. Behind blur(30px) a
+    185px copy of the SAME art is visually identical, so the fill
+    source is always the tiny variant; the main poster stays sharp
+    and full quality. Unknown hosts keep their URL (never guess a
+    size variant that might 404 and leave navy bands). */
+ const posterBlurSrc=src=>{ try{ const u=String(src||"");
+   if(/image\.tmdb\.org|media\.themoviedb\.org/.test(u))
+     return u.replace(/\/t\/p\/(w\d+|original)\//,"/t/p/w185/");
+   if(/m\.media-amazon\.com|images-na\.ssl-images-amazon\.com|ia\.media-imdb\.com/.test(u)){
+     if(/@\._V1_[^/?]*\.(?:jpg|jpeg|png)/i.test(u))
+       return u.replace(/@\._V1_[^/?]*\.(?:jpg|jpeg|png)/i,"@._V1_QL70_UX185_.jpg");
+     if(/\/MV5[^/?]*\.(?:jpg|jpeg|png)/i.test(u))
+       return u.replace(/\.(?:jpg|jpeg|png)(?=\?|$)/i,"@._V1_QL70_UX185_.jpg");
+     return u; }
+   if(/mzstatic\.com/.test(u)) return u.replace(/\/\d+x\d+bb\.(jpg|png)/,"/185x278bb.$1");
+   if(/s4\.anilist\.co/.test(u)) return u.replace(/\/cover\/(?:extraLarge|large)\//,"/cover/medium/");
+   if(/i\.ytimg\.com/.test(u)) return u.replace(/\/(?:hqdefault|maxresdefault|sddefault)\.jpg/,"/mqdefault.jpg");
+   return u; }catch{ return src; } };
  const applyPosterBlur=(img,src)=>{
   try{
    if(!img||!src) return;
@@ -2577,11 +2598,19 @@ try{
          :img.classList.contains("sug-poster")?" poster-blur-frame--sug":"");
      img.parentNode.insertBefore(span,img); span.appendChild(img); frameWrap=span;
    }
+   /* perf: refits/scans re-applied the same class + custom property
+      on every poster, invalidating style/paint mid-scroll. Same art
+      + same blur verdict = no DOM write at all. A later band
+      measurement changes the verdict, so the key changes with it. */
+   const _bk=src+"|"+(blur?1:0);
+   if(img.dataset.blurKey===_bk&&frameWrap) return;
+   img.dataset.blurKey=_bk;
    if(frameWrap){
      frameWrap.classList.toggle("poster-blur-fill",blur);
      /* --poster-bg is NEVER removed: it is the fill source, and
-        removing it was what left navy bands. Full art covers it. */
-     frameWrap.style.setProperty("--poster-bg",`url("${String(src).replace(/"/g,"%22")}")`);
+        removing it was what left navy bands. Full art covers it.
+        Tiny variant only (posterBlurSrc) — never the full file. */
+     if(blur) frameWrap.style.setProperty("--poster-bg",`url("${posterBlurSrc(src).replace(/"/g,"%22")}")`);
    }
    img.classList.toggle("poster-blur-main",blur);
   }catch{} };
@@ -2660,10 +2689,10 @@ try{
    img.style.setProperty("object-fit","contain","important");
    img.style.setProperty("object-position","center","important");
    const src=img.currentSrc||img.src;
-   if(src) img.style.setProperty("--poster-bg",`url("${src.replace(/"/g,"%22")}")`);
+   if(src) img.style.setProperty("--poster-bg",`url("${posterBlurSrc(src).replace(/"/g,"%22")}")`);
    if(frameWrap){
      frameWrap.classList.add("poster-full-wrap");
-     if(src) frameWrap.style.setProperty("--poster-bg",`url("${src.replace(/"/g,"%22")}")`);
+     if(src) frameWrap.style.setProperty("--poster-bg",`url("${posterBlurSrc(src).replace(/"/g,"%22")}")`);
      /* contained poster's real bounds in the frame, for its hairline */
      const pw=ratio>frame?100:ratio/frame*100, ph=ratio>frame?frame/ratio*100:100;
      frameWrap.style.setProperty("--poster-w",pw.toFixed(2)+"%");
@@ -2711,8 +2740,8 @@ try{
  const _posterIO=typeof IntersectionObserver==="function"?new IntersectionObserver(es=>{
    for(const e of es){ if(!e.isIntersecting) continue; _posterIO.unobserve(e.target);
      const img=e.target; if(img.complete&&img.naturalWidth){ fitPoster(img); continue; }
-     img.loading="eager"; try{ img.fetchPriority="high"; }catch{} }
- },{rootMargin:"700px 350px",threshold:0.01}):null;
+     img.loading="eager"; try{ img.fetchPriority="auto"; }catch{} }
+ },{rootMargin:"450px 250px",threshold:0.01}):null; /* scroll-lag: 700px+high promoted a screenful of decodes ahead of the finger; 450px eager still arrives before the card, visible art keeps high priority via preloadVisiblePosters */
  const watchPoster=img=>{ if(_posterIO&&img&&!img.classList.contains("loaded")) _posterIO.observe(img); };
  const scanPosters=()=>{ try{ document.querySelectorAll(POSTER_SEL).forEach(img=>{
    window.__mmzPosterGuardImg(img,false);
@@ -2728,6 +2757,8 @@ try{
    if(!el||!el.isConnected) return;
    const longest=Math.max(0,...String(el.textContent||"").split(/[\s\u00A0]+/).map(w=>w.length));
    if(longest<9) return;
+   const _fk=(el.clientWidth||0)+"|"+String(el.textContent||"").length+"|"+longest;
+   if(el.dataset.titleFitKey===_fk) return; el.dataset.titleFitKey=_fk; /* same width+text already fitted: no layout reads again */
    if(!el.dataset.titleBase) el.dataset.titleBase=parseFloat(getComputedStyle(el).fontSize)||16;
    const base=parseFloat(el.dataset.titleBase)||16;
    el.classList.remove("title-break-ok");
@@ -2745,32 +2776,40 @@ try{
    if(_titleRaf||!_titleQueue.size) return;
    _titleRaf=requestAnimationFrame(()=>{ _titleRaf=0;
      const q=[..._titleQueue]; _titleQueue.clear();
-     q.slice(0,80).forEach(fitCardTitle);
-     if(q.length>80) queueTitles(q.slice(80)); }); };
+     /* time-budgeted: 80 forced-layout title fits in one frame was
+        a scroll hitch; ~8ms per frame, rest next frame */
+     const _dl=performance.now()+8; let _i=0;
+     while(_i<q.length&&(_i<10||performance.now()<_dl)) fitCardTitle(q[_i++]);
+     if(_i<q.length) queueTitles(q.slice(_i)); }); };
  const scanTitles=()=>{ try{ queueTitles([...document.querySelectorAll(TITLE_SEL)]); }catch{} };
  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",scanTitles);
  else scanTitles();
  let _titleResizeT=0;
  window.addEventListener("resize",()=>{ clearTimeout(_titleResizeT);
-   _titleResizeT=setTimeout(()=>{ try{ document.querySelectorAll(TITLE_SEL).forEach(el=>{ delete el.dataset.titleBase; el.style.removeProperty("font-size"); }); scanTitles(); }catch{} },200); },{passive:true});
+   _titleResizeT=setTimeout(()=>{ try{ document.querySelectorAll(TITLE_SEL).forEach(el=>{ delete el.dataset.titleBase; delete el.dataset.titleFitKey; el.style.removeProperty("font-size"); }); scanTitles(); }catch{} },200); },{passive:true});
  let _fitT=0; const _fitQueue=new Set();
  new MutationObserver(muts=>{ /* v180 perf: fit ONLY newly added posters; rescanning+measuring every poster on each mutation batch was a scroll-freeze source */
    for(const mu of muts) for(const n of mu.addedNodes){ if(n.nodeType!==1) continue;
-     if(n.tagName==="IMG"&&n.matches?.(POSTER_SEL)){
-       window.__mmzPosterGuardImg(n,true); _fitQueue.add(n); watchPoster(n); }
-     else n.querySelectorAll?.(POSTER_SEL).forEach(i=>{
-       window.__mmzPosterGuardImg(i,true); _fitQueue.add(i); watchPoster(i); });
-     if(n.matches?.(TITLE_SEL)) queueTitles([n]);
-     n.querySelectorAll?.(TITLE_SEL).forEach(el=>queueTitles([el])); }
+     /* one combined subtree scan per added node (was two full
+        querySelectorAll walks — posters, then titles — per node) */
+     const _hit=el=>{ if(el.tagName==="IMG"&&el.matches?.(POSTER_SEL)){
+         window.__mmzPosterGuardImg(el,true); _fitQueue.add(el); watchPoster(el); }
+       else if(el.matches?.(TITLE_SEL)) queueTitles([el]); };
+     _hit(n); n.querySelectorAll?.(POSTER_SEL+","+TITLE_SEL).forEach(_hit); }
    if(!_fitQueue.size) return; clearTimeout(_fitT);
    _fitT=setTimeout(()=>{ const q=[..._fitQueue]; _fitQueue.clear();
      /* perf root: fitting hundreds of newly-added posters at once
         forced style/layout work mid-scroll; 24 per frame max. */
      const step=()=>{ const batch=q.splice(0,24);
        /* lag root: read every width BEFORE any fit writes classes/
-          styles — interleaved read/write forced a layout per poster */
+          styles — interleaved read/write forced a layout per poster.
+          Time-budgeted too: a whole section landing mid-scroll no
+          longer fits 24 posters inside one frame. */
        batch.forEach(img=>{ try{ img.dataset.cw=img.clientWidth||0; }catch{} });
-       batch.forEach(img=>{ if(img.complete&&img.naturalWidth) fitPoster(img); });
+       const _dl=performance.now()+8; let _i=0;
+       while(_i<batch.length&&(_i<6||performance.now()<_dl)){
+         const img=batch[_i++]; if(img.complete&&img.naturalWidth) fitPoster(img); }
+       if(_i<batch.length) q.unshift(...batch.slice(_i));
        if(q.length) requestAnimationFrame(step); };
      step(); },120); })
    .observe(document.documentElement,{childList:true,subtree:true});
@@ -7275,8 +7314,9 @@ function saveNavNow(){
         try{ _flushIdbPending(); }catch{} }
   }catch{}
 }
-let _navTimer=null;
-function saveNavSoon(){ clearTimeout(_navTimer); _navTimer=setTimeout(()=>{_navTimer=null;saveNavNow();},1400); } /* perf: reset debounce = save at scroll END, not every 250ms mid-scroll (IndexedDB write + DOM queries) */
+let _navTimer=null,_navSoonAt=0;
+function saveNavSoon(){ const _n=Date.now(); if(_navTimer&&_n-_navSoonAt<250) return; _navSoonAt=_n;
+  clearTimeout(_navTimer); _navTimer=setTimeout(()=>{_navTimer=null;saveNavNow();},1400); } /* scroll fires this per event: resetting the timer hundreds of times a second is pure churn; 250ms granularity still saves at scroll end */ /* perf: reset debounce = save at scroll END, not every 250ms mid-scroll (IndexedDB write + DOM queries) */
 document.addEventListener("click",saveNavSoon,true);
 document.addEventListener("input",saveNavSoon,true);
 document.addEventListener("scroll",saveNavSoon,{capture:true,passive:true});
@@ -7384,7 +7424,7 @@ const yieldFrame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
 let mmzLastInteractAt=0;
 try{ ["pointerdown","touchmove","wheel","keydown"].forEach(ev=>
   document.addEventListener(ev,()=>{mmzLastInteractAt=Date.now();},{passive:true,capture:true}));
-  document.addEventListener("scroll",()=>{mmzLastInteractAt=Date.now();},{passive:true,capture:true}); }catch{}
+}catch{} /* scroll interaction clock is the single listener below (lastScrollAt) — a second per-event listener was duplicate churn */
 const userBusy=()=>Date.now()-mmzLastInteractAt<1200;
 const idleLater=(fn,timeout)=>{ if(window.requestIdleCallback) requestIdleCallback(fn,{timeout:timeout||3000});
   else setTimeout(fn,Math.min(timeout||3000,1200)); };
@@ -7605,7 +7645,7 @@ function render(){
   /* client paint 2026-12-28: visible decided-payload batch must
      not wait behind the whole idle queue (feeds/sync/reminders);
      what Ahmad is looking at decides first, 80ms after paint. */
-  setTimeout(()=>{ try{ visibleDirect(); }catch{} },80);
+  setTimeout(()=>{ try{ visibleDirect({force:true}); }catch{} },80);
   if(focusSave){ const n=document.getElementById(focusSave.id);
     if(n){ if(n.value!==focusSave.value) n.value=focusSave.value;
       n.focus({preventScroll:true});
@@ -11043,8 +11083,21 @@ function preloadVisiblePosters(){
    queues remain only for off-screen warming. */
 const _visibleDirectAt=new Map();
 const _visibleDirectBusy=new Set();
-function visibleDirect(){
+let _visibleDirectRetryT=0,_visibleDirectLastScan=0;
+function visibleDirect(opts){
   if(!navigator.onLine) return;
+  /* Scroll-lag root: this scan rect-reads every poster/card/frame
+     on the page, yet loadPosters called it BEFORE its userBusy
+     guard and the scroll handler fired it 250ms after any pause —
+     i.e. mid-scroll, competing with the finger. Foreground opens
+     (detail/person) pass force; every other caller waits for
+     stillness, then runs once. */
+  if(!opts?.force&&typeof userBusy==="function"&&userBusy()){
+    clearTimeout(_visibleDirectRetryT);
+    _visibleDirectRetryT=setTimeout(()=>visibleDirect(),1000); return; }
+  const _scanNow=Date.now();
+  if(!opts?.force&&_scanNow-_visibleDirectLastScan<600) return;
+  _visibleDirectLastScan=_scanNow;
   /* Detail owns the weak network while open — background/home work
      still waits. But the FOREGROUND secondary cards the user is
      looking at (person works, franchise/similar) are not
@@ -11066,55 +11119,61 @@ function visibleDirect(){
      detail) — the placeholder itself is the trigger, or exactly
      those cards never enter the decision. Nearest first, capped. */
   const items=[];
-  for(const img of root.querySelectorAll("img[data-poster-title]")){
-    if(!inForegroundCards(img)||img.classList.contains("pimg-detail")) continue;
-    const r=img.getBoundingClientRect(); if(r.bottom<0||r.top>vh) continue;
-    const t=img.dataset.posterTitle,y=Number(img.dataset.posterYear)||null,ty=img.dataset.posterType||"movie";
-    /* A poster still loading has unknown band because it has not
-       arrived, not because it is barred: entering the decision now
-       raced its own load and swapped a whole poster for the server
-       pick in front of Ahmad (2026-12-28). Judge it once loaded;
-       scroll/idle passes re-run this. Broken files keep their
-       onerror retry chain. */
-    if(!img.naturalWidth&&(img.currentSrc||img.src)) continue;
-    const fileBand=(img.naturalWidth&&img.naturalHeight)?posterBand(img.naturalWidth/img.naturalHeight):null;
-    const band=window.__mmzPosterBand?.get(posterCanon(img.currentSrc||img.src))??fileBand;
-    const blurSealed=!!posterBlurDecision(t,y,ty,img.currentSrc||img.src);
-    const barred=band!=null&&band>0.012&&!blurSealed; /* visible barred always re-decides (5-min session throttle): a day-long tried-gate left Bad Day/Ted Lasso barred+blurred */
-    const thin=band!=null&&band>0.004&&!blurSealed;
-    if(!barred&&!thin&&band!=null) continue; /* frame-true: leave it */
-    /* unknown band is NOT frame-true: a loaded poster whose content
-       was never measured still enters the one server decision */
-    items.push({t,y,ty,imdb:img.dataset.posterImdb||null,dist:Math.abs((r.top+r.bottom)/2-vh/2)}); }
-  for(const frame of root.querySelectorAll("[data-open-title],[data-card-title],[data-poster-frame-title]")){
-    if(!inForegroundCards(frame)) continue;
-    if(frame.classList?.contains("news-card")) continue;
-    if(frame.querySelector("img[data-poster-title],img.pimg,img.libimg,img.follow-img,img.rel-poster")) continue;
-    if(!/pwrap|mini-poster|cal-poster|diary-poster|condensed-poster|follow-poster|top-rated-chip/.test(frame.className||"")
-      &&!frame.dataset.posterFrameTitle&&!frame.querySelector(".mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.condensed-poster,.follow-poster,.top-rated-poster")) continue;
-    const r=frame.getBoundingClientRect(); if(r.bottom<0||r.top>vh) continue;
-    const t=frame.dataset.openTitle||frame.dataset.cardTitle||frame.dataset.posterFrameTitle;
-    const y=Number(frame.dataset.openYear||frame.dataset.cardYear||frame.dataset.posterFrameYear)||null;
-    const ty=frame.dataset.openType||frame.dataset.cardType||frame.dataset.posterFrameType||"movie";
-    if(t) items.push({t,y,ty,imdb:frame.dataset.cardImdb||frame.dataset.posterFrameImdb||null,
-      dist:Math.abs((r.top+r.bottom)/2-vh/2)}); }
+  const want=new Map(), wantRatings=new Map(); /* ratings merge AFTER nearest posters, preserving batch priority */
+  /* ONE pass over posters+frames+cards with ONE rect read each.
+     This used to be three full DOM scans (imgs, then frames, then
+     cards), each rect-reading the whole page and querySelector-ing
+     inside every frame before even checking visibility — the
+     heaviest synchronous work that could land mid-scroll. */
+  for(const el of root.querySelectorAll("img[data-poster-title],[data-open-title],[data-card-title],[data-poster-frame-title]")){
+    if(!inForegroundCards(el)) continue;
+    const r=el.getBoundingClientRect(); if(r.bottom<0||r.top>vh) continue;
+    const dist=Math.abs((r.top+r.bottom)/2-vh/2);
+    if(el.tagName==="IMG"){
+      if(el.classList.contains("pimg-detail")) continue;
+      const t=el.dataset.posterTitle,y=Number(el.dataset.posterYear)||null,ty=el.dataset.posterType||"movie";
+      /* A poster still loading has unknown band because it has not
+         arrived, not because it is barred: entering the decision now
+         raced its own load and swapped a whole poster for the server
+         pick in front of Ahmad (2026-12-28). Judge it once loaded;
+         scroll/idle passes re-run this. Broken files keep their
+         onerror retry chain. */
+      if(!el.naturalWidth&&(el.currentSrc||el.src)) continue;
+      const fileBand=(el.naturalWidth&&el.naturalHeight)?posterBand(el.naturalWidth/el.naturalHeight):null;
+      const band=window.__mmzPosterBand?.get(posterCanon(el.currentSrc||el.src))??fileBand;
+      const blurSealed=!!posterBlurDecision(t,y,ty,el.currentSrc||el.src);
+      const barred=band!=null&&band>0.012&&!blurSealed; /* visible barred always re-decides (5-min session throttle): a day-long tried-gate left Bad Day/Ted Lasso barred+blurred */
+      const thin=band!=null&&band>0.004&&!blurSealed;
+      if(!barred&&!thin&&band!=null) continue; /* frame-true: leave it */
+      /* unknown band is NOT frame-true: a loaded poster whose content
+         was never measured still enters the one server decision */
+      items.push({t,y,ty,imdb:el.dataset.posterImdb||null,dist});
+      continue; }
+    if(el.dataset.cardTitle){
+      const t=el.dataset.cardTitle,y=Number(el.dataset.cardYear)||null,ty=el.dataset.cardType||"movie";
+      const k=posterIdentityKey(t,y,ty);
+      if(!wantRatings.has(k)){ let m; try{ m=mergedRatings(t,y); }catch{ m=null; }
+        if(m&&!(m.imdb!=null&&m.rt!=null&&(ty==="series"||ty==="anime"||m.lb!=null)))
+          wantRatings.set(k,{t,y,ty,imdb:el.dataset.cardImdb||null}); } }
+    /* placeholder frames with no img at all (gated cards, following
+       rows, news related, detail) — the placeholder itself is the
+       trigger, or exactly those cards never enter the decision */
+    if(el.classList?.contains("news-card")) continue;
+    if(el.querySelector("img[data-poster-title],img.pimg,img.libimg,img.follow-img,img.rel-poster")) continue;
+    if(!/pwrap|mini-poster|cal-poster|diary-poster|condensed-poster|follow-poster|top-rated-chip/.test(el.className||"")
+      &&!el.dataset.posterFrameTitle&&!el.querySelector(".mini-poster,.pwrap,.lib-poster,.cal-poster,.diary-poster,.condensed-poster,.follow-poster,.top-rated-poster")) continue;
+    const t=el.dataset.openTitle||el.dataset.cardTitle||el.dataset.posterFrameTitle;
+    const y=Number(el.dataset.openYear||el.dataset.cardYear||el.dataset.posterFrameYear)||null;
+    const ty=el.dataset.openType||el.dataset.cardType||el.dataset.posterFrameType||"movie";
+    if(t) items.push({t,y,ty,imdb:el.dataset.cardImdb||el.dataset.posterFrameImdb||null,dist}); }
   /* FEED PAYLOAD batch: every visible barred/missing poster and
      missing rating is decided in ONE /cards request (server
      fan-out + edge cache), never 8 parallel per-card calls that
      died on weak network through v297. Nearest first, cap 24. */
-  const want=new Map();
   items.sort((a,b)=>a.dist-b.dist).forEach(({t,y,ty,imdb})=>{
     const k=posterIdentityKey(t,y,ty);
     if(!want.has(k)) want.set(k,{t,y,ty,imdb:imdb||null}); });
-  for(const card of root.querySelectorAll("[data-card-title]")){
-    if(!inForegroundCards(card)) continue;
-    const r=card.getBoundingClientRect(); if(r.bottom<0||r.top>vh) continue;
-    const t=card.dataset.cardTitle,y=Number(card.dataset.cardYear)||null,ty=card.dataset.cardType||"movie";
-    const k=posterIdentityKey(t,y,ty);
-    if(want.has(k)) continue;
-    let m; try{ m=mergedRatings(t,y); }catch{ continue; }
-    if(m.imdb!=null&&m.rt!=null&&(ty==="series"||ty==="anime"||m.lb!=null)) continue;
-    want.set(k,{t,y,ty,imdb:card.dataset.cardImdb||null}); }
+  wantRatings.forEach((v,k)=>{ if(!want.has(k)) want.set(k,v); });
   const batch=[...want.values()].filter(({t,y,ty})=>due("c|"+posterIdentityKey(t,y,ty))).slice(0,4); /* 4/batch: Worker 50-subrequest limit killed 8+ card batches (all posterBand null live); loop below takes the next visible 4 */
   if(!batch.length) return Promise.all(jobs);
   const bk="cards|"+batch.map(({t,y,ty})=>posterIdentityKey(t,y,ty)).join(",");
@@ -11325,7 +11384,7 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden) schedule
    any scroll settles; loadPosters itself is busy-guarded + capped. */
 let _lpScrollT=null;
 document.addEventListener("scroll",()=>{ clearTimeout(_lpScrollT);
-  _lpScrollT=setTimeout(()=>{ try{ visibleDirect(); loadPosters(); }catch{} },250); },{passive:true,capture:true});
+  _lpScrollT=setTimeout(()=>{ try{ visibleDirect(); loadPosters(); }catch{} },900); },{passive:true,capture:true}); /* 250ms fired during slow scrolls/pauses mid-gesture; 900ms = real stillness, same as backgroundRender */
 /* Local-midnight rollover: if the app stays open across midnight,
    release status/countdowns/calendar flip then — not on next launch.
    Detail reopens in place (scroll preserved by openDetail) unless a
@@ -12845,7 +12904,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
     ${data.filmographyTruncated?`<p class="dim" style="font-size:12px">تُعرض ${esc(data.filmographyReturned||(data.filmography||[]).length)} من ${esc(data.filmographyTotal||"")} عملًا — القائمة الكاملة أطول.</p>`:""}
     <div class="detail-bottom-pad" aria-hidden="true"></div>`;
   d.scrollTop=restorePlace.scroll||0; armDetailPlaceRestore(d,restorePlace);
-  try{ ensurePostersIn(d); preloadVisiblePosters(); setTimeout(()=>{ try{visibleDirect();}catch{} },80); }catch{}
+  try{ ensurePostersIn(d); preloadVisiblePosters(); setTimeout(()=>{ try{visibleDirect({force:true});}catch{} },80); }catch{}
   $("#pClose",d).onclick=()=>closeDetailUser(d);
   d.querySelectorAll("[data-film-title]").forEach(b=>b.onclick=()=>{
     const pool=[...(data.knownFor||[]),...(data.filmography||[])];
@@ -13736,7 +13795,7 @@ function paintRelated(d,m,data){
   }
   if(Math.abs(d.scrollTop-st)>1) d.scrollTop=st;
   ensurePostersIn(fBox); ensurePostersIn(sBox);
-  try{ preloadVisiblePosters(); setTimeout(()=>{ try{visibleDirect();}catch{} },80); }catch{}
+  try{ preloadVisiblePosters(); setTimeout(()=>{ try{visibleDirect({force:true});}catch{} },80); }catch{}
 }
 function wireRelated(d,m){
   ensurePostersIn($("#dSimilar",d));
@@ -21761,8 +21820,9 @@ window.addEventListener("pageshow",e=>{ if(e.persisted) scheduleResumeWork("page
    ↑ shows while scrolling down and auto-hides ~1.8s after scrolling
    stops, so it never permanently covers numbers/controls. Hidden
    outright while drawer/side page/detail/sheet is open. */
-let toTopTimer=null, toTopLastY={};
-function hideToTop(){ const b=$("#toTopBtn"); if(b) b.classList.remove("show");
+let toTopTimer=null, toTopLastY={}, _toTopBtn=null;
+const toTopBtn=()=>{ if(!_toTopBtn||!_toTopBtn.isConnected) _toTopBtn=$("#toTopBtn"); return _toTopBtn; };
+function hideToTop(){ const b=toTopBtn(); if(b) b.classList.remove("show");
   clearTimeout(toTopTimer); }
 /* v167 (Ahmad 15:36): ↑ sat on «عرض الكل» and on card buttons.
    A fixed button covers SOMETHING at some scroll position, so it
@@ -21770,8 +21830,8 @@ function hideToTop(){ const b=$("#toTopBtn"); if(b) b.classList.remove("show");
    hides the moment scrolling turns down or stops (~1.4s), and is
    smaller and clear of the ratings pill. Never a permanent cover. */
 function pokeToTop(y,src){
-  if(y<=600){ const b0=$("#toTopBtn"); if(b0) b0.classList.remove("show"); }
-  const b=$("#toTopBtn"); if(!b) return;
+  const b=toTopBtn(); if(!b) return; /* was a querySelector per scroll event */
+  if(y<=600) b.classList.remove("show");
   const key=src||"page", prev=toTopLastY[key]??y; toTopLastY[key]=y;
   if(state.drawer||state.where||state.show||detailIsOpen(document.querySelector("#detail"))){
     b.classList.remove("show"); return; }
