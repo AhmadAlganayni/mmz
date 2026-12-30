@@ -69,7 +69,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=357" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=358" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -4871,6 +4871,39 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
 .mini .date-badge{white-space:nowrap!important;padding-inline:2px!important}
 .mini .date-badge-line{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:var(--mmz-card-badge-font,10.5px)!important}
 
+/* v358 (Ahmad 2026-12-30 Code Geass screenshot: «ايه الايقونه اللي
+   ظاهره ورا التقييم دي» — Letterboxd pill covered the Rotten
+   Tomatoes tomato). Root: decades of layered ratings CSS left the
+   final geometry dependent on cascade/container-query behaviour;
+   a pill could paint wider than its grid track. Final rule,
+   identical app/index: three equal minmax(0,1fr) tracks, symmetric
+   gap, every pill exactly its track (width/max-width 100%, no
+   margin/transform), icon+value shrink inside the pill, RTL visual
+   order IMDb right / Rotten Tomatoes middle / Letterboxd left. */
+.ratings-row{direction:rtl!important;container-type:inline-size!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;width:100%!important;max-width:100%!important;min-width:0!important;align-self:stretch!important;align-items:stretch!important;box-sizing:border-box!important}
+.ratings-row>.rate-cell{width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;transform:none!important;position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:min(3px,1cqw)!important;height:28px!important;min-height:28px!important;max-height:28px!important;padding:2px .4cqw!important;overflow:hidden!important;font-size:min(11px,4.6cqw)!important;line-height:1!important;letter-spacing:-.02em!important;font-variant-numeric:tabular-nums!important;white-space:nowrap!important;box-sizing:border-box!important}
+.ratings-row>.rate-cell .brand-logo{width:min(15px,6.6cqw)!important;max-width:42%!important;flex:0 1 auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important}
+.ratings-row>.rate-cell .brand-logo.brand-rottentomatoes{width:min(12px,5.2cqw)!important}
+.ratings-row>.rate-cell .brand-logo svg{width:100%!important;max-width:100%!important;height:auto!important;display:block!important}
+.ratings-row>.rate-cell b{flex:0 1 auto!important;min-width:0!important;white-space:nowrap!important;line-height:1!important;text-align:center!important}
+.condensed-row .ratings-row>.rate-cell{height:24px!important;min-height:24px!important;max-height:24px!important}
+/* v358 (Ahmad 13:28 «شوف المزيد تحت»): load-more gold button clipped
+   both sides, long count text overflowed the viewport. Final rule,
+   identical app/index: container symmetric within page padding,
+   button full width, text wraps and centres, touch target kept. */
+.load-more{width:100%!important;max-width:100%!important;box-sizing:border-box!important;height:auto!important;min-height:46px!important;padding:14px 0!important;text-align:center!important}
+.load-more>.btn,#followMore{width:100%!important;max-width:100%!important;box-sizing:border-box!important;height:auto!important;min-height:46px!important;padding:10px 14px!important;white-space:normal!important;overflow-wrap:break-word!important;text-align:center!important;line-height:1.45!important}
+/* v358 (Ahmad 13:34-13:37 watched at bottom, no new titles loaded,
+   so no backfill candidate): while the joined cursor chase fetches
+   a replacement, the empty pair slot is an honest skeleton card,
+   never a dead void beside one odd card. Removed before the real
+   batch appends or on honest failure/end. Identical app/index. */
+.sec-grid>.mini.load-placeholder{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:12px!important;min-height:420px!important;border-style:dashed!important;opacity:.72!important;pointer-events:none!important}
+.sec-grid>.mini.load-placeholder .load-placeholder-poster{width:62%!important;aspect-ratio:2/3!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.55))!important;border-radius:14px!important;background:linear-gradient(165deg,#1b1630,#0d0b18)!important}
+.sec-grid>.mini.load-placeholder .load-placeholder-text{color:var(--muted,#b9b3c9)!important;font-size:13px!important;text-align:center!important;line-height:1.6!important}
+#detail .scoregrid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important}
+#detail .scoregrid>*{width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;transform:none!important;box-sizing:border-box!important}
+
 </style>
 
 
@@ -4878,13 +4911,13 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
 <body>
 <div id="mmzPtr" role="status" aria-live="polite"><span class="ptr-spin" aria-hidden="true"><span class="mmz-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20.5 3.5v4h-4"/></svg></span></span><span id="mmzPtrText">اسحب للتحديث</span></div>
 <main id="app"><!-- v101 instant shell: visible before app.js downloads/parses, replaced by the first render. Never a blank page. -->
-<div id="mmzShell" style="max-width:420px;margin:0 auto;padding:34px 6px 20px;text-align:center" role="status" aria-label="جارٍ تحميل MMZ">
-<img src="icon-192.png" alt="" width="74" height="74" style="width:74px;height:74px;border-radius:19px;border:1px solid rgba(232,179,75,.45);box-shadow:0 14px 34px rgba(0,0,0,.42),0 0 0 4px rgba(232,179,75,.06);object-fit:cover">
+<div id="mmzShell" style="min-height:100dvh;box-sizing:border-box;margin:0 auto;padding:16dvh 18px 24px;text-align:center;background:radial-gradient(120% 72% at 50% 36%,#0a2148 0%,#061736 46%,#04122e 72%)" role="status" aria-label="جارٍ تحميل MMZ">
+<img src="icon-512-v358.png" alt="" width="176" height="176" style="width:min(176px,52vw);height:auto;filter:drop-shadow(0 18px 34px rgba(0,0,0,.45)) drop-shadow(0 0 26px rgba(232,179,75,.16))">
 <div dir="ltr" style="margin-top:13px;font-family:Georgia,serif;font-size:34px;font-weight:900;letter-spacing:.08em;line-height:1;color:#e8b34b">MMZ</div>
 <div dir="ltr" style="margin-top:6px;padding-left:.34em;font-size:10.5px;font-weight:800;letter-spacing:.34em;color:#93aacd">MY MOVIE ZONE</div>
 <div aria-hidden="true" style="margin:14px auto 0;width:118px;height:3px;border-radius:999px;background:linear-gradient(90deg,transparent,#e8b34b 38%,#c81e2b 72%,transparent)"></div>
 <div id="mmzShellMsg" style="color:#c7d7ef;font-size:13.5px;font-weight:700;margin-top:13px">جارٍ التحميل…</div>
-<div aria-hidden="true" style="margin-top:24px;display:grid;gap:11px">
+<div aria-hidden="true" style="margin:24px auto 0;max-width:420px;display:grid;gap:11px">
 <div style="height:46px;border-radius:999px;border:1px solid rgba(232,179,75,.16);background:linear-gradient(160deg,#241c35,#14101f);animation:mmzShellPulse 1.2s ease-in-out infinite"></div>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
 <div style="height:168px;border-radius:18px;border:1px solid rgba(232,179,75,.14);background:linear-gradient(165deg,#211a30,#120e1c);animation:mmzShellPulse 1.2s .15s ease-in-out infinite"></div>
@@ -5013,7 +5046,7 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
     if(loaded) return; loaded=true; appTries++;
     window.__mmzStage="app-download";
     var s=document.createElement("script");
-    s.src="app.js?v=357";
+    s.src="app.js?v=358";
     s.onload=function(){ if(!window.__mmzBooted) window.__mmzStage="app-parse"; };
     s.onerror=function(){
       /* One in-place cache-bust retry on an EXPLICIT load error.
@@ -5021,7 +5054,7 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
       if(appTries<2){
         loaded=false;
         var r=document.createElement("script");
-        r.src="app.js?v=357&retry="+Date.now(); appTries++;
+        r.src="app.js?v=358&retry="+Date.now(); appTries++;
         r.onload=function(){ if(!window.__mmzBooted) window.__mmzStage="app-parse"; };
         r.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
         document.body.appendChild(r); return;
