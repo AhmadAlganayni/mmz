@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v362-2026-12-30";
+const VERSION = "v363-2026-12-30";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -3727,7 +3727,7 @@ try{ const _cv=localStorage.getItem("mmz-cache-version");
          their full 7-day TTL across every scoring fix. The cache
          key bumps with the ranker (v3, form gates) and the old
          key is purged here so it can never resurrect. */
-      "related-cache-v2","related-cache-v3","related-cache-v4","related-cache-v5",
+      "related-cache-v2","related-cache-v3","related-cache-v4","related-cache-v5","related-cache-v6",
       /* v361 (Ahmad close/open: Ted Lasso placeholder, then barred
          art; ratings ellipsis): poster caches, canon/blur seals,
          measured bands, exact decoded registry, verified/attempt
@@ -3871,7 +3871,7 @@ const _hydrateIdb=()=>{ _idbOpen().then(db=>{ if(!db){
         personPages126:typeof personCache!=="undefined"?personCache:null,
         episodes127:typeof episodesCache!=="undefined"?episodesCache:null,
         "avail-cache":typeof availCache!=="undefined"?availCache:null,
-        "related-cache-v6":typeof relatedCache!=="undefined"?relatedCache:null,
+        "related-cache-v7":typeof relatedCache!=="undefined"?relatedCache:null,
         "poster-canon-v278":typeof posterVariantCheckedAt!=="undefined"?posterVariantCheckedAt:null,
         "poster-variant-try":typeof posterVariantTriedAt!=="undefined"?posterVariantTriedAt:null,
         "poster-blur-v288":typeof posterBlurDecisions!=="undefined"?posterBlurDecisions:null};
@@ -4398,7 +4398,7 @@ let dataVersion=0;
    pruning them wholesale made every rating «—» and synopses
    «غير متاحة» after an update/quota squeeze (Pluto/Brooklyn).
    Only truly rebuildable caches prune; protected ones only trim. */
-const MMZ_CACHE_KEYS=["posters","releases-cache","news-cache","news-article-cache","trending-cache","awards-cache","boxoffice-cache","onthisday-cache","tr-cache","personPages126","titlePeople170","episodes127","proxy-health","avail-cache","ratings-cache","titleInfo","reviews-cache-v6","related-cache-v6","genre-feed"];
+const MMZ_CACHE_KEYS=["posters","releases-cache","news-cache","news-article-cache","trending-cache","awards-cache","boxoffice-cache","onthisday-cache","tr-cache","personPages126","titlePeople170","episodes127","proxy-health","avail-cache","ratings-cache","titleInfo","reviews-cache-v6","related-cache-v7","genre-feed"];
 const MMZ_USER_KEYS=["movies","diary","sync","custom-lists","accounts","not-for-me","top4","reminders","following","profile-name","profile-avatar","profile-avatar-removed-at","genre-prefs","watched-set","removed-titles","known-titles","watched-registry","unwatched-titles","backup","recs","sync-targets","location","share-public","share-list","onboarded","proxy-url","search-history","list-prefs","name-prompt-dismissed","library-migration-v21","watchlist-imports","pending-link","opened-sync","install-banner-dismissed","download","show-sync-badge","auto-apply","last-export","installment-alerts","nav-v151","rev","diary-deleted","following-deleted","prefs-meta","show-sync-badge"];
 /* No caps, no budgets, no pruning. This only migrates any legacy
    localStorage duplicate into IndexedDB; it never deletes or
@@ -15778,7 +15778,7 @@ async function fetchEpisodes(m){
   const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
   const id=imdbIdOf(m)||validImdbId(peopleCache[key]?.data?.imdbId)||"";
   const alt=m.originalTitle&&m.originalTitle!==m.title?m.originalTitle:"";
-  const j0=(await detailSection(m.title,m.year,"episodes"))||await fetchProxyJson(`${base}/episodes?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"series"}&id=${enc(id)}&alt=${enc(alt)}`,35000,{detail:true});
+  const j0=(await detailSection(m.title,m.year,"episodes"))||await fetchProxyJson(`${base}/episodes?title=${enc(titleEn(m.title))}&year=${m.year||""}&type=${m.type||"series"}&id=${enc(id)}&alt=${enc(alt)}&anilist=${enc(anilistId)}`,35000,{detail:true});
   const j=normalizeEpisodesData(j0);
   if(j?.ok&&!proxyPartial(j)){ episodesCache[key]={at:Date.now(),data:j}; store.set("episodes127",episodesCache); }
   if(j?.imdbId&&!m._temp&&m.ext?.imdb!==j.imdbId){ m.ext={...(m.ext||{}),imdb:j.imdbId}; save(); }
@@ -16538,7 +16538,7 @@ function wireReviews(d,m){
    local genre fallback is work-only too. Cached 7 days (6h when
    honestly empty), fetched in background on detail open so it is
    ready before he scrolls there; paint preserves dialog scroll. */
-const relatedCache=store.get("related-cache-v6",{});
+const relatedCache=store.get("related-cache-v7",{});
 const _relatedInflight=new Map();
 const RELATION_AR={current:"العمل الحالي",prequel:"يسبقه مباشرة",sequel:"يليه مباشرة",
   franchise:"من أجزاء السلسلة",side:"عمل جانبي من السلسلة",spinoff:"عمل مشتق من السلسلة",parent:"العمل الأصلي للسلسلة",remake:"نسخة جديدة من العمل"};
@@ -16556,15 +16556,20 @@ async function fetchRelatedFor(m){
   const job=(async()=>{
     const lib=libByTitle(m.title,m.year);
     const id=imdbIdOf(m)||imdbIdOf(lib)||"";
+    const anilistId=anilistIdOf(m)||anilistIdOf(lib)||"";
     const primary=titleEn(m.title);
     const alt=m.originalTitle&&m.originalTitle!==primary?m.originalTitle:"";
     const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-    const j=(await detailSection(m.title,m.year,"related"))||await fetchProxyJson(`${base}/related?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}`,35000,{attempts:2,cacheBust:false,detail:true});
+    const j=(await detailSection(m.title,m.year,"related"))||await fetchProxyJson(`${base}/related?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(id)}&alt=${enc(alt)}&anilist=${enc(anilistId)}`,35000,{attempts:2,cacheBust:false,detail:true});
     const data={franchiseName:j.franchiseName||null,
       franchise:Array.isArray(j.franchise)?j.franchise:[],
-      similar:Array.isArray(j.similar)?j.similar:[],at:Date.now()};
+      similar:Array.isArray(j.similar)?j.similar:[],at:Date.now(),
+      /* v363: partial franchise/similar (a source failed) must
+         heal in minutes, not freeze for the 7-day complete TTL
+         — a missing يسبقه/يليه chain stayed missing all week. */
+      partial:proxyPartial(j),failedSources:Array.isArray(j.failedSources)?j.failedSources:[]};
     relatedCache[k]={at:Date.now(),data};
-    try{ store.set("related-cache-v6",relatedCache); }catch{}
+    try{ store.set("related-cache-v7",relatedCache); }catch{}
     return data;
   })();
   _relatedInflight.set(k,job);
@@ -16590,7 +16595,7 @@ function relatedCard(x,m,context){
     imdb:x.imdbRating??metaFor(x.title).imdb,imdbRating:x.imdbRating??null,votes:x.votes??null,
     releaseDate:x.releaseDate||null,stage:x.stage||null,kind:x.kind||null,why,context:effContext,current:!!x.current,
     genres:x.genres?.length?x.genres:null,poster:x.poster||null,
-    originalTitle:x.originalTitle||null,ext:x.imdbId?{imdb:x.imdbId}:null,imdbId:x.imdbId||null});
+    originalTitle:x.originalTitle||null,ext:{...(x.imdbId?{imdb:x.imdbId}:{}),...(x.anilistId?{anilist:x.anilistId}:{})},imdbId:x.imdbId||null,anilistId:x.anilistId||null});
 }
 function wireRelatedCards(d,box){
   box.querySelectorAll("[data-open-title]").forEach(b=>b.onclick=()=>
@@ -16723,7 +16728,8 @@ function paintRelated(d,m,data){
 function wireRelated(d,m){
   ensurePostersIn($("#dSimilar",d));
   const k=infoKey(m),cached=relatedCache[k];
-  const ttl=cached?.data&&(cached.data.franchise?.length||cached.data.similar?.length)?7*24*3600e3:6*3600e3;
+  const ttl=cached?.data?.partial?5*60e3
+    :cached?.data&&(cached.data.franchise?.length||cached.data.similar?.length)?7*24*3600e3:6*3600e3;
   if(cached?.data&&Date.now()-(cached.at||0)<ttl){ paintRelated(d,m,cached.data); return; }
   if(cached?.data) paintRelated(d,m,cached.data); /* stale paints, fresh replaces in place */
   const load=()=>fetchRelatedFor(m).then(data=>{
