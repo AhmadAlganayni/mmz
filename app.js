@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v358-2026-12-30";
+const VERSION = "v359-2026-12-30";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -3023,7 +3023,7 @@ try{
      return false;
    if(!prePaint&&img.naturalWidth&&img.classList.contains("loaded"))
      return false;
-   const exact=window.__mmzPosterBest(shown,500);
+   const exact=window.__mmzPosterBest(shown,0); /* v359 exact decoded file any width */
    if(exact){ img.removeAttribute("srcset"); img.removeAttribute("sizes"); }
    else{ try{ const m=posterSrcset(shown).match(/srcset="([^"]*)" sizes="([^"]*)"/);
      if(m){ img.srcset=m[1]; img.sizes=m[2]; }
@@ -4557,35 +4557,89 @@ function markRecsDirty(){
    mood, search-typing and background feeds alike; no button in
    the app may reset a list to its first card. Only an explicit
    anchor:false (none today) opts out. */
+/* v359 (Ahmad 2026-12-30 13:45 «وانا واقف بعمل اي شاهدته عند
+   المهرجانات الكبرى بيطلعني لسباق الموسم او لما اخرج واسيب
+   البرنامج عليها برجع الاقيها برضو طلعت لفوق» + «شوفلي المشكله
+   على مستوى البرنامج»): the anchor knew only title+year+SECTION.
+   The same work sits in several SUB-ROWS of one section (La Bola
+   Negra / Fjord in «سباق الموسم» AND «المهرجانات الكبرى», both
+   inside #awards; likewise trending/boxoffice/news/similar/
+   franchise/person rows), so restore matched the FIRST duplicate
+   — the season row above — on watched-refresh, leave/return and
+   process-kill alike. _anchorCardExists even had `||true`, so any
+   duplicate anywhere counted as «anchor present». One anchor
+   owner app-wide now: identity = title+year+section+sub-row
+   heading+row index+occurrence+context+card index; restore is
+   STRICT — a duplicate in another row/section is never chosen;
+   if the exact row has not landed yet it waits / falls back to
+   bounded pixels, never jumps to a neighbour row. */
+function _anchorRowOf(c){
+  const row=c.closest(".hrow,.list,.list2,.grid,.sec-grid,.condensed-list,.diary-list,ul,ol");
+  const sec=c.closest("section");
+  let head="",rowIdx=-1;
+  if(row){
+    let el=row.previousElementSibling;
+    while(el&&!/H2|H3/.test(el.tagName)&&!el.classList?.contains("row-head")) el=el.previousElementSibling;
+    head=(el?el.textContent:"").trim().replace(/\s+/g," ").slice(0,80);
+    const rows=sec?[...sec.querySelectorAll(".hrow,.list,.list2,.grid,.sec-grid,.condensed-list,.diary-list")]
+      :[...document.querySelectorAll(".hrow")];
+    rowIdx=rows.indexOf(row);
+  }
+  return {head,rowIdx,
+    src:row?.dataset?.backfillSource||row?.id||"",
+    ctx:c.dataset.recContext||""};
+}
+function _anchorOfCard(c,root,inSide,side){
+  const r=c.getBoundingClientRect();
+  const same=[...root.querySelectorAll("[data-card-title]")]
+    .filter(x=>x.dataset.cardTitle===c.dataset.cardTitle
+      &&(x.dataset.cardYear||"")===(c.dataset.cardYear||""));
+  const row=c.closest(".hrow,.list,.list2,.grid,.sec-grid,.condensed-list,.diary-list,ul,ol");
+  return {title:c.dataset.cardTitle,year:c.dataset.cardYear||"",
+    top:r.top,inSide,sec:c.closest("section")?.id||"",
+    ..._anchorRowOf(c),occ:same.indexOf(c),
+    cardIdx:row?[...row.querySelectorAll("[data-card-title]")].indexOf(c):-1,
+    y:window.scrollY||0,sideY:side?side.scrollTop:0};
+}
 function captureScrollAnchor(){
   try{
     const side=document.querySelector("#sideViewBody");
     const inSide=!!(side&&state.view&&side.offsetParent!==null);
     const root=inSide?side:document;
     const vh=window.innerHeight||800;
-    /* v354: elementFromPoint finds the anchor card in O(1) instead
-       of rect-reading every card above the viewport (deep scroll =
-       hundreds of rects per nav save). Same returned shape; the
-       full walk below remains the fallback. */
     try{ const vw=window.innerWidth||400;
       for(const y of [120,Math.round(vh/2),Math.max(121,vh-120)]){
         const hit=document.elementFromPoint(Math.round(vw/2),y);
         const c=hit&&hit.closest?hit.closest("[data-card-title]"):null;
         if(!c||(inSide&&!side.contains(c))) continue;
         const r=c.getBoundingClientRect();
-        if(r.bottom>72&&r.top<vh) return {title:c.dataset.cardTitle,
-          year:c.dataset.cardYear||"",top:r.top,inSide,
-          sec:c.closest("section")?.id||"",
-          y:window.scrollY||0,sideY:side?side.scrollTop:0}; } }catch{}
+        if(r.bottom>72&&r.top<vh) return _anchorOfCard(c,root,inSide,side); } }catch{}
     for(const c of root.querySelectorAll("[data-card-title]")){
       const r=c.getBoundingClientRect();
-      if(r.bottom>72&&r.top<vh) return {title:c.dataset.cardTitle,
-        year:c.dataset.cardYear||"",top:r.top,inSide,
-        sec:c.closest("section")?.id||"",
-        y:window.scrollY||0,sideY:side?side.scrollTop:0};
+      if(r.bottom>72&&r.top<vh) return _anchorOfCard(c,root,inSide,side);
     }
     return {title:null,y:window.scrollY||0,sideY:side?side.scrollTop:0,inSide};
   }catch{ return null; }
+}
+function _findAnchorCard(a,root){
+  if(!a?.title) return null;
+  const cards=[...root.querySelectorAll("[data-card-title]")]
+    .filter(c=>c.dataset.cardTitle===a.title&&(c.dataset.cardYear||"")===(a.year||""));
+  if(!cards.length) return null;
+  const scored=cards.map((c,i)=>{
+    const r=_anchorRowOf(c); let score=0,hard=true;
+    if(a.sec){ if(c.closest("section")?.id===a.sec) score+=8; else hard=false; }
+    if(a.head){ if(r.head===a.head) score+=16; else hard=false; }
+    if(a.src){ if(r.src===a.src) score+=8; }
+    if(a.ctx){ if(r.ctx===a.ctx) score+=4; }
+    if(a.rowIdx!=null&&a.rowIdx>=0&&r.rowIdx===a.rowIdx) score+=4;
+    if(a.occ!=null&&a.occ>=0&&i===a.occ) score+=2;
+    return {c,score,hard};
+  }).filter(x=>x.hard);
+  if(!scored.length) return null; /* exact row not landed: never a duplicate elsewhere */
+  scored.sort((x,y)=>y.score-x.score);
+  /* legacy anchors (no head/sec) keep first-match behaviour */
+  return scored[0].c;
 }
 function _realContentBottom(root){
   try{
@@ -4604,10 +4658,7 @@ function _anchorCardExists(a){
   if(!a?.title) return false;
   const side=document.querySelector("#sideViewBody");
   const root=(a.inSide&&side)?side:document;
-  return [...root.querySelectorAll("[data-card-title]")]
-    .some(c=>c.dataset.cardTitle===a.title
-      &&(c.dataset.cardYear||"")===a.year
-      &&(!a.sec||c.closest("section")?.id===a.sec||true));
+  return !!_findAnchorCard(a,root);
 }
 function restoreScrollAnchor(a){
   if(!a) return false;
@@ -4615,25 +4666,19 @@ function restoreScrollAnchor(a){
     if(a.title){
       const side=document.querySelector("#sideViewBody");
       const root=(a.inSide&&side)?side:document;
-      /* same title can sit in several sections: the section the
-         anchor came from wins, never the first DOM neighbour */
-      const cards=[...root.querySelectorAll("[data-card-title]")]
-        .filter(c=>c.dataset.cardTitle===a.title&&(c.dataset.cardYear||"")===a.year);
-      const card=(a.sec&&cards.find(c=>c.closest("section")?.id===a.sec))||cards[0];
+      const card=_findAnchorCard(a,root);
       if(card){
         const delta=card.getBoundingClientRect().top-a.top;
         if(Math.abs(delta)>1){
           if(a.inSide&&side) side.scrollTop+=delta;
           else window.scrollBy({top:delta,behavior:"instant"});
         }
-        return 2; /* card itself found at its exact offset */
+        return 2;
       }
+      /* exact card/row not in DOM yet: wait while boot/refresh is
+         landing; bounded pixel fallback only, never duplicate */
+      if(typeof bootSectionsPending!=="undefined"&&bootSectionsPending) return 0;
     }
-    /* v357 black-screen root: pixel fallback scrolled into
-       reserved empty min-height when the anchor card was not in
-       the DOM yet (boot placeholders / capped deep list), leaving
-       a black viewport with only the toast banner. Never scroll
-       beyond real content; wait for the card, else nearest. */
     if(a.inSide){ const side=document.querySelector("#sideViewBody");
       if(!side) return 0;
       const maxY=Math.max(0,side.scrollHeight-side.clientHeight);
@@ -4647,9 +4692,9 @@ function restoreScrollAnchor(a){
     const maxY=Math.max(0,bottom-vh);
     if(a.y>maxY+200){
       if(typeof bootSectionsPending!=="undefined"&&bootSectionsPending)
-        return 0; /* card may still land; do not enter the void */
+        return 0;
       window.scrollTo({top:maxY,behavior:"instant"});
-      return 1; /* nearest real place */
+      return 1;
     }
     if(Math.abs((window.scrollY||0)-a.y)>1)
       window.scrollTo({top:a.y,behavior:"instant"});
@@ -4683,10 +4728,12 @@ function repaintViewAllBody(body){
   const html=viewAllSection(), sig=_mmzHtmlSig(html);
   if(body.dataset.mmzSig===sig) return false;
   const st=body.scrollTop;
+  const anchor=(typeof captureScrollAnchor==="function")?captureScrollAnchor():null;
   const tmp=document.createElement("div"); tmp.innerHTML=html;
   _mmzTransplantPosters(body,tmp);
   body.replaceChildren(...tmp.childNodes);
   body.dataset.mmzSig=sig; wire(body); body.scrollTop=st;
+  if(anchor&&typeof restoreScrollAnchor==="function") restoreScrollAnchor(anchor);
   return true; }
 function refreshSectionById(id,htmlFn,opts){
   const el=document.getElementById(id);
@@ -4712,15 +4759,24 @@ function refreshSectionById(id,htmlFn,opts){
   /* rows keyed by INDEX, never by first card: adding/removing the
      first visible card changed that key and the row snapped back
      to scrollLeft 0 — the first card of the list. */ 
-  const rowScrolls=anchor?[...el.querySelectorAll(".hrow")].map(r=>r.scrollLeft):null;
+  const _rowKeyOf=r=>{ let e=r.previousElementSibling;
+    while(e&&!/H2|H3/.test(e.tagName)&&!e.classList?.contains("row-head")) e=e.previousElementSibling;
+    return (e?e.textContent.trim().replace(/\s+/g," ").slice(0,80):"")+"|"+(r.dataset.backfillSource||""); };
+  const rowScrolls=anchor?(()=>{ const m=new Map(),cnt=new Map();
+    el.querySelectorAll(".hrow").forEach(r=>{ const k=_rowKeyOf(r);
+      const i=cnt.get(k)||0; cnt.set(k,i+1); m.set(k+"|"+i,r.scrollLeft); });
+    return {m,_rowKeyOf}; })():null;
   const _html=htmlFn(), _sig=_mmzHtmlSig(_html);
   if(el.dataset.mmzSig===_sig) return true; /* identical: no redraw at all */
   const tmp=document.createElement("div"); tmp.innerHTML=_html;
   const fresh=tmp.firstElementChild; if(!fresh) return false;
   fresh.dataset.mmzSig=_sig; _mmzTransplantPosters(el,fresh);
   el.replaceWith(fresh); purgeExcludedCards(fresh); wire(fresh);
-  if(rowScrolls) fresh.querySelectorAll(".hrow").forEach((r,i)=>{
-    if(rowScrolls[i]) r.scrollLeft=rowScrolls[i]; });
+  if(rowScrolls){ const cnt=new Map();
+    fresh.querySelectorAll(".hrow").forEach(r=>{ const k=rowScrolls._rowKeyOf(r);
+      const i=cnt.get(k)||0; cnt.set(k,i+1);
+      const v=rowScrolls.m.get(k+"|"+i);
+      if(v) r.scrollLeft=v; }); }
   if(chipSel){
     const nextChip=fresh.querySelector(chipSel);
     if(nextChip){ const delta=nextChip.getBoundingClientRect().top-chipTop;
@@ -8082,10 +8138,13 @@ function smoothCardAction(btn,fn,opts={}){
     }
   };
   if(keepCard){
+    const anchor=(typeof captureScrollAnchor==="function")?captureScrollAnchor():null;
     inPlaceDepth++; try{ fn(); }finally{ inPlaceDepth--; }
     wrapUndo(null);
     restoreScroll();
-    requestAnimationFrame(restoreScroll);
+    if(anchor&&typeof restoreScrollAnchor==="function") restoreScrollAnchor(anchor);
+    requestAnimationFrame(()=>{ restoreScroll();
+      if(anchor&&typeof restoreScrollAnchor==="function") restoreScrollAnchor(anchor); });
     return;
   }
   card.dataset.mmzLeaving="1";
@@ -8167,11 +8226,16 @@ function captureDetailPlace(d){
   let anchor=null;
   if(anchorEl){
     const r=anchorEl.getBoundingClientRect();
+    const _same=[...d.querySelectorAll("[data-card-title],[data-film-title],[data-person-id],[data-ep-row]")]
+      .filter(x=>(x.dataset.cardTitle||x.dataset.filmTitle)===(anchorEl.dataset.cardTitle||anchorEl.dataset.filmTitle)
+        &&String(x.dataset.cardYear||x.dataset.filmYear||"")===String(anchorEl.dataset.cardYear||anchorEl.dataset.filmYear||""));
     anchor={title:anchorEl.dataset.cardTitle||anchorEl.dataset.filmTitle||null,
       year:anchorEl.dataset.cardYear||anchorEl.dataset.filmYear||"",
       personId:anchorEl.dataset.personId||null,
       epRow:anchorEl.dataset.epRow||null,
       section:anchorEl.closest("[id]")?.id||"",
+      occ:_same.indexOf(anchorEl),
+      head:(typeof _anchorRowOf==="function")?_anchorRowOf(anchorEl).head:"",
       offset:r.top-dr.top};
   }
   return {scroll:d.scrollTop||0,rows,anchor};
@@ -8210,10 +8274,14 @@ function _applyDetailPlace(d,place){
   if(a){
     const scope=a.section?d.querySelector("#"+CSS.escape(a.section)):d;
     const candidates=scope?[...scope.querySelectorAll("[data-card-title],[data-film-title],[data-person-id],[data-ep-row]")]:[];
-    const el=candidates.find(x=>a.epRow?x.dataset.epRow===a.epRow
+    const _matches=candidates.filter(x=>a.epRow?x.dataset.epRow===a.epRow
       :a.personId?x.dataset.personId===a.personId
       :((x.dataset.cardTitle||x.dataset.filmTitle)===a.title
         &&String(x.dataset.cardYear||x.dataset.filmYear||"")===String(a.year||"")));
+    const el=(a.head&&typeof _anchorRowOf==="function"
+        ?_matches.find(x=>_anchorRowOf(x).head===a.head):null)
+      ||(a.occ!=null&&a.occ>=0?_matches[a.occ]:null)
+      ||(a.head?null:_matches[0]);
     if(el){
       const dr=d.getBoundingClientRect(),r=el.getBoundingClientRect();
       target=d.scrollTop+(r.top-dr.top)-(Number(a.offset)||0);
@@ -8284,9 +8352,11 @@ function _appRowKeys(rows){ /* v354: one pass; the old key recomputed
 }
 function _appRowKey(r,rows){ return _appRowKeys(rows||[r]).get(r); }
 let _capturePlaceCache=null;
-function captureAppPlace(){
+function captureAppPlace(force){
   const _now=Date.now();
-  if(_capturePlaceCache&&_now-_capturePlaceCache.at<500)
+  if(!force&&_capturePlaceCache&&_now-_capturePlaceCache.at<500
+    &&Math.abs((window.scrollY||0)-(_capturePlaceCache.place?.homeY||0))<=2
+    &&Math.abs(($("#sideViewBody")?.scrollTop||0)-(_capturePlaceCache.place?.sideY||0))<=2)
     return _capturePlaceCache.place;
   try{
     const rowEls=[...document.querySelectorAll("#app .hrow,#app .people-row")];
@@ -8406,11 +8476,11 @@ function armAppPlaceRestore(p){
   _appPlaceTimer=setTimeout(stop,15000);
 }
 document.addEventListener("visibilitychange",()=>{
-  if(document.hidden){ _bgPlace=captureAppPlace(); }
+  if(document.hidden){ _bgPlace=captureAppPlace(true); }
   else if(_bgPlace){ const p=_bgPlace; _bgPlace=null; armAppPlaceRestore(p); }
 });
-window.addEventListener("pagehide",()=>{ _bgPlace=captureAppPlace(); });
-document.addEventListener("freeze",()=>{ _bgPlace=captureAppPlace();
+window.addEventListener("pagehide",()=>{ _bgPlace=captureAppPlace(true); });
+document.addEventListener("freeze",()=>{ _bgPlace=captureAppPlace(true);
   if(typeof saveNavNow==="function") saveNavNow(); });
 window.addEventListener("pageshow",e=>{
   if(e.persisted&&_bgPlace){ const p=_bgPlace; _bgPlace=null; armAppPlaceRestore(p); }
@@ -8510,7 +8580,7 @@ function saveNavNow(closed){
           titleAr,titleArV,stageStatus,iso,dateLabel,venue,year,type,why,_headline,
           originalTitle,relTitle,relYear,relType,imdbId,poster,genres,stage}; })(),
       moreOpen:!!window.__mmzMoreOpen,
-      place:captureAppPlace(),
+      place:captureAppPlace(true),
       frames};
     const empty=!snap.view&&!snap.drawer&&!frames.length&&!snap.search
       &&!snap.where&&!snap.show&&!snap.news&&!snap.moreOpen&&snap.homeScroll<40;
@@ -8737,7 +8807,12 @@ function scheduleResumeWork(source){
      first, then update/feeds/sync/reminders/posters staggered
      through the idle queue by stillness. */
   scheduleIdleWork("resume-attention",()=>{
-    try{ visibleDirect({force:true}); ensureGenres(); }catch{}
+    try{ document.querySelectorAll("img[data-poster-title]").forEach(img=>{
+      if(img.complete&&img.naturalWidth){ img.classList.add("loaded");
+        if(window.__mmzPresentPoster) window.__mmzPresentPoster(img); }
+      else if(window.__mmzPosterKnown&&window.__mmzPosterKnown(img.currentSrc||img.src)){
+        img.loading="eager"; try{img.fetchPriority="high";}catch{} } });
+      visibleDirect({force:true}); ensureGenres(); }catch{}
   },{delay:250,gap:350});
   scheduleIdleWork("resume-link",()=>resumePendingLink(),{delay:500,gap:350});
   setTimeout(()=>checkUpdate(false,{resume:true}),1500);
@@ -8799,6 +8874,7 @@ function render(){
   const focusSave=(ae&&ae.id&&/INPUT|TEXTAREA/.test(ae.tagName))
     ?{id:ae.id,value:ae.value,start:ae.selectionStart,end:ae.selectionEnd}:null;
   const prevScrollY=window.scrollY||0;
+  const prevAnchor=(typeof captureScrollAnchor==="function")?captureScrollAnchor():null;
   const prevDrawer=$("#drawer"), prevDrawerScroll=prevDrawer?prevDrawer.scrollTop:0;
   /* v105 (Ahmad 23:11): «لما بدخل في الاعدادات وب scroll down
      الاعدادات بتتقفل وبيطلع الصفحة الرئيسية». Every render()
@@ -8831,6 +8907,13 @@ function render(){
     const i=prevRowCounts.get(k0)||0; prevRowCounts.set(k0,i+1);
     prevRows.set(k0+"|"+i,r.scrollLeft); });
   const appEl=$("#app"), prevAppH=appEl?appEl.offsetHeight:0;
+  const prevPosterPool=new Map();
+  if(appEl) appEl.querySelectorAll("img[data-poster-title]").forEach(img=>{
+    if(!img.complete||!img.naturalWidth) return;
+    const k=[img.dataset.posterTitle||"",img.dataset.posterYear||"",
+      img.dataset.posterType||"",window.__mmzPosterCanon(img.currentSrc||img.src||"")].join("|");
+    if(!prevPosterPool.has(k)) prevPosterPool.set(k,[]);
+    prevPosterPool.get(k).push(img); });
   const watched=state.movies.filter(m=>m.status==="watched");
   const rated=state.movies.filter(m=>m.rating);
   const avg=rated.length?(rated.reduce((a,m)=>a+m.rating,0)/rated.length).toFixed(1):"—";
@@ -8911,6 +8994,14 @@ function render(){
       if(sh&&sh.parentElement!==det) det.appendChild(sh);
       document.querySelectorAll(bdId).forEach(el=>{ if(el!==bd) el.remove(); });
     } }
+  /* v359: full render (resume feeds/sync/background) discarded every
+     decoded poster node; transplant loaded nodes verbatim so known
+     art never re-decodes/placeholders on return. */
+  if(prevPosterPool.size) document.querySelectorAll("#app img[data-poster-title]").forEach(img=>{
+    const k=[img.dataset.posterTitle||"",img.dataset.posterYear||"",
+      img.dataset.posterType||"",window.__mmzPosterCanon(img.currentSrc||img.src||"")].join("|");
+    const q=prevPosterPool.get(k);
+    if(q&&q.length){ const old=q.shift(); old.classList.add("loaded"); img.replaceWith(old); } });
   purgeExcludedCards(); /* v150: preserved side-view node can never keep an excluded card */
   mmzGuard("wire",()=>wire());
   fieldSave.forEach((v,k)=>{ const el=document.getElementById(k)
@@ -8943,7 +9034,9 @@ function render(){
     });
   };
   restoreScrollNow();
+  if(prevAnchor&&typeof restoreScrollAnchor==="function") restoreScrollAnchor(prevAnchor);
   requestAnimationFrame(()=>{ restoreScrollNow();
+    if(prevAnchor&&typeof restoreScrollAnchor==="function") restoreScrollAnchor(prevAnchor);
     if(!bootSectionsPending&&appEl) appEl.style.minHeight=""; });
   setTimeout(()=>{ if(!bootSectionsPending&&appEl) appEl.style.minHeight=""; },900);
   const d=$("#drawer");
@@ -8998,17 +9091,23 @@ const hrowKey=r=>{ const sec=r.closest("section");
   const head=r.previousElementSibling;
   return (sec?.id||"")+"|"+(head?head.textContent.trim().slice(0,60):""); };
 function captureHomeReturn(){
-  homeReturn={y:window.scrollY||0,
-    rows:new Map([...document.querySelectorAll(".hrow")].map(r=>[hrowKey(r),r.scrollLeft]))};
+  const counts=new Map(),rows=new Map();
+  document.querySelectorAll(".hrow").forEach(r=>{ const k=hrowKey(r);
+    const i=counts.get(k)||0; counts.set(k,i+1); rows.set(k+"|"+i,r.scrollLeft); });
+  homeReturn={y:window.scrollY||0,rows,
+    anchor:(typeof captureScrollAnchor==="function")?captureScrollAnchor():null};
 }
 function restoreHomeReturn(){
   if(!homeReturn||state.drawer) return;
-  const {y,rows}=homeReturn; homeReturn=null;
+  const {y,rows,anchor}=homeReturn; homeReturn=null;
   const apply=()=>{
     if(Math.abs((window.scrollY||0)-y)>1) window.scrollTo({top:y,behavior:"instant"});
-    document.querySelectorAll(".hrow").forEach(r=>{
-      const v=rows.get(hrowKey(r));
+    const counts=new Map();
+    document.querySelectorAll(".hrow").forEach(r=>{ const k=hrowKey(r);
+      const i=counts.get(k)||0; counts.set(k,i+1);
+      const v=rows.get(k+"|"+i)??rows.get(k);
       if(v&&Math.abs(r.scrollLeft-v)>1) r.scrollLeft=v; });
+    if(anchor&&typeof restoreScrollAnchor==="function") restoreScrollAnchor(anchor);
   };
   apply(); requestAnimationFrame(apply);
 }
@@ -10915,8 +11014,13 @@ function applyRating(title,year,type,n,anchorBtn){
    history pop — cancelled instantly if the user scrolls. */
 function captureRatePlace(){
   const side=document.querySelector("#sideViewBody");
-  return {y:window.scrollY||0,sideY:side?side.scrollTop:0,
-    rows:[...document.querySelectorAll(".hrow")].map(r=>r.scrollLeft)};
+  const counts=new Map(),rows=new Map();
+  document.querySelectorAll(".hrow").forEach(r=>{
+    const sec=r.closest("section"); const head=r.previousElementSibling;
+    const k=(sec?.id||"")+"|"+(head?head.textContent.trim().slice(0,60):"");
+    const i=counts.get(k)||0; counts.set(k,i+1); rows.set(k+"|"+i,r.scrollLeft); });
+  return {y:window.scrollY||0,sideY:side?side.scrollTop:0,rows,
+    anchor:(typeof captureScrollAnchor==="function")?captureScrollAnchor():null};
 }
 function restoreRatePlace(place){
   if(!place) return;
@@ -10929,8 +11033,14 @@ function restoreRatePlace(place){
     if(Math.abs((window.scrollY||0)-place.y)>1) window.scrollTo({top:place.y,behavior:"instant"});
     const side=document.querySelector("#sideViewBody");
     if(side&&Math.abs(side.scrollTop-place.sideY)>1) side.scrollTop=place.sideY;
-    document.querySelectorAll(".hrow").forEach((r,i)=>{
-      if(place.rows[i]&&Math.abs(r.scrollLeft-place.rows[i])>1) r.scrollLeft=place.rows[i]; });
+    const counts=new Map();
+    document.querySelectorAll(".hrow").forEach(r=>{
+      const sec=r.closest("section"); const head=r.previousElementSibling;
+      const k=(sec?.id||"")+"|"+(head?head.textContent.trim().slice(0,60):"");
+      const i=counts.get(k)||0; counts.set(k,i+1);
+      const v=place.rows instanceof Map?place.rows.get(k+"|"+i):place.rows?.[i];
+      if(v&&Math.abs(r.scrollLeft-v)>1) r.scrollLeft=v; });
+    if(place.anchor&&typeof restoreScrollAnchor==="function") restoreScrollAnchor(place.anchor);
   };
   apply(); requestAnimationFrame(apply);
   setTimeout(apply,80); setTimeout(apply,220); setTimeout(apply,420);
@@ -11503,9 +11613,12 @@ try{ const _exact=store.get("poster-exact-v289",{});
     if(v&&v.url){ window.__mmzPosterLoaded.add(k);
       window.__mmzPosterExact.set(k,{url:v.url,w:v.w||0}); }
   const _origReg=window.__mmzPosterRegister; let _exactTimer=null;
+  const _flushExact=()=>{ clearTimeout(_exactTimer); try{
+      store.set("poster-exact-v289",Object.fromEntries(window.__mmzPosterExact)); }catch{} };
   window.__mmzPosterRegister=(url,w)=>{ _origReg(url,w);
-    clearTimeout(_exactTimer); _exactTimer=setTimeout(()=>{ try{
-      store.set("poster-exact-v289",Object.fromEntries(window.__mmzPosterExact)); }catch{} },800); };
+    clearTimeout(_exactTimer); _exactTimer=setTimeout(_flushExact,800); };
+  document.addEventListener("visibilitychange",()=>{ if(document.hidden) _flushExact(); });
+  window.addEventListener("pagehide",_flushExact);
 }catch{}
 const animePosterTrusted=u=>!!u&&!posterPrintCover(u)
   &&(/s4\.anilist\.co/i.test(u)||animePosterVerified.has(posterCanon(u)));
@@ -11917,10 +12030,17 @@ const posterImg=(title,cls,movie)=>{
   const u=window.__mmzPosterShownFor(title,movie?.year||"",movie?.type||"",posterFor(title,movie),_imdb);
   if(!u) return "";
   if(posterGateHold(title,movie,u)) return ""; /* every posterImg class gated v339 */
-  const exact=window.__mmzPosterBest(u,500); /* exact decoded file >= card width: memory-cache instant */
+  /* v359 (Ahmad: posters loaded since session start reload on
+     leave/return): exact reuse demanded naturalWidth>=500, but the
+     card srcset legitimately decodes the 342w file — redraw/resume
+     then minted a NEW 500w src+srcset, lazy, unloaded: placeholder
+     + fresh decode of art already seen. The exact decoded file at
+     ANY width is the seen art: reuse it verbatim, eager+sync,
+     .loaded from first paint. Only genuinely new art loads. */
+  const exact=window.__mmzPosterBest(u,0);
   const known=!!exact;
-  const eager=posterEagerBudget-->0; /* first viewport only; IO promotes near posters */
-  return `<img class="${cls}${known?" loaded":""}" style="object-fit:contain;object-position:center" src="${esc(exact||posterSized(u,500))}"${exact?"":posterSrcset(u)} alt="ملصق ${esc(title)}" loading="${eager?"eager":"lazy"}" ${eager?'fetchpriority="high"':""} decoding="async" referrerpolicy="no-referrer"${posterCors(u)} data-poster-title="${esc(title)}" data-poster-year="${esc(movie?.year||"")}" data-poster-type="${esc(movie?.type||"")}" data-poster-imdb="${esc(_imdb)}" data-poster-original="${esc(movie?.originalTitle||"")}" onload="this.classList.add('loaded')" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`;};
+  const eager=known||posterEagerBudget-->0;
+  return `<img class="${cls}${known?" loaded":""}" style="object-fit:contain;object-position:center" src="${esc(exact||posterSized(u,500))}"${exact?"":posterSrcset(u)} alt="ملصق ${esc(title)}" loading="${eager?"eager":"lazy"}" ${eager?'fetchpriority="high"':""} decoding="${known?"sync":"async"}" referrerpolicy="no-referrer"${posterCors(u)} data-poster-title="${esc(title)}" data-poster-year="${esc(movie?.year||"")}" data-poster-type="${esc(movie?.type||"")}" data-poster-imdb="${esc(_imdb)}" data-poster-original="${esc(movie?.originalTitle||"")}" onload="this.classList.add('loaded')" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`;};
 try{ if(!store.get("poster-en-v170",false)){ let ch=false;
   NON_ENGLISH_ORIGINALS.forEach(t=>{ if(posterCache[t]){ delete posterCache[t]; ch=true; } });
   if(ch) store.set("posters",posterCache); store.set("poster-en-v170",true); } }catch{}
