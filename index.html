@@ -69,7 +69,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=359" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=360" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -4904,6 +4904,27 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
 #detail .scoregrid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important}
 #detail .scoregrid>*{width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;transform:none!important;box-sizing:border-box!important}
 
+/* v360 seamless boot splash (Ahmad 2026-12-30 14:18): the shell
+   used to sit inside padded main over the app's brown/black body
+   gradients, and the opaque flat-navy icon square showed against
+   the radial shell. It is now a true edge-to-edge fixed layer;
+   the icon's own navy corners are feathered away with a radial
+   mask whose opaque core fully contains the complete logo, top M
+   peaks and near glow, so no square, frame or cut edge can show.
+   Skeleton pill/cards removed: one quiet progress line instead.
+   Boot failure/retry markup and timers are untouched. */
+html:has(#mmzShell),body:has(#mmzShell){background:#04122e!important;background-image:none!important}
+#mmzShell{position:fixed!important;inset:0!important;z-index:99990!important;width:100%!important;height:100vh!important;height:100dvh!important;min-height:100dvh!important;box-sizing:border-box!important;margin:0!important;padding:calc(24px + env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;overflow:hidden!important;background:radial-gradient(115% 68% at 50% 38%,#0b2249 0%,#071a3a 42%,#04122e 68%,#04122e 100%)!important}
+#mmzShell .mmz-shell-logo{display:block;width:min(208px,56vw);height:auto;-webkit-mask-image:radial-gradient(circle farthest-corner at 50% 50%,#000 0 48%,transparent 70%);mask-image:radial-gradient(circle farthest-corner at 50% 50%,#000 0 48%,transparent 70%);filter:drop-shadow(0 16px 30px rgba(0,0,0,.38)) drop-shadow(0 0 24px rgba(232,179,75,.14))}
+#mmzShell .mmz-shell-name{margin-top:2px;font-family:Georgia,serif;font-size:34px;font-weight:900;letter-spacing:.08em;line-height:1;color:#e8b34b}
+#mmzShell .mmz-shell-sub{margin-top:7px;padding-left:.34em;font-size:10.5px;font-weight:800;letter-spacing:.34em;color:#93aacd}
+#mmzShell .mmz-shell-rule{margin-top:16px;width:118px;height:3px;border-radius:999px;background:linear-gradient(90deg,transparent,#e8b34b 38%,#c81e2b 72%,transparent)}
+#mmzShellMsg{color:#c7d7ef;font-size:13.5px;font-weight:700;line-height:1.7;margin-top:14px;max-width:min(92vw,440px)}
+#mmzShell .mmz-shell-progress{margin-top:18px;width:148px;height:3px;border-radius:999px;overflow:hidden;background:rgba(147,170,205,.18)}
+#mmzShell .mmz-shell-progress i{display:block;width:42%;height:100%;border-radius:inherit;background:linear-gradient(90deg,transparent,#e8b34b,#fff0bd,transparent);animation:mmzShellProgress 1.35s ease-in-out infinite}
+@keyframes mmzShellProgress{0%{transform:translateX(150%)}100%{transform:translateX(-260%)}}
+@media (prefers-reduced-motion:reduce){#mmzShell .mmz-shell-progress i{animation:none;width:100%;opacity:.75}}
+
 </style>
 
 
@@ -4911,18 +4932,14 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
 <body>
 <div id="mmzPtr" role="status" aria-live="polite"><span class="ptr-spin" aria-hidden="true"><span class="mmz-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20.5 3.5v4h-4"/></svg></span></span><span id="mmzPtrText">اسحب للتحديث</span></div>
 <main id="app"><!-- v101 instant shell: visible before app.js downloads/parses, replaced by the first render. Never a blank page. -->
-<div id="mmzShell" style="min-height:100dvh;box-sizing:border-box;margin:0 auto;padding:16dvh 18px 24px;text-align:center;background:radial-gradient(120% 72% at 50% 36%,#0a2148 0%,#061736 46%,#04122e 72%)" role="status" aria-label="جارٍ تحميل MMZ">
-<img src="icon-512-v358.png" alt="" width="176" height="176" style="width:min(176px,52vw);height:auto;filter:drop-shadow(0 18px 34px rgba(0,0,0,.45)) drop-shadow(0 0 26px rgba(232,179,75,.16))">
-<div dir="ltr" style="margin-top:13px;font-family:Georgia,serif;font-size:34px;font-weight:900;letter-spacing:.08em;line-height:1;color:#e8b34b">MMZ</div>
-<div dir="ltr" style="margin-top:6px;padding-left:.34em;font-size:10.5px;font-weight:800;letter-spacing:.34em;color:#93aacd">MY MOVIE ZONE</div>
-<div aria-hidden="true" style="margin:14px auto 0;width:118px;height:3px;border-radius:999px;background:linear-gradient(90deg,transparent,#e8b34b 38%,#c81e2b 72%,transparent)"></div>
-<div id="mmzShellMsg" style="color:#c7d7ef;font-size:13.5px;font-weight:700;margin-top:13px">جارٍ التحميل…</div>
-<div aria-hidden="true" style="margin:24px auto 0;max-width:420px;display:grid;gap:11px">
-<div style="height:46px;border-radius:999px;border:1px solid rgba(232,179,75,.16);background:linear-gradient(160deg,#241c35,#14101f);animation:mmzShellPulse 1.2s ease-in-out infinite"></div>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
-<div style="height:168px;border-radius:18px;border:1px solid rgba(232,179,75,.14);background:linear-gradient(165deg,#211a30,#120e1c);animation:mmzShellPulse 1.2s .15s ease-in-out infinite"></div>
-<div style="height:168px;border-radius:18px;border:1px solid rgba(232,179,75,.14);background:linear-gradient(165deg,#211a30,#120e1c);animation:mmzShellPulse 1.2s .3s ease-in-out infinite"></div>
-</div></div></div></main>
+<div id="mmzShell" role="status" aria-label="جارٍ تحميل MMZ">
+<img class="mmz-shell-logo" src="icon-512-v358.png" alt="" width="208" height="208">
+<div class="mmz-shell-name" dir="ltr">MMZ</div>
+<div class="mmz-shell-sub" dir="ltr">MY MOVIE ZONE</div>
+<div class="mmz-shell-rule" aria-hidden="true"></div>
+<div id="mmzShellMsg">جارٍ التحميل…</div>
+<div class="mmz-shell-progress" aria-hidden="true"><i></i></div>
+</div></main>
 <dialog id="detail"></dialog>
 <script>
 /* v342 boot root (Ahmad 2026-12-29 17:04, stage storage-preload,
@@ -4965,6 +4982,8 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
   function fail(explicit){
     if(window.__mmzBooted||shown) return;
     shown=true; clearTimeout(slowTimer); clearTimeout(failTimer);
+    var progress=document.querySelector("#mmzShell .mmz-shell-progress");
+    if(progress) progress.style.display="none";
     var m=document.getElementById("mmzShellMsg");
     if(!m||!document.getElementById("mmzShell")){
       m=document.createElement("div"); m.id="mmzShellMsg";
@@ -4987,6 +5006,7 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
     m.append(msg,dg,document.createElement("br"),wait,document.createElement("br"),rb);
     wait.addEventListener("click",function(){
       shown=false;
+      if(progress) progress.style.display="";
       m.innerHTML=""; m.textContent="جارٍ التحميل… بياناتك محفوظة، لا تغلق التطبيق.";
       armTimers();
     });
@@ -5046,7 +5066,7 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
     if(loaded) return; loaded=true; appTries++;
     window.__mmzStage="app-download";
     var s=document.createElement("script");
-    s.src="app.js?v=359";
+    s.src="app.js?v=360";
     s.onload=function(){ if(!window.__mmzBooted) window.__mmzStage="app-parse"; };
     s.onerror=function(){
       /* One in-place cache-bust retry on an EXPLICIT load error.
@@ -5054,7 +5074,7 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
       if(appTries<2){
         loaded=false;
         var r=document.createElement("script");
-        r.src="app.js?v=359&retry="+Date.now(); appTries++;
+        r.src="app.js?v=360&retry="+Date.now(); appTries++;
         r.onload=function(){ if(!window.__mmzBooted) window.__mmzStage="app-parse"; };
         r.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
         document.body.appendChild(r); return;

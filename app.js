@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v359-2026-12-30";
+const VERSION = "v360-2026-12-30";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -3722,7 +3722,7 @@ try{ const _cv=localStorage.getItem("mmz-cache-version");
          their full 7-day TTL across every scoring fix. The cache
          key bumps with the ranker (v3, form gates) and the old
          key is purged here so it can never resurrect. */
-      "related-cache-v2","related-cache-v3",
+      "related-cache-v2","related-cache-v3","related-cache-v4","related-cache-v5",
       /* 2026-12-28 (Ahmad screenshots v295: Bad Day/Violent Night/
          Ted Lasso still barred, Chef/Ted ratings still —): poster
          seals/bands/exact registry and the ratings cache were NOT
@@ -3730,7 +3730,7 @@ try{ const _cv=localStorage.getItem("mmz-cache-version");
          broken versions trapped the device across every update.
          Invalidate them with the version; user data untouched,
          known feed art still paints, visible ratings refetch. */
-      "poster-canon-v278","poster-blur-v288","poster-bands-v289","poster-exact-v289","posters","ratings-cache",
+      "poster-canon-v278","poster-blur-v288","poster-bands-v289","poster-exact-v289","posters", /* v360: ratings-cache is protected fetched data (v141) — purging it every version made loaded ratings vanish and reload from scratch after update/return; entry epoch v358 heals absent states without deleting values */
       /* every poster attempt/verified/shape/english gate too: leaving
          poster-variant-try + poster-verified-v179 behind kept barred
          art verified and retry-blocked across the update */
@@ -3765,6 +3765,22 @@ const _hydrateIdb=()=>{ _idbOpen().then(db=>{ if(!db){
       ["awards-cache","awardsCache","awards",()=>awardsSection],
       ["onthisday-cache","onThisDayCache","onday",()=>onThisDaySection]];
     const tx0=db.transaction("kv","readonly"), os0=tx0.objectStore("kv");
+    /* v360 (Ahmad: loaded ratings refresh/delete then load from
+       start on leave/return): ratings-cache hydrates FIRST by
+       targeted get, like feed snapshots — it used to wait for the
+       idle full merge (1.2-2.5s+), so first paint showed «…» and
+       scheduleRtLb refetched values already on device. Merge then
+       repaint rows in place; no fetch for known values. */
+    try{ const rq=os0.get("ratings-cache");
+      rq.onsuccess=()=>{ try{ const raw=rq.result;
+        if(typeof raw!=="string") return;
+        const data=JSON.parse(raw);
+        if(data&&typeof data==="object"&&typeof ratingsCache!=="undefined"){
+          for(const [kk,vv] of Object.entries(data))
+            if(!(kk in ratingsCache)) ratingsCache[kk]=vv;
+          if(typeof repaintHydratedRatings==="function")
+            requestAnimationFrame(()=>repaintHydratedRatings());
+        } }catch{} }; }catch{}
     feedKeys.forEach(([k,fk,sec,fn])=>{ if(_idbWritten.has(k)) return;
       const rq=os0.get(k);
       rq.onsuccess=()=>{ try{ const raw=rq.result;
@@ -3803,7 +3819,7 @@ const _hydrateIdb=()=>{ _idbOpen().then(db=>{ if(!db){
         personPages126:typeof personCache!=="undefined"?personCache:null,
         episodes127:typeof episodesCache!=="undefined"?episodesCache:null,
         "avail-cache":typeof availCache!=="undefined"?availCache:null,
-        "related-cache-v4":typeof relatedCache!=="undefined"?relatedCache:null,
+        "related-cache-v6":typeof relatedCache!=="undefined"?relatedCache:null,
         "poster-canon-v278":typeof posterVariantCheckedAt!=="undefined"?posterVariantCheckedAt:null,
         "poster-blur-v288":typeof posterBlurDecisions!=="undefined"?posterBlurDecisions:null};
       const setCaches={};
@@ -4329,7 +4345,7 @@ let dataVersion=0;
    pruning them wholesale made every rating «—» and synopses
    «غير متاحة» after an update/quota squeeze (Pluto/Brooklyn).
    Only truly rebuildable caches prune; protected ones only trim. */
-const MMZ_CACHE_KEYS=["posters","releases-cache","news-cache","news-article-cache","trending-cache","awards-cache","boxoffice-cache","onthisday-cache","tr-cache","personPages126","titlePeople170","episodes127","proxy-health","avail-cache","ratings-cache","titleInfo","reviews-cache-v4","related-cache-v4","genre-feed"];
+const MMZ_CACHE_KEYS=["posters","releases-cache","news-cache","news-article-cache","trending-cache","awards-cache","boxoffice-cache","onthisday-cache","tr-cache","personPages126","titlePeople170","episodes127","proxy-health","avail-cache","ratings-cache","titleInfo","reviews-cache-v4","related-cache-v6","genre-feed"];
 const MMZ_USER_KEYS=["movies","diary","sync","custom-lists","accounts","not-for-me","top4","reminders","following","profile-name","profile-avatar","profile-avatar-removed-at","genre-prefs","watched-set","removed-titles","known-titles","watched-registry","unwatched-titles","backup","recs","sync-targets","location","share-public","share-list","onboarded","proxy-url","search-history","list-prefs","name-prompt-dismissed","library-migration-v21","watchlist-imports","pending-link","opened-sync","install-banner-dismissed","download","show-sync-badge","auto-apply","last-export","installment-alerts","nav-v151","rev","diary-deleted","following-deleted","prefs-meta","show-sync-badge"];
 /* No caps, no budgets, no pruning. This only migrates any legacy
    localStorage duplicate into IndexedDB; it never deletes or
@@ -6077,8 +6093,23 @@ function appendCardsOnly(ul,items,render,opts={}){
     shownAfter:logicalShownCount(ul)};
 }
 function armLoadSentinel(sentinel){
-  try{ if(sentinel&&window.__mmzPageObserver)
-    window.__mmzPageObserver.observe(sentinel); }catch{}
+  try{ if(!sentinel) return;
+    /* The list scrolls inside #sideViewBody/#detail, not the window:
+       a viewport-root observer's rootMargin is clipped by that
+       container, so prefetch never fired before the dead bottom.
+       Observe against the real scroll root, 1400px ahead. */
+    const root=sentinel.closest("#sideViewBody,#detail")||null;
+    const map=window.__mmzPageObservers||(window.__mmzPageObservers=new WeakMap());
+    const key=root||document;
+    let ob=map.get(key);
+    if(!ob){ ob=new IntersectionObserver(es=>{
+        es.forEach(e=>{ if(e.isIntersecting){ ob.unobserve(e.target);
+          window.__mmzGrowList?.(e.target.dataset.loadSentinel); } });
+      },{root:root||null,rootMargin:"1400px 0px"});
+      map.set(key,ob); }
+    window.__mmzPageObserver=ob;
+    if(!sentinel.dataset.feedPaused) ob.observe(sentinel);
+  }catch{}
 }
 function bindLoadMore(section,key,growFn){
   const btn=section?.querySelector(`[data-load-more="${key}"]`);
@@ -10519,6 +10550,8 @@ function persistRatingsCache(){
     return store.set("ratings-cache",ratingsCache);
 }
 const _ratingsInflight=new Map();
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) try{persistRatingsCache();}catch{} });
+window.addEventListener("pagehide",()=>{ try{persistRatingsCache();}catch{} });
 const RATING_SOURCES=["imdb","rt","lb"];
 const _ratingRetryAt=new Map(), _ratingBusy=new Set();
 const ratingIdentityKey=(title,year,type)=>posterIdentityKey(title,year,type||"movie");
@@ -11270,7 +11303,12 @@ function paintRatings(title,year,source=null,opts={}){
       const key=cell.dataset.rateService;
       if(serviceOf&&key!==serviceOf) return;
       const val=ratingCellText(key,title,year,r), b=cell.querySelector("[data-rate-value]");
-      const shown=val.replace(/^★/,""); if(b&&b.textContent!==shown) b.textContent=shown;
+      const shown=val.replace(/^★/,"");
+      /* v360 monotonic: a shown numeric value never regresses to
+         «…»/«—» on redraw/resume/renewal; only a newer numeric
+         value replaces it in place. */
+      const shownNumeric=b&&/\d/.test(b.textContent||"");
+      if(b&&b.textContent!==shown&&!(shownNumeric&&!/\d/.test(shown))) b.textContent=shown;
       const label=key==="imdb"?"IMDb من 10":key==="rottentomatoes"?"Rotten Tomatoes":"Letterboxd من 5";
       const _al=label+": "+val;
       if(cell.getAttribute("aria-label")!==_al) cell.setAttribute("aria-label",_al);
@@ -11345,6 +11383,16 @@ function paintRatings(title,year,source=null,opts={}){
   });
 }
 
+/* v360: hydrated known ratings repaint every visible row in
+   place — value only, no fetch, no ellipsis reset. */
+function repaintHydratedRatings(){
+  const seen=new Set();
+  document.querySelectorAll("[data-ratings-title]").forEach(row=>{
+    const t=row.dataset.ratingsTitle,y=row.dataset.ratingsYear||"";
+    const k=t+"|"+y; if(seen.has(k)) return; seen.add(k);
+    paintRatings(t,y?Number(y):null);
+  });
+}
 /* Ratings fetch failed with loading tiles on screen: settle them
    once to the honest unknown, same size, never a stuck «جارٍ». */
 function finalizeDetailRatings(title,year,sources=null){
@@ -11547,7 +11595,7 @@ const posterVariantTriedAt=(()=>{ const v=store.get("poster-variant-try",{});
 const posterVariantFresh=(title,year,type)=>{
   const v=posterVariantCheckedAt[posterIdentityKey(title,year,type)];
   return !!v&&typeof v==="object"&&v.epoch===POSTER_POLICY_EPOCH; };
-const POSTER_POLICY_EPOCH="2026-12-30-v358-no-barred-fan-art"; /* v358: barred fan/book art seals heal; session freeze still prevents in-session swap */ /* v346: recency alone never proves official (Harry Potter book-cover upload); old seals never protect it, session freeze still prevents in-session swap */ /* seals/attempts from before content-bounds measuring never protect padded/barred art */
+const POSTER_POLICY_EPOCH="2026-12-30-v360-full-heals-blur-seal"; /* v360: old blur seals never block a later proven full poster */ /* v358: barred fan/book art seals heal; session freeze still prevents in-session swap */ /* v346: recency alone never proves official (Harry Potter book-cover upload); old seals never protect it, session freeze still prevents in-session swap */ /* seals/attempts from before content-bounds measuring never protect padded/barred art */
 const posterVariantRetryDue=(title,year,type)=>{
   const v=posterVariantTriedAt[posterIdentityKey(title,year,type)];
   if(!v||v.epoch!==POSTER_POLICY_EPOCH) return true; /* tries recorded before TMDB went live never block healing */
@@ -11569,13 +11617,29 @@ const markPosterVariantTried=(title,year,type,retryMs)=>{
    frame-true. Failure/unknown/ambiguity never seals blur.
    Sealed for 30 days (a full variant published later still
    heals), presentation stable meanwhile — no oscillation. */
-const POSTER_BLUR_EPOCH="2026-12-28-blur-proof-v2"; /* v2 heals seals made before every source had settled */
+const POSTER_BLUR_EPOCH="2026-12-30-blur-proof-v360"; /* v360 heals seals made before a full variant existed/was found */
 const posterBlurDecisions=(()=>{ const v=store.get("poster-blur-v288",{});
   return v&&typeof v==="object"&&!Array.isArray(v)?v:{}; })();
-const posterBlurDecision=(title,year,type,url)=>{
+const posterBlurSeal=(title,year,type,url)=>{
   const e=posterBlurDecisions[posterIdentityKey(title,year,type)];
-  return e&&e.epoch===POSTER_BLUR_EPOCH&&Date.now()-(e.at||0)<30*864e5
-    &&(!url||e.url===posterCanon(url))?e:null; };
+  return e&&(!url||e.url===posterCanon(url))?e:null; };
+/* v360 (Violent Night 2 barred+blur across sessions while TMDB
+   held a full 2000x3000 and Letterboxd a full 1000x1500): a blur
+   seal is proof about THEN, not forever. It still paints the
+   known art instantly (no placeholder/disappearance), but it is
+   only FRESH proof for 24h; an old-epoch or day-old seal is due
+   one visible re-decision, so a full variant published/found
+   later heals on the next cold open. Session freeze still bars
+   any visible swap in front of Ahmad. */
+const POSTER_BLUR_FRESH_MS=24*3600e3;
+const posterBlurDecision=(title,year,type,url)=>posterBlurSeal(title,year,type,url);
+const posterBlurFresh=(title,year,type,url)=>{
+  const e=posterBlurSeal(title,year,type,url);
+  return !!e&&e.epoch===POSTER_BLUR_EPOCH
+    &&Date.now()-(e.at||0)<POSTER_BLUR_FRESH_MS; };
+const posterBlurRecheckDue=(title,year,type,url)=>{
+  const e=posterBlurSeal(title,year,type,url);
+  return !!e&&!posterBlurFresh(title,year,type,url); };
 const markPosterBlurDecision=(title,year,type,url,band)=>{
   posterBlurDecisions[posterIdentityKey(title,year,type)]
     ={url:posterCanon(url),band,at:Date.now(),epoch:POSTER_BLUR_EPOCH};
@@ -12359,8 +12423,8 @@ async function fetchPoster(title,year,type,opts={}){
      full-content variant anywhere for this exact art — return it
      without re-deciding (no oscillation) until the 30-day seal
      expires or the file breaks (bypass). */
-  if(hit&&!bypass.has(posterCanon(hit))&&posterBlurDecision(title,year,type,hit))
-    return hit;
+  if(hit&&!bypass.has(posterCanon(hit))&&posterBlurFresh(title,year,type,hit))
+    return hit; /* day-old/old-epoch blur proof re-decides: full heals */
   /* provisional non-authority art does not end the lookup: the
      canonical authority decides, once, before first paint */
   const fetchKey=posterIdentityKey(title,year,type)+"|"+[...bypass].sort().join(",")+(opts.shapeOnly?"|shape":""); /* one decision owner per work+bypass set: verify/plain must never race to different winners */
@@ -12466,6 +12530,35 @@ async function fetchPoster(title,year,type,opts={}){
         markPosterVariantChecked(title,year,type,band,m?.width||0,chosen);
         posterCache[posterIdentityKey(title,year,type)]=chosen; schedulePosterCacheSave();
         markPosterVerified(title,year,type); return chosen; }
+      /* v360 content-bounds chase: the server band is the FILE
+         ratio (TMDB aspect / Letterboxd crop), but the client
+         measures actual pixels. A 2:3 file with baked padding
+         reads barred here while the server called it full, and
+         pickServerPoster never offered the other full source.
+         Chase the alternate identity-guarded source once and
+         seal only a measured full winner. */
+      if(band!=null&&band>0.012&&!anim){
+        const altSource=/a\.ltrbxd\.com/i.test(chosen)?"tmdb":"letterboxd";
+        try{
+          const aj=await fetchProxyJson(
+            `${base}/poster?title=${enc(title)}&year=${year||""}&type=${type||"movie"}&source=${altSource}${posterIdQuery}`,
+            12000,{attempts:1}).catch(()=>null);
+          const alt=aj?.poster&&posterCanon(aj.poster)!==posterCanon(chosen)
+            &&!bypass.has(posterCanon(aj.poster))
+            &&posterAllowed(title,aj.poster,{year,type})?aj.poster:null;
+          if(alt){
+            const am=await posterMeasure(alt);
+            if(am?.band!=null&&am.band<=0.012){
+              clearPosterBlurDecision(title,year,type);
+              markPosterVariantChecked(title,year,type,am.band,am.width||aj.width||0,alt);
+              posterCache[posterIdentityKey(title,year,type)]=alt; schedulePosterCacheSave();
+              markPosterVerified(title,year,type); return alt; }
+          }
+        }catch{}
+        /* Both guarded sources content-barred/unproven: retry
+           tomorrow, never seal blur on a file-ratio claim. */
+        markPosterVariantTried(title,year,type,POSTER_BLUR_FRESH_MS);
+        return hit||chosen; }
       markPosterVariantTried(title,year,type,3e5);
       /* identity-proven server pick that is no worse than the
          showing barred art paints now, unsealed: returning the
@@ -12805,8 +12898,8 @@ async function enrichPoster(m){
   /* v179: library art is provisional until identity-verified */
   const _vk=posterIdentityKey(m.title,m.year,m.type);
   const _embedded=m.poster&&POSTERS[m.title]&&posterCanon(m.poster)===posterCanon(POSTERS[m.title]);
-  if(m.poster&&posterBlurDecision(m.title,m.year,m.type,m.poster)){
-    paintPoster(m.title,m.poster,m.year,m.type); return; } /* sealed no-full-variant: blur fill, no re-decision */
+  if(m.poster&&posterBlurFresh(m.title,m.year,m.type,m.poster)){
+    paintPoster(m.title,m.poster,m.year,m.type); return; } /* fresh proven blur only; due seals re-decide */
   if(m.poster&&posterAllowed(m.title,m.poster,m)&&posterVerified.has(_vk)
     &&(posterVariantFresh(m.title,m.year,m.type)
        ||!posterVariantRetryDue(m.title,m.year,m.type))){
@@ -13173,9 +13266,9 @@ function visibleDirect(opts){
       if(!el.naturalWidth&&(el.currentSrc||el.src)) continue;
       const fileBand=(el.naturalWidth&&el.naturalHeight)?posterBand(el.naturalWidth/el.naturalHeight):null;
       const band=window.__mmzPosterBand?.get(posterCanon(el.currentSrc||el.src))??fileBand;
-      const blurSealed=!!posterBlurDecision(t,y,ty,el.currentSrc||el.src);
-      const barred=band!=null&&band>0.012&&!blurSealed;
-      const thin=band!=null&&band>0.004&&!blurSealed;
+      const blurFresh=posterBlurFresh(t,y,ty,el.currentSrc||el.src);
+      const barred=band!=null&&band>0.012&&!blurFresh;
+      const thin=band!=null&&band>0.004&&!blurFresh;
       if(!barred&&!thin&&band!=null) continue;
       addPoster(t,y,ty,el.dataset.posterImdb||null);
       continue; }
@@ -13362,7 +13455,7 @@ async function loadPosters(){
       /* Barred art re-enters once per policy epoch / retry window,
          never every pass: the same first barred cards used to refill
          the 6-slot queue forever and starve Bad Day/Ted Lasso. */
-      if(posterBlurDecision(t,y,ty,img.currentSrc||img.src)) continue; /* sealed blur: stable, no re-proof queue */
+      if(posterBlurFresh(t,y,ty,img.currentSrc||img.src)) continue; /* fresh blur proof only; due seals re-enter */
       if(posterVerified.has(k)&&posterVariantFresh(t,y,ty)&&!barred) continue;
       if(!posterVariantRetryDue(t,y,ty)) continue;
       const before=rawPosterFor(t,{year:y,type:ty});
@@ -16119,10 +16212,18 @@ function wireReviews(d,m){
    local genre fallback is work-only too. Cached 7 days (6h when
    honestly empty), fetched in background on detail open so it is
    ready before he scrolls there; paint preserves dialog scroll. */
-const relatedCache=store.get("related-cache-v4",{});
+const relatedCache=store.get("related-cache-v6",{});
 const _relatedInflight=new Map();
-const RELATION_AR={current:"العمل الحالي",prequel:"الجزء السابق له",sequel:"الجزء التالي له",
-  franchise:"من أجزاء السلسلة",side:"عمل جانبي من السلسلة",spinoff:"عمل مشتق من السلسلة",parent:"العمل الأصلي للسلسلة"};
+const RELATION_AR={current:"العمل الحالي",prequel:"يسبقه مباشرة",sequel:"يليه مباشرة",
+  franchise:"من أجزاء السلسلة",side:"عمل جانبي من السلسلة",spinoff:"عمل مشتق من السلسلة",parent:"العمل الأصلي للسلسلة",remake:"نسخة جديدة من العمل"};
+const PROVEN_RELATIONS=new Set(["prequel","sequel","franchise","side","spinoff","parent","remake"]);
+function franchiseWhy(x){
+  const base=RELATION_AR[x.relation]||RELATION_AR.franchise;
+  const order=x.orderIndex&&x.orderTotal>1?` · ${x.orderIndex} من ${x.orderTotal}`:"";
+  const side=!x.current&&x.relative==="before"&&x.relation==="franchise"?" · قبل هذا العمل"
+    :!x.current&&x.relative==="after"&&x.relation==="franchise"?" · بعد هذا العمل":"";
+  return base+side+order;
+}
 async function fetchRelatedFor(m){
   const k=infoKey(m);
   if(_relatedInflight.has(k)) return _relatedInflight.get(k);
@@ -16137,7 +16238,7 @@ async function fetchRelatedFor(m){
       franchise:Array.isArray(j.franchise)?j.franchise:[],
       similar:Array.isArray(j.similar)?j.similar:[],at:Date.now()};
     relatedCache[k]={at:Date.now(),data};
-    try{ store.set("related-cache-v4",relatedCache); }catch{}
+    try{ store.set("related-cache-v6",relatedCache); }catch{}
     return data;
   })();
   _relatedInflight.set(k,job);
@@ -16154,12 +16255,14 @@ function relatedCard(x,m,context){
     if(w.kind==="genres") return `يشبهه في: ${(w.genres||[]).map(g=>genreLabel(genreKeysOf([g])[0]||g)||g).join(" · ")}`;
     if(w.kind==="origin") return "من بلد ولغة العمل نفسهما";
     return ""; }).filter(Boolean).slice(0,2).join(" · ");
-  const why=context==="franchise"?(RELATION_AR[x.relation]||RELATION_AR.franchise)
+  const proven=PROVEN_RELATIONS.has(x.relation);
+  const effContext=context==="franchise"||proven?"franchise":context;
+  const why=effContext==="franchise"?franchiseWhy(x)
     :(evWhy||(shared.length?`يشبهه في: ${shared.map(g=>genreLabel(g)||g).join(" · ")}`:"من أقرب الأعمال لهذا العمل"));
   rememberTitleEvidence(x);
   return miniCard({title:x.title,year:x.year,type:x.type||"movie",
     imdb:x.imdbRating??metaFor(x.title).imdb,imdbRating:x.imdbRating??null,votes:x.votes??null,
-    releaseDate:x.releaseDate||null,stage:x.stage||null,kind:x.kind||null,why,context,
+    releaseDate:x.releaseDate||null,stage:x.stage||null,kind:x.kind||null,why,context:effContext,current:!!x.current,
     genres:x.genres?.length?x.genres:null,poster:x.poster||null,
     originalTitle:x.originalTitle||null,ext:x.imdbId?{imdb:x.imdbId}:null,imdbId:x.imdbId||null});
 }
@@ -16181,6 +16284,13 @@ function wireRelatedCards(d,box){
         state.notForMe=state.notForMe.filter(x=>x!==t);
         commitActionSave({"not-for-me":state.notForMe}); markRecsDirty(); }); });
     if(Math.abs(d.scrollTop-st)>1) d.scrollTop=st; });
+  box.querySelectorAll("[data-unhide]").forEach(b=>b.onclick=()=>{
+    state.notForMe=(state.notForMe||[]).filter(x=>x!==b.dataset.unhide);
+    commitActionSave({"not-for-me":state.notForMe}); markRecsDirty();
+    const card=b.closest("[data-card-title]");
+    if(card){ card.querySelector(".watched-badge")?.remove();
+      b.outerHTML=actBtn(`data-mini-add="${esc(card.dataset.cardTitle)}" data-mini-year="${esc(card.dataset.cardYear||"")}" data-mini-type="${esc(card.dataset.cardType||"movie")}"`,"➕","أضفه","btn-accent");
+      wireRelatedCards(d,box); } });
   box.querySelectorAll("[data-mark-watched],[data-unmark-watched]").forEach(b=>b.onclick=()=>{
     const card=b.closest("[data-card-title]"),st=d.scrollTop;
     const title=b.dataset.markWatched||b.dataset.unmarkWatched;
@@ -16242,17 +16352,22 @@ function paintRelated(d,m,data){
     wireRelatedCards(d,fBox);
   }else fBox.innerHTML="";
   const franchiseKeys=new Set(franchise.map(x=>normTitle(x.title)+"|"+(x.year||"")));
+  /* v360 (Ahmad 14:08): «ليس لي» hides from recommendations, but
+     a proven sequel/prequel/franchise part missing from the
+     franchise section (incomplete detection) stays in work
+     context with its relation label and state badges. */
   const similarFresh=(data?.similar||[]).filter(x=>x?.title
     &&!franchiseKeys.has(normTitle(x.title)+"|"+(x.year||""))
     &&normTitle(x.title)!==normTitle(m.title)
-    &&!isExcludedTitle(x.title,x.year,x.type||"movie",x)
-    &&!state.notForMe.includes(x.title.toLowerCase())
-    &&isReleasedTitle(x.title,x.year,x));
+    &&(PROVEN_RELATIONS.has(x.relation)
+      ||(!isExcludedTitle(x.title,x.year,x.type||"movie",x)
+        &&!state.notForMe.includes(x.title.toLowerCase())
+        &&isReleasedTitle(x.title,x.year,x))));
   const similarAll=frozenList(
     `similar|${workKey(m)}|${_detailGen}`,similarFresh,
-    {eligible:_recListEligible(x=>
-      !franchiseKeys.has(normTitle(x.title)+"|"+(x.year||""))
-      &&normTitle(x.title)!==normTitle(m.title))});
+    {eligible:x=>!!x?.title&&!franchiseKeys.has(normTitle(x.title)+"|"+(x.year||""))
+      &&normTitle(x.title)!==normTitle(m.title)
+      &&(PROVEN_RELATIONS.has(x.relation)||_recListEligible()(x))});
   const similar=similarAll.slice(0,12);
   const simKey="similar:"+workKey(m);
   if(similar.length){
@@ -18111,6 +18226,7 @@ function fetchGenreFeed(key,nextPage){
   if(_genreFeedInflight.has(key)) return _genreFeedInflight.get(key);
   const job=(async()=>{
     const entry=genreFeedEntry(key);
+    const _wasError=!!entry._error;
     entry._fresh=0; entry._error=false; entry._cursorAdvanced=false;
     if(entry.loading) return entry; /* healed on read; defensive */
     if(!nextPage&&entry.items.length&&Date.now()-entry.at<7*864e5)
@@ -18120,7 +18236,7 @@ function fetchGenreFeed(key,nextPage){
     const revalidating=!nextPage&&entry.items.length&&!!beforeCursor;
     entry.loading=true;
     try{
-      const retryBust=!!(entry._error||entry._cursorStalled);
+      const retryBust=_wasError||!!entry._cursorStalled;
       const j=await fetchProxyJson(proxyBase()+"/genre?key="+enc(key)
         +(nextPage&&beforeCursor?"&after="+enc(beforeCursor):""),
         14000,{attempts:1,cacheBust:retryBust,foreground:true});
@@ -18220,7 +18336,7 @@ function genreSection(){
   </section>`;
 }
 const RELEASE_ISO={"Avengers: Doomsday":"2026-12-18","Ray Gunn":"2026-12-18","The Debut":"2026-12-11","Bad Day":"2026-12-11","Violent Night 2":"2026-12-04","La Bola Negra":"2026-12-02","The Man with the Bag":"2026-12-02","Dune: Part Three":"2026-12-18","Behemoth!":"2026-12-04","Tender Loving Care":"2026-12-04","Ink":"2026-12-11","In Waves":"2026-12-11","King":"2026-12-24","Artificial":"2026-12-25","Werwulf":"2026-12-25","Look Back":"2026-12-30","Children of Blood and Bone":"2027-01-15","Love & War":"2027-01-21","The Rescue":"2027-01-29","Ice Age: Boiling Point":"2027-02-05","Wife and Dog":"2027-02-01","Panic Carefully":"2027-04-09"};
-function miniCard({title,year,type,imdb,imdbRating,votes,releaseDate,stage,kind,why,venue,hideWatched,trailer,context,genres,poster,posterBand,posterBlur,posterWidth,rt,rtKind,lb,originalTitle,ext,imdbId,format,chart,countries,languages,origin}){
+function miniCard({title,year,type,imdb,imdbRating,votes,releaseDate,stage,kind,why,venue,hideWatched,trailer,context,genres,poster,posterBand,posterBlur,posterWidth,rt,rtKind,lb,originalTitle,ext,imdbId,format,chart,countries,languages,origin,current}){
   /* v138 permanent gate at render: no recommendation surface can
      paint a watched/library title, whatever cache built the row.
      His own want row (context own) and Top4 are intentional. */
@@ -18229,6 +18345,7 @@ function miniCard({title,year,type,imdb,imdbRating,votes,releaseDate,stage,kind,
   const lib=libByTitle(title,year);
   const inLib=!!lib||inLibraryTitle(title,null,year);
   const watched=isWatchedTitle(title,year);
+  const notForMe=(state.notForMe||[]).includes(String(title).toLowerCase());
   const evidence=rememberTitleEvidence({title,year,type,imdb,imdbRating,votes,releaseDate,stage,kind,
     genres,poster,originalTitle,ext,imdbId,countries,languages,origin,chart});
   const rs=releaseState(title,year,{...(lib||{}),...(evidence||{}),
@@ -18248,6 +18365,15 @@ function miniCard({title,year,type,imdb,imdbRating,votes,releaseDate,stage,kind,
     actions=released
       ?`${watchedBtn(title,year,type)}${removeBtn}`
       :`${remindBtn}${showOrPending}${removeBtn}`;
+  }else if(context==="franchise"){ /* record list first: current/
+       not-for-me/in-library/unreleased state must never be hidden
+       behind the generic library branches below */
+    const head=current?actBtn(`disabled data-current-work="1"`,"◎","العمل الحالي")
+      :notForMe?actBtn(`data-unhide="${esc(String(title).toLowerCase())}"`,"🚫","ليس لي — إلغاء","",`إلغاء «ليس لي» عن ${esc(title)}`)
+      :inLib?actBtn(`disabled data-inlib-title="${esc(title)}" data-inlib-year="${esc(year||"")}" data-inlib-type="${esc(type||"movie")}"`,"✓","في قائمتك")
+      :actBtn(`data-mini-add="${esc(title)}" data-mini-year="${esc(year||"")}" data-mini-type="${esc(type)}"`,"➕","أضفه","btn-accent");
+    actions=released?head+watchedBtn(title,year,type)
+      :head+remindBtn+showOrPending;
   }else if(context==="top4"||(inLib&&watched)){
     actions=`${watchedBtn(title,year,type,lib)}`;
   }else if(inLib){ /* in his watchlist, shown elsewhere */
@@ -18256,8 +18382,6 @@ function miniCard({title,year,type,imdb,imdbRating,votes,releaseDate,stage,kind,
       :`${actBtn(`disabled data-inlib-title="${esc(title)}" data-inlib-year="${esc(year||"")}" data-inlib-type="${esc(type||"movie")}"`,"✓","في قائمتك")}${remindBtn}${showOrPending}`;
   }else if(!released){ /* unreleased suggestion / franchise installment */
     actions=`${actBtn(`data-mini-add="${esc(title)}" data-mini-year="${esc(year||"")}" data-mini-type="${esc(type)}"`,"➕","أضفه","btn-accent")}${remindBtn}${showOrPending}`;
-  }else if(context==="franchise"){ /* installment: stays, no «ليس لي» */
-    actions=`${actBtn(`data-mini-add="${esc(title)}" data-mini-year="${esc(year||"")}" data-mini-type="${esc(type)}"`,"➕","أضفه","btn-accent")}${watchedBtn(title,year,type)}`;
   }else{ /* recommendation / discovery / section — not his yet */
     actions=`${actBtn(`data-mini-add="${esc(title)}" data-mini-year="${esc(year||"")}" data-mini-type="${esc(type)}"`,"➕","أضفه","btn-accent")}${hideWatched?"":watchedBtn(title,year,type)}${actBtn(`data-not-for-me="${esc(title)}"`,"🚫","ليس لي","",`ليس لي: ${esc(title)}`)}`;
   }
@@ -18278,7 +18402,7 @@ function miniCard({title,year,type,imdb,imdbRating,votes,releaseDate,stage,kind,
   return `<li class="mini" data-rec-context="${context||"rec"}" data-card-title="${esc(title)}" data-card-year="${esc(year||"")}" data-card-type="${esc(type||"movie")}" data-card-imdb="${esc(imdbId||ext?.imdb||lib?.ext?.imdb||"")}">
     <button type="button" class="mini-poster" data-open-title="${esc(title)}" data-open-year="${esc(year||"")}" data-open-type="${esc(type||"movie")}" aria-label="صفحة ${esc(title)}" style="border:0;padding:0;cursor:pointer;background:linear-gradient(165deg,${hue(title)},#120e1a 135%)">
       <span class="mini-fall font-display" dir="${tdir}" style="font-size:14px">${titleHtml(displayTitle(title))}</span>
-      ${posterImg(title,"pimg",{...(lib||{}),year,type,genres:genres?.length?genres:lib?.genres,poster:showPoster,posterBand,posterBlur,posterWidth,imdbId:imdbId||ext?.imdb||lib?.ext?.imdb||null,ext:ext||lib?.ext||null,originalTitle:originalTitle||lib?.originalTitle||null,releaseDate:releaseDate||lib?.releaseDate||null})}${isWatchedTitle(title,year)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
+      ${posterImg(title,"pimg",{...(lib||{}),year,type,genres:genres?.length?genres:lib?.genres,poster:showPoster,posterBand,posterBlur,posterWidth,imdbId:imdbId||ext?.imdb||lib?.ext?.imdb||null,ext:ext||lib?.ext||null,originalTitle:originalTitle||lib?.originalTitle||null,releaseDate:releaseDate||lib?.releaseDate||null})}${isWatchedTitle(title,year)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:context==="franchise"&&notForMe?`<span class="watched-badge">${actIcon("ban")}ليس لي</span>`:""}
     </button>
     <button type="button" class="mini-title" dir="${tdir}" data-open-title="${esc(title)}" data-open-year="${esc(year||"")}" data-open-type="${esc(type||"movie")}" style="background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0">${titleHtml(displayTitle(title))}</button>
     <span class="mini-meta">${displayTypeAr(title,type,{genres,originalTitle:originalTitle||evidence?.originalTitle,year,countries:countries||lib?.countries||evidence?.countries,languages:languages||lib?.languages||evidence?.languages,origin:origin||evidence?.origin,chart:chart||evidence?.chart,format})}${year?` · <span dir="ltr">${year}</span>`:""}${venue==="streaming"?" · 📺 بثّ":venue==="cinema"?" · 🎟️ سينما":""}</span>
@@ -23053,8 +23177,13 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
      a page of only duplicates/excluded titles chases the next
      cursor pages (bounded) until eligible titles append, the feed
      truly ends, or it fails honestly with a manual retry. */
-  const _growInFlight=new Map();
-  const _feedPaused=new Set();
+  /* One grow owner across every wire() call: per-wire closures let
+     a sentinel job and a button job run concurrently (or a press
+     return a stuck job from an older closure silently). */
+  const _growState=window.__mmzGrowState||(window.__mmzGrowState=
+    {inflight:new Map(),paused:new Set(),autoBatches:new Map()});
+  const _growInFlight=_growState.inflight;
+  const _feedPaused=_growState.paused;
   const listInfoFor=key=>{
     if(key==="stats"&&state.statsList){
       const sl=state.statsList, prefs=listPrefs();
@@ -23186,6 +23315,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     }else{
       lm.dataset.feedPaused="1";
       try{ window.__mmzPageObserver?.unobserve(lm); }catch{}
+      if(mode==="loading") delete lm.dataset.feedPaused;
     }
   };
   const appendListPage=(key,info,target)=>{
@@ -23197,7 +23327,10 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     return out;
   };
   const grow=(key,opts={})=>{
-    if(_growInFlight.has(key)) return _growInFlight.get(key);
+    if(_growInFlight.has(key)){
+      if(opts.manual){ const info=listInfoFor(key);
+        if(info?.ul) updateLoadMore(key,info,logicalShownCount(info.ul),"loading",1); }
+      return _growInFlight.get(key); }
     const job=(async()=>{
       let info=listInfoFor(key);
       if(!info||!info.ul){
@@ -23250,7 +23383,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
          hold hundreds of duplicates/excluded titles before the next
          eligible batch, and stopping at 6 read as a dead button.
          Sentinel auto-load stays bounded at 6, then pauses honestly. */
-      const maxPages=opts.manual?20:6;
+      const maxPages=20; /* scroll auto-load chases as far as a press */
       for(let page=0;page<maxPages;page++){
         _growPage=page+1;
         updateLoadMore(key,info,shown,"loading",_growPage,
@@ -23277,14 +23410,31 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       info=listInfoFor(key)||info;
       shown=logicalShownCount(info.ul);
       if(appended>0){
-        _feedPaused.delete(key);
+        _feedPaused.delete(key); _growState.autoBatches.delete(key);
         updateLoadMore(key,info,shown);
         idleLater(()=>loadPosters(),400);
-      }else if(info.hasNext){
+      }else if(info.hasNext&&failed){
         _feedPaused.add(key);
-        updateLoadMore(key,info,shown,failed?"retry":"paused");
+        updateLoadMore(key,info,shown,"retry");
+      }else if(info.hasNext){
+        /* 20 cursor pages of only duplicates/excluded titles is not
+           a dead end for a scrolling user: keep chasing automatically
+           while the sentinel is near the bottom (cursor advances each
+           page, feed is finite); the button stays a fallback only. */
+        const batches=(_growState.autoBatches.get(key)||0)+1;
+        _growState.autoBatches.set(key,batches);
+        updateLoadMore(key,info,shown,"loading",_growPage,
+          Math.floor((Date.now()-_growT0)/1000));
+        if(batches<=6) setTimeout(()=>{ _growInFlight.delete(key);
+          grow(key,{manual:opts.manual}); },350);
+        else { _feedPaused.add(key);
+          updateLoadMore(key,info,shown,"paused"); }
       }else updateLoadMore(key,info,shown);
-    })().finally(()=>_growInFlight.delete(key));
+    })().catch(()=>{ try{ const info=listInfoFor(key);
+        if(info?.ul){ _feedPaused.add(key);
+          updateLoadMore(key,info,logicalShownCount(info.ul),"retry"); } }catch{} })
+      .finally(()=>{ if(!_growState.autoBatches.get(key)
+        ||_growState.autoBatches.get(key)>6) _growInFlight.delete(key); });
     _growInFlight.set(key,job);
     return job;
   };
@@ -23325,16 +23475,8 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
   root.querySelectorAll("[data-load-more]").forEach(b=>b.onclick=()=>grow(b.dataset.loadMore,{manual:true}));
   root.querySelectorAll("[data-home-full]").forEach(b=>b.onclick=()=>
     openViewAll(b.dataset.homeFull,b.dataset.homeFull==="watchedAll"?"شاهدته 👁":"مكتبتي"));
-  if(root===document&&window.__mmzPageObserver) window.__mmzPageObserver.disconnect();
-  if("IntersectionObserver" in window){
-    if(root===document||!window.__mmzPageObserver)
-      window.__mmzPageObserver=new IntersectionObserver(es=>{
-        es.forEach(e=>{ if(e.isIntersecting){ window.__mmzPageObserver.unobserve(e.target);
-          grow(e.target.dataset.loadSentinel); } });
-      },{rootMargin:"600px"});
-    root.querySelectorAll("[data-load-sentinel]").forEach(el=>{
-      if(!el.dataset.feedPaused) window.__mmzPageObserver.observe(el); });
-  }
+  if("IntersectionObserver" in window)
+    root.querySelectorAll("[data-load-sentinel]").forEach(el=>armLoadSentinel(el));
   pruneLongLists(root);
   /* Anchors: smooth to section under sticky bar, no jump/reload. */
   root.querySelectorAll('a[href^="#"]').forEach(a=>a.onclick=e=>{
