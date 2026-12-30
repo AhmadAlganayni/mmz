@@ -69,7 +69,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=356" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=357" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -4587,7 +4587,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    inside the source, so the face is enlarged without being cut in
    half. Missing-photo fallback is the same gold circle; the
    person-page hero still shows the whole rectangular photo. */
-.person-photo{position:relative!important;display:block!important;overflow:hidden!important;border-radius:50%!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.72))!important;box-sizing:border-box!important;background:radial-gradient(circle at 35% 30%,#3a2c12,#171126 72%)!important;isolation:isolate!important;flex:0 0 auto!important}
+.person-photo{position:relative!important;display:block!important;overflow:hidden!important;contain:layout paint style!important;border-radius:50%!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.72))!important;box-sizing:border-box!important;background:radial-gradient(circle at 35% 30%,#3a2c12,#171126 72%)!important;isolation:isolate!important;flex:0 0 auto!important}
 .person-photo::after{content:""!important;position:absolute!important;inset:0!important;border-radius:50%!important;box-shadow:inset 0 0 0 1px rgba(255,215,106,.22),inset 0 -18px 28px rgba(4,10,28,.28)!important;z-index:2!important;pointer-events:none!important}
 /* Specificity root (Ahmad 2026-12-27 23:23 screenshots: every
    cast photo skewed, black crescent, vertical seam): the older
@@ -4602,7 +4602,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
 .director-chip .person-photo{width:52px!important;height:52px!important;flex-basis:52px!important}
 .person-photo.person-pending::before{content:""!important;position:absolute!important;inset:18%!important;border-radius:50%!important;background:radial-gradient(circle at 50% 38%,rgba(255,215,106,.5) 0 18%,transparent 19%),radial-gradient(ellipse at 50% 88%,rgba(255,215,106,.34) 0 34%,transparent 35%)!important;opacity:.75!important;z-index:0!important}
 .person-photo>img.person-pending-img{opacity:0!important}
-.person-photo>img.person-ready-img{opacity:1!important;transition:opacity .18s ease!important}
+.person-photo>img.person-ready-img{opacity:1!important;transition:none!important} /* v357: reveal is already centred; an opacity transition per circle is paint work during scroll */
 @media(prefers-reduced-motion:reduce){.person-photo>img.person-ready-img{transition:none!important}}
 .director-chip{min-height:64px!important}
 .person-photo.person-fall{display:flex!important;align-items:center!important;justify-content:center!important;color:#ffd76a!important;background:radial-gradient(circle at 35% 30%,#4a3714,#171126 74%)!important}
@@ -5013,7 +5013,7 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
     if(loaded) return; loaded=true; appTries++;
     window.__mmzStage="app-download";
     var s=document.createElement("script");
-    s.src="app.js?v=356";
+    s.src="app.js?v=357";
     s.onload=function(){ if(!window.__mmzBooted) window.__mmzStage="app-parse"; };
     s.onerror=function(){
       /* One in-place cache-bust retry on an EXPLICIT load error.
@@ -5021,7 +5021,7 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
       if(appTries<2){
         loaded=false;
         var r=document.createElement("script");
-        r.src="app.js?v=356&retry="+Date.now(); appTries++;
+        r.src="app.js?v=357&retry="+Date.now(); appTries++;
         r.onload=function(){ if(!window.__mmzBooted) window.__mmzStage="app-parse"; };
         r.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
         document.body.appendChild(r); return;
