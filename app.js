@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v360-2026-12-30";
+const VERSION = "v361-2026-12-30";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -3723,18 +3723,17 @@ try{ const _cv=localStorage.getItem("mmz-cache-version");
          key bumps with the ranker (v3, form gates) and the old
          key is purged here so it can never resurrect. */
       "related-cache-v2","related-cache-v3","related-cache-v4","related-cache-v5",
-      /* 2026-12-28 (Ahmad screenshots v295: Bad Day/Violent Night/
-         Ted Lasso still barred, Chef/Ted ratings still —): poster
-         seals/bands/exact registry and the ratings cache were NOT
-         in this purge, so decisions and empty ratings made by older
-         broken versions trapped the device across every update.
-         Invalidate them with the version; user data untouched,
-         known feed art still paints, visible ratings refetch. */
-      "poster-canon-v278","poster-blur-v288","poster-bands-v289","poster-exact-v289","posters", /* v360: ratings-cache is protected fetched data (v141) — purging it every version made loaded ratings vanish and reload from scratch after update/return; entry epoch v358 heals absent states without deleting values */
-      /* every poster attempt/verified/shape/english gate too: leaving
-         poster-variant-try + poster-verified-v179 behind kept barred
-         art verified and retry-blocked across the update */
-      "poster-variant-try","poster-verified-v179","poster-shape-v275","poster-en-checked","poster-anime-verified","poster-en-v170","syn-ratings-v170"]);
+      /* v361 (Ahmad close/open: Ted Lasso placeholder, then barred
+         art; ratings ellipsis): poster caches, canon/blur seals,
+         measured bands, exact decoded registry, verified/attempt
+         records and ratings-cache are PROTECTED fetched data.
+         A version update must never delete them and force every
+         known poster/rating to load from zero. Stale proof heals
+         by epoch/freshness (poster policy + blur epochs, ratings
+         entry version): known full/blur art and numeric ratings
+         paint instantly, stale barred/absent proof re-decides in
+         the foreground, and only a stronger decision replaces it. */
+      ]);
     for(let i=0;i<localStorage.length;i++){ const lk=localStorage.key(i);
       if(lk&&lk.startsWith("mmz-")&&/^(personPages\d*|titlePeople\d*|episodes\d*)$/.test(lk.slice(4))) _purge.add(lk.slice(4)); }
     ["personPages126","titlePeople170","episodes127"].forEach(k=>_purge.add(k));
@@ -3781,6 +3780,49 @@ const _hydrateIdb=()=>{ _idbOpen().then(db=>{ if(!db){
           if(typeof repaintHydratedRatings==="function")
             requestAnimationFrame(()=>repaintHydratedRatings());
         } }catch{} }; }catch{}
+    /* v361 process-kill/close-open: poster identity caches hydrate
+       by targeted get with ratings/feeds, not in the idle full
+       merge. Canon/blur/bands/exact already preload; posters +
+       verified/attempt sets arriving 1.2s late left known cards
+       placeholder/barred while the decision re-ran from zero. */
+    try{ const posterKeys=["posters","poster-verified-v179",
+        "poster-variant-try","poster-en-checked",
+        "poster-anime-verified","poster-shape-v275"];
+      let posterHydrateT=0;
+      const posterHydrated=()=>{ clearTimeout(posterHydrateT);
+        posterHydrateT=setTimeout(()=>{ try{
+          if(typeof repaintHydratedPosters==="function")
+            requestAnimationFrame(()=>repaintHydratedPosters());
+          if(typeof visibleDirect==="function") visibleDirect({force:true});
+        }catch{} },60); };
+      posterKeys.forEach(k=>{ if(_idbWritten.has(k)) return;
+        const rq=os0.get(k);
+        rq.onsuccess=()=>{ try{ const raw=rq.result;
+          if(typeof raw!=="string"||_idbWritten.has(k)) return;
+          if((_legacyLocalWins||localStorage.getItem("mmz-idb-fallback-"+k))
+            &&localStorage.getItem("mmz-"+k)) return;
+          _idbMem.set(k,raw); const data=JSON.parse(raw);
+          if(k==="posters"&&data&&typeof data==="object"
+             &&typeof posterCache!=="undefined"){
+            for(const [kk,vv] of Object.entries(data))
+              if(!(kk in posterCache)) posterCache[kk]=vv;
+          }else if(k==="poster-variant-try"&&data&&typeof data==="object"
+             &&typeof posterVariantTriedAt!=="undefined"){
+            for(const [kk,vv] of Object.entries(data))
+              if(!(kk in posterVariantTriedAt)) posterVariantTriedAt[kk]=vv;
+          }else if(Array.isArray(data)){
+            const set=k==="poster-verified-v179"
+              ?(typeof posterVerified!=="undefined"?posterVerified:null)
+              :k==="poster-en-checked"
+              ?(typeof posterEnChecked!=="undefined"?posterEnChecked:null)
+              :k==="poster-anime-verified"
+              ?(typeof animePosterVerified!=="undefined"?animePosterVerified:null)
+              :null;
+            if(set) data.forEach(v=>set.add(v));
+          }
+          posterHydrated();
+        }catch{} }; });
+    }catch{}
     feedKeys.forEach(([k,fk,sec,fn])=>{ if(_idbWritten.has(k)) return;
       const rq=os0.get(k);
       rq.onsuccess=()=>{ try{ const raw=rq.result;
@@ -3821,6 +3863,7 @@ const _hydrateIdb=()=>{ _idbOpen().then(db=>{ if(!db){
         "avail-cache":typeof availCache!=="undefined"?availCache:null,
         "related-cache-v6":typeof relatedCache!=="undefined"?relatedCache:null,
         "poster-canon-v278":typeof posterVariantCheckedAt!=="undefined"?posterVariantCheckedAt:null,
+        "poster-variant-try":typeof posterVariantTriedAt!=="undefined"?posterVariantTriedAt:null,
         "poster-blur-v288":typeof posterBlurDecisions!=="undefined"?posterBlurDecisions:null};
       const setCaches={};
       try{ setCaches["poster-verified-v179"]=posterVerified; }catch{}
@@ -10554,6 +10597,33 @@ document.addEventListener("visibilitychange",()=>{ if(document.hidden) try{persi
 window.addEventListener("pagehide",()=>{ try{persistRatingsCache();}catch{} });
 const RATING_SOURCES=["imdb","rt","lb"];
 const _ratingRetryAt=new Map(), _ratingBusy=new Set();
+const VISIBLE_RATING_FAILED_MS=5000;
+const _visibleRatingRetryTimers=new Map();
+function scheduleVisibleRatingRetry(item,source){
+  if(!item?.title||!source) return;
+  const k=ratingRetryKey(source,item.title,item.year,item.type);
+  if(_visibleRatingRetryTimers.has(k)) return;
+  const c=ratingsCacheEntry(item.title,item.year,item.type)||{};
+  const fails=c.sourceFails?.[source]||0;
+  const delay=fails>=3?60e3:fails>=2?15e3:VISIBLE_RATING_FAILED_MS;
+  const timer=setTimeout(()=>{ _visibleRatingRetryTimers.delete(k);
+    try{
+      if(document.hidden||!navigator.onLine){
+        scheduleVisibleRatingRetry(item,source); return; }
+      const t=normTitle(canonTitle(item.title));
+      const row=[...document.querySelectorAll(
+        `[data-ratings-title=${JSON.stringify(t)}]`)]
+        .find(r=>!item.year||!r.dataset.ratingsYear
+          ||Number(r.dataset.ratingsYear)===Number(item.year));
+      if(!row) return; /* no longer displayed: no background chase */
+      const r=row.getBoundingClientRect(),vh=window.innerHeight||800;
+      if(r.bottom<-240||r.top>vh+240) return;
+      if(typeof enqueueRatingsAttention==="function")
+        enqueueRatingsAttention([{...item,tier:0,dist:0,need:[source]}]);
+    }catch{}
+  },delay);
+  _visibleRatingRetryTimers.set(k,timer);
+}
 const ratingIdentityKey=(title,year,type)=>posterIdentityKey(title,year,type||"movie");
 const ratingRetryKey=(source,title,year,type)=>source+"|"+ratingIdentityKey(title,year,type);
 function ratingSourceDue(source,title,year,type,opts={}){
@@ -10568,8 +10638,8 @@ function ratingSourceDue(source,title,year,type,opts={}){
     /* v357: pre-v357 absent could be a parse miss sealed by slug
        alone (A Bug's Life LB). Foreground visible/detail retries
        it after 60s; background keeps its long absent cadence. */
-    const absentMs=(c.v||0)<358&&opts.foreground
-      ?Math.min(opts.absentMs??30*60e3,60e3)
+    const absentMs=(c.v||0)<361&&opts.foreground
+      ?Math.min(opts.absentMs??30*60e3,VISIBLE_RATING_FAILED_MS)
       :(opts.absentMs??30*60e3);
     return age>absentMs;
   }
@@ -10620,7 +10690,7 @@ function applyRatingSourceResult(item,source,result,opts={}){
   if(complete){ c.checked=Date.now(); delete c.partialAt; }
   else { c.checked=Math.min(c.checked||0,Date.now()-25*60e3);
     c.partialAt=Date.now(); }
-  c.v=358; ratingsCache[k]=c; aliasRatingsEntry(title,year,type,c);
+  c.v=361; ratingsCache[k]=c; aliasRatingsEntry(title,year,type,c);
   const lib=libByTitle(title,year);
   let libChanged=false;
   if(lib){
@@ -10631,7 +10701,7 @@ function applyRatingSourceResult(item,source,result,opts={}){
     if(c.ext){ const before=JSON.stringify(lib.ext||{});
       lib.ext={...(lib.ext||{}),...c.ext};
       if(JSON.stringify(lib.ext)!==before) libChanged=true; }
-    lib.rtLbChecked=Date.now(); lib.rtLbV=358;
+    lib.rtLbChecked=Date.now(); lib.rtLbV=361;
   }
   const retryK=ratingRetryKey(source,title,year,type);
   if(state==="present") _ratingRetryAt.delete(retryK);
@@ -10749,7 +10819,7 @@ async function fetchRatingsForOnce(title,year,type,imdbId,detail,opts={}){
        and missing vote counts chase only those sources. */
     const c=ratingsCacheEntry(title,year,type,src0)||{};
     missing=missing.filter(source=>
-      c.sourceStates?.[source]!=="absent"
+      !(c.sourceStates?.[source]==="absent"&&(c.v||0)>=361)
       ||mergedRatings(title,year,src0)[source]!=null);
   }
   if(missing.length){
@@ -11276,10 +11346,14 @@ function ratingCellText(key,title,year,r,src){
   if(val!=="—") return val;
   const source=key==="rottentomatoes"?"rt":key==="letterboxd"?"lb":"imdb";
   const c=ratingsCacheEntry(title,year,src?.type,src)||{};
-  const provenAbsent=c.sourceStates?.[source]==="absent"&&(c.v||0)>=358;
+  const provenAbsent=c.sourceStates?.[source]==="absent"&&(c.v||0)>=361;
   const settledFailed=c.sourceStates?.[source]==="failed"
     &&(c.sourceFails?.[source]||0)>=2;
   return provenAbsent||settledFailed?"—":"…";
+}
+function ratingAbsentProven(title,year,source){
+  const c=ratingsCacheEntry(title,year)||{};
+  return c.sourceStates?.[source]==="absent"&&(c.v||0)>=361;
 }
 function ratingsRow(title,imdb,year,src){
   const r=mergedRatings(title,year,src,imdb); /* feed imdb is a seed, never an override */
@@ -11337,7 +11411,7 @@ function paintRatings(title,year,source=null,opts={}){
       const votes=r[cell.dataset.rateService==="imdb"?"imdbVotes":cell.dataset.rateService==="rottentomatoes"?"rtVotes":"lbVotes"];
       let sp=cell.querySelector(".rate-votes");
       if(!sp){ sp=document.createElement("span"); sp.className="rate-votes"; cell.appendChild(sp); }
-      sp.innerHTML=votes?esc(votesAr(votes)+" مقيّم"):val!=="—"?"&nbsp;":(ratingsCacheEntry(title,year)?.sourceStates?.[cell.dataset.rateService==="rottentomatoes"?"rt":cell.dataset.rateService==="letterboxd"?"lb":"imdb"]==="absent"?"غير مقيّم بعد":"تعذّر الجلب الآن");
+      sp.innerHTML=votes?esc(votesAr(votes)+" مقيّم"):val!=="—"?"&nbsp;":(ratingAbsentProven(title,year,cell.dataset.rateService==="rottentomatoes"?"rt":cell.dataset.rateService==="letterboxd"?"lb":"imdb")?"غير مقيّم بعد":"تعذّر الجلب الآن");
       cell.dataset.ratingsState="final";
     });
     if(!box.querySelector('[data-ratings-state="loading"]'))
@@ -11375,7 +11449,7 @@ function paintRatings(title,year,source=null,opts={}){
       const votes=r[cell.dataset.epRateService==="rottentomatoes"?"rtVotes":"lbVotes"];
       let sp=cell.querySelector(".rate-votes");
       if(!sp){ sp=document.createElement("span"); sp.className="rate-votes"; cell.appendChild(sp); }
-      sp.innerHTML=votes?esc(votesAr(votes)+" مقيّم"):val!=="—"?"&nbsp;":(ratingsCacheEntry(title,year)?.sourceStates?.[cell.dataset.rateService==="rottentomatoes"?"rt":cell.dataset.rateService==="letterboxd"?"lb":"imdb"]==="absent"?"غير مقيّم بعد":"تعذّر الجلب الآن");
+      sp.innerHTML=votes?esc(votesAr(votes)+" مقيّم"):val!=="—"?"&nbsp;":(ratingAbsentProven(title,year,cell.dataset.rateService==="rottentomatoes"?"rt":cell.dataset.rateService==="letterboxd"?"lb":"imdb")?"غير مقيّم بعد":"تعذّر الجلب الآن");
       cell.dataset.ratingsState="final";
     });
     if(!box.querySelector('[data-ratings-state="loading"]'))
@@ -11409,7 +11483,7 @@ function finalizeDetailRatings(title,year,sources=null){
       const hasValue=b&&b.textContent&&b.textContent!=="…"&&b.textContent!=="—";
       if(b&&!hasValue) b.textContent="—";
       const sp=cell.querySelector(".rate-votes");
-      if(sp) sp.innerHTML=hasValue?"&nbsp;":(ratingsCacheEntry(title,year)?.sourceStates?.[svc==="rottentomatoes"?"rt":svc==="letterboxd"?"lb":"imdb"]==="absent"?"غير مقيّم بعد":"تعذّر الجلب الآن");
+      if(sp) sp.innerHTML=hasValue?"&nbsp;":(ratingAbsentProven(title,year,svc==="rottentomatoes"?"rt":svc==="letterboxd"?"lb":"imdb")?"غير مقيّم بعد":"تعذّر الجلب الآن");
       cell.dataset.ratingsState="final";
     });
     if(!box.querySelector('[data-ratings-state="loading"]'))
@@ -11425,7 +11499,7 @@ function finalizeDetailRatings(title,year,sources=null){
       const hasValue=b&&b.textContent&&b.textContent!=="…"&&b.textContent!=="—";
       if(b&&!hasValue) b.textContent="—";
       const sp=cell.querySelector(".rate-votes");
-      if(sp) sp.innerHTML=hasValue?"&nbsp;":(ratingsCacheEntry(title,year)?.sourceStates?.[svc==="rottentomatoes"?"rt":svc==="letterboxd"?"lb":"imdb"]==="absent"?"غير مقيّم بعد":"تعذّر الجلب الآن");
+      if(sp) sp.innerHTML=hasValue?"&nbsp;":(ratingAbsentProven(title,year,svc==="rottentomatoes"?"rt":svc==="letterboxd"?"lb":"imdb")?"غير مقيّم بعد":"تعذّر الجلب الآن");
       cell.dataset.ratingsState="final";
     });
     if(!box.querySelector('[data-ratings-state="loading"]'))
@@ -11595,7 +11669,7 @@ const posterVariantTriedAt=(()=>{ const v=store.get("poster-variant-try",{});
 const posterVariantFresh=(title,year,type)=>{
   const v=posterVariantCheckedAt[posterIdentityKey(title,year,type)];
   return !!v&&typeof v==="object"&&v.epoch===POSTER_POLICY_EPOCH; };
-const POSTER_POLICY_EPOCH="2026-12-30-v360-full-heals-blur-seal"; /* v360: old blur seals never block a later proven full poster */ /* v358: barred fan/book art seals heal; session freeze still prevents in-session swap */ /* v346: recency alone never proves official (Harry Potter book-cover upload); old seals never protect it, session freeze still prevents in-session swap */ /* seals/attempts from before content-bounds measuring never protect padded/barred art */
+const POSTER_POLICY_EPOCH="2026-12-30-v361-protected-poster-cache"; /* v360: old blur seals never block a later proven full poster */ /* v358: barred fan/book art seals heal; session freeze still prevents in-session swap */ /* v346: recency alone never proves official (Harry Potter book-cover upload); old seals never protect it, session freeze still prevents in-session swap */ /* seals/attempts from before content-bounds measuring never protect padded/barred art */
 const posterVariantRetryDue=(title,year,type)=>{
   const v=posterVariantTriedAt[posterIdentityKey(title,year,type)];
   if(!v||v.epoch!==POSTER_POLICY_EPOCH) return true; /* tries recorded before TMDB went live never block healing */
@@ -11617,7 +11691,7 @@ const markPosterVariantTried=(title,year,type,retryMs)=>{
    frame-true. Failure/unknown/ambiguity never seals blur.
    Sealed for 30 days (a full variant published later still
    heals), presentation stable meanwhile — no oscillation. */
-const POSTER_BLUR_EPOCH="2026-12-30-blur-proof-v360"; /* v360 heals seals made before a full variant existed/was found */
+const POSTER_BLUR_EPOCH="2026-12-30-blur-proof-v361"; /* v360 heals seals made before a full variant existed/was found */
 const posterBlurDecisions=(()=>{ const v=store.get("poster-blur-v288",{});
   return v&&typeof v==="object"&&!Array.isArray(v)?v:{}; })();
 const posterBlurSeal=(title,year,type,url)=>{
@@ -11660,10 +11734,14 @@ try{ const _bands=store.get("poster-bands-v289",{});
     if(typeof v==="number") window.__mmzPosterBand.set(k,v);
   const _origSet=window.__mmzPosterBand.set.bind(window.__mmzPosterBand);
   let _bandTimer=null;
+  const _flushBands=()=>{ clearTimeout(_bandTimer); try{
+      store.set("poster-bands-v289",Object.fromEntries(window.__mmzPosterBand)); }catch{} };
+  window.__mmzFlushPosterBands=_flushBands;
   window.__mmzPosterBand.set=(k,v)=>{ const r=_origSet(k,v);
-    clearTimeout(_bandTimer); _bandTimer=setTimeout(()=>{ try{
-      store.set("poster-bands-v289",Object.fromEntries(window.__mmzPosterBand)); }catch{} },800);
+    clearTimeout(_bandTimer); _bandTimer=setTimeout(_flushBands,800);
     return r; };
+  document.addEventListener("visibilitychange",()=>{ if(document.hidden) _flushBands(); });
+  window.addEventListener("pagehide",_flushBands);
 }catch{}
 /* Background/process-kill return (Ahmad: every return posters are
    placeholders, then appear): the decoded-art registry was
@@ -12040,6 +12118,21 @@ let posterEagerBudget=4;
    and person photos are not work posters and stay outside. */
 const _posterGatePending=new Map(),_posterGateFailed=new Set();
 let _posterGateTimer=0;
+/* v361: /cards allows 25s, direct /poster 20s + alternate-source
+   chase 12s + pixel measures. A 12s gate released Ted Lasso's
+   barred art while the full decision was still in flight, then
+   session freeze kept it. The gate now follows the decision
+   itself: while queued/in flight it extends, with one hard cap
+   covering the whole chain; only settled failure releases. */
+const POSTER_GATE_DECISION_CAP_MS=65000;
+function posterDecisionInFlight(title,year,type){
+  const k=posterIdentityKey(title,year,type);
+  try{ for(const key of posterFetching.keys())
+    if(key.startsWith(k+"|")) return true; }catch{}
+  try{ if(_posterLane.queue.has(k)||_posterLane.inflight?.has(k))
+    return true; }catch{}
+  return false;
+}
 function posterGateDecided(title,movie,u){
   if(!u) return true;
   if(movie?.posterBand!=null&&posterCanon(movie.poster||u)===posterCanon(u)) return true;
@@ -12074,9 +12167,15 @@ function armPosterGate(title,movie,u){
        Unknown art keeps the short deadline; decided/full art
        never reaches here. */
     const _b=window.__mmzPosterBand?.get(posterCanon(u));
-    const timer=setTimeout(()=>releasePosterGate(title,movie?.year,movie?.type,true),
-      _b!=null&&_b>0.012?12000:3500);
-    _posterGatePending.set(k,{url:u,timer}); }
+    const armedAt=Date.now();
+    const tick=()=>{
+      const g=_posterGatePending.get(k); if(!g) return;
+      if(posterDecisionInFlight(title,movie?.year,movie?.type)
+         &&Date.now()-armedAt<POSTER_GATE_DECISION_CAP_MS){
+        g.timer=setTimeout(tick,1000); return; }
+      releasePosterGate(title,movie?.year,movie?.type,true); };
+    const timer=setTimeout(tick,_b!=null&&_b>0.012?12000:3500);
+    _posterGatePending.set(k,{url:u,timer,armedAt}); }
   clearTimeout(_posterGateTimer);
   _posterGateTimer=setTimeout(()=>{ try{ visibleDirect({force:true}); }catch{} },80); }
 function posterGateHold(title,movie,u){
@@ -12112,6 +12211,11 @@ const posterFetching=new Map();
 let posterCacheTimer=null;
 function schedulePosterCacheSave(){ clearTimeout(posterCacheTimer);
   posterCacheTimer=setTimeout(()=>{ store.set("posters",posterCache); },800); }
+const flushPosterCacheSave=()=>{ clearTimeout(posterCacheTimer);
+  try{ store.set("posters",posterCache); }catch{} };
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden) flushPosterCacheSave(); });
+window.addEventListener("pagehide",flushPosterCacheSave);
 /* 2026-12-27 missing animation posters (Ahmad screenshot: Monster
    House + Arthur and the Invisibles title-only in similar): the
    /related proxy enriches each work BY IMDb ID and returns its
@@ -12211,15 +12315,20 @@ const seedFeedCard=x=>{
     const seedState=(source,value,slug)=>{
       if(value!=null){ c.sourceStates[source]="present";
         c.sourceChecked[source]=Date.now(); }
-      else if(slug){ c.sourceStates[source]="absent";
-        c.sourceChecked[source]=Date.now(); } };
+      else if(slug&&!(c.sourceStates[source]==="absent"&&(c.v||0)>=361)){
+        /* v361: a slug/ID alone never proves a missing score.
+           Feed seed null is failed/unknown and due immediately on
+           a visible card, not absent for 30 minutes (Ted Lasso LB
+           ellipsis). Only explicit absentProven settles absent. */
+        c.sourceStates[source]="failed";
+        c.sourceChecked[source]=0; } };
     seedState("imdb",c.imdb,c.ext?.imdb);
     seedState("rt",c.rt,c.ext?.rottentomatoes);
     seedState("lb",c.lb,c.ext?.letterboxd);
     const complete=c.imdb!=null&&c.rt!=null&&c.lb!=null;
     c.checked=complete?Date.now():Math.max(c.checked||0,Date.now()-25*60e3);
     c.partial=!complete; if(c.partial)c.partialAt=Date.now(); else delete c.partialAt;
-    c.v=356;
+    c.v=361;
     /* client-paint root 2026-12-28 above v303 (Chef/Ted ratings «—»
        despite decided payload): seed stored under id:tt… while
        card paint reads title|year|type for non-library works.
@@ -12893,6 +13002,36 @@ function paintPoster(title,url,year,type){
     if(pb&&!pb.querySelector("img")){ pb.classList.add("has-poster"); pb.innerHTML=trailerPlayHtml(null,null,url); }
   }
 }
+function repaintHydratedPosters(){
+  const seen=new Set();
+  const paint=(title,year,type,imdb)=>{
+    if(!title) return;
+    const k=posterIdentityKey(title,year,type);
+    if(seen.has(k)) return; seen.add(k);
+    const u=rawPosterFor(title,{year,type});
+    if(u&&posterGateDecided(title,{year,type,imdbId:imdb||null},u)){
+      releasePosterGate(title,year,type,false);
+      paintPoster(title,u,year,type);
+    }
+  };
+  document.querySelectorAll("[data-open-title]").forEach(el=>{
+    if(el.querySelector("img[data-poster-title],img.pimg,img.libimg")) return;
+    paint(el.dataset.openTitle,Number(el.dataset.openYear)||null,
+      el.dataset.openType||"movie",el.dataset.cardImdb||null);
+  });
+  document.querySelectorAll("[data-card-title]").forEach(el=>{
+    if(el.querySelector("img[data-poster-title],img.pimg,img.libimg")) return;
+    paint(el.dataset.cardTitle,Number(el.dataset.cardYear)||null,
+      el.dataset.cardType||"movie",el.dataset.cardImdb||null);
+  });
+  document.querySelectorAll("[data-poster-frame-title]").forEach(el=>{
+    if(el.querySelector("img[data-poster-title],img.pimg,img.libimg")) return;
+    paint(el.dataset.posterFrameTitle,
+      Number(el.dataset.posterFrameYear)||null,
+      el.dataset.posterFrameType||"movie",
+      el.dataset.posterFrameImdb||null);
+  });
+}
 async function enrichPoster(m){
   if(!m) return;
   /* v179: library art is provisional until identity-verified */
@@ -12989,7 +13128,7 @@ function preloadVisiblePosters(){
    and resume visible-first. */
 const _ratingsLane=new Map(RATING_SOURCES.map(source=>
   [source,{queue:new Map(),running:false}]));
-const _posterLane={queue:new Map(),running:false};
+const _posterLane={queue:new Map(),running:false,inflight:new Set()};
 const _genreLane={queue:new Map(),running:0};
 const _laneKey=x=>posterIdentityKey(x.title||x.t,x.year??x.y,x.type||x.ty);
 function _mergeLaneItem(map,item){
@@ -13013,7 +13152,7 @@ function enqueueRatingsAttention(items){
   for(const item of items||[]){
     const need=missingRatingSources(item.title,item.year,item.type,null,
       {need:item.need||RATING_SOURCES,foreground:true,
-       failedMs:item.tier===0?60e3:5*60e3});
+       failedMs:item.tier===0?VISIBLE_RATING_FAILED_MS:5*60e3});
     for(const source of need)
       _mergeLaneItem(_ratingsLane.get(source).queue,{...item,need:[source]});
   }
@@ -13041,8 +13180,12 @@ async function _runRatingsLane(source){
       let out=null;
       try{
         out=await fetchRatingsBatch(source,batch,
-          {foreground:true,failedMs:batch[0]?.tier===0?60e3:5*60e3});
-      }catch{ break; }
+          {foreground:true,failedMs:batch[0]?.tier===0?VISIBLE_RATING_FAILED_MS:5*60e3});
+      }catch{
+        batch.filter(x=>x.tier===0)
+          .forEach(x=>scheduleVisibleRatingRetry(x,source));
+        break;
+      }
       const answered=out?.answered||new Set();
       const deferred=batch.filter(x=>
         !answered.has(posterIdentityKey(x.title,x.year,x.type)));
@@ -13053,11 +13196,22 @@ async function _runRatingsLane(source){
           &&(x.tier===0||(c.sourceFails?.[source]||0)>=2))
           fetchRatingsFor(x.title,x.year,x.type,x.imdbId,false,
             {need:[source],skipBatch:true,force:true,
-             failedMs:x.tier===0?60e3:5*60e3}).catch(()=>null);
+             failedMs:x.tier===0?VISIBLE_RATING_FAILED_MS:5*60e3})
+            .then(()=>{
+              const c2=ratingsCacheEntry(x.title,x.year,x.type)||{};
+              if(x.tier===0&&c2.sourceStates?.[source]==="failed")
+                scheduleVisibleRatingRetry(x,source);
+            })
+            .catch(()=>{ if(x.tier===0)
+              scheduleVisibleRatingRetry(x,source); });
       }
       if(deferred.length&&answered.size)
         deferred.forEach(x=>_mergeLaneItem(lane.queue,x));
-      else if(deferred.length) break; /* honest failure; retry stamp governs */
+      else if(deferred.length){
+        deferred.filter(x=>x.tier===0)
+          .forEach(x=>scheduleVisibleRatingRetry(x,source));
+        break; /* honest failure; visible retry is scheduled, not silent */
+      }
     }
   }finally{ lane.running=false; }
 }
@@ -13084,7 +13238,9 @@ async function _runPosterLane(){
       const batch=[..._posterLane.queue.values()]
         .sort((a,b)=>a.tier-b.tier||a.dist-b.dist).slice(0,4);
       batch.forEach(x=>{ _posterLane.queue.delete(_laneKey(x));
+        _posterLane.inflight.add(_laneKey(x));
         _visibleDirectAt.set("p|"+_laneKey(x),Date.now()); });
+      const resolved=new Set();
       try{
         const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
         const param=batch.map(({t,y,ty,imdb})=>{
@@ -13095,28 +13251,42 @@ async function _runPosterLane(){
         }).join(";");
         const j=await fetchProxyJson(`${base}/cards?mode=poster&items=${param}`,
           25000,{attempts:1,cacheBust:false,foreground:true});
-        const answered=new Set();
         for(const x of j?.items||[]){ if(!x?.title) continue;
-          answered.add(posterIdentityKey(x.title,x.year,x.type));
           seedFeedCard(x);
           const accepted=x.poster
             &&posterCache[posterIdentityKey(x.title,x.year,x.type)]
             &&posterCanon(posterCache[posterIdentityKey(x.title,x.year,x.type)])
               ===posterCanon(x.poster);
           if(x.poster&&x.posterBand!=null&&accepted){
+            resolved.add(posterIdentityKey(x.title,x.year,x.type));
             releasePosterGate(x.title,x.year,x.type,false);
             paintPoster(x.title,x.poster,x.year,x.type);
-          }else _visibleDirectAt.set(
-            "p|"+posterIdentityKey(x.title,x.year,x.type),Date.now()-4*60e3);
+          }
         }
-        batch.forEach(({t,y,ty})=>{
-          if(!answered.has(posterIdentityKey(t,y,ty)))
-            _visibleDirectAt.set("p|"+posterIdentityKey(t,y,ty),Date.now()-4*60e3);
-        });
-      }catch{
-        batch.forEach(({t,y,ty})=>{ releasePosterGate(t,y,ty,true);
-          _visibleDirectAt.set("p|"+posterIdentityKey(t,y,ty),Date.now()-4*60e3); });
-      }
+      }catch{ /* direct fallback below decides; no barred release yet */ }
+      /* v361: /cards failure/no-answer/unaccepted is not a poster
+         decision. Every unresolved foreground card gets ONE direct
+         /poster decision (fetchPoster verify, identity-guarded)
+         before the gate may release known barred art. A direct
+         result paints only when measured full/proven blur/sealed;
+         provisional barred return settles as honest failure. */
+      const unresolved=batch.filter(x=>!resolved.has(_laneKey(x)));
+      await Promise.all(unresolved.map(async x=>{
+        const {t,y,ty,imdb}=x;
+        let u=null;
+        try{ u=await fetchPoster(t,y,ty,{verify:true,
+          imdbId:imdb||undefined,
+          movie:{title:t,year:y,type:ty,imdbId:imdb||null}}); }catch{}
+        if(u&&posterGateDecided(t,{year:y,type:ty,imdbId:imdb||null},u)){
+          releasePosterGate(t,y,ty,false);
+          paintPoster(t,u,y,ty);
+          _visibleDirectAt.set("p|"+_laneKey(x),Date.now());
+        }else{
+          releasePosterGate(t,y,ty,true);
+          _visibleDirectAt.set("p|"+_laneKey(x),Date.now()-4*60e3);
+        }
+      }));
+      batch.forEach(x=>_posterLane.inflight.delete(_laneKey(x)));
     }
   }finally{ _posterLane.running=false; }
 }
