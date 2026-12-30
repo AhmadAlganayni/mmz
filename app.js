@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v361-2026-12-30";
+const VERSION = "v362-2026-12-30";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2173,7 +2173,12 @@ dialog#detail{overflow-anchor:none!important;scroll-behavior:auto!important}
 .svc-details[open]>summary .svc-chev{transform:rotate(180deg)!important}
 .svc-details>summary:active{transform:scale(.995)!important}
 .svc-details>summary:focus-visible{outline:2px solid #ffd76a!important;outline-offset:2px!important}
-.reviews-sec{margin-top:18px!important;min-height:148px!important}
+.reviews-sec{margin-top:18px!important;min-height:0!important}
+/* v362 reviews state/spacing: no reserved dead space; trailer follows compact loading/failure/empty state directly. */
+#dReviews{margin-bottom:0!important}
+#dReviews+h3{margin-top:18px!important}
+.reviews-state{margin-top:8px!important}
+.reviews-state .btn{margin-top:8px!important}
 .reviews-head{display:flex!important;align-items:center!important;gap:10px!important;flex-wrap:wrap!important}
 .reviews-head h3{margin:0!important;flex:1 1 auto!important}
 .reviews-tabs{display:flex!important;gap:6px!important;padding:4px!important;border:1px solid rgba(245,197,66,.42)!important;border-radius:999px!important;background:rgba(245,197,66,.06)!important}
@@ -3716,7 +3721,7 @@ const clearSearchHistory=()=>writeSearchHistory([]);
    marked written so IDB hydration cannot resurrect them. */
 try{ const _cv=localStorage.getItem("mmz-cache-version");
   if(_cv&&_cv!==VERSION){
-    const _purge=new Set(["tr-cache","titleInfo","news-cache","news-article-cache","avail-cache","proxy-health","reviews-cache-v2","reviews-cache-v3",
+    const _purge=new Set(["titleInfo","news-cache","news-article-cache","avail-cache","proxy-health","reviews-cache-v2","reviews-cache-v3",
       /* related-cache was NOT purged: similar rows scored by an
          older ranker (Bluey/Paddington 2 for Big Bad Fox) lived
          their full 7-day TTL across every scoring fix. The cache
@@ -3733,6 +3738,11 @@ try{ const _cv=localStorage.getItem("mmz-cache-version");
          entry version): known full/blur art and numeric ratings
          paint instantly, stale barred/absent proof re-decides in
          the foreground, and only a stronger decision replaces it. */
+      /* v362 no-lag (Ahmad «مش عايز مشاكل ولا لاج»): tr-cache is
+         PROTECTED fetched data too. Reviews healing is scoped by
+         its own cache-key namespace (reviews-v362) instead of an
+         era purge, so story/news translations keep hitting cache
+         and never retranslate after an update. */
       ]);
     for(let i=0;i<localStorage.length;i++){ const lk=localStorage.key(i);
       if(lk&&lk.startsWith("mmz-")&&/^(personPages\d*|titlePeople\d*|episodes\d*)$/.test(lk.slice(4))) _purge.add(lk.slice(4)); }
@@ -4388,7 +4398,7 @@ let dataVersion=0;
    pruning them wholesale made every rating «—» and synopses
    «غير متاحة» after an update/quota squeeze (Pluto/Brooklyn).
    Only truly rebuildable caches prune; protected ones only trim. */
-const MMZ_CACHE_KEYS=["posters","releases-cache","news-cache","news-article-cache","trending-cache","awards-cache","boxoffice-cache","onthisday-cache","tr-cache","personPages126","titlePeople170","episodes127","proxy-health","avail-cache","ratings-cache","titleInfo","reviews-cache-v4","related-cache-v6","genre-feed"];
+const MMZ_CACHE_KEYS=["posters","releases-cache","news-cache","news-article-cache","trending-cache","awards-cache","boxoffice-cache","onthisday-cache","tr-cache","personPages126","titlePeople170","episodes127","proxy-health","avail-cache","ratings-cache","titleInfo","reviews-cache-v6","related-cache-v6","genre-feed"];
 const MMZ_USER_KEYS=["movies","diary","sync","custom-lists","accounts","not-for-me","top4","reminders","following","profile-name","profile-avatar","profile-avatar-removed-at","genre-prefs","watched-set","removed-titles","known-titles","watched-registry","unwatched-titles","backup","recs","sync-targets","location","share-public","share-list","onboarded","proxy-url","search-history","list-prefs","name-prompt-dismissed","library-migration-v21","watchlist-imports","pending-link","opened-sync","install-banner-dismissed","download","show-sync-badge","auto-apply","last-export","installment-alerts","nav-v151","rev","diary-deleted","following-deleted","prefs-meta","show-sync-badge"];
 /* No caps, no budgets, no pruning. This only migrates any legacy
    localStorage duplicate into IndexedDB; it never deletes or
@@ -14288,10 +14298,26 @@ function wikiCandidateOk(m,pageTitle,extract,description){
   return true;
 }
 const trCache=store.get("tr-cache",{});
-/* translation era 2 (Bing LLM): every Google/MyMemory-era cached
-   chunk is dropped once, or the ركيكة wording would live forever */
-if(trCache["\0era"]!==5){ for(const k of Object.keys(trCache)) delete trCache[k];
-  trCache["\0era"]=5; try{ store.set("tr-cache",trCache); }catch{} }
+/* translation era (Bing LLM): pre-era-5 Google/MyMemory chunks are
+   dropped once, or the ركيكة wording would live forever. v362
+   no-lag: era 5+ is PRESERVED — reviews healing uses its own
+   cache-key scope, never a global purge that forces story/news
+   to retranslate after every update. */
+const TR_ERA=Math.max(5,Number(trCache["\0era"])||0);
+if((Number(trCache["\0era"])||0)<5){ for(const k of Object.keys(trCache)) delete trCache[k];
+  trCache["\0era"]=TR_ERA; try{ store.set("tr-cache",trCache); }catch{} }
+/* Debounced cache persistence: serialising the whole tr-cache on
+   every translated review was main-thread work mid-scroll. One
+   idle write, flushed on hide/pagehide so nothing is lost. */
+let _trCacheSaveT=null;
+const _trCacheSaveNow=()=>{ if(_trCacheSaveT){ clearTimeout(_trCacheSaveT); _trCacheSaveT=null; }
+  try{ store.set("tr-cache",trCache); }catch{} };
+const _trCacheSaveSoon=()=>{ if(_trCacheSaveT) return;
+  _trCacheSaveT=setTimeout(()=>{ _trCacheSaveT=null;
+    if(window.__mmzMotionBusy&&window.__mmzMotionBusy(700)){ _trCacheSaveSoon(); return; }
+    _trCacheSaveNow(); },1500); };
+try{ window.addEventListener("pagehide",_trCacheSaveNow);
+  document.addEventListener("visibilitychange",()=>{ if(document.hidden) _trCacheSaveNow(); }); }catch{}
 /* v355 proper-name protection (Peanuts -> «الفول السوداني»):
    explicit work/franchise names + capitalized proper phrases are
    placeholder-protected before every engine, restored after. */
@@ -14328,6 +14354,16 @@ function translationQualityOk(source,out,names){
   if(ar<4) return false;
   const norm=v=>String(v||"").toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9\u0600-\u06FF]+/g," ").trim();
   if(src.length>25&&norm(txt).includes(norm(src))) return false;
+  /* v362: a work title is one name. «Sympathy For Mr / الانتقام»
+     (full title in source, split in output) is literal garble:
+     reject and retry another engine/protection mode. */
+  for(const name of names||[]){
+    const words=String(name||"").trim().split(/\s+/).filter(Boolean);
+    if(words.length<3) continue;
+    const full=norm(name), prefix=norm(words.slice(0,-1).join(" "));
+    if(full&&prefix&&norm(src).includes(full)&&norm(txt).includes(prefix)&&!norm(txt).includes(full))
+      return false;
+  }
   let residue=" "+txt+" ";
   for(const name of properNameVariants(names||[]))
     residue=residue.replace(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi")," ");
@@ -14357,20 +14393,34 @@ const protectProperNames=(text,names,explicitOnly=false)=>{ let t=String(text||"
     if(m.index>0&&!/[.!?]\s$/.test(before)&&m[1].length>=3&&!common.has(m[1].split(/\s+/)[0])) auto.add(m[1].trim()); }
   for(const m of t.matchAll(/\b([A-Z]{2,6})\b/g)) if(!TR_COMMON.has(m[1].toLowerCase())) auto.add(m[1]);
   for(const name of [...new Set([...properNameVariants(names),...(explicitOnly?[]:auto)])].sort((a,b)=>b.length-a.length).slice(0,32)){
-    const re=new RegExp("(?<![\\p{L}\\p{N}])"+name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![\\p{L}\\p{N}])","gu");
+    const re=new RegExp("(?<![\\p{L}\\p{N}])"+name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![\\p{L}\\p{N}])",name.trim().split(/\s+/).length>=3?"giu":"gu"); /* v362 multiword titles case-insensitive; ordinary single words untouched */ /*: Sympathy For Mr. Vengeance must match Sympathy for Mr. Vengeance */
     if(!re.test(t)) continue;
     const token=`MMZPROPER${map.length}Z`; map.push({token,name}); t=t.replace(re,token); }
   return {text:t,map}; };
 const restoreProperNames=(text,map)=>{ let t=String(text||"");
   for(const {token,name} of map||[]) t=t.replace(new RegExp(`MMZ\\s*PROPER\\s*${token.match(/\d+/)[0]}\\s*Z`,"gi"),name);
   return t; };
-const workNames=m=>[m?.title,m?.originalTitle,m?.englishTitle,...(m?.akaTitles||[])].filter(Boolean);
-async function translateAr(text,names){ const r=await translateArQ(text,names); return r?r.text:null; }
-async function translateArQ(text,names){
+const workNames=m=>{
+  const people=typeof peopleCache!=="undefined"
+    ?peopleCache[infoKey({...m,title:canonTitle(m.title)})]?.data:null;
+  const named=[...(people?.directors||[]),...(people?.creators||[]),
+    ...(people?.writers||[]),...(people?.cast||[]).slice(0,8)]
+    .map(x=>typeof x==="string"?x:x?.name).filter(Boolean);
+  const directors=[m?.director,...(m?.directors||[]),
+    ...(people?.directors||[]).map(x=>typeof x==="string"?x:x?.name)].filter(Boolean);
+  /* Director surname alone («Park lavishes…») is the same person,
+     protected consistently instead of transliterated ad hoc. */
+  const surnames=directors.map(n=>String(n).trim().split(/\s+/).pop())
+    .filter(n=>n&&n.length>=3);
+  return [...new Set([m?.title,m?.originalTitle,m?.englishTitle,
+    ...(m?.akaTitles||[]),...named,...surnames].filter(Boolean))];
+};
+async function translateAr(text,names,opts){ const r=await translateArQ(text,names,opts); return r?r.text:null; }
+async function translateArQ(text,names,opts={}){
   const raw0=decodeTextEntities(String(text||"")).slice(0,900); if(!raw0) return null;
   const raw=normalizeTranslationSource(raw0);
   const prot=protectProperNames(raw,names), t=prot.text;
-  const cacheKey=raw0+"\0"+properNameVariants(names).join("|");
+  const cacheKey=(opts.cacheScope?opts.cacheScope+"\0":"")+raw0+"\0"+properNameVariants(names).join("|"); /* scoped healing: reviews entries never collide with story/news */
   /* quality tiers: Bing-LLM (q2) caches long; literal fallback (q1)
      is a stopgap for hours, never permanent — caching Google
      verbatim as final was why Billy Knight stayed ركيكة after the
@@ -14402,17 +14452,23 @@ async function translateArQ(text,names){
       const j=await fetchProxyJson(`${base}/translate?q=${enc(raw)}&names=${enc((names||[]).join("|"))}&tv=2`,12000,{attempts:1});
       if(j?.text&&translationQualityOk(raw0,j.text,names)) return {text:j.text,q:j.source==="bing-llm"?2:1};
     }catch{} return null; })();
-  const googleP=(async()=>{ try{ const r=await fetchT(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=${enc(t)}`,{},5000);
+  let _googleP=null; const googleP=()=>_googleP||(_googleP=(async()=>{ try{ const r=await fetchT(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=${enc(t)}`,{},5000);
       if(r.ok){ const j=await r.json().catch(()=>null);
         const g=(Array.isArray(j?.[0])?j[0].map(x=>x?.[0]||"").join(""):"")||null;
         const restored=g?restoreProperNames(decodeTextEntities(g).trim(),prot.map):null;
-        if(restored&&translationQualityOk(raw0,restored,names)) return {text:restored,q:1}; } }catch{} return null; })();
-  const hedgeP=new Promise(res=>setTimeout(()=>googleP.then(res),3500));
+        if(restored&&translationQualityOk(raw0,restored,names)) return {text:restored,q:1}; } }catch{} return null; })());
+  /* v362 reviews: literal Google must not win the race over the
+     proxy's Bing-LLM merely by answering first (bargain-bin schlock
+     word-for-word). Quality-first waits for proxy, Google fallback. */
+  /* Audit: Google is not even requested until the hedge fires;
+     quality-first therefore costs latency only, not duplicate
+     network/quota. 9s matches the proxy Bing budget. */
+  const hedgeP=new Promise(res=>setTimeout(()=>googleP().then(res),opts.qualityFirst?9000:3500));
   let proxyDone=false; proxyP.then(()=>{proxyDone=true;});
   const first=await Promise.race([proxyP,hedgeP]);
   /* whichever engine already answered null, wait for the other —
      racing an already-resolved null would discard it again */
-  const win=first||await (proxyDone?googleP:proxyP);
+  const win=first||await (proxyDone?googleP():proxyP);
   if(win){ out=win.text; outQ=win.q; }
   if(!out){ /* quality retry: proven names only, no auto-freeze */
     try{ const p2=protectProperNames(raw,names,true);
@@ -14438,8 +14494,8 @@ async function translateArQ(text,names){
   if(!out) return null;
   out=restoreProperNames(decodeTextEntities(out).trim(),prot.map);
   if(!translationQualityOk(raw0,out,names)) return null; /* never cache garble */
-  trCache[cacheKey]={t:out,q:outQ,at:Date.now()}; trCache["\0era"]=5;
-  store.set("tr-cache",trCache);
+  trCache[cacheKey]={t:out,q:outQ,at:Date.now()}; trCache["\0era"]=TR_ERA;
+  _trCacheSaveSoon();
   return {text:fixSynopsisPhrasing(out),q:outQ};
 }
 
@@ -16229,14 +16285,39 @@ function openEpisodePage(m,data,season,episode,opts={}){
    place below what he is reading. Sources stay labelled —
    Rotten Tomatoes + Metacritic critics; IMDb / Rotten Tomatoes / Letterboxd
    audience — short translated excerpts, full review at source. */
-const reviewsCache=store.get("reviews-cache-v4",{});
+const reviewsCache=store.get("reviews-cache-v6",{});
+/* Audit: v6 must not make every previously-good work refetch.
+   Migrate only v5 entries whose reviews are already Arabic/
+   translated; English or partial poison stays behind. */
+try{ const _old=store.get("reviews-cache-v5",{}); let _mig=false;
+  for(const [k,v] of Object.entries(_old||{})){
+    if(reviewsCache[k]||!v||v.partial) continue;
+    const all=[...(v.critics||[]),...(v.audience||[])];
+    if(all.every(r=>r.translated||/[\u0600-\u06FF]/.test(String(r.text||"").slice(0,120)))){
+      reviewsCache[k]=v; _mig=true; } }
+  if(_mig) store.set("reviews-cache-v6",reviewsCache);
+}catch{}
+/* v362: older caches could hold English or clumsy literal Arabic
+   as a fresh complete answer; v6 starts clean and re-fetches. */
+const reviewsUntranslated=data=>[...(data?.critics||[]),...(data?.audience||[])]
+  .filter(r=>!r.translated&&!/[\u0600-\u06FF]/.test(String(r.text||"").slice(0,120)));
+function paintReviewsState(box,kind){
+  box.setAttribute("aria-busy",kind==="loading"?"true":"false");
+  box.dataset.reviewsState=kind;
+  box.innerHTML=`<div class="reviews-head"><h3>آراء النقاد والجمهور</h3></div>`+
+    (kind==="loading"
+      ?`<p class="reviews-note reviews-state" role="status">جارٍ جلب آراء النقاد والجمهور وترجمتها…</p>`
+      :kind==="empty"
+      ?`<p class="reviews-note reviews-state">لا آراء منشورة بعد لهذا العنوان في <bdi dir="ltr">IMDb</bdi> و<bdi dir="ltr">Rotten Tomatoes</bdi> و<bdi dir="ltr">Metacritic</bdi> و<bdi dir="ltr">Letterboxd</bdi>.</p>`
+      :`<p class="reviews-note reviews-state">تعذّر جلب الآراء الآن.</p><button type="button" class="btn" id="dReviewsRetry">أعد المحاولة</button>`);
+}
 const REVIEW_SRC={imdb:"IMDb",rottentomatoes:"Rotten Tomatoes",letterboxd:"Letterboxd",metacritic:"Metacritic"};
 function reviewDateAr(iso){ if(!iso) return "";
   try{ return new Date(iso+"T12:00:00").toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"long",year:"numeric"}); }
   catch{ return iso; } }
-function reviewCardHtml(r){
+function reviewCardHtml(r,key=""){
   const ar=/[\u0600-\u06FF]/.test(String(r.text||"").slice(0,120));
-  return `<article class="review-card">
+  return `<article class="review-card" data-review-card="${esc(key)}">
     <div class="review-meta"><span class="review-src">${brandIcon(r.source)}<bdi dir="ltr">${esc(REVIEW_SRC[r.source]||r.source)}</bdi></span>
     <span class="review-author" dir="auto">${esc(r.author||"")}</span>
     ${r.publication?`<span class="review-pub" dir="auto">${esc(r.publication)}</span>`:""}
@@ -16252,12 +16333,11 @@ function reviewCardHtml(r){
 }
 function paintReviews(box,data){
   const critics=data?.critics||[],audience=data?.audience||[];
-  if(!critics.length&&!audience.length){
-    box.innerHTML=`<div class="reviews-head"><h3>آراء النقاد والجمهور</h3></div>
-    <p class="reviews-note">لا آراء منشورة بعد لهذا العنوان في <bdi dir="ltr">IMDb</bdi> و<bdi dir="ltr">Rotten Tomatoes</bdi> و<bdi dir="ltr">Metacritic</bdi> و<bdi dir="ltr">Letterboxd</bdi>.</p>`; return; }
+  if(!critics.length&&!audience.length){ paintReviewsState(box,"empty"); return; }
+  box.setAttribute("aria-busy","false"); box.dataset.reviewsState="ready";
   const first=critics.length?"critics":"audience";
   const panel=(kind,list)=>`<div class="reviews-list" data-review-panel="${esc(kind)}"${kind===first?"":" hidden"}>${
-    list.length?list.map(reviewCardHtml).join(""):`<p class="reviews-note">${kind==="critics"?`لا آراء نقاد منشورة بعد في <bdi dir="ltr">Rotten Tomatoes</bdi> و<bdi dir="ltr">Metacritic</bdi> لهذا العنوان.`:"لا آراء جمهور منشورة بعد في مصادر الجمهور لهذا العنوان."}</p>`}</div>`;
+    list.length?list.map((r,i)=>reviewCardHtml(r,kind[0]+i)).join(""):`<p class="reviews-note">${kind==="critics"?`لا آراء نقاد منشورة بعد في <bdi dir="ltr">Rotten Tomatoes</bdi> و<bdi dir="ltr">Metacritic</bdi> لهذا العنوان.`:"لا آراء جمهور منشورة بعد في مصادر الجمهور لهذا العنوان."}</p>`}</div>`;
   box.innerHTML=`<div class="reviews-head"><h3>آراء النقاد والجمهور</h3>
     <div class="reviews-tabs" role="tablist" aria-label="نوع الآراء">
       <button type="button" class="reviews-tab${first==="critics"?" on":""}" data-review-tab="critics" role="tab" aria-selected="${first==="critics"}">النقاد (${critics.length})</button>
@@ -16283,31 +16363,72 @@ function paintReviews(box,data){
    the active tab kept, and the healed copy replaces the cache.
    Translation stays ALWAYS-ON (Ahmad asked optional vs always):
    Arabic first, original folded under «النص الأصلي». */
+const _reviewsHealInflight=new WeakSet();
 async function healReviewsTranslation(box,m,data){
-  const all=[...(data.critics||[]),...(data.audience||[])];
-  const todo=all.filter(r=>!r.translated&&!/[\u0600-\u06FF]/.test(String(r.text||"").slice(0,120)));
-  if(!todo.length) return;
-  let healed=false;
-  for(const r of todo){
-    const [body,head]=await Promise.all([
-      translateAr(r.text,workNames(m)).catch(()=>null),
-      r.headline?translateAr(r.headline,workNames(m)).catch(()=>null):null]);
-    if(body&&/[\u0600-\u06FF]/.test(body)){
-      r.original=r.text; r.text=body; if(head) r.headline=head;
-      r.translated=true; healed=true;
-      if(box.isConnected&&box.querySelector(".reviews-list")){
-        const active=box.querySelector("[data-review-tab].on")?.dataset.reviewTab;
-        paintReviews(box,data);
-        if(active&&active!=="critics") box.querySelector(`[data-review-tab="${active}"]`)?.click();
-      }
-    }
+  if(_reviewsHealInflight.has(data)) return;
+  const entries=[...(data.critics||[]).map((r,i)=>({r,key:"c"+i})),
+    ...(data.audience||[]).map((r,i)=>({r,key:"a"+i}))]
+    .filter(x=>reviewsUntranslated({critics:[x.r]}).length);
+  if(!entries.length) return;
+  _reviewsHealInflight.add(data);
+  let healed=false,next=0;
+  const paintOne=entry=>{
+    if(!box.isConnected||!detailShowing(m)) return;
+    /* No layout work mid-scroll/touch: Arabic paints at stillness,
+       English stays honestly labelled meanwhile. */
+    if(window.__mmzMotionBusy&&window.__mmzMotionBusy(300)){
+      setTimeout(()=>paintOne(entry),350); return; }
+    const old=box.querySelector(`[data-review-card="${entry.key}"]`);
+    if(!old) return;
+    const d=box.closest("#detail"), wasOpen=!!old.querySelector("details[open]");
+    const beforeTop=old.getBoundingClientRect().top, beforeH=old.offsetHeight;
+    const tpl=document.createElement("template");
+    tpl.innerHTML=reviewCardHtml(entry.r,entry.key).trim();
+    const fresh=tpl.content.firstElementChild; if(!fresh) return;
+    if(wasOpen) fresh.querySelector("details")?.setAttribute("open","");
+    old.replaceWith(fresh);
+    /* Card-only repaint: tab, counts, other cards, open originals
+       and focus survive. If the card was above the viewport,
+       compensate its height delta so place does not jump. */
+    if(d&&beforeTop<d.getBoundingClientRect().top)
+      d.scrollTop+=(fresh.offsetHeight-beforeH);
+  };
+  /* No-lag bound (Ahmad «مش عايز مشاكل ولا لاج»): at most 2 TEXT
+     translations in flight total (not 2 reviews x body+headline) —
+     the Bing session historically died under 3+ bursts, and two
+     short excerpts never contend perceptibly with scroll/poster/
+     ratings. Each paints only its card, at stillness. */
+  const tasks=[];
+  for(const entry of entries){
+    tasks.push({entry,field:"text",value:entry.r.text});
+    if(entry.r.headline) tasks.push({entry,field:"headline",value:entry.r.headline});
   }
-  if(healed){ data.at=Date.now();
+  const worker=async()=>{
+    while(next<tasks.length){
+      if(!detailShowing(m)) return;
+      const task=tasks[next++], r=task.entry.r;
+      /* Yield to scroll/touch before starting each new text. */
+      while(window.__mmzMotionBusy&&window.__mmzMotionBusy(450)){
+        if(!detailShowing(m)) return;
+        await new Promise(res=>setTimeout(res,300)); }
+      const names=[...workNames(m),r.author,r.publication].filter(Boolean);
+      const out=await translateAr(task.value,names,{qualityFirst:true,cacheScope:"reviews-v362"}).catch(()=>null);
+      if(!out||!/[\u0600-\u06FF]/.test(out)) continue;
+      if(task.field==="text"){ r.original=r.text; r.text=out; r.translated=true; healed=true; }
+      else r.headline=out;
+      paintOne(task.entry);
+    }
+  };
+  try{ await Promise.all(Array.from({length:Math.min(2,tasks.length)},worker)); }
+  finally{ _reviewsHealInflight.delete(data); }
+  if(healed){
+    const still=reviewsUntranslated(data).length;
+    data.partial=!!still; data.at=Date.now();
     reviewsCache[ratingsKey(m.title,m.year,m.type,m)]=data;
-    try{ store.set("reviews-cache-v4",reviewsCache); }catch{} }
+    try{ store.set("reviews-cache-v6",reviewsCache); }catch{} }
 }
 const _reviewsInflight=new Map();
-async function fetchReviewsFor(m){
+async function fetchReviewsFor(m,opts={}){
   const k=ratingsKey(m.title,m.year,m.type,m);
   if(_reviewsInflight.has(k)) return _reviewsInflight.get(k);
   const job=(async()=>{
@@ -16316,13 +16437,22 @@ async function fetchReviewsFor(m){
     const primary=titleAliases(m.title)[1]||m.title;
     const alt=m.originalTitle&&m.originalTitle!==primary?m.originalTitle:(primary!==m.title?m.title:null);
     const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-    const j=(await detailSection(m.title,m.year,"reviews"))||await fetchProxyJson(`${base}/reviews?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(ext.imdb||"")}&alt=${enc(alt||"")}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}&v=2`,35000,{attempts:2,cacheBust:false,detail:true});
-    const data={critics:Array.isArray(j.critics)?j.critics:[],audience:Array.isArray(j.audience)?j.audience:[],metascore:mmzNum(j.metascore,0,100,true),metascoreCount:mmzNum(j.metascoreCount,0,1e9,true),
-      at:proxyPartial(j)?0:Date.now(),partial:proxyPartial(j)};
-    if(!proxyPartial(j)) reviewsCache[k]=data;
+    /* v362 delay root: reviews waited for the core detail bundle
+       (which never contains reviews) and then queued behind every
+       heavy detail section. A visible/approaching reviews section
+       is foreground attention: direct call, no bundle wait, no
+       heavy-chain queue. v=3 busts edge copies cached untranslated. */
+    const j=await fetchProxyJson(`${base}/reviews?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(ext.imdb||"")}&alt=${enc(alt||"")}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}&v=3`,35000,{attempts:2,cacheBust:!!opts.retry,detail:true,foreground:true});
+    const data={critics:Array.isArray(j.critics)?j.critics:[],audience:Array.isArray(j.audience)?j.audience:[],metascore:mmzNum(j.metascore,0,100,true),metascoreCount:mmzNum(j.metascoreCount,0,1e9,true)};
+    const untr=reviewsUntranslated(data).length;
+    data.partial=proxyPartial(j)||!!untr;
+    data.at=Date.now();
+    /* Partial is retained only as short-lived stale display data
+       (wireReviews revalidates); it is never fresh/complete. */
+    reviewsCache[k]=data;
     const keys=Object.keys(reviewsCache).sort((a,b)=>(reviewsCache[b]?.at||0)-(reviewsCache[a]?.at||0));
     keys.slice(300).forEach(x=>delete reviewsCache[x]);
-    try{ store.set("reviews-cache-v4",reviewsCache); }catch{}
+    try{ store.set("reviews-cache-v6",reviewsCache); }catch{}
     return data;
   })();
   _reviewsInflight.set(k,job);
@@ -16331,44 +16461,70 @@ async function fetchReviewsFor(m){
 function wireReviews(d,m){
   const box=$("#dReviews",d); if(!box) return;
   const k=ratingsKey(m.title,m.year,m.type,m),cached=reviewsCache[k];
-  const _untr=cached&&[...(cached.critics||[]),...(cached.audience||[])].some(r=>!r.translated&&!/[\u0600-\u06FF]/.test(String(r.text||"").slice(0,120)));
-  const ttl=_untr?3600e3:cached&&(cached.critics?.length||cached.audience?.length)?7*24*3600e3:6*3600e3;
-  if(cached&&Date.now()-(cached.at||0)<ttl){ paintReviews(box,cached);
-    healReviewsTranslation(box,m,cached).catch(()=>{}); return; }
-  let started=false;
-  const load=()=>{ if(started) return; started=true;
-    box.querySelector(".reviews-note")?.replaceChildren(document.createTextNode("جارٍ جلب آراء النقاد والجمهور وترجمتها…"));
-    fetchReviewsFor(m).then(data=>{
-      if(detailShowing(m)){ paintReviews(box,data);
-        healReviewsTranslation(box,m,data).catch(()=>{}); }
+  const hasCached=!!(cached&&(cached.critics?.length||cached.audience?.length));
+  const age=Date.now()-(cached?.at||0);
+  const fresh=cached&&!cached.partial&&!reviewsUntranslated(cached).length&&
+    age<(hasCached?7*24*3600e3:6*3600e3);
+  if(hasCached) paintReviews(box,cached);
+  /* No-lag: cached English does NOT start healing on detail open.
+     Fetch and heal both wait until the section is near (160px),
+     so opening a work never competes with poster/ratings/trailer
+     for a section Ahmad may never reach. */
+  let near=false;
+  const maybeHeal=()=>{ if(near&&hasCached)
+    healReviewsTranslation(box,m,cached).catch(()=>{}); };
+  if(fresh) return;
+  /* Partial/untranslated: 10-minute stale window prevents every
+     reopen hammering sources/engines; after it, stale paints
+     instantly and revalidates without a loading wall. Healing
+     translation still runs near-section inside the window. */
+  const staleWindow=!!(cached?.partial&&age<10*60e3);
+  let started=false,gen=0,autoTimer=null,autoRetries=0;
+  const load=(retry=false,manual=false)=>{ if(started) return; started=true; const myGen=++gen;
+    if(manual) autoRetries=0;
+    if(autoTimer){ clearTimeout(autoTimer); autoTimer=null; }
+    if(!hasCached) paintReviewsState(box,"loading");
+    /* Network starts at scroll stillness (manual retry is explicit
+       intent and starts at once); loading state paints instantly. */
+    const begin=()=>fetchReviewsFor(m,{retry}).then(data=>{
+      if(myGen!==gen||!detailShowing(m)) return;
+      started=false; autoRetries=0;
+      const active=box.querySelector("[data-review-tab].on")?.dataset.reviewTab;
+      paintReviews(box,data);
+      if(active&&active!=="critics") box.querySelector(`[data-review-tab="${active}"]`)?.click();
+      healReviewsTranslation(box,m,data).catch(()=>{});
     }).catch(()=>{
-      if(!detailShowing(m)) return;
-      /* a failed refresh never erases reviews already on device:
-         stale-but-real beats an error wall (2026-12-28) */
-      if(cached&&(cached.critics?.length||cached.audience?.length)){
-        paintReviews(box,cached);
-        healReviewsTranslation(box,m,cached).catch(()=>{});
-        return; }
-      box.innerHTML=`<div class="reviews-head"><h3>آراء النقاد والجمهور</h3></div>
-      <p class="reviews-note">تعذّر جلب الآراء الآن.</p>
-      <button type="button" class="btn" id="dReviewsRetry" style="margin-top:8px">أعد المحاولة</button>`;
-      const rb=$("#dReviewsRetry",d); if(rb) rb.onclick=()=>{ started=false; load(); };
-      /* weak-network failure heals itself when connectivity
-         returns, no tap needed, only while this work is open */
-      window.addEventListener("online",()=>{
-        if(detailShowing(m)&&box.isConnected){ started=false; load(); }
-      },{once:true});
-      setTimeout(()=>{ if(detailShowing(m)&&box.isConnected
-        &&box.querySelector("#dReviewsRetry")){ started=false; load(); } },8000);
-    }); };
-  if(_detailBundles.has(detailBundleKey(m.title,m.year))) load();
-  else if(typeof IntersectionObserver==="function"){
-    const io=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)){ io.disconnect(); load(); } },
-      {root:d,rootMargin:"700px 0px"});
+      if(myGen!==gen||!detailShowing(m)) return;
+      started=false;
+      if(hasCached) return; /* stale content beats failure wall */
+      paintReviewsState(box,"failure");
+      const rb=$("#dReviewsRetry",d);
+      if(rb) rb.onclick=()=>load(true,true);
+      /* Bounded auto-retry: at most 2 (8s, 20s), never an
+         infinite weak-network loop while detail stays open. */
+      if(autoRetries<2){
+        const delay=autoRetries?20000:8000; autoRetries++;
+        autoTimer=setTimeout(()=>{ autoTimer=null;
+          if(detailShowing(m)&&box.isConnected&&box.querySelector("#dReviewsRetry")) load(true);
+        },delay);
+        window.addEventListener("online",()=>{
+          if(detailShowing(m)&&box.isConnected&&box.querySelector("#dReviewsRetry")) load(true);
+        },{once:true});
+      }
+    });
+    if(manual) begin();
+    else (async()=>{ while(window.__mmzMotionBusy&&window.__mmzMotionBusy(450)){
+        if(myGen!==gen||!detailShowing(m)){ started=false; return; }
+        await new Promise(res=>setTimeout(res,300)); }
+      if(myGen===gen&&detailShowing(m)) begin(); else started=false; })(); };
+  if(typeof IntersectionObserver==="function"){
+    const io=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)){
+        io.disconnect(); near=true; maybeHeal();
+        if(!staleWindow) load(); } },
+      {root:d,rootMargin:"160px 0px"});
     io.observe(box);
-  } else load();
+  } else { near=true; maybeHeal(); if(!staleWindow) load(); }
 }
-
 
 /* ===== 2026-12-26 franchise + work-closest similar (Ahmad) =====
    «الأفلام اللي ليها سيكول أو بريكول نحطهم تحت قبل الأفلام
@@ -22591,7 +22747,8 @@ async function fetchProxyJson(url,timeoutMs=20000,opts={}){
   }
   if(sessionKey) job.then(data=>{
     if(data?.ok&&!data.partial&&data.complete!==false
-      &&!(data.failedSources||[]).length){
+      &&!(data.failedSources||[]).length
+      &&!(parsed.pathname==="/reviews"&&reviewsUntranslated(data).length)){
       _proxySessionCache.set(sessionKey,{at:Date.now(),data});
       while(_proxySessionCache.size>300)
         _proxySessionCache.delete(_proxySessionCache.keys().next().value);
