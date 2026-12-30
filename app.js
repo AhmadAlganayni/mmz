@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v364-2026-12-30";
+const VERSION = "v365-2026-12-30";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2734,6 +2734,26 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
 .sec-grid>.mini.load-placeholder .load-placeholder-text{color:var(--muted,#b9b3c9)!important;font-size:13px!important;text-align:center!important;line-height:1.6!important}
 #detail .scoregrid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important}
 #detail .scoregrid>*{width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;transform:none!important;box-sizing:border-box!important}
+
+/* v365 (Ahmad 2026-12-30 22:19 screenshot): stage news cards
+   carried a huge dead void (wide fixed copy zone for a title with
+   no original line) and duplicate IMDb meta; the floating ratings
+   pill covered the Oscars filter chip. Final rules, identical
+   app/index: every news copy zone is compact and centred (title
+   clamp 3 + original clamp 2, no-orig shorter), meta one line,
+   actions pinned; awards filters are equal minmax(0,1fr) chips
+   that never clip/overlap; ratings progress sits top-centre
+   below the bar, never over bottom controls. */
+.news-card .news-title{display:-webkit-box!important;-webkit-line-clamp:3!important;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden!important}
+.news-card .news-orig{display:-webkit-box!important;-webkit-line-clamp:2!important;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden!important;min-height:0!important}
+.news-card .news-copy{flex:0 0 auto!important;height:calc(3*21.75px + 2*15.53px + 3px)!important;justify-content:center!important}
+.news-card.no-orig .news-copy{height:calc(3*21.75px)!important}
+.news-card.no-orig .news-orig{display:none!important}
+.news-card .news-meta{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:100%!important;text-align:center!important}
+.news-card .mini-actions{margin-top:auto!important}
+.awards-filters{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important}
+.awards-filters .chip{width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;transform:none!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;padding-inline:6px!important;box-sizing:border-box!important}
+.rtlb-progress{position:fixed!important;top:calc(58px + env(safe-area-inset-top))!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;margin:0!important;max-width:min(78vw,340px)!important;z-index:55!important;pointer-events:none!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 
 `;
 document.head.appendChild(_cs); }catch{}
@@ -11358,7 +11378,12 @@ function loadCardSynopses(){
         job.then(late=>{ if(late) paint(title,year,late.startsWith("__EN__")?"القصة بالإنجليزية: "+cleanSynopsis(late.slice(6)):late,false);
           else setTimeout(loadCardSynopses,45000); }); }
     } };
-    await Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]);
+    /* v365 speed: 6 parallel title-info hunts competed with the
+       ratings/poster lanes on weak 4G. Synopsis is below-fold
+       enrichment: 2 workers while attention lanes run, else 4. */
+    let _synWorkers=4;
+    try{ if(foregroundRatingsPending()||_posterLane.running) _synWorkers=2; }catch{}
+    await Promise.all(Array.from({length:_synWorkers},()=>worker()));
     cardSynRequested=false;
     if(document.querySelector(".card-syn[data-syn-pending]")) setTimeout(loadCardSynopses,300);
   })();
@@ -13332,7 +13357,7 @@ function enqueueGenreAttention(items){
     if(now-(_genreTried.get(k)||0)<30000) continue;
     _mergeLaneItem(_genreLane.queue,{...item,tier:item.tier??1,dist:item.dist??0});
   }
-  while(_genreLane.running<4&&_genreLane.queue.size) _runGenreLane();
+  while(_genreLane.running<3&&_genreLane.queue.size) _runGenreLane(); /* v365: 3, synopsis/ratings/poster share the link */
 }
 async function _runGenreLane(){
   _genreLane.running++;
@@ -13434,6 +13459,14 @@ function visibleDirect(opts){
     _visibleDirectRetryT=setTimeout(()=>visibleDirect(),1000); return; }
   const _scanNow=Date.now();
   if(!opts?.force&&_scanNow-_visibleDirectLastScan<600) return;
+  /* v365 speed: force callers (render 80ms, detail open, poster
+     gate, side open) could stack several rect scans of the visible
+     pool inside one frame burst. Lanes dedupe the work anyway;
+     coalesce force scans <180ms apart into one trailing scan. */
+  if(opts?.force&&_scanNow-_visibleDirectLastScan<180){
+    clearTimeout(_visibleDirectRetryT);
+    _visibleDirectRetryT=setTimeout(()=>visibleDirect({force:true}),190);
+    return; }
   _visibleDirectLastScan=_scanNow;
   const detailEl=document.querySelector("#detail");
   const detailOpen=detailIsOpen(detailEl);
@@ -14395,8 +14428,45 @@ function translationQualityOk(source,out,names){
   const runs=residue.match(/(?:\b[A-Za-z][A-Za-z'’.-]*\b[ ,:;]*){5,}/g)||[];
   if(runs.length) return false;
   if(/(?:\b[A-Z]{2,}\b[ ,:;]*){3,}/.test(txt)) return false;
+  if(!headlineStructureOk(src,txt)) return false;
   const arWords=(txt.match(/[\u0600-\u06FF]+/g)||[]).length;
   return latin.length<=Math.max(8,arWords*0.9);
+}
+
+/* v365 headline subject structure (Ahmad 2026-12-30 «ايه tracker»):
+   «Tracker & Taylor Sheridan's 2-Part Yellowstone Sequel Break…»
+   became a Yellowstone sequel «من Tracker» — two coordinated
+   subjects merged into one. Title-Case auto-protection is off for
+   headlines, so Tracker/Yellowstone were unprotected ordinary
+   words and no gate checked subject structure. Extract leading
+   coordinated subjects + descriptor titles generally, protect
+   them, and reject output that attaches the descriptor to the
+   first subject with من/لدى/في instead of coordinating it. */
+function headlineSubjectNames(source){
+  const t=String(source||"").trim(), out=[];
+  const coord=t.match(/^([A-Z][\w'’.-]*(?:\s+[A-Z][\w'’.-]*){0,3})\s*(?:&|\band\b)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})[’']s\s+(?:\d+-Part\s+)?([A-Z][\w'’.-]*(?:\s+[A-Z][\w'’.-]*){0,3}?)\s+(?:Sequel|Prequel|Spin-?Off|Series|Film|Movie|Franchise)\b/);
+  if(coord) out.push(coord[1],coord[2],coord[3]);
+  for(const m of t.matchAll(/\b([A-Z][\w'’.-]*(?:\s+[A-Z][\w'’.-]*){0,3}?)\s+(?:Sequel|Prequel|Spin-?Off|Franchise)\b/g))
+    out.push(m[1].replace(/^(?:the|a|an|new)\s+/i,"").replace(/^\d+-Part\s+/i,"").replace(/^Part\s+/i,""));
+  return [...new Set(out.map(v=>v.trim()).filter(v=>v.length>=3&&!TR_COMMON.has(v.toLowerCase())))];
+}
+function headlineStructureOk(source,out){
+  const t=String(source||""), txt=String(out||"");
+  const coord=t.match(/^([A-Z][\w'’.-]*(?:\s+[A-Z][\w'’.-]*){0,3})\s*(?:&|\band\b)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})[’']s\s+(?:\d+-Part\s+)?([A-Z][\w'’.-]*(?:\s+[A-Z][\w'’.-]*){0,3}?)\s+(?:Sequel|Prequel|Spin-?Off|Series|Film|Movie|Franchise)\b/);
+  if(!coord) return true;
+  const esc=v=>v.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  const first=esc(coord[1]);
+  /* descriptor attached to first subject («تكملة … من Tracker»)
+     is the merged-subject garble, never coordination */
+  if(new RegExp(`(?:من|لدى|في)\\s+${first}\\b`,"i").test(txt)) return false;
+  if(new RegExp(`(?:تكملة|جزء|مسلسل|فيلم|عمل)[^،.]{0,50}${first}\\b`,"i").test(txt)
+     &&!/و\s*(?:تكملة|جزء|مسلسل|فيلم)/.test(txt)) return false;
+  /* both subjects must survive (protected Latin or Arabic name)
+     with an Arabic conjunction coordinating them */
+  const hasFirst=new RegExp(first,"i").test(txt);
+  const hasSecond=new RegExp(esc(coord[2]),"i").test(txt)||/تايلور|شيريدان/.test(txt)
+    ||new RegExp(esc(coord[3]),"i").test(txt)||/يلوستون/.test(txt);
+  return hasFirst&&hasSecond&&/و/.test(txt);
 }
 const properNameVariants=names=>{ const out=new Set();
   for(const raw of names||[]){ const t=String(raw||"").trim();
@@ -14472,7 +14542,7 @@ async function translateArQ(text,names,opts={}){
      first Arabic answer wins; a hedged q1 is only a stopgap (6h
      cache, story refetches for Bing q2 next open). */
   const proxyP=(async()=>{ try{ const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-      const j=await fetchProxyJson(`${base}/translate?q=${enc(raw)}&names=${enc((names||[]).join("|"))}&tv=2`,12000,{attempts:1});
+      const j=await fetchProxyJson(`${base}/translate?q=${enc(raw)}&names=${enc((names||[]).join("|"))}&tv=${opts.tv||2}`,12000,{attempts:1});
       if(j?.text&&translationQualityOk(raw0,j.text,names)) return {text:j.text,q:j.source==="bing-llm"?2:1};
     }catch{} return null; })();
   let _googleP=null; const googleP=()=>_googleP||(_googleP=(async()=>{ try{ const r=await fetchT(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=${enc(t)}`,{},5000);
@@ -14608,7 +14678,7 @@ function trailerTitleMatches(videoTitle,names,year){
 }
 function trailerPlayHtml(m,thumb,poster){
   if(thumb) return `<img data-trailer-thumb class="trailer-thumb" src="${esc(thumb)}" alt=""><span class="trailer-caption">الإعلان الرسمي</span><span class="trailer-play-btn" aria-hidden="true"></span>`;
-  if(poster) return `<img class="trailer-backdrop" src="${esc(posterSized(poster,500))}" alt="" aria-hidden="true"><span class="trailer-poster-wrap"><img class="trailer-poster" src="${esc(posterSized(poster,500))}" alt=""><span class="trailer-content"><span class="trailer-label">الإعلان الرسمي<small>اضغط للتشغيل داخل الصفحة</small></span><span class="trailer-play-btn" aria-hidden="true"></span></span></span>`;
+  if(poster) return `<img class="trailer-backdrop" src="${esc(posterSized(poster,342))}" alt="" aria-hidden="true"><span class="trailer-poster-wrap"><img class="trailer-poster" src="${esc(posterSized(poster,500))}" alt=""><span class="trailer-content"><span class="trailer-label">الإعلان الرسمي<small>اضغط للتشغيل داخل الصفحة</small></span><span class="trailer-play-btn" aria-hidden="true"></span></span></span>`;
   return `<span class="trailer-content"><span class="trailer-label">الإعلان الرسمي<small>اضغط للتشغيل داخل الصفحة</small></span><span class="trailer-play-btn" aria-hidden="true"></span></span>`;
 }
 function paintTrailerThumb(pb,id){
@@ -15608,7 +15678,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
     :String(data.name||"").toLowerCase().trim()===String(name||"").toLowerCase().trim());
   const cached=personIdentityOk(personCache[cacheKey]?.data)?personCache[cacheKey].data:null;
   const hero=(stateHtml)=>`<button type="button" class="btn detail-close person-close" id="pClose" aria-label="رجوع"><svg class="detail-close-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div class="person-hero">${photoHint?`<img class="person-hero-photo" src="${esc(posterSized(photoHint,600))}" alt="" onload="window.__mmzContentShiftFit&&window.__mmzContentShiftFit(this)" onerror="this.outerHTML='<span class=person-fall>🎭</span>'" decoding="async" style="border-radius:18px;object-fit:contain;object-position:center">`:`<span class="person-fall">🎭</span>`}
+    <div class="person-hero">${photoHint?`<img class="person-hero-photo" src="${esc(posterSized(photoHint,600))}" alt="" loading="eager" fetchpriority="high" onload="window.__mmzContentShiftFit&&window.__mmzContentShiftFit(this)" onerror="this.outerHTML='<span class=person-fall>🎭</span>'" decoding="async" style="border-radius:18px;object-fit:contain;object-position:center">`:`<span class="person-fall">🎭</span>`}
     <h2 dir="ltr">${esc(name||"")}</h2>${stateHtml}</div>`;
   /* v127: ONE state at a time — loading OR error+retry, never both
      (Ozu showed «جارٍ الجلب» above the error, empty and floating).
@@ -15683,7 +15753,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
     .forEach(t=>{ if(!upcomingById.has(t.imdbId||t.title)) upcomingById.set(t.imdbId||t.title,t); });
   const upcoming=[...upcomingById.values()].sort((x,y)=>(x.year||9999)-(y.year||9999));
   d.innerHTML=`<button type="button" class="btn detail-close person-close" id="pClose" aria-label="رجوع"><svg class="detail-close-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div class="person-hero">${data.photo?`<img class="person-hero-photo" src="${esc(posterSized(data.photo,600))}" alt="" onload="window.__mmzContentShiftFit&&window.__mmzContentShiftFit(this)" onerror="this.outerHTML='<span class=person-fall>🎭</span>'" decoding="async" style="border-radius:18px;object-fit:contain;object-position:center">`:`<span class="person-fall">🎭</span>`}
+    <div class="person-hero">${data.photo?`<img class="person-hero-photo" src="${esc(posterSized(data.photo,600))}" alt="" loading="eager" fetchpriority="high" onload="window.__mmzContentShiftFit&&window.__mmzContentShiftFit(this)" onerror="this.outerHTML='<span class=person-fall>🎭</span>'" decoding="async" style="border-radius:18px;object-fit:contain;object-position:center">`:`<span class="person-fall">🎭</span>`}
     <h2 dir="ltr">${esc(data.name)}</h2>
     <p class="dim" style="margin:0">${[...new Set((data.professions||[]).map(p=>profAr(p,personGender(data))).filter(Boolean))].join(" · ")}</p>
     ${data.birthDate?`<p class="dim person-fact">${personGender(data)==="f"?"وُلدت":personGender(data)==="m"?"وُلد":"تاريخ الميلاد:"} ${esc(personDateAr(data.birthDate))}</p>`:""}
@@ -16116,7 +16186,7 @@ function openEpisodePage(m,data,season,episode,opts={}){
   d.innerHTML=`
   <div class="hero detail-hero ep-page-hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
     <button type="button" class="btn detail-close" id="epClose" aria-label="رجوع"><svg class="detail-close-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    ${poster?`<img src="${esc(posterSized(poster,500))}" loading="eager" decoding="async" fetchpriority="low" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" data-poster-year="${esc(m.year||"")}" data-poster-type="${esc(m.type||"")}" data-poster-imdb="${esc(m.imdbId||m.ext?.imdb||"")}" style="object-fit:contain;object-position:center" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:`<span class="pimg-detail detail-noposter" data-poster-frame-title="${esc(m.title)}" data-poster-frame-year="${esc(m.year||"")}" data-poster-frame-type="${esc(m.type||"series")}" data-poster-frame-imdb="${esc(m.imdbId||m.ext?.imdb||"")}" role="img" aria-label="جارٍ جلب ملصق ${esc(m.title)}"><span aria-hidden="true">🎬</span><small>جارٍ جلب الملصق…</small></span>`}
+    ${poster?`<img src="${esc(posterSized(poster,500))}" loading="eager" decoding="async" fetchpriority="high" onload="this.classList.add('loaded')" class="pimg-detail" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" data-poster-year="${esc(m.year||"")}" data-poster-type="${esc(m.type||"")}" data-poster-imdb="${esc(m.imdbId||m.ext?.imdb||"")}" style="object-fit:contain;object-position:center" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:`<span class="pimg-detail detail-noposter" data-poster-frame-title="${esc(m.title)}" data-poster-frame-year="${esc(m.year||"")}" data-poster-frame-type="${esc(m.type||"series")}" data-poster-frame-imdb="${esc(m.imdbId||m.ext?.imdb||"")}" role="img" aria-label="جارٍ جلب ملصق ${esc(m.title)}"><span aria-hidden="true">🎬</span><small>جارٍ جلب الملصق…</small></span>`}
     <span class="ep-page-series" dir="auto">${titleHtml(displayTitle(m.title))}</span>
     <span class="font-display detail-title" dir="${epTitle?"ltr":"rtl"}">${epTitle?titleHtml(epTitle):"اسم الحلقة غير معلن بعد"}</span>
     <div class="ep-chips">${genreChips(m.title,m)}<span class="badge" style="background:rgba(0,0,0,.35);color:#f3efe6">${m.type==="anime"?"أنمي":"مسلسل"}</span></div>
@@ -16912,7 +16982,7 @@ function openDetail(m,restoring){
   d.innerHTML=`
   <div class="hero detail-hero" style="background:linear-gradient(150deg,${hue(m.title)},#120e1a 135%)">
     <button type="button" class="btn detail-close" id="dClose" aria-label="أغلق التفاصيل"><svg class="detail-close-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    ${_dPoster?`<img src="${esc(_dExact||posterSized(_dPoster,500))}"${_dExact?"":posterDetailSrcset(_dPoster)} loading="eager" decoding="${_dExact?"sync":"async"}" fetchpriority="${_dExact?"high":"low"}" onload="this.classList.add('loaded')" class="pimg-detail${_dExact?" loaded":""}" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" data-poster-year="${esc(m.year||"")}" data-poster-type="${esc(m.type||"")}" data-poster-imdb="${esc(m.imdbId||m.ext?.imdb||"")}" style="object-fit:contain;object-position:center" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:`<span class="pimg-detail detail-noposter" data-poster-frame-title="${esc(m.title)}" data-poster-frame-year="${esc(m.year||"")}" data-poster-frame-type="${esc(m.type||"movie")}" data-poster-frame-imdb="${esc(m.imdbId||m.ext?.imdb||"")}" role="img" aria-label="جارٍ جلب ملصق ${esc(m.title)}"><span aria-hidden="true">🎬</span><small>جارٍ جلب الملصق…</small></span>`}
+    ${_dPoster?`<img src="${esc(_dExact||posterSized(_dPoster,500))}"${_dExact?"":posterDetailSrcset(_dPoster)} loading="eager" decoding="${_dExact?"sync":"async"}" fetchpriority="high" onload="this.classList.add('loaded')" class="pimg-detail${_dExact?" loaded":""}" alt="ملصق ${esc(m.title)}" data-poster-title="${esc(m.title)}" data-poster-year="${esc(m.year||"")}" data-poster-type="${esc(m.type||"")}" data-poster-imdb="${esc(m.imdbId||m.ext?.imdb||"")}" style="object-fit:contain;object-position:center" onerror="window.__mmzPosterRetry&&window.__mmzPosterRetry(this)">`:`<span class="pimg-detail detail-noposter" data-poster-frame-title="${esc(m.title)}" data-poster-frame-year="${esc(m.year||"")}" data-poster-frame-type="${esc(m.type||"movie")}" data-poster-frame-imdb="${esc(m.imdbId||m.ext?.imdb||"")}" role="img" aria-label="جارٍ جلب ملصق ${esc(m.title)}"><span aria-hidden="true">🎬</span><small>جارٍ جلب الملصق…</small></span>`}
     <span class="font-display detail-title" dir="${displayDir(m.title)}">${titleHtml(displayTitle(m.title))}</span>
     ${displayTitle(m.title)!==m.title?`<span class="detail-orig" dir="ltr">${esc(m.title)}</span>`:(()=>{const sec=m.originalTitle&&m.originalTitle!==m.title?m.originalTitle:(m.akaTitles||[]).find(v=>v&&v!==m.title);return sec?`<span class="detail-orig" dir="ltr">${esc(sec)}</span>`:"";})()}
     ${genreChips(m.title,m)}
@@ -19707,13 +19777,13 @@ function registerNews(x){ const k=newsKey(x);
   window.__mmzNewsByKey[k]=x; return k; }
 /* a pre-context cached headline is never painted: it is the
    literal wording («لفيلم Harry Potter») the context fix removed */
-function newsHeadlineAr(x){ if(!x.titleAr||x.titleArV!==NEWS_TR_V) return null;
+function newsHeadlineAr(x){ if(!x.titleAr||x.titleArV!==NEWS_HEADLINE_TR_V) return null;
   const ar=fixNewsTypeWording(decodeTextEntities(x.titleAr),x);
   return translationQualityOk(x.title,ar,newsNames(x))?ar:null; }
 function newsNames(x){ const rel=(()=>{try{return newsRelatedTitle(x)}catch{return null}})();
   const quoted=[...String(x.title||"").matchAll(/[‘'“]([^’'”]{2,60})[’'”]/g)].map(m=>m[1]);
   const possessive=[...String(x.title||"").matchAll(/([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})[’']s/g)].map(m=>m[1]);
-  return [...new Set([x.workTitle,rel?.title,...quoted,...possessive].filter(Boolean))]; }
+  return [...new Set([x.workTitle,rel?.title,...quoted,...possessive,...headlineSubjectNames(x.title)].filter(Boolean))]; }
 /* 2026-12-24 (Ahmad screenshots: «هو المفروض ان الخبر من جواه يبقى
    فاضي كده»): the detail was poster + title + ONE generated line
    («أكشن وجريمة — في ما بعد الإنتاج الآن.») over a dead half-screen.
@@ -19881,6 +19951,7 @@ function newsRelatedTitle(x){
    carried over by link forever, so the literal wording would
    have survived every engine improvement. */
 const NEWS_TR_V=4;
+const NEWS_HEADLINE_TR_V=5; /* v365: headline-only heal; summary/body v4 preserved, no retranslate lag */
 const _newsEvCache=new WeakMap();
 function newsTypeEvidence(x){
   if(!x||typeof x!=="object") return null;
@@ -19970,19 +20041,28 @@ async function translateNewsHeadline(x){
      cached as titleAr (Ahmad 2026-12-30). Type evidence post-edits
      فيلم/مسلسل; summary is only a quality-failure fallback and its
      output must pass the same gate, never paint concatenation. */
-  const alone=cleanHead(await translateAr(x.title,names).catch(()=>null));
+  const opts={qualityFirst:true,cacheScope:"news-headline-v365",tv:3};
+  const alone=cleanHead(await translateAr(x.title,names,opts).catch(()=>null));
   if(alone) return alone;
+  /* coordinated subjects merged once: retry with the conjunction
+     spelled out («together with») so the engine keeps two
+     subjects; gate still judges against the original headline */
+  const disamb=x.title.replace(/\s*&\s*/," , together with ");
+  if(disamb!==x.title){
+    const retry=cleanHead(await translateAr(disamb,names,opts).catch(()=>null));
+    if(retry) return retry;
+  }
   const excerpt=decodeTextEntities(String(x.summary||x.body||"")
     .replace(/<[^>]+>/g," ")).replace(/\s+/g," ").trim().slice(0,300);
   if(!excerpt) return null;
-  const unit=await translateAr([x.title,excerpt].join("\n\n"),names).catch(()=>null);
+  const unit=await translateAr([x.title,excerpt].join("\n\n"),names,opts).catch(()=>null);
   const segments=String(unit||"").split(/\n\s*\n|\n/).map(v=>cleanHead(v)).filter(Boolean);
   return segments[0]||null;
 }
 function purgeStaleNewsAr(items){
   let changed=false;
   for(const x of items||[]){
-    if(x.titleAr&&x.titleArV!==NEWS_TR_V){ delete x.titleAr; changed=true; }
+    if(x.titleAr&&x.titleArV!==NEWS_HEADLINE_TR_V){ delete x.titleAr; changed=true; }
     if(x.summaryAr&&x.summaryArV!==NEWS_TR_V){ delete x.summaryAr; changed=true; }
     if(x.bodyAr&&(x.bodyArV!==NEWS_TR_V||!x.bodyArComplete)){ delete x.bodyAr; delete x.bodyArComplete; changed=true; }
   }
@@ -20099,8 +20179,8 @@ function openNewsDetail(x){
     }
   };
   const newsLoadPromise=loadFullNews();
-  if((!x.titleAr||x.titleArV!==NEWS_TR_V)&&typeof translateNewsHeadline==="function")
-    translateNewsHeadline(x).then(tr=>{ if(tr&&tr!==x.title){ x.titleAr=tr; x.titleArV=NEWS_TR_V;
+  if((!x.titleAr||x.titleArV!==NEWS_HEADLINE_TR_V)&&typeof translateNewsHeadline==="function")
+    translateNewsHeadline(x).then(tr=>{ if(tr&&tr!==x.title){ x.titleAr=tr; x.titleArV=NEWS_HEADLINE_TR_V;
       const h=ov.querySelector("h2"); if(h&&alive()){ h.textContent=decodeTextEntities(tr);
         let orig=ov.querySelector("[data-news-original]");
         if(!orig){ orig=document.createElement("p"); orig.className="dim"; orig.dir="ltr";
@@ -20241,7 +20321,7 @@ window.__mmzNewsFail=img=>{
 };
 function newsCard(x){
   const cat=x._headline?"🏆 حديث الجوائز":(NEWS_CAT[x.category]||NEWS_CAT.news);
-  const headlineAr=newsHeadlineAr(x);
+  const headlineAr=x.stageStatus?x.titleAr:newsHeadlineAr(x);
   const headline=headlineAr||x.title;
   const key=registerNews(x);
   const posterKind=!!x.stageStatus||x.category==="filming"||x.category==="post";
@@ -20261,14 +20341,14 @@ function newsCard(x){
      carries the work identity so visibleDirect decides it and
      paintPoster fills it; RSS art keeps its raw news path. */
   const stageFrame=x.stageStatus?` data-poster-frame-title="${esc(x.title)}" data-poster-frame-year="${esc(x.year||"")}" data-poster-frame-type="${esc(x.type||"movie")}" data-poster-frame-imdb="${esc(x.imdbId||x.ext?.imdb||"")}" data-poster-frame-class="pimg"`:"";
-  return `<li class="mini news-card" data-news-open="${esc(key)}" style="cursor:pointer" data-card-title="${esc(x.title)}" data-card-year="${esc(x.year||"")}" data-card-type="${esc(x.type||"movie")}">
+  return `<li class="mini news-card ${x.stageStatus?"news-stage":"news-rss"} ${headlineAr&&headlineAr!==x.title?"has-orig":"no-orig"}" data-news-open="${esc(key)}" style="cursor:pointer" data-card-title="${esc(x.title)}" data-card-year="${esc(x.year||"")}" data-card-type="${esc(x.type||"movie")}">
     <button type="button" class="news-img ${posterKind?"is-poster":"is-wide"}"${stageFrame} data-fall="${x.category==="trailer"?"▶️":"🎬"}" data-news-open="${esc(key)}" aria-label="${esc(headline)} — ${esc(x.source||"")}" style="border:0;padding:0;cursor:pointer">
       ${x.stageStatus?`<span class="news-fall" aria-hidden="true">🎬</span>${stagePoster}`:x.image?`<span class="news-fall" aria-hidden="true">${x.category==="trailer"?"▶️":"🎬"}</span><img src="${esc(posterSized(x.image,500))}" alt="" style="object-fit:contain;object-position:center" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="window.__mmzNewsFit&&window.__mmzNewsFit(this)" onerror="window.__mmzNewsFail&&window.__mmzNewsFail(this)">`:`<span class="news-fall" aria-hidden="true">${x.category==="trailer"?"▶️":"🎬"}</span>`}
     </button>
     <button type="button" class="badge match news-badge badge-link" data-news-open="${esc(key)}" aria-label="افتح الخبر: ${esc(headline)}">${cat}</button>
     <span class="news-copy card-flex-zone"><span class="news-title" dir="auto">${esc(headline)}</span>
     <span class="news-orig" dir="ltr">${headlineAr&&headlineAr!==x.title?esc(x.title):""}</span></span>
-    <span class="news-meta"><bdi dir="ltr">${esc(x.source==="/Film"?"SlashFilm":(x.source||""))}</bdi> · ${x.stageStatus?"حالة إنتاج من IMDb":esc(newsDateLabel(x.publishedAt))}</span>
+    <span class="news-meta">${x.stageStatus?`<bdi dir="ltr">IMDb</bdi> · حالة إنتاج مؤكدة${x.dateLabel?` · ${esc(normalizeWideDateLabel(x.dateLabel))}`:""}`:`<bdi dir="ltr">${esc(x.source==="/Film"?"SlashFilm":(x.source||""))}</bdi> · ${esc(newsDateLabel(x.publishedAt))}`}</span>
     <span class="mini-actions"><button type="button" class="btn btn-accent" data-news-open="${esc(key)}">${x.category==="trailer"?"شاهد التريلر":"اقرأ الخبر"}</button></span>
   </li>`;
 }
@@ -20305,7 +20385,7 @@ async function refreshNews(manual){
     if(!j?.ok||!Array.isArray(j.items)) throw new Error("empty");
     const oldAr={}; (cache?.items||[]).forEach(x=>{ if(x.titleAr||x.bodyAr||x.summaryAr||x.bodyComplete) oldAr[x.link]=x; });
     j.items.forEach(x=>{ const o=oldAr[x.link]; if(o){
-      if(o.titleAr&&o.titleArV===NEWS_TR_V){ x.titleAr=o.titleAr; x.titleArV=NEWS_TR_V; }
+      if(o.titleAr&&o.titleArV===NEWS_HEADLINE_TR_V){ x.titleAr=o.titleAr; x.titleArV=NEWS_HEADLINE_TR_V; }
       if(o.summaryAr&&o.summaryArV===NEWS_TR_V){ x.summaryAr=o.summaryAr; x.summaryArV=NEWS_TR_V; }
       if(o.bodyComplete&&o.body){ x.body=o.body; x.bodyComplete=true; }
       if(o.bodyAr&&o.bodyArV===NEWS_TR_V&&o.bodyArComplete){ x.bodyAr=o.bodyAr; x.bodyArV=NEWS_TR_V; x.bodyArComplete=true; } } });
@@ -20341,7 +20421,7 @@ async function translateNewsTitles(){
     const items=(state.newsCache.items||[]).filter(x=>x.title&&!x.titleAr).slice(0,24);
     await Promise.all(items.map(async x=>{
       const tr=await translateNewsHeadline(x).catch(()=>null);
-      if(tr&&tr!==x.title){ x.titleAr=tr; x.titleArV=NEWS_TR_V; changed=true; }
+      if(tr&&tr!==x.title){ x.titleAr=tr; x.titleArV=NEWS_HEADLINE_TR_V; changed=true; }
     }));
     if(changed){ store.set("news-cache",state.newsCache); repaintNewsSurfaces(); }
     if((state.newsCache.items||[]).some(x=>x.title&&!x.titleAr))
@@ -20836,7 +20916,7 @@ function awardsSection(){
     +(f==="all"||f==="headlines"?grp("awards-headlines",headlines,"🗞️ حديث الجوائز",newsCard):"");
   return `<section class="plain" id="awards" aria-label="موسم الجوائز — الأوسكار والإيمي والمهرجانات">
     <div class="sec-head"><h2>موسم الجوائز&nbsp;🏆</h2>${viewAllBtn("awardsAll","موسم الجوائز 🏆")}</div>
-    <div class="filters" role="group" aria-label="فلتر الجوائز" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[["all","الكل"],["season","سباق الموسم"],["oscars","الأوسكار"],["emmys","الإيمي"],["festivals","المهرجانات"],["headlines","حديث الجوائز"]].map(([k,l])=>`<button type="button" class="chip ${f===k?"on":""}" data-award-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
+    <div class="filters awards-filters" role="group" aria-label="فلتر الجوائز" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[["all","الكل"],["season","سباق الموسم"],["oscars","الأوسكار"],["emmys","الإيمي"],["festivals","المهرجانات"],["headlines","حديث الجوائز"]].map(([k,l])=>`<button type="button" class="chip ${f===k?"on":""}" data-award-filter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
     ${scopeChips("awards")}<p class="dim releases-note">سجل موثّق لا ترشيحات — أبرز المرشحين والفائزين، وحديث الجوائز بمصدره وتاريخه (${upd}).</p>
     ${rows||scopeEmpty("awards")||`<p class="notice">جارٍ رصد حديث الجوائز تلقائيًا… سيظهر هنا فور وصوله.</p>`}
   </section>`;
@@ -20856,7 +20936,7 @@ async function refreshAwards(manual){
     const oldAr={}; (cache?.items||[]).forEach(x=>{ if(x.titleAr||x.bodyComplete) oldAr[x.link]=x; });
     j.items=j.items.filter(isAwardsHeadline);
     j.items.forEach(x=>{ const o=oldAr[x.link]; if(o){
-      if(o.titleAr&&o.titleArV===NEWS_TR_V){ x.titleAr=o.titleAr; x.titleArV=NEWS_TR_V; }
+      if(o.titleAr&&o.titleArV===NEWS_HEADLINE_TR_V){ x.titleAr=o.titleAr; x.titleArV=NEWS_HEADLINE_TR_V; }
       if(o.bodyComplete&&o.body){ x.body=o.body; x.bodyComplete=true; }
       if(o.bodyAr&&o.bodyArV===NEWS_TR_V&&o.bodyArComplete){ x.bodyAr=o.bodyAr; x.bodyArV=NEWS_TR_V; x.bodyArComplete=true; }
     } x.category="awards"; });
@@ -20878,7 +20958,7 @@ async function translateAwardsTitles(){
     const items=(state.awardsCache.items||[]).filter(x=>x.title&&!x.titleAr).slice(0,24);
     await Promise.all(items.map(async x=>{
       const tr=await translateNewsHeadline(x).catch(()=>null);
-      if(tr&&tr!==x.title){ x.titleAr=tr; x.titleArV=NEWS_TR_V; changed=true; }
+      if(tr&&tr!==x.title){ x.titleAr=tr; x.titleArV=NEWS_HEADLINE_TR_V; changed=true; }
     }));
     if(changed){ store.set("awards-cache",state.awardsCache);
       if(state.view==="viewAll"&&String(state.viewAll?.key||"").startsWith("awards")){
@@ -25608,6 +25688,7 @@ window.addEventListener("pageshow",e=>{ if(e.persisted) scheduleResumeWork("page
    nodes only — no querySelector/layout scan per scroll event. */
 let toTopTimers={}, toTopTimerAt={}, toTopLastY={},
   _toTopBtn=null, _detailToTopBtn=null, _toTopDetail=null;
+let _toTopHitRaf=0,_toTopHitAt=0,_toTopHitTimer=0; /* v365 speed */
 const toTopBtn=()=>{ if(!_toTopBtn||!_toTopBtn.isConnected) _toTopBtn=$("#toTopBtn"); return _toTopBtn; };
 const detailToTopBtn=()=>_detailToTopBtn&&_detailToTopBtn.isConnected?_detailToTopBtn:null;
 function setToTopVisible(b,show){
@@ -25673,14 +25754,23 @@ function pokeToTop(y,src){
   if(show||keep){
     if(!b.classList.contains("show")) setToTopVisible(b,true);
     /* v364: never cover a control beneath (services chevron etc.):
-       lift above it while visible; rechecked on each poke. */
-    requestAnimationFrame(()=>{ if(!b.classList.contains("show")) return;
+       lift above it while visible. v365 speed: the hit-test
+       (rect + elementFromPoint = layout) ran on every scroll event;
+       coalesce to one rAF, at most every 180ms, plus one settle
+       recheck so the final resting place is still proven. */
+    const hitTest=()=>{ _toTopHitRaf=0; _toTopHitAt=Date.now();
+      if(!b.classList.contains("show")) return;
       const r=b.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
       b.style.pointerEvents="none";
       const under=document.elementFromPoint(cx,cy);
       b.style.pointerEvents="";
       const ctrl=under?.closest?.("button,a,summary,input,select,textarea,[role='button']");
-      b.classList.toggle("lifted",!!(ctrl&&ctrl!==b)); });
+      b.classList.toggle("lifted",!!(ctrl&&ctrl!==b)); };
+    if(!_toTopHitRaf&&Date.now()-_toTopHitAt>=180)
+      _toTopHitRaf=requestAnimationFrame(hitTest);
+    clearTimeout(_toTopHitTimer);
+    _toTopHitTimer=setTimeout(()=>{ if(!_toTopHitRaf)
+      _toTopHitRaf=requestAnimationFrame(hitTest); },190);
     const _n=Date.now();
     if(_n-(toTopTimerAt[key]||0)>=250){ toTopTimerAt[key]=_n;
       clearTimeout(toTopTimers[key]);
