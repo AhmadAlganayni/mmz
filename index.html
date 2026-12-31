@@ -69,7 +69,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=371" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=372" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2675,7 +2675,13 @@ html:has(#mmzShell),body:has(#mmzShell){background:#04122e!important;background-
 #mmzShell .mmz-shell-progress{margin-top:18px;width:148px;height:3px;border-radius:999px;overflow:hidden;background:rgba(147,170,205,.18)}
 #mmzShell .mmz-shell-progress i{display:block;width:42%;height:100%;border-radius:inherit;background:linear-gradient(90deg,transparent,#e8b34b,#fff0bd,transparent);animation:mmzShellProgress 1.35s ease-in-out infinite}
 @keyframes mmzShellProgress{0%{transform:translateX(150%)}100%{transform:translateX(-260%)}}
-@media (prefers-reduced-motion:reduce){#mmzShell .mmz-shell-progress i{animation:none;width:100%;opacity:.75}}</style>
+@media (prefers-reduced-motion:reduce){#mmzShell .mmz-shell-progress i{animation:none;width:100%;opacity:.75}}
+/* v372 resume: a temporary return (background/kill/bfcache/update)
+   paints the exact saved frame first — no splash branding, no
+   «جارٍ التحميل», no home-from-the-top flash. The shell is a
+   quiet navy hold only until app.js restores in the same task. */
+html.mmz-resume #mmzShell{background:#04122e!important}
+html.mmz-resume #mmzShell .mmz-shell-logo,html.mmz-resume #mmzShell .mmz-shell-name,html.mmz-resume #mmzShell .mmz-shell-sub,html.mmz-resume #mmzShell .mmz-shell-rule,html.mmz-resume #mmzShellMsg,html.mmz-resume #mmzShell .mmz-shell-progress{display:none!important}</style>
 
 
 </head>
@@ -2702,6 +2708,17 @@ html:has(#mmzShell),body:has(#mmzShell){background:#04122e!important;background-
    updates the shell message and keeps waiting; repair NEVER
    unregisters the worker or touches IndexedDB/local data. */
 (function(){
+  try{ /* v372: decide resume before first paint from the sync
+     nav rescue snapshot; deliberate visible close (closed=true,
+     no background evidence) keeps the ordinary splash + home. */
+    var snap=JSON.parse(localStorage.getItem("mmz-nav-rescue")||"null");
+    var navType=""; try{ navType=(performance.getEntriesByType("navigation")[0]||{}).type||""; }catch(e){}
+    var upd=false; try{ upd=!!(sessionStorage.getItem("mmz-restore-overlay")||sessionStorage.getItem("mmz-updated-to")); }catch(e){}
+    var hasPlace=snap&&((snap.frames&&snap.frames.length)||snap.view||snap.drawer||snap.search||snap.news||snap.where||snap.show||snap.moreOpen||(snap.homeScroll||0)>=40);
+    if(snap&&hasPlace&&!snap.closed&&Date.now()-(snap.at||0)<=864e5
+       &&(snap.backgrounded||navType==="reload"||document.wasDiscarded||upd))
+      document.documentElement.classList.add("mmz-resume");
+  }catch(e){}
   window.__mmzErrors=window.__mmzErrors||[];
   window.__mmzBootStartedAt=Date.now();
   var failTimer=null, slowTimer=null, shown=false;
@@ -2816,7 +2833,7 @@ html:has(#mmzShell),body:has(#mmzShell){background:#04122e!important;background-
     if(loaded) return; loaded=true; appTries++;
     window.__mmzStage="app-download";
     var s=document.createElement("script");
-    s.src="app.js?v=371";
+    s.src="app.js?v=372";
     s.onload=function(){ if(!window.__mmzBooted) window.__mmzStage="app-parse"; };
     s.onerror=function(){
       /* One in-place cache-bust retry on an EXPLICIT load error.
@@ -2824,7 +2841,7 @@ html:has(#mmzShell),body:has(#mmzShell){background:#04122e!important;background-
       if(appTries<2){
         loaded=false;
         var r=document.createElement("script");
-        r.src="app.js?v=371&retry="+Date.now(); appTries++;
+        r.src="app.js?v=372&retry="+Date.now(); appTries++;
         r.onload=function(){ if(!window.__mmzBooted) window.__mmzStage="app-parse"; };
         r.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
         document.body.appendChild(r); return;

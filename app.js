@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v371-2026-12-31";
+const VERSION = "v372-2026-12-31";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2848,32 +2848,40 @@ dialog#detail>.to-top.detail-to-top.lifted{bottom:calc(70px + env(safe-area-inse
 .cal-actions .card-act-lb{font-size:clamp(10.5px,3.4vw,12.5px)!important}
 @media(max-width:340px){.mini,.pcard,.lib-card{padding-inline:6px!important}.pactions,.mini-actions,.lib-actions{gap:4px!important}.card-act-ic svg,.lib-act-ic svg{width:15px!important;height:15px!important}}
 
-/* v370 favorite people; v371 (Ahmad 2026-12-31): favorite buttons
-   INSIDE card boundaries. Root structure: the card boundary is the
-   wrapper (border/background/padding); inside it the person-open
-   button and the favorite button are SIBLINGS — never a nested
-   button, never an overlay covering photo/name/role. Creator:
-   star+«مفضل» row inside the bottom of the creator card. Cast:
-   star-only inside the bottom of the cast card. Favorites list
-   cards and person-page hero already keep the button inside their
-   boundary (audited v371, unchanged). All icons inline drawn SVG
-   at first paint, never emoji. Equal tracks/baselines, no
-   clip/overlap/dead space 320-430px. */
-/* Detail creators: two equal cards per row at every phone width
-   (Ahmad 2026-12-31 «كارتين في الصف»); odd last after full rows
-   keeps the same half width aligned start (right in RTL,
-   grid-consistent); a single creator total stays centred. No
-   stretch either way. Card content stacks (photo/name/profession)
-   so long names wrap inside the half instead of clipping. */
+/* v370 favorite people; v371 buttons INSIDE card boundaries;
+   v372 amended (Ahmad 2026-12-31 «ليه طويل كده حجم الزرار ومقاس
+   الكارت يرجعو للمقاس القديم»): creator card returns to the OLD
+   compact horizontal geometry (pre-favorite director-chip: two
+   per row, min-height 64px, photo beside name/profession, name
+   13.5px/role 10.5px, padding 6px, radius 16px) — the stacked
+   photo-over-name card and full-height side tile are gone. The
+   favorite is a vertical RECTANGLE side button INSIDE the
+   boundary (Ahmad 2026-12-31 «الزرار يبقى مستطيل مش مربع وعلى
+   مقاس الكارت... زي الكاست بس بالطول»): the cast bottom
+   rectangle rotated — 44px wide, height = the card inner height
+   (align-self:stretch, min-height 52px = 64px card - 6px
+   padding x2), star+«مفضل/مفضّل» stacked; it fits the card and
+   never stretches it (same 44px width as before, so the name
+   column loses nothing — no crowd). Photo steps 44/40/36/32px by width so the
+   name keeps a readable column beside the button at 320-430px
+   and wraps whole (overflow-wrap:anywhere only for a single
+   over-long word) with no clip/crowd. Odd last right/start same
+   half width, single centred. Cast star inside bottom unchanged.
+   Siblings, never nested/overlay; drawn SVG star people, heart
+   favorite-work only. */
 .director-row{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-.maker-wrap{display:flex!important;flex-direction:column!important;gap:7px!important;align-items:stretch!important;min-width:0!important;height:100%!important;box-sizing:border-box!important;padding:8px!important;border:1px solid var(--gold-edge-card,rgba(232,179,75,.35))!important;border-radius:16px!important;background:linear-gradient(155deg,rgba(232,179,75,.055),rgba(11,30,61,.24))!important}
-.maker-wrap>.director-chip{flex:1 1 auto!important;height:auto!important;min-height:0!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;padding:2px 2px 0!important;text-align:center!important;border:0!important;background:transparent!important;box-shadow:none!important}
-.maker-wrap>.fav-person-creator{margin-top:auto!important;width:100%!important;min-height:44px!important;flex-direction:row!important;padding:8px 4px!important;font-size:12.5px!important;line-height:1.2!important}
+.maker-wrap{display:grid!important;grid-template-columns:minmax(0,1fr) 44px!important;gap:5px!important;align-items:center!important;min-width:0!important;height:100%!important;min-height:64px!important;box-sizing:border-box!important;padding:6px!important;border:1px solid var(--gold-edge-card,rgba(232,179,75,.35))!important;border-radius:16px!important;background:linear-gradient(155deg,rgba(232,179,75,.055),rgba(11,30,61,.24))!important}
+.maker-wrap>.director-chip{min-width:0!important;height:auto!important;min-height:52px!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;padding:0!important;text-align:start!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.maker-wrap>.fav-person-creator{width:44px!important;height:auto!important;min-height:52px!important;align-self:stretch!important;flex-direction:column!important;gap:2px!important;padding:3px 2px!important;border-radius:14px!important;font-size:9.5px!important;line-height:1.1!important}
+.maker-wrap>.fav-person-creator .fav-ic svg{width:18px!important;height:18px!important}
 .maker-wrap>.director-chip .person-photo{width:44px!important;height:44px!important;flex:0 0 44px!important}
 .maker-wrap>.director-chip .person-photo.person-fall{font-size:19px!important}
-.maker-wrap .director-chip-txt{align-items:center!important;width:100%!important}
-.maker-wrap .director-chip-txt>span{font-size:12.5px!important;line-height:1.25!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
-.maker-wrap .director-chip-txt small{font-size:10.5px!important;line-height:1.3!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
+.maker-wrap .director-chip-txt{min-width:0!important;flex:1 1 auto!important;width:auto!important}
+.maker-wrap .director-chip-txt>span{font-size:13px!important;line-height:1.25!important;overflow-wrap:normal!important;word-break:normal!important;text-wrap:balance!important}
+.maker-wrap .director-chip-txt small{font-size:10.5px!important;line-height:1.3!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
+@media(max-width:430px){.maker-wrap>.director-chip .person-photo{width:40px!important;height:40px!important;flex-basis:40px!important}}
+@media(max-width:380px){.maker-wrap>.director-chip .person-photo{width:36px!important;height:36px!important;flex-basis:36px!important}.maker-wrap .director-chip-txt>span{font-size:12.5px!important}}
+@media(max-width:340px){.maker-wrap{padding:5px!important;gap:4px!important}.maker-wrap>.director-chip{gap:5px!important}.maker-wrap>.director-chip .person-photo{width:32px!important;height:32px!important;flex-basis:32px!important}.maker-wrap .director-chip-txt>span{font-size:11.5px!important}.maker-wrap .director-chip-txt small{font-size:10px!important}}
 .director-row-odd>.maker-wrap:last-child{grid-column:1/-1!important;width:calc((100% - 8px)/2)!important;justify-self:start!important}
 .director-row-single>.maker-wrap:last-child{grid-column:1/-1!important;width:calc((100% - 8px)/2)!important;justify-self:center!important}
 .fav-person-btn{box-sizing:border-box!important;min-width:0!important;max-width:100%!important;margin:0!important;border-radius:14px!important;border:1px solid rgba(232,179,75,.55)!important;background:rgba(20,28,52,.92)!important;color:#ffd76a!important;font:inherit!important;font-weight:900!important;cursor:pointer!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;letter-spacing:normal!important;white-space:nowrap!important;overflow:hidden!important}
@@ -9072,15 +9080,47 @@ function armAppPlaceRestore(p){
   document.addEventListener("keydown",userStop,{capture:true});
   _appPlaceTimer=setTimeout(stop,15000);
 }
+/* v372 resume owner (Ahmad: exit with work detail open, return
+   reloaded from the start): ONE capture/restore owner for every
+   temporary return — live background, bfcache, freeze. It keeps
+   home/side/drawer place AND the open detail/person/episode
+   frame + its exact scroll/rows/anchor, and re-applies both on
+   return. If Android closed the dialog under us while currentFrame
+   survived, the same frame reopens at its place with no history
+   push and no reload. Process-kill boot uses the nav snapshot
+   below (same place model); deliberate visible close stays home. */
+let _bgDetail=null;
+function _captureBackgroundPlace(){
+  _bgPlace=captureAppPlace(true);
+  const d=document.querySelector("#detail");
+  _bgDetail=(currentFrame&&detailIsOpen(d))
+    ?{frame:currentFrame,place:captureDetailPlace(d)}:null;
+}
+function _restoreBackgroundPlace(){
+  if(_bgPlace){ const p=_bgPlace; _bgPlace=null; armAppPlaceRestore(p); }
+  if(!_bgDetail) return;
+  const {frame,place}=_bgDetail; _bgDetail=null;
+  const d=document.querySelector("#detail");
+  if(!d||currentFrame!==frame) return;
+  if(detailIsOpen(d)){ armDetailPlaceRestore(d,place); return; }
+  if(frame.kind==="person") openPerson(frame.id,frame.name,null,place,true,frame.photo||null);
+  else if(frame.kind==="episode"){
+    if(frame.data?.seasons?.length) openEpisodePage(frame.movie,frame.data,frame.season,frame.episode,{restoring:true,place});
+    else fetchEpisodes(frame.movie).then(data=>{
+      if(data?.seasons?.length) openEpisodePage(frame.movie,data,frame.season,frame.episode,{restoring:true,place});
+      else openDetail(frame.movie,place);
+    }).catch(()=>openDetail(frame.movie,place)); }
+  else openDetail(frame.movie,place);
+}
 document.addEventListener("visibilitychange",()=>{
-  if(document.hidden){ _bgPlace=captureAppPlace(true); }
-  else if(_bgPlace){ const p=_bgPlace; _bgPlace=null; armAppPlaceRestore(p); }
+  if(document.hidden){ _captureBackgroundPlace(); }
+  else _restoreBackgroundPlace();
 });
-window.addEventListener("pagehide",()=>{ _bgPlace=captureAppPlace(true); });
-document.addEventListener("freeze",()=>{ _bgPlace=captureAppPlace(true);
+window.addEventListener("pagehide",()=>{ _captureBackgroundPlace(); });
+document.addEventListener("freeze",()=>{ _captureBackgroundPlace();
   if(typeof saveNavNow==="function") saveNavNow(); });
 window.addEventListener("pageshow",e=>{
-  if(e.persisted&&_bgPlace){ const p=_bgPlace; _bgPlace=null; armAppPlaceRestore(p); }
+  if(e.persisted) _restoreBackgroundPlace();
 });
 /* v151 (Ahmad 13:02): leaving to screenshot/share and returning lost
    search + anime page + detail/episodes -> home. Cause: navigation
@@ -9209,12 +9249,17 @@ document.addEventListener("visibilitychange",()=>{
      false, so a second process kill before the next hide was
      misread as a deliberate fresh launch home. */
 });
-window.addEventListener("pagehide",e=>{ window.__mmzBackgrounded=true;
-  /* Deliberate close (swipe away / close tab) unloads the page:
-     pagehide persisted=false. Temporary exit/process kill goes
-     through hidden/freeze without unload. Reload also unloads,
-     but boot sees navigation type reload and restores place. */
-  saveNavNow(!e.persisted); });
+window.addEventListener("pagehide",e=>{
+  /* v372 root: Android exit-while-detail-open fires hidden FIRST,
+     then pagehide persisted=false on unload/kill — the old code
+     stamped that closed=true, so boot read a deliberate close and
+     opened home from the top. Closed now means ONLY an unload
+     while still visible (deliberate close tab/app). Hidden-first
+     exit, freeze, discard and process kill are temporary returns
+     and restore the exact frame/place; reload restores too. */
+  const wasBackgrounded=document.hidden||!!window.__mmzBackgrounded;
+  window.__mmzBackgrounded=true;
+  saveNavNow(!e.persisted&&!wasBackgrounded); });
 document.addEventListener("freeze",()=>{ window.__mmzBackgrounded=true; saveNavNow(); });
 ["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,()=>{
   if(!document.hidden) window.__mmzBackgrounded=false; },{passive:true,capture:true}));
@@ -26679,7 +26724,13 @@ function updateSafeMoment(manual){
     return false;
   if(document.querySelector("#dTrailer iframe")) return false;
   if(manual) return true;
-  const homeTop=!modalOpen()&&(window.scrollY||0)<8;
+  /* v372: an auto update must never reload under an open
+     work/person/episode detail (return-from-background stillness
+     used to qualify and the page reloaded from the start).
+     Automatic apply waits for home/side with nothing modal open;
+     manual apply still preserves place via the nav snapshot. */
+  if(modalOpen()) return false;
+  const homeTop=(window.scrollY||0)<8;
   const still=Date.now()-Math.max(lastInteractAt||0,lastScrollAt||0)>=6000;
   return homeTop||still;
 }
