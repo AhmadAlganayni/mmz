@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v377-2026-12-31";
+const VERSION = "v378-2026-12-31";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -3098,6 +3098,25 @@ button:not(:disabled):not(.to-top):not(.search-clear):not(.trailer-play-btn):not
 @media(forced-colors:active){
  .mini,.pcard,.lib-card,.film-card,.cast-wrap,.maker-wrap,.mini .mini-poster,.pcard .pwrap,.lib-card .lib-poster,.film-card .mini-poster,.cast-wrap .person-photo,.maker-wrap .person-photo.person-photo-rect{box-shadow:none!important;border:1px solid ButtonText!important}}
 
+/* v378 creator name gap (Ahmad screenshot Jane Schoenbrun: star
+   button stuck to the name). Root: the half-width creator card
+   leaves only ~62px for the name at 390px, a long one-word name
+   (Schoenbrun ~80px at 13px) overflowed its column toward the
+   button, eating the 5px grid gap; title-fit measured scrollWidth
+   only, which does not report leftward overflow, so it never
+   shrank. Guaranteed clear gap now: 8px grid gap (7px <=430px,
+   6px <=340px) paid for by a narrower star button (34px,
+   32px <=380px, 30px <=340px) so the name column keeps its width, photo 42x52
+   and card height/geometry unchanged; name/profession are
+   contained (min-width:0, max-width:100%) and break-word is only
+   the last-resort safety under the corrected title-fit shrink. */
+.maker-wrap{gap:8px!important}
+.maker-wrap .director-chip-txt{min-width:0!important;max-width:100%!important}
+.maker-wrap .director-chip-txt>span,.maker-wrap .director-chip-txt small{min-width:0!important;max-width:100%!important;overflow-wrap:break-word!important}
+@media(max-width:430px){.maker-wrap{grid-template-columns:minmax(0,1fr) 34px!important;gap:7px!important}.maker-wrap>.fav-person-creator{width:34px!important}.maker-wrap .director-chip-txt small{font-size:10px!important}}
+@media(max-width:380px){.maker-wrap{grid-template-columns:minmax(0,1fr) 32px!important}.maker-wrap>.fav-person-creator{width:32px!important}}
+@media(max-width:340px){.maker-wrap{grid-template-columns:minmax(0,1fr) 30px!important;gap:6px!important}.maker-wrap>.fav-person-creator{width:30px!important}}
+
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
@@ -3489,8 +3508,18 @@ try{
    const cs=getComputedStyle(el);
    const pad=(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0);
    const avail=el.clientWidth-pad; if(avail<40){ el.style.removeProperty("font-size"); return; }
-   const need=el.scrollWidth-pad; if(need<=avail+1){ el.style.removeProperty("font-size"); return; }
-   const size=Math.max(11,Math.floor(base*avail/need*0.98*10)/10);
+   /* v378: scrollWidth does not report LEFTWARD overflow (Jane
+      Schoenbrun's name spilled toward the star button while
+      scrollWidth claimed it fit). Measure the actual text range
+      too and shrink to the wider of the two. Creator names may
+      shrink to 9.5px: their column is ~62px at 390px and an
+      11px floor still overflowed it. */
+   let need=el.scrollWidth-pad;
+   try{ const _r=document.createRange(); _r.selectNodeContents(el);
+     need=Math.max(need,_r.getBoundingClientRect().width); }catch{}
+   if(need<=avail+1){ el.style.removeProperty("font-size"); return; }
+   const _floor=el.closest&&el.closest(".maker-wrap")?9.5:11;
+   const size=Math.max(_floor,Math.floor(base*avail/need*0.98*10)/10);
    el.style.setProperty("font-size",size+"px","important");
    if(el.scrollWidth-pad>avail+1) el.classList.add("title-break-ok");
  }catch{} };
@@ -16228,8 +16257,25 @@ const personContentBoundsFromPixels=(data,W,H)=>{
     if(run>=cap) return 0; /* near-half uniform field with no subject found: not proof of padding */
     return run;
   };
-  const top=edgeRun(true,true), bot=edgeRun(true,false);
-  const left=edgeRun(false,true), right=edgeRun(false,false);
+  /* v378 (Jane Schoenbrun pink gradient backdrop): a saturated
+     colour run on ONE side only is a photographic backdrop
+     gradient, not uniform padding — trimming it invented bogus
+     content bounds (x .109, full height) that clipped the photo
+     and capped the face zoom. True padding is white/black/
+     transparent, or the same colour on both opposite sides. */
+  const edgeInfo=(horiz,fromStart)=>{
+    const run=edgeRun(horiz,fromStart);
+    if(!run) return {run:0,mean:[0,0,0],transparent:false};
+    const len=horiz?H:W, first=line(fromStart?0:len-1,horiz);
+    return {run,mean:first.mean,transparent:first.transparent}; };
+  const saturated=e=>!e.transparent
+    &&Math.max(...e.mean)-Math.min(...e.mean)>60;
+  const pair=(a,b)=>{
+    if(saturated(a)&&!(b.run&&dist(a.mean,b.mean)<=28)) a={...a,run:0};
+    if(saturated(b)&&!(a.run&&dist(a.mean,b.mean)<=28)) b={...b,run:0};
+    return [a.run,b.run]; };
+  const [top,bot]=pair(edgeInfo(true,true),edgeInfo(true,false));
+  const [left,right]=pair(edgeInfo(false,true),edgeInfo(false,false));
   const cw=W-left-right, ch=H-top-bot;
   if(cw<W*0.07||ch<H*0.07) return null;
   const bounds={x:left/W,y:top/H,width:cw/W,height:ch/H};
@@ -16309,7 +16355,14 @@ const personProfileCrop=(w,h,face=null,content=null,targetAspect=1)=>{
       /* Content is a complete inner photo/subject: filling it is
          the natural framing; never zoom >15% past fill (Bunel
          with face proof ballooned to body-crop 2.66 vs fill 2.07). */
-      if(contentBox) zoom=Math.min(zoom,contentMinZoom*1.15);
+      /* v378: the fill cap is only for a complete INNER photo
+         (padding on every side, Marie Bunel). Jane Schoenbrun's
+         near-full-frame content capped her head-and-shoulders
+         zoom at 1.32 and left her distant with pink side columns. */
+      const innerPhoto=contentBox&&contentBox.x>0.03&&contentBox.y>0.03
+        &&contentBox.x+contentBox.width<0.97
+        &&contentBox.y+contentBox.height<0.97;
+      if(innerPhoto) zoom=Math.min(zoom,contentMinZoom*1.15);
       zoom=Math.min(zoom,Math.max(faceMaxZoom,zoomFloor));
       if(zoom>=0.94&&zoom<1) zoom=1; /* corner loop below re-checks safety */
     }
@@ -16330,6 +16383,17 @@ const personProfileCrop=(w,h,face=null,content=null,targetAspect=1)=>{
     const visibleH=1/(baseRH*zoom);
     cy=clamp(contentBox.y+visibleH*0.42,0,1);
     if(contentBox.width>0.72&&contentBox.height>0.72) zoom=Math.min(zoom,1.0); /* scene/group: never gamble tight */
+  }else if(a>=0.45&&a<=0.85){
+    /* v378 no-proof portrait (Jane Schoenbrun full-body on pink,
+       Hannah Einbinder full-length gown): zoom .92 painted almost
+       the whole distant body with coloured side columns. A
+       moderate top-anchored crop (visible height ~66% rect /
+       ~63% circle of the source) is the honest larger framing:
+       hair at the top stays, chin of a normal headshot stays,
+       no belt, no gamble-tight zoom. Face proof above still
+       wins whenever detection succeeds. */
+    zoom=target<1?1.25:1.18;
+    cx=.5; cy=clamp((1/(baseRH*zoom))*0.44,0,1);
   }
   const geometry=(z,allowGap=false)=>{
     const rw=baseRW*z, rh=baseRH*z;
@@ -16403,10 +16467,10 @@ const personProfileCrop=(w,h,face=null,content=null,targetAspect=1)=>{
 window.__mmzPersonProfileCrop=personProfileCrop;
 window.__mmzPersonContentBounds=personContentBoundsFromPixels;
 /* v355 pre-paint face decision + v357 content decision: the final
-   crop is decided BEFORE reveal. Durable decision cache v5 keyed by
+   crop is decided BEFORE reveal. Durable decision cache v6 keyed by
    person identity + exact photo identity (served width normalised
    away, editorial CR crop kept — a different crop is different
-   content). v1-v4 decisions are ignored entirely so cached
+   content). v1-v5 decisions are ignored entirely so cached
    tiny-subject / white-bar / chin-cropped / black-belt /
    hair-clipped / white-crescent crops heal and every photo is
    re-measured under the smaller-head, content-fill rules.
@@ -16452,19 +16516,19 @@ const personCropStyle=(w,h,face,content,src,targetAspect=1)=>{ const c=personPro
   const bgCss=(bg?";"+bg:"")+(clip?";"+clip:"");
   return `--person-left:${(c.left*100).toFixed(3)}%;--person-top:${(c.top*100).toFixed(3)}%;--person-w:${(c.width*100).toFixed(3)}%;--person-h:${(c.height*100).toFixed(3)}%${bgCss}`; };
 let _personFaceStore=null,_personFaceSaveT=null;
-const personFaceStore=()=>{ if(!_personFaceStore){ try{ const v=store.get("person-face-crops-v5",{});
+const personFaceStore=()=>{ if(!_personFaceStore){ try{ const v=store.get("person-face-crops-v6",{});
   _personFaceStore=v&&typeof v==="object"&&!Array.isArray(v)?v:{}; }catch{ _personFaceStore={}; } }
   return _personFaceStore; };
 function personFaceRemember(key,w,h,decision,provisional){
   if(!key||!(w>0&&h>0)) return;
   const all=personFaceStore();
   all[key]={w,h,face:decision?.face||null,content:decision?.content||null,
-    provisional:!!provisional,epoch:5,at:Date.now()};
+    provisional:!!provisional,epoch:6,at:Date.now()};
   const keys=Object.keys(all);
   if(keys.length>2000) keys.sort((a,b)=>(all[a].at||0)-(all[b].at||0)).slice(0,keys.length-2000)
     .forEach(k=>delete all[k]);
   clearTimeout(_personFaceSaveT);
-  _personFaceSaveT=setTimeout(()=>{ try{ store.set("person-face-crops-v5",all); }catch{} },250);
+  _personFaceSaveT=setTimeout(()=>{ try{ store.set("person-face-crops-v6",all); }catch{} },250);
 }
 let personFaceDetector=null,personFaceDetectorTried=false;
 const _personFaceJobs=[],_personFaceInflight=new Map(); let _personFaceActive=0;
@@ -16528,34 +16592,50 @@ async function detectPersonFace(img,content){
     catch{ personFaceDetector=null; } }
   if(!personFaceDetector) return null;
   const w=img.naturalWidth,h=img.naturalHeight;
-  let source=img,map=null;
-  /* A tiny subject in a padded file is below detector resolution:
-     detect on the content crop enlarged, then map back to file
-     fractions. */
-  if(content&&(content.width<0.6||content.height<0.6)){
+  /* v378: a distant full-body face (Jane Schoenbrun ~70px in the
+     served 320px creator photo, Hannah Einbinder smaller still)
+     is below the detector's reliable size at native scale, so a
+     miss painted the whole body. Attempts, in order: native,
+     content crop enlarged (padded file), top-62% enlarged
+     (portrait full-body), whole frame enlarged — first hit wins,
+     boxes always mapped back to file fractions. Bounded: at most
+     three extra detects, only on a miss, near-viewport jobs only. */
+  const attempts=[{source:img,map:null}];
+  const canvasAttempt=(sx,sy,sw,sh)=>{
     try{
-      const padX=content.width*0.14,padY=content.height*0.14;
-      const sx=Math.max(0,(content.x-padX)*w), sy=Math.max(0,(content.y-padY)*h);
-      const sw=Math.min(w-sx,(content.width+padX*2)*w);
-      const sh=Math.min(h-sy,(content.height+padY*2)*h);
       const scale=Math.min(3,384/Math.max(sw,sh));
+      if(scale<=1.05) return;
       const c=document.createElement("canvas");
       c.width=Math.max(8,Math.round(sw*scale)); c.height=Math.max(8,Math.round(sh*scale));
       c.getContext("2d").drawImage(img,sx,sy,sw,sh,0,0,c.width,c.height);
-      source=c; map={sx,sy,sw,sh,cw:c.width,ch:c.height};
-    }catch{ source=img; map=null; }
+      attempts.push({source:c,map:{sx,sy,sw,sh,cw:c.width,ch:c.height}});
+    }catch{} };
+  if(content&&(content.width<0.6||content.height<0.6)){
+    const padX=content.width*0.14,padY=content.height*0.14;
+    const sx=Math.max(0,(content.x-padX)*w), sy=Math.max(0,(content.y-padY)*h);
+    canvasAttempt(sx,sy,Math.min(w-sx,(content.width+padX*2)*w),
+      Math.min(h-sy,(content.height+padY*2)*h));
   }
-  const faces=await personFaceDetector.detect(source);
-  const boxes=(faces||[]).map(f=>f?.boundingBox).filter(b=>b&&b.width>0&&b.height>0)
-    .map(b=>map
-      ?{x:(map.sx+b.x/map.cw*map.sw)/w,y:(map.sy+b.y/map.ch*map.sh)/h,
-        width:(b.width/map.cw*map.sw)/w,height:(b.height/map.ch*map.sh)/h}
-      :{x:b.x/w,y:b.y/h,width:b.width/w,height:b.height/h})
-    .sort((x,y)=>(y.width*y.height)-(x.width*x.height));
-  let face=boxes[0]||null;
-  if(face&&boxes[1]&&boxes[1].width*boxes[1].height>.7*face.width*face.height)
-    face={...face,ambiguous:true};
-  return face;
+  if(h>w) canvasAttempt(0,0,w,h*0.62);
+  canvasAttempt(0,0,w,h);
+  for(const {source,map} of attempts){
+    let faces=null;
+    try{ faces=await personFaceDetector.detect(source); }catch{ continue; }
+    const boxes=(faces||[]).map(f=>f?.boundingBox).filter(b=>b&&b.width>0&&b.height>0)
+      .map(b=>map
+        ?{x:(map.sx+b.x/map.cw*map.sw)/w,y:(map.sy+b.y/map.ch*map.sh)/h,
+          width:(b.width/map.cw*map.sw)/w,height:(b.height/map.ch*map.sh)/h}
+        :{x:b.x/w,y:b.y/h,width:b.width/w,height:b.height/h})
+      .filter(b=>b.x>=-0.02&&b.y>=-0.02&&b.x+b.width<=1.02&&b.y+b.height<=1.02)
+      .sort((x,y)=>(y.width*y.height)-(x.width*x.height));
+    let face=boxes[0]||null;
+    if(face){
+      if(boxes[1]&&boxes[1].width*boxes[1].height>.7*face.width*face.height)
+        face={...face,ambiguous:true};
+      return face;
+    }
+  }
+  return null;
 }
 async function decidePersonPhoto(img){
   const content=await measurePersonContent(img);
@@ -16617,7 +16697,7 @@ function refinePersonProfileFace(img){
   const cached=personFaceStore()[key];
   const aspectOk=cached&&cached.w>0&&cached.h>0&&img.naturalWidth>0
     &&Math.abs(cached.w/cached.h-img.naturalWidth/img.naturalHeight)<0.02;
-  if(cached&&cached.epoch===5&&aspectOk){
+  if(cached&&cached.epoch===6&&aspectOk){
     revealPersonPhoto(img,cached);
     if(cached.provisional&&Date.now()-(cached.at||0)>3600e3){
       const clone=new Image(); clone.crossOrigin=img.crossOrigin||null;
@@ -16655,7 +16735,7 @@ function personPhotoHtml(p,fallbackIcon,alt,servedW=420,displayPx=84,shape="circ
   if(!p?.photo) return `<span class="person-photo${shape==="rect"?" person-photo-rect":""} person-fall" aria-hidden="true">${fallbackIcon}</span>`;
   const src=personPhotoSized(p.photo,servedW), key=personFaceKey(p,src);
   const cached=personFaceStore()[key];
-  const style=cached&&cached.epoch===5
+  const style=cached&&cached.epoch===6
     ?personCropStyle(cached.w,cached.h,cached.face||null,cached.content||null,src,shape==="rect"?42/52:1):"";
   const ready=!!style;
   return `<span class="person-photo${shape==="rect"?" person-photo-rect":""}${ready?"":" person-pending"}"><img class="${ready?"person-ready-img":"person-pending-img"}" data-person-face-key="${esc(key)}" data-person-shape="${shape==="rect"?"rect":"circle"}"${style?` style="${esc(style)}"`:""} src="${esc(src)}" alt="${esc(alt||"")}" width="${displayPx}" height="${shape==="rect"?Math.round(displayPx*52/42):displayPx}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${posterCors(src)} onload="window.__mmzPersonFit&&__mmzPersonFit(this)" onerror="this.parentElement.classList.add('person-fall');this.parentElement.textContent='${fallbackIcon}';this.remove()"></span>`;
