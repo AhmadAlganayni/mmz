@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v374-2026-12-31";
+const VERSION = "v375-2026-12-31";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -3003,6 +3003,53 @@ button[data-view="favorites"] .fav-ic{margin-inline-end:7px!important;vertical-a
 .people-row>li.cast-wrap .person-name{flex:1 1 0!important;min-height:34px!important;align-items:center!important}
 .people-row>li.cast-wrap .person-char{flex:1 1 0!important;height:auto!important;min-height:45px!important;align-items:center!important;overflow:visible!important}
 @media(max-width:340px){.recent-row{grid-template-columns:48px minmax(0,1fr) 38px!important;gap:8px!important;padding:8px!important}.recent-poster,.recent-poster .follow-img,.recent-poster img{width:48px!important;height:72px!important}.recent-title{font-size:15.5px!important}}
+/* v375 creator text zones (Ahmad screenshot Guillem Clua/Oriol
+   Paulo): the name and profession sit in fixed zones inside the
+   same compact 64px card, so a one-line name no longer pulls
+   «المخرج والكاتب» up beside a two-line neighbour. The text
+   column stretches to the 52px inner height: a fixed two-line
+   name zone (one-line names centred in it, two-line names fill
+   it) and the profession pinned to the same bottom baseline in
+   every card. Longer names/professions grow the row equally
+   (height:100% cards, no fixed height, no clip); rectangle
+   photo and star-only side button are unchanged. */
+.maker-wrap>.director-chip{align-items:stretch!important}
+.maker-wrap .director-chip-txt{display:flex!important;flex-direction:column!important;align-self:stretch!important;min-height:52px!important}
+.maker-wrap .director-chip-txt>span{display:flex!important;align-items:center!important;flex:0 0 auto!important;min-height:33px!important}
+.maker-wrap .director-chip-txt small{display:flex!important;align-items:center!important;flex:0 0 auto!important;min-height:15px!important;margin-top:auto!important;line-height:1.2!important}
+@media(max-width:380px){.maker-wrap .director-chip-txt>span{min-height:32px!important}}
+@media(max-width:340px){.maker-wrap .director-chip-txt{min-height:44px!important}.maker-wrap .director-chip-txt>span{min-height:29px!important}.maker-wrap .director-chip-txt small{min-height:14px!important}}
+
+/* v375 subtle 3D depth (Ahmad approved A+B): every card and
+   surfaced button gets the same quiet depth — soft outer shadow,
+   inner top highlight, inner bottom shade and a gold edge that
+   reads as a gradient border (bright top, shaded bottom) without
+   border-image, which would square the rounded corners. No size,
+   margin, padding or border-width changes, so layout, baselines
+   and card geometry are untouched; shadows are paint-only and
+   small enough not to clip in horizontal rows. Press feedback is
+   a slight scale+tilt on transform only (compositor, no reflow,
+   no layout shift). Excluded from the press transform: controls
+   whose position depends on transform (back-to-top, search
+   clear, trailer play), star/check/stat/pick controls with their
+   own press language, text-only buttons, and disabled buttons.
+   Reduced motion removes tilt/scale entirely; forced colours
+   drop shadows and keep a system border. */
+.card,.pcard,.film-card,.lib-card,.maker-wrap,.cast-wrap,.fav-creator-card,.fav-actor-card,.fav-person-card,.fav-upcoming-card,.news-card,.review-card,.award-card,.box-card,.trend-card,.watched-card,.onday-card,.origin-card,.family-card,.search-card,.signin-card,.onb-card,.detail-rate-card,.ep-rate-card,.rate-tile,.acct-tile,.recent-row,.diary-row,.cal-row,.ep-row,.follow-row,.condensed-row,.season-box,.trailer-box,.my-rating-box,header .stats-4 .stat{
+ box-shadow:0 5px 14px rgba(0,0,0,.30),0 2px 5px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,240,200,.13),inset 0 -1px 0 rgba(0,0,0,.38),inset 0 0 0 1px rgba(232,179,75,.10)!important}
+.btn,.chip,.qchip,.navchip,.genre-chip,.genre-chip-btn,.season-chip,.top-rated-chip,.cert-chip,.link-chip,.lib-chip,.card-act,.io-btn,.view-all-btn,.related-more-btn,.fav-person-btn,.avatar-preset-btn,.topbtn,.pactions>button,.mini-actions>button,.lib-actions>button,.cal-actions>button,.condensed-actions>button,.fav-person-actions>button,.add-actions>button,.lib-empty-actions>button,.sync-entry-actions>button,.drawer-tab,.corner-tabs .chip,.awards-filters .chip,.filters>button,.recent-remove,.detail-close,.ep-check{
+ box-shadow:0 3px 9px rgba(0,0,0,.28),0 1px 3px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,240,200,.16),inset 0 -1px 0 rgba(0,0,0,.34),inset 0 0 0 1px rgba(232,179,75,.10)!important}
+button:not(:disabled):not(.to-top):not(.search-clear):not(.trailer-play-btn):not(.rate-star):not(.rate-pop-star):not(.ep-check):not(.random-pick):not(.genre-chip-btn):not(.view-all-btn):not(.my-rating-box):not(.rate-tile):not(.recent-title):not(.recent-poster):not(.lib-title):not(.diary-title):not(.condensed-title):not(.stat-bar-row):not(.stat-bar-btn):not(.ep-syn-btn):not(.onb-skipall):not(.disc-reset):not(.acct):not(.toast):not(.stat):not(.person-card):not(.director-chip):not(.fav-person-main),.btn,.chip,.qchip,.navchip{
+ transition:transform .12s ease,box-shadow .12s ease!important}
+button:not(:disabled):not(.to-top):not(.search-clear):not(.trailer-play-btn):not(.rate-star):not(.rate-pop-star):not(.ep-check):not(.random-pick):not(.genre-chip-btn):not(.view-all-btn):not(.my-rating-box):not(.rate-tile):not(.recent-title):not(.recent-poster):not(.lib-title):not(.diary-title):not(.condensed-title):not(.stat-bar-row):not(.stat-bar-btn):not(.ep-syn-btn):not(.onb-skipall):not(.disc-reset):not(.acct):not(.toast):not(.stat):not(.person-card):not(.director-chip):not(.fav-person-main):active,.btn:active,.chip:active,.qchip:active,.navchip:active{
+ transform:perspective(700px) rotateX(1.1deg) scale(.985)!important;
+ box-shadow:0 2px 6px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,240,200,.10),inset 0 -1px 0 rgba(0,0,0,.30),inset 0 0 0 1px rgba(232,179,75,.14)!important}
+.fav-upcoming-card button:active{transform:none!important}
+@media(prefers-reduced-motion:reduce){
+ button,.btn,.chip,.qchip,.navchip{transition:none!important}
+ button:active,.btn:active,.chip:active,.qchip:active,.navchip:active{transform:none!important}}
+@media(forced-colors:active){
+ .card,.pcard,.film-card,.lib-card,.maker-wrap,.news-card,.review-card,.btn,.chip,.qchip,.navchip{box-shadow:none!important;border:1px solid ButtonText!important}}
 
 `;
 document.head.appendChild(_cs); }catch{}
