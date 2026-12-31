@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v376-2026-12-31";
+const VERSION = "v377-2026-12-31";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2421,7 +2421,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    vars — the rectangle edge showed inside the circle and
    landscape photos shrank to a left sliver. The crop rule now
    carries the full context selectors so it always wins. */
-.people-row .person-card .person-photo>img,.director-chip .person-photo>img,.person-photo.person-photo>img{position:absolute!important;left:var(--person-left,-9%)!important;top:var(--person-top,-16%)!important;width:var(--person-w,118%)!important;height:var(--person-h,118%)!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;object-fit:cover!important;object-position:50% 24%!important;background:transparent!important;z-index:1!important}
+.people-row .person-card .person-photo>img,.director-chip .person-photo>img,.person-photo.person-photo>img{position:absolute!important;left:var(--person-left,-9%)!important;top:var(--person-top,-16%)!important;width:var(--person-w,118%)!important;height:var(--person-h,118%)!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;object-fit:cover!important;object-position:50% 24%!important;background:transparent!important;z-index:1!important;clip-path:var(--person-clip,none)!important}
 .people-row .person-card .person-photo{width:84px!important;height:84px!important;flex-basis:84px!important}
 .director-chip .person-photo{width:52px!important;height:52px!important;flex-basis:52px!important}
 .person-photo.person-pending::before{content:""!important;position:absolute!important;inset:18%!important;border-radius:50%!important;background:radial-gradient(circle at 50% 38%,rgba(255,215,106,.5) 0 18%,transparent 19%),radial-gradient(ellipse at 50% 88%,rgba(255,215,106,.34) 0 34%,transparent 35%)!important;opacity:.75!important;z-index:0!important}
@@ -3060,6 +3060,43 @@ button:not(:disabled):not(.to-top):not(.search-clear):not(.trailer-play-btn):not
 .search-head h2{grid-area:title!important;min-width:0!important;text-wrap:balance!important}
 .search-head-desc{grid-area:desc!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;text-wrap:balance!important}
 @media(max-width:380px){.search-head{grid-template-columns:36px minmax(0,1fr)!important;column-gap:9px!important}}
+
+/* v377 creator rectangle frame (Ahmad screenshot: an oval frame
+   inside the rectangle on every creator photo). Root: v374 made
+   the outer .person-photo-rect and its ::before backdrop 12px,
+   but the shared circular ::after inner ring/shade stayed
+   border-radius:50%, so its inset ring painted an ellipse inside
+   the 42x52 rectangle; pending/fallback states also inherited
+   circular geometry/background. One frame only now: outer,
+   backdrop, inner shade, pending and fallback all follow the
+   same 12px rectangle. Cast circles are untouched. */
+.person-photo.person-photo-rect{border-radius:12px!important;background:linear-gradient(160deg,#2a2140,#14101f)!important}
+.person-photo.person-photo-rect::before,.person-photo.person-photo-rect::after{border-radius:12px!important}
+.person-photo.person-photo-rect::after{box-shadow:inset 0 -18px 28px rgba(4,10,28,.28)!important}
+.person-photo.person-photo-rect.person-pending::before{inset:0!important;border-radius:12px!important;background:radial-gradient(circle at 50% 36%,rgba(255,215,106,.5) 0 17%,transparent 18%),radial-gradient(ellipse at 50% 92%,rgba(255,215,106,.34) 0 38%,transparent 39%)!important}
+.person-photo.person-photo-rect.person-fall{border-radius:12px!important;background:linear-gradient(160deg,#2a2140,#14101f)!important}
+
+/* v377 amend moderate 3D (Ahmad approved the comparison):
+   work/cast/creator cards only get the clearer moderate depth;
+   every other card/button keeps the v375 subtle depth. One outer
+   shadow layer per surface plus inner highlight/shade/gold edge,
+   and a small lift under the poster/cast circle/creator rectangle
+   so the media floats above its card. Paint-only on the cards:
+   no size/margin/padding/border/font change. Horizontal rows get
+   shadow room by trading padding against margin one-for-one
+   (top 2+10 -> 8+4, hrow bottom 4+0 -> 18-14, people bottom
+   10+0 -> 18-8), so card positions and following content do not
+   move and the 8/16/-2 shadow is not clipped at row edges.
+   Creator rectangle frame above is untouched (one 12px frame, no
+   oval); cast circles stay circles. */
+.mini:not(.news-card):not(.award-card),.pcard,.lib-card,.film-card,.cast-wrap,.maker-wrap{
+ box-shadow:0 8px 16px -2px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,240,200,.20),inset 0 -1px 0 rgba(0,0,0,.48),inset 0 0 0 1px rgba(232,179,75,.16)!important}
+.mini:not(.news-card):not(.award-card) .mini-poster,.pcard .pwrap,.lib-card .lib-poster,.film-card .mini-poster,.cast-wrap .person-photo,.maker-wrap .person-photo.person-photo-rect{
+ box-shadow:0 4px 10px -2px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,240,200,.18)!important}
+.hrow{padding-top:8px!important;padding-bottom:18px!important;margin-top:4px!important;margin-bottom:-14px!important}
+.people-row{padding-top:8px!important;padding-bottom:18px!important;margin-top:4px!important;margin-bottom:-8px!important}
+@media(forced-colors:active){
+ .mini,.pcard,.lib-card,.film-card,.cast-wrap,.maker-wrap,.mini .mini-poster,.pcard .pwrap,.lib-card .lib-poster,.film-card .mini-poster,.cast-wrap .person-photo,.maker-wrap .person-photo.person-photo-rect{box-shadow:none!important;border:1px solid ButtonText!important}}
 
 `;
 document.head.appendChild(_cs); }catch{}
@@ -16203,8 +16240,14 @@ const personProfileCrop=(w,h,face=null,content=null,targetAspect=1)=>{
   if(!(w>0&&h>0)) return null;
   const a=w/h, clamp=personClamp, target=Number(targetAspect)>0?Number(targetAspect):1;
   const baseRW=Math.max(1,a/target), baseRH=Math.max(1,target/a);
-  let cx=.5, cy=a<.62?.20:.40;
-  let zoom=a<.62?1.15:1;
+  /* v377 amend (Ahmad 2026-12-31 Marie Bunel white crescents +
+     heads clipped): every path aims for a SMALLER head-and-
+     shoulders subject with real margin, and measured uniform
+     padding must never paint inside the frame. Even the no-proof
+     aspect fallback zooms slightly OUT over the aligned same-
+     photo backdrop instead of cover-cropping hair away. */
+  let cx=.5, cy=a<.62?.24:.38;
+  let zoom=.92;
   let faceBox=null, contentBox=null;
   const validBox=b=>b&&[b.x,b.y,b.width,b.height].every(Number.isFinite)
     &&b.width>0&&b.height>0&&b.width<.98&&b.height<.98;
@@ -16220,9 +16263,14 @@ const personProfileCrop=(w,h,face=null,content=null,targetAspect=1)=>{
      excludes uniform padding, at most enough that the whole face
      (with headroom) stays inside the circle — zooming OUT below 1
      with a blurred backdrop when the source face is too large. */
-  const contentMinZoom=contentBox?Math.max(
-    1/(baseRW*(contentBox.width+0.04)),
-    1/(baseRH*(contentBox.height+0.06))):0;
+  /* Fill zoom: the measured CONTENT (not content+padding margin)
+     must cover the frame, +2% safety. The old +0.04/+0.06 slack
+     is exactly Marie Bunel's white side/top crescents: her file
+     is a portrait photo (content x .252-.746, y .280-.719) inside
+     huge white padding, and zoom stopped 8% short of filling. */
+  const contentMinZoom=contentBox?1.02*Math.max(
+    1/(baseRW*contentBox.width),
+    1/(baseRH*contentBox.height)):0;
   if(validBox(face)){
     faceBox={x:clamp(face.x,0,1),y:clamp(face.y,0,1),
       width:clamp(face.width,0,1),height:clamp(face.height,0,1),
@@ -16232,41 +16280,56 @@ const personProfileCrop=(w,h,face=null,content=null,targetAspect=1)=>{
        cropped — the raw box ends at the jaw and the circle ate
        the chin). All centring/zoom/corner safety uses the
        expanded box, so forehead-to-chin fits with margin. */
-    faceBox={x:faceBox.x-faceBox.width*0.10,y:faceBox.y-faceBox.height*0.20,
-      width:faceBox.width*1.20,height:faceBox.height*1.45,
+    /* Hair is wider/taller than the detector box (ends at ears/
+       jaw): expand 20% each side, 30% above for hair/forehead,
+       35% below for chin/jaw/neck/shoulders. */
+    faceBox={x:faceBox.x-faceBox.width*0.20,y:faceBox.y-faceBox.height*0.30,
+      width:faceBox.width*1.40,height:faceBox.height*1.65,
       ambiguous:faceBox.ambiguous,raw:{...faceBox}};
     cx=clamp(faceBox.x+faceBox.width/2,0,1);
     cy=clamp(faceBox.y+faceBox.height/2,0,1);
     const baseFaceW=faceBox.width*baseRW;
     const baseFaceH=faceBox.height*baseRH;
-    /* Expanded-box ceiling: forehead-to-chin <=68% of the diameter
-       tall and <=72% wide. Target ~60% tall expanded (~41% face). */
-    const faceMaxZoom=Math.min(.68/Math.max(baseFaceH,.004),.72/Math.max(baseFaceW,.004));
-    zoom=clamp(Math.min(.66/Math.max(baseFaceH,.004),.68/Math.max(baseFaceW,.004)),0.78,8);
-    if(faceBox.ambiguous) zoom=Math.min(Math.max(zoom,1),1.6);
+    /* Expanded head-and-shoulders ceiling <=66% frame tall, <=68%
+       wide; target 64%/66% so raw face is ~39-47% with hair margin. */
+    const faceMaxZoom=Math.min(.66/Math.max(baseFaceH,.004),.68/Math.max(baseFaceW,.004));
+    /* Zoom floor .92: below that the sharp photo rectangle floats
+       inside the circle against its own blurred backdrop (seam/
+       empty sides). Only a raw face that cannot fit .72 of the
+       frame at .86 may zoom out further (huge-face rescue). */
+    const rawFit=Math.min(.72/Math.max(faceBox.raw.width*baseRW,.004),
+      .72/Math.max(faceBox.raw.height*baseRH,.004));
+    const zoomFloor=clamp(Math.min(.92,rawFit),0.62,0.92);
+    zoom=clamp(Math.min(.64/Math.max(baseFaceH,.004),.66/Math.max(baseFaceW,.004)),zoomFloor,8);
+    if(faceBox.ambiguous) zoom=Math.min(Math.max(zoom,0.82),1.25);
     else{
       /* Exclude uniform padding unless that would cut the face:
          face completeness wins over the last sliver of padding. */
       zoom=Math.max(zoom,Math.min(contentMinZoom,faceMaxZoom));
-      zoom=Math.min(zoom,Math.max(faceMaxZoom,0.78));
+      /* Content is a complete inner photo/subject: filling it is
+         the natural framing; never zoom >15% past fill (Bunel
+         with face proof ballooned to body-crop 2.66 vs fill 2.07). */
+      if(contentBox) zoom=Math.min(zoom,contentMinZoom*1.15);
+      zoom=Math.min(zoom,Math.max(faceMaxZoom,zoomFloor));
       if(zoom>=0.94&&zoom<1) zoom=1; /* corner loop below re-checks safety */
     }
   }else if(contentBox){
-    /* No face proof: head-and-shoulders from the SUBJECT bounds, not
-       the padded frame. Window ~1.35x subject width or ~38% of
-       subject height, whichever is larger, centred on the subject
-       with the focus in its upper third where the head sits; and
-       never so wide that uniform padding re-enters the circle. */
+    /* No face proof: head-and-shoulders from measured CONTENT, not
+       the padded frame. Window ~1.75x content width or ~52% of
+       content height (smaller head, real margin), then zoom at
+       least to content-fill so uniform padding never paints —
+       capped at 1.9x the window zoom so a tiny subject is not
+       blown up; residual padding is clipped (see clip below). */
     const contentW=contentBox.width*w, contentH=contentBox.height*h;
-    const windowPx=Math.max(contentW*1.35,contentH*0.38);
-    zoom=clamp(Math.min(w,h)/Math.max(windowPx,1),1,8);
-    zoom=Math.max(zoom,Math.min(contentMinZoom,8));
+    const windowPx=Math.max(contentW*1.75,contentH*0.52);
+    zoom=clamp(Math.min(w,h)/Math.max(windowPx,1),0.82,8);
+    zoom=Math.max(zoom,Math.min(contentMinZoom,zoom*1.9,8));
     cx=clamp(contentBox.x+contentBox.width/2,0,1);
     /* Focus from the visible window height so the subject top
        (forehead) stays inside: cy = subject top + 42% of window. */
     const visibleH=1/(baseRH*zoom);
     cy=clamp(contentBox.y+visibleH*0.42,0,1);
-    if(contentBox.width>0.72&&contentBox.height>0.72) zoom=Math.min(zoom,1.2); /* scene/group: never gamble tight */
+    if(contentBox.width>0.72&&contentBox.height>0.72) zoom=Math.min(zoom,1.0); /* scene/group: never gamble tight */
   }
   const geometry=(z,allowGap=false)=>{
     const rw=baseRW*z, rh=baseRH*z;
@@ -16281,22 +16344,29 @@ const personProfileCrop=(w,h,face=null,content=null,targetAspect=1)=>{
       ?(allowGap?clamp(v,Math.min(0,1-size)-0.16,Math.max(0,1-size)+0.16)
         :clamp(v,1-size,0))
       :(1-size)/2;
-    return {left:clampIn(.5-cx*rw,rw),top:clampIn(.46-cy*rh,rh),
+    let left=clampIn(.5-cx*rw,rw), top=clampIn(.44-cy*rh,rh);
+    if(contentBox&&!allowGap){
+      /* Keep the visible window INSIDE measured content wherever
+         content covers the frame: no white padding crescent can
+         enter from top/sides (Marie Bunel root). */
+      const cw=contentBox.width*rw, ch=contentBox.height*rh;
+      if(cw>=1) left=clamp(left,1-(contentBox.x+contentBox.width)*rw,-contentBox.x*rw);
+      if(ch>=1) top=clamp(top,1-(contentBox.y+contentBox.height)*rh,-contentBox.y*rh);
+    }
+    return {left,top,
       width:rw,height:rh,zoom:z,cx,cy,face:faceBox,content:contentBox};
   };
   let crop=geometry(zoom);
   if(faceBox&&!faceBox.ambiguous){
     const baseFaceW=faceBox.width*baseRW;
     const baseFaceH=faceBox.height*baseRH;
-    const faceMaxZoom=Math.min(.68/Math.max(baseFaceH,.004),.72/Math.max(baseFaceW,.004));
-    const cap=Math.max(clamp(Math.min(.68/Math.max(baseFaceH,.004),.72/Math.max(baseFaceW,.004)),zoom,8),Math.min(2.2,8));
-    /* Corner safety uses the ACTUAL detector box, not the expanded
-       hair/neck box: expanded corners are empty space, and forcing
-       them inside the circle zoomed ordinary headshots out to
-       0.72 with side/top backdrop gaps (the black belt). Zoom
-       targeting above still uses the expanded box, so forehead
-       and chin keep their margin. */
-    const cornerR=c=>{ const rb=faceBox.raw||faceBox;
+    const faceMaxZoom=Math.min(.66/Math.max(baseFaceH,.004),.68/Math.max(baseFaceW,.004));
+    const cap=Math.max(clamp(Math.min(.66/Math.max(baseFaceH,.004),.68/Math.max(baseFaceW,.004)),zoom,8),Math.min(2.2,8));
+    /* Corner safety uses the EXPANDED hair/head-and-shoulders box:
+       raw-box safety is why hair outside the detector box clipped
+       at the circle edge. Corners inside radius .47 (3% margin);
+       zooming out sits over the aligned undarkened backdrop. */
+    const cornerR=c=>{ const rb=faceBox;
       const fx=c.left+rb.x*c.width, fy=c.top+rb.y*c.height;
       const fw=rb.width*c.width, fh=rb.height*c.height;
       return Math.max(...[[fx,fy],[fx+fw,fy],[fx,fy+fh],[fx+fw,fy+fh]]
@@ -16310,15 +16380,18 @@ const personProfileCrop=(w,h,face=null,content=null,targetAspect=1)=>{
     if(cornerR(crop)>0.47){
       const gapCrop=geometry(crop.zoom,true);
       if(cornerR(gapCrop)<cornerR(crop)) crop=gapCrop; }
+    const rawFit2=Math.min(.72/Math.max((faceBox.raw?.width||faceBox.width)*baseRW,.004),
+      .72/Math.max((faceBox.raw?.height||faceBox.height)*baseRH,.004));
+    const zoomFloor2=clamp(Math.min(.92,rawFit2),0.62,0.92);
     let guard=0;
-    while(cornerR(crop)>0.47&&crop.zoom>0.72&&guard++<40){
-      const z=Math.max(0.72,crop.zoom-0.02);
+    while(cornerR(crop)>0.47&&crop.zoom>zoomFloor2&&guard++<60){
+      const z=Math.max(zoomFloor2,crop.zoom-0.02);
       const cover=geometry(z), gap=geometry(z,true);
       crop=cornerR(gap)<cornerR(cover)?gap:cover; }
     /* Then the old tiny-face rescue: zoom in only while corners
        stay safe and the face-complete ceiling holds. */
     let best=crop,bestR=cornerR(crop);
-    for(let z=crop.zoom;z<=Math.min(cap,Math.max(faceMaxZoom,crop.zoom))+.001&&bestR>.46;z+=.1){
+    for(let z=crop.zoom;z<=Math.min(cap,Math.max(faceMaxZoom,crop.zoom))+.001&&bestR>.455;z+=.1){
       const cover=geometry(Math.min(z,cap)), gap=geometry(Math.min(z,cap),true);
       const c=cornerR(gap)<cornerR(cover)?gap:cover, r=cornerR(c);
       if(r<bestR&&r<=0.47){ best=c; bestR=r; }
@@ -16330,11 +16403,14 @@ const personProfileCrop=(w,h,face=null,content=null,targetAspect=1)=>{
 window.__mmzPersonProfileCrop=personProfileCrop;
 window.__mmzPersonContentBounds=personContentBoundsFromPixels;
 /* v355 pre-paint face decision + v357 content decision: the final
-   crop is decided BEFORE reveal. Durable decision cache v4 keyed by
+   crop is decided BEFORE reveal. Durable decision cache v5 keyed by
    person identity + exact photo identity (served width normalised
    away, editorial CR crop kept — a different crop is different
-   content). v1/v2/v3 decisions are ignored entirely so cached
-   tiny-subject / white-bar / chin-cropped / black-belt crops heal. First-ever photo stays behind the gold
+   content). v1-v4 decisions are ignored entirely so cached
+   tiny-subject / white-bar / chin-cropped / black-belt /
+   hair-clipped / white-crescent crops heal and every photo is
+   re-measured under the smaller-head, content-fill rules.
+   First-ever photo stays behind the gold
    placeholder while content/face are measured offscreen, then
    reveals once. Work starts only near the viewport (IO), visible
    first, concurrency 2 — offscreen cast rows no longer decode/
@@ -16346,31 +16422,49 @@ const personFaceKey=(p,src)=>String(p?.id||p?.name||"person")+"|"+String(src||""
   .replace(/UX\d+/i,"UX").replace(/\/t\/p\/w\d+\//,"/t/p/w/")
   .replace(/\/cover\/(?:extraLarge|large|medium)\//,"/cover/");
 const personBackdropVars=(c,src)=>{
-  if(!c||!src||!(c.left>0.001||c.top>0.001||c.left+c.width<0.999||c.top+c.height<0.999)) return "";
-  /* ::before is inset:-12% (124% of the circle). Scale/position
-     the backdrop as the same rendered photo, so a zoomed-out
-     huge face extends seamlessly instead of showing a dark belt. */
-  const bw=c.width/1.24*100,bh=c.height/1.24*100;
-  const bx=Math.abs(1.24-c.width)<.001?50:(c.left+.12)/(1.24-c.width)*100;
-  const by=Math.abs(1.24-c.height)<.001?50:(c.top+.12)/(1.24-c.height)*100;
+  if(!c||!src) return "";
+  /* Effective painted rect: measured content when known (padding
+     is clipped away), else the whole rendered photo. */
+  const cb=c.content;
+  const ex=cb?c.left+cb.x*c.width:c.left, ey=cb?c.top+cb.y*c.height:c.top;
+  const ew=cb?cb.width*c.width:c.width, eh=cb?cb.height*c.height:c.height;
+  if(!(ex>0.001||ey>0.001||ex+ew<0.999||ey+eh<0.999)) return "";
+  /* ::before is inset:-12% (124% of frame). With content bounds,
+     scale the backdrop so the CONTENT covers the frame (blurred
+     inner-photo colours fill any margin — never the white/black
+     padding itself); without, align as the same rendered photo. */
+  let bgW=c.width,bgH=c.height,bgL=c.left,bgT=c.top;
+  if(cb){ const k=1.02*Math.max(1/Math.max(ew,.01),1/Math.max(eh,.01));
+    bgW=c.width*k; bgH=c.height*k;
+    bgL=.5-(cb.x+cb.width/2)*bgW; bgT=.5-(cb.y+cb.height/2)*bgH; }
+  const bw=bgW/1.24*100,bh=bgH/1.24*100;
+  const bx=Math.abs(1.24-bgW)<.001?50:(bgL+.12)/(1.24-bgW)*100;
+  const by=Math.abs(1.24-bgH)<.001?50:(bgT+.12)/(1.24-bgH)*100;
   return `--person-bg:url("${String(src).replace(/["\\]/g,"")}");--person-bg-opacity:1;--person-bg-size:${bw.toFixed(3)}% ${bh.toFixed(3)}%;--person-bg-pos:${bx.toFixed(3)}% ${by.toFixed(3)}%`; };
+const personClipVar=c=>{ const cb=c?.content;
+  if(!cb||(cb.x<=0.001&&cb.y<=0.001&&cb.x+cb.width>=0.999&&cb.y+cb.height>=0.999)) return "";
+  /* Clip measured uniform padding out of the painted photo; the
+     content-cover backdrop fills behind it, so no white/black
+     crescent survives even when face safety caps the zoom. */
+  return `--person-clip:inset(${(cb.y*100).toFixed(3)}% ${((1-cb.x-cb.width)*100).toFixed(3)}% ${((1-cb.y-cb.height)*100).toFixed(3)}% ${(cb.x*100).toFixed(3)}%)`; };
 const personCropStyle=(w,h,face,content,src,targetAspect=1)=>{ const c=personProfileCrop(w,h,face,content,targetAspect); if(!c) return "";
-  const bg=personBackdropVars(c,src); const bgCss=bg?";"+bg:"";
+  const bg=personBackdropVars(c,src); const clip=personClipVar(c);
+  const bgCss=(bg?";"+bg:"")+(clip?";"+clip:"");
   return `--person-left:${(c.left*100).toFixed(3)}%;--person-top:${(c.top*100).toFixed(3)}%;--person-w:${(c.width*100).toFixed(3)}%;--person-h:${(c.height*100).toFixed(3)}%${bgCss}`; };
 let _personFaceStore=null,_personFaceSaveT=null;
-const personFaceStore=()=>{ if(!_personFaceStore){ try{ const v=store.get("person-face-crops-v4",{});
+const personFaceStore=()=>{ if(!_personFaceStore){ try{ const v=store.get("person-face-crops-v5",{});
   _personFaceStore=v&&typeof v==="object"&&!Array.isArray(v)?v:{}; }catch{ _personFaceStore={}; } }
   return _personFaceStore; };
 function personFaceRemember(key,w,h,decision,provisional){
   if(!key||!(w>0&&h>0)) return;
   const all=personFaceStore();
   all[key]={w,h,face:decision?.face||null,content:decision?.content||null,
-    provisional:!!provisional,epoch:4,at:Date.now()};
+    provisional:!!provisional,epoch:5,at:Date.now()};
   const keys=Object.keys(all);
   if(keys.length>2000) keys.sort((a,b)=>(all[a].at||0)-(all[b].at||0)).slice(0,keys.length-2000)
     .forEach(k=>delete all[k]);
   clearTimeout(_personFaceSaveT);
-  _personFaceSaveT=setTimeout(()=>{ try{ store.set("person-face-crops-v4",all); }catch{} },250);
+  _personFaceSaveT=setTimeout(()=>{ try{ store.set("person-face-crops-v5",all); }catch{} },250);
 }
 let personFaceDetector=null,personFaceDetectorTried=false;
 const _personFaceJobs=[],_personFaceInflight=new Map(); let _personFaceActive=0;
@@ -16383,6 +16477,9 @@ function applyPersonProfileCrop(img,decision){
   img.style.setProperty("--person-top",(crop.top*100).toFixed(3)+"%");
   img.style.setProperty("--person-w",(crop.width*100).toFixed(3)+"%");
   img.style.setProperty("--person-h",(crop.height*100).toFixed(3)+"%");
+  const clip=personClipVar(crop);
+  if(clip) img.style.setProperty("--person-clip",clip.slice(clip.indexOf(":")+1));
+  else img.style.removeProperty("--person-clip");
   const host=img.parentElement, src=img.currentSrc||img.src;
   if(host){ const bg=personBackdropVars(crop,src);
     if(bg){ for(const part of bg.split(";")){ const i=part.indexOf(":");
@@ -16520,7 +16617,7 @@ function refinePersonProfileFace(img){
   const cached=personFaceStore()[key];
   const aspectOk=cached&&cached.w>0&&cached.h>0&&img.naturalWidth>0
     &&Math.abs(cached.w/cached.h-img.naturalWidth/img.naturalHeight)<0.02;
-  if(cached&&cached.epoch===4&&aspectOk){
+  if(cached&&cached.epoch===5&&aspectOk){
     revealPersonPhoto(img,cached);
     if(cached.provisional&&Date.now()-(cached.at||0)>3600e3){
       const clone=new Image(); clone.crossOrigin=img.crossOrigin||null;
@@ -16558,7 +16655,7 @@ function personPhotoHtml(p,fallbackIcon,alt,servedW=420,displayPx=84,shape="circ
   if(!p?.photo) return `<span class="person-photo${shape==="rect"?" person-photo-rect":""} person-fall" aria-hidden="true">${fallbackIcon}</span>`;
   const src=personPhotoSized(p.photo,servedW), key=personFaceKey(p,src);
   const cached=personFaceStore()[key];
-  const style=cached&&cached.epoch===4
+  const style=cached&&cached.epoch===5
     ?personCropStyle(cached.w,cached.h,cached.face||null,cached.content||null,src,shape==="rect"?42/52:1):"";
   const ready=!!style;
   return `<span class="person-photo${shape==="rect"?" person-photo-rect":""}${ready?"":" person-pending"}"><img class="${ready?"person-ready-img":"person-pending-img"}" data-person-face-key="${esc(key)}" data-person-shape="${shape==="rect"?"rect":"circle"}"${style?` style="${esc(style)}"`:""} src="${esc(src)}" alt="${esc(alt||"")}" width="${displayPx}" height="${shape==="rect"?Math.round(displayPx*52/42):displayPx}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${posterCors(src)} onload="window.__mmzPersonFit&&__mmzPersonFit(this)" onerror="this.parentElement.classList.add('person-fall');this.parentElement.textContent='${fallbackIcon}';this.remove()"></span>`;
