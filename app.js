@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v365-2026-12-30";
+const VERSION = "v366-2026-12-31";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2754,6 +2754,26 @@ img.poster-content-shift{transform:translate(var(--poster-tx,0),var(--poster-ty,
 .awards-filters{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important}
 .awards-filters .chip{width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;transform:none!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;padding-inline:6px!important;box-sizing:border-box!important}
 .rtlb-progress{position:fixed!important;top:calc(58px + env(safe-area-inset-top))!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;margin:0!important;max-width:min(78vw,340px)!important;z-index:55!important;pointer-events:none!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+
+/* v366 (Ahmad 2026-12-31 screenshot): an ACTIVE toggle is a lit
+   state, never a grey disabled label. «في قائمتك»/«مفعّل»/
+   «شاهدته»/favourite/not-for-me/following/episode/filter active
+   = solid gold, dark text+icon, full opacity, tap reverses.
+   Inactive state doors stay dark with a gold outline (the gold
+   «أضفه» CTA keeps its check/label distinction). Disabled is
+   reserved for truly unavailable/current work and keeps full
+   contrast when it carries a state (current/in-library). */
+.btn-toggle-on,.btn[aria-pressed="true"]:not(.btn-type),#dFav.fav-on,.detail-state.on,.btn-watched-on,.suggest .sug-add.on,.follow-add.on{background:linear-gradient(165deg,#f5c86b,#e8b34b)!important;background-image:linear-gradient(165deg,#f5c86b,#e8b34b)!important;color:#241a05!important;border-color:rgba(245,197,66,.9)!important;opacity:1!important}
+.btn-toggle-on .card-act-ic,.btn-toggle-on .lib-act-ic,.btn-toggle-on .set-ic,.btn-toggle-on .mmz-ic,#dFav.fav-on .set-ic,.suggest .sug-add.on,.follow-add.on{color:#241a05!important;opacity:1!important;filter:none!important}
+.genre-prefs .chip.on,.onb-genres .chip.on{background:linear-gradient(165deg,#f5c86b,#e8b34b)!important;background-image:linear-gradient(165deg,#f5c86b,#e8b34b)!important;color:#241a05!important;border-color:rgba(245,197,66,.9)!important}
+.genre-prefs .chip.on .set-ic,.onb-genres .chip.on .set-ic{color:#241a05!important;filter:none!important}
+.genre-prefs .chip.disliked{background:linear-gradient(165deg,#e5484d,#b4232a)!important;background-image:linear-gradient(165deg,#e5484d,#b4232a)!important;color:#fff!important;border-color:transparent!important;opacity:1!important}
+.genre-prefs .chip.disliked .set-ic{color:#fff!important}
+button[data-current-work]:disabled,button[data-inlib-title]:disabled{opacity:1!important;cursor:default!important}
+button[data-current-work]:disabled{background:linear-gradient(165deg,#f5c86b,#e8b34b)!important;color:#241a05!important;border-color:rgba(245,197,66,.9)!important}
+button[data-inlib-title]:disabled{background:linear-gradient(165deg,#f5c86b,#e8b34b)!important;color:#241a05!important;border-color:rgba(245,197,66,.9)!important}
+.suggest .sug-add{opacity:1!important}
+.suggest .sug-add:disabled{opacity:1!important;cursor:default!important}
 
 `;
 document.head.appendChild(_cs); }catch{}
@@ -6590,6 +6610,21 @@ const watchedBtn=(title,year,type,src)=>{
   return actBtn(`data-mark-watched="${esc(title)}" data-watched-year="${esc(year||"")}" data-watched-type="${esc(type||"movie")}" aria-pressed="false"`,"eye","شاهدته","btn-watched-full",`شاهدته: ${esc(title)}`);
 };
 const pendingDateBtn=()=>actBtn("disabled","calendar","غير معلن","","موعد الصدور غير معلن بعد");
+/* v366: ONE watchlist state door for every card surface. Want =
+   gold «✓ في قائمتك», aria-pressed, tap removes from the
+   watchlist ONLY (removeFromWatchlist: personal values survive,
+   undo restores). Saved-in-library is NOT want: the door stays
+   «أضفه» and moves saved->want preserving everything. Watched
+   hides the add door; where a record slot must stay, it reads
+   «في مكتبتك» disabled at full contrast (add truly unavailable). */
+const watchlistBtn=(title,year,type,lib)=>{
+  const entry=lib||findMovie(title,year);
+  if(entry?.status==="want")
+    return actBtn(`data-watchlist-toggle="${esc(title)}" data-watchlist-year="${esc(year||entry.year||"")}" data-watchlist-type="${esc(type||entry.type||"movie")}" aria-pressed="true" title="في قائمتك — اضغط للإزالة"`,"check","في قائمتك","btn-toggle-on",`في قائمتك — اضغط لإزالته من قائمة المشاهدة: ${esc(title)}`);
+  if(entry?.status==="watched"||isWatchedTitle(title,year,entry))
+    return actBtn(`disabled data-inlib-title="${esc(title)}" data-inlib-year="${esc(year||entry?.year||"")}" data-inlib-type="${esc(type||entry?.type||"movie")}" aria-pressed="true"`,"check","في مكتبتك","btn-toggle-on",`«${esc(title)}» في مكتبتك وشاهدته`);
+  return actBtn(`data-mini-add="${esc(title)}" data-mini-year="${esc(year||"")}" data-mini-type="${esc(type||"movie")}" aria-pressed="false"`,"➕","أضفه","btn-accent",entry?.status==="saved"?`محفوظ في مكتبتك — أضفه إلى قائمة المشاهدة: ${esc(title)}`:`أضفه لقائمتي: ${esc(title)}`);
+};
 
 /* v21 one-time library migration. Investigation: the current seed code
    never contained Dark, and discovery/recommendation rendering never
@@ -16194,7 +16229,7 @@ function openEpisodePage(m,data,season,episode,opts={}){
     ${on?'<span class="badge watched-meta">👁 شاهدتها</span> ':""}${upcoming?`<span class="badge watched-meta">لم تُعرض بعد · تُعرض في ${esc(dateLabelAr(ep.airDate))}</span> `:""}<span class="detail-meta-text"><span class="detail-fact">الموسم <b dir="ltr">${esc(season)}</b></span><span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">الحلقة <b dir="ltr">${esc(episode)}</b></span><span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">${ep.airDate?esc(dateLabelAr(ep.airDate)):"موعد غير معلن"}</span>${ep.runtimeMin?`<span class="detail-fact-sep" aria-hidden="true">·</span><span class="detail-fact">المدة: <b dir="ltr">${esc(ep.runtimeMin)}</b> دقيقة</span>`:""}</span></p>
   </div>
   <div class="detail-states" role="group" aria-label="إجراءات الحلقة">
-    <button type="button" class="btn detail-state${on?" on":" btn-accent"}" id="epWatched" aria-pressed="${on}"${upcoming?" disabled aria-disabled=\"true\"":""} title="${upcoming?"لم تُعرض بعد":on?"شاهدتها — اضغط للإلغاء":"علّم بأنك شاهدتها"}"><span class="card-act-ic" aria-hidden="true">${actIcon("eye")}</span><span>شاهدتها</span></button>
+    <button type="button" class="btn detail-state${on?" on":""}" id="epWatched" aria-pressed="${on}"${upcoming?" disabled aria-disabled=\"true\"":""} title="${upcoming?"لم تُعرض بعد":on?"شاهدتها — اضغط للإلغاء":"علّم بأنك شاهدتها"}"><span class="card-act-ic" aria-hidden="true">${actIcon("eye")}</span><span>شاهدتها</span></button>
     <button type="button" class="btn detail-state" id="epWhere" aria-label="أين أشاهده؟ ${esc(m.title)}"><span class="card-act-ic" aria-hidden="true">${actIcon("tv")}</span><span>أين أشاهده؟</span></button>
     <button type="button" class="btn detail-state" id="epSeries" aria-label="صفحة ${esc(m.title)}"><span class="card-act-ic" aria-hidden="true">${actIcon("series")}</span><span>صفحة المسلسل</span></button>
   </div>
@@ -16299,7 +16334,7 @@ function openEpisodePage(m,data,season,episode,opts={}){
     }
     const wasOn=watchedEpSet(m,data).has(epKey(season,episode));
     if(next&&!wasOn&&wBtn){
-      wBtn.classList.add("on"); wBtn.classList.remove("btn-accent");
+      wBtn.classList.add("on");
       wBtn.setAttribute("aria-pressed","true");
       wBtn.title="شاهدتها — اضغط للإلغاء";
       const meta=d.querySelector(".detail-meta-text");
@@ -16721,6 +16756,7 @@ function relatedCard(x,m,context,scope){
     originalTitle:x.originalTitle||null,ext:{...(x.imdbId?{imdb:x.imdbId}:{}),...(x.anilistId?{anilist:x.anilistId}:{})},imdbId:x.imdbId||null,anilistId:x.anilistId||null});
 }
 function wireRelatedCards(d,box){
+  bindWatchlistToggles(box);
   box.querySelectorAll("[data-open-title]").forEach(b=>b.onclick=()=>
     openTitleDetail(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie"));
   box.querySelectorAll("[data-mini-add]").forEach(b=>b.onclick=()=>{
@@ -17039,7 +17075,7 @@ function openDetail(m,restoring){
   <p class="dim" style="margin:8px 0 0">ابحث عنه في أي خدمة — وجوده هنا لا يعني أنه متاح عليها.</p>
   ${serviceGroups(m.title,m.year,m.type)}</details>`}
   <div class="row" style="margin-top:12px">
-    <button type="button" class="btn${m.fav?" fav-on":""}" id="dFav" aria-pressed="${m.fav}">${setIcon(m.fav?"heartFill":"heart")}مفضل</button>
+    <button type="button" class="btn${m.fav?" fav-on":""}" id="dFav" aria-pressed="${m.fav}">${setIcon(m.fav?"heartFill":"heart")}مفضل${m.fav?" ✓":""}</button>
     <button type="button" class="btn" id="dRemoveList" style="color:var(--crimson)"${m.status==="want"?"":" hidden"}>🗑 إزالة من قائمة المشاهدة</button>
   </div>
   ${(isEpisodicWork(m)||(m.type==="anime"&&!episodicForm(m)))?`<div id="dProgressSec"${isEpisodicWork(m)?"":" hidden"}><h3>تقدّمي 📺</h3>
@@ -17340,6 +17376,7 @@ function openDetail(m,restoring){
   mmzGuard("detail-related",()=>wireRelated(d,m));
   if(m.type!=="movie"&&episodicForm(m)!=="movie") mmzGuard("detail-episodes",()=>wireEpisodes(d,m,ensureLib));
   d.querySelectorAll("[data-open-title]").forEach(b=>b.onclick=()=>openTitleDetail(b.dataset.openTitle,b.dataset.openYear?Number(b.dataset.openYear):null,b.dataset.openType||"movie"));
+  bindWatchlistToggles(d);
   d.querySelectorAll("[data-mini-add]").forEach(b=>b.onclick=()=>{
     const st=d.scrollTop;
     smoothCardAction(b,()=>addMovie(b.dataset.miniAdd,
@@ -17485,7 +17522,7 @@ function openDetail(m,restoring){
       const top=d.scrollTop,btnTop=favBtn.getBoundingClientRect().top;
       favDesired=!favDesired; const on=favDesired;
       favBtn.classList.toggle("fav-on",on); favBtn.setAttribute("aria-pressed",String(on));
-      favBtn.innerHTML=`${setIcon(on?"heartFill":"heart")}مفضل`;
+      favBtn.innerHTML=`${setIcon(on?"heartFill":"heart")}مفضل${on?" ✓":""}`;
       keepFavPlace(top,btnTop);
       requestAnimationFrame(()=>keepFavPlace(top,btnTop));
       if(favPersisting) return; favPersisting=true;
@@ -18880,8 +18917,8 @@ function miniCard({title,year,type,imdb,imdbRating,votes,releaseDate,stage,kind,
        not-for-me/in-library/unreleased state must never be hidden
        behind the generic library branches below */
     const head=current?actBtn(`disabled data-current-work="1"`,"◎","العمل الحالي")
-      :notForMe?actBtn(`data-unhide="${esc(notForMeId||String(title).toLowerCase())}" data-unhide-title="${esc(title)}"`,"🚫","ليس لي — إلغاء","",`إلغاء «ليس لي» عن ${esc(title)}`)
-      :inLib?actBtn(`disabled data-inlib-title="${esc(title)}" data-inlib-year="${esc(year||"")}" data-inlib-type="${esc(type||"movie")}"`,"✓","في قائمتك")
+      :notForMe?actBtn(`data-unhide="${esc(notForMeId||String(title).toLowerCase())}" data-unhide-title="${esc(title)}" aria-pressed="true"`,"🚫","ليس لي — إلغاء","btn-toggle-on",`«ليس لي» مفعّل — اضغط لإلغائه عن ${esc(title)}`)
+      :inLib?watchlistBtn(title,year,type,lib)
       :actBtn(`data-mini-add="${esc(title)}" data-mini-year="${esc(year||"")}" data-mini-type="${esc(type)}"`,"➕","أضفه","btn-accent");
     actions=released?head+watchedBtn(title,year,type)
       :head+remindBtn+showOrPending;
@@ -18889,8 +18926,8 @@ function miniCard({title,year,type,imdb,imdbRating,votes,releaseDate,stage,kind,
     actions=`${watchedBtn(title,year,type,lib)}`;
   }else if(inLib){ /* in his watchlist, shown elsewhere */
     actions=released
-      ?`${actBtn(`disabled data-inlib-title="${esc(title)}" data-inlib-year="${esc(year||"")}" data-inlib-type="${esc(type||"movie")}"`,"✓","في قائمتك")}${watchedBtn(title,year,type)}`
-      :`${actBtn(`disabled data-inlib-title="${esc(title)}" data-inlib-year="${esc(year||"")}" data-inlib-type="${esc(type||"movie")}"`,"✓","في قائمتك")}${remindBtn}${showOrPending}`;
+      ?`${watchlistBtn(title,year,type,lib)}${watchedBtn(title,year,type)}`
+      :`${watchlistBtn(title,year,type,lib)}${remindBtn}${showOrPending}`;
   }else if(!released){ /* unreleased suggestion / franchise installment */
     actions=`${actBtn(`data-mini-add="${esc(title)}" data-mini-year="${esc(year||"")}" data-mini-type="${esc(type)}"`,"➕","أضفه","btn-accent")}${remindBtn}${showOrPending}`;
   }else{ /* recommendation / discovery / section — not his yet */
@@ -19108,7 +19145,7 @@ function paintReminderButtons(title,year,on){
     if(lb) lb.textContent=on?"مفعّل ✓":"ذكّرني";
     else if(/ذكّرني|مفعّل/.test(b.textContent)) /* legacy bare-label copy */
       b.innerHTML=b.innerHTML.replace(/مفعّل ✓|ذكّرني/,on?"مفعّل ✓":"ذكّرني");
-    b.classList.toggle("btn-accent",on&&!!b.closest(".cal-row"));
+    b.classList.toggle("btn-toggle-on",on);
     const al=b.getAttribute("aria-label");
     if(al) b.setAttribute("aria-label",al.replace(/^(?:التذكير مفعّل — اضغط لإلغائه|ذكّرني عند الصدور)/,on?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور"));
     if(b.title) b.title=on?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور";
@@ -19190,40 +19227,49 @@ function paintTitleButtons(title,year){
             host.appendChild(sp); } }
         else if(!watched&&badge) badge.remove(); }
     });
-    /* watchlist add copies: watched hides add, in-library lights
-       «في قائمتك», leaving the library brings «أضفه» back */
+    /* v366 watchlist copies: want lights gold «✓ في قائمتك» and
+       stays tappable (tap removes watchlist only); saved keeps the
+       «أضفه» door; watched hides add except record/franchise slots
+       which read «في مكتبتك» disabled at full contrast. Leaving
+       want brings «أضفه» back in the same slot — place untouched. */
     document.querySelectorAll("[data-mini-add]").forEach(b=>{
       if(normTitle(b.dataset.miniAdd||"")!==nt) return;
       const y=b.dataset.miniYear?Number(b.dataset.miniYear):null;
       if(year&&y&&Math.abs(y-year)>1) return;
       if(watched) b.remove();
-      else if(inLib) swap(b,actBtn(`disabled data-inlib-title="${esc(title)}" data-inlib-year="${esc(year||y||"")}" data-inlib-type="${esc(b.dataset.miniType||lib?.type||"movie")}"`,"✓","في قائمتك"));
+      else if(want) swap(b,watchlistBtn(title,year||y,b.dataset.miniType||lib?.type||"movie",lib));
     });
-    document.querySelectorAll("[data-inlib-title]").forEach(b=>{
-      if(normTitle(b.dataset.inlibTitle||"")!==nt) return;
-      const y=b.dataset.inlibYear?Number(b.dataset.inlibYear):null;
+    document.querySelectorAll("[data-watchlist-toggle],[data-inlib-title]").forEach(b=>{
+      const t=b.dataset.watchlistToggle||b.dataset.inlibTitle;
+      if(normTitle(t||"")!==nt) return;
+      const y=(b.dataset.watchlistYear||b.dataset.inlibYear)?Number(b.dataset.watchlistYear||b.dataset.inlibYear):null;
       if(year&&y&&Math.abs(y-year)>1) return;
-      if(watched) b.remove();
-      else if(!inLib) swap(b,actBtn(`data-mini-add="${esc(title)}" data-mini-year="${esc(year||y||"")}" data-mini-type="${b.dataset.inlibType||"movie"}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(title)}`));
+      const type=b.dataset.watchlistType||b.dataset.inlibType||lib?.type||"movie";
+      const ctx=b.closest("[data-card-title]")?.dataset.recContext||"";
+      if(watched&&!["franchise","release","trending","awards","boxoffice","onday"].includes(ctx)) b.remove();
+      else swap(b,watchlistBtn(title,year||y,type,lib));
     });
-    /* search suggestion + : gold ✓ while in the library, + again
-       after removal — same state as every other add copy */
+    /* search suggestion: gold ✓ = in watchlist, tap removes it;
+       watched ✓ disabled (add unavailable); saved/none = + door */
     document.querySelectorAll("[data-sug-add][data-sug-title]").forEach(b=>{
       if(normTitle(b.dataset.sugTitle||"")!==nt) return;
       const y=b.dataset.sugYear?Number(b.dataset.sugYear):null;
       if(year&&y&&Math.abs(y-year)>1) return;
-      b.disabled=inLib; b.textContent=inLib?"✓":"+";
-      b.setAttribute("aria-label",inLib?`«${title}» في مكتبتك`:`أضف ${title} إلى قائمتي`);
+      b.disabled=watched; b.textContent=(want||watched)?"✓":"+";
+      b.classList.toggle("on",want||watched);
+      b.setAttribute("aria-pressed",String(want||watched));
+      b.setAttribute("aria-label",want?`في قائمتك — اضغط لإزالة «${title}» من قائمة المشاهدة`:watched?`«${title}» في مكتبتك وشاهدته`:`أضف ${title} إلى قائمتي`);
     });
-    /* follow-list add copies follow the same truth (the row stays;
-       only its button flips, scroll untouched) */
+    /* follow-list copies: same truth, row stays, scroll untouched */
     document.querySelectorAll("[data-follow-title]").forEach(b=>{
       if(normTitle(b.dataset.followTitle||"")!==nt) return;
       const y=b.dataset.followYear?Number(b.dataset.followYear):null;
       if(year&&y&&Math.abs(y-year)>1) return;
-      b.disabled=inLib;
-      b.textContent=inLib?"✓ في قائمتك":"+ أضفه";
-      b.setAttribute("aria-label",inLib?`«${title}» في قائمتك`:`أضف ${title} إلى قائمتي`);
+      b.disabled=watched;
+      b.classList.toggle("on",want||watched);
+      b.setAttribute("aria-pressed",String(want||watched));
+      b.textContent=want?"✓ في قائمتك":watched?"✓ شاهدته":"+ أضفه";
+      b.setAttribute("aria-label",want?`في قائمتك — اضغط لإزالة «${title}» من قائمة المشاهدة`:watched?`«${title}» شاهدته`:`أضف ${title} إلى قائمتي`);
     });
     /* detail page copies follow the same truth */
     const d=document.querySelector("#detail");
@@ -19243,7 +19289,7 @@ function paintTitleButtons(title,year){
       const fv=d.querySelector("#dFav");
       if(fv){ const on=!!lib?.fav;
         fv.classList.toggle("fav-on",on); fv.setAttribute("aria-pressed",String(on));
-        fv.innerHTML=`${setIcon(on?"heartFill":"heart")}مفضل`; }
+        fv.innerHTML=`${setIcon(on?"heartFill":"heart")}مفضل${on?" ✓":""}`; }
       const rm=d.querySelector("#dRemoveList");
       if(rm) rm.hidden=!want;
       const row=d.querySelector(".detail-states");
@@ -19251,6 +19297,20 @@ function paintTitleButtons(title,year){
     }
     toWire.forEach(c=>{ try{ wire(c); }catch{} });
   }catch{}
+}
+/* v366: tap on gold «في قائمتك» removes from the watchlist ONLY
+   (personal values survive, undo inside removeFromWatchlist).
+   The card itself never moves: paintTitleButtons flips this slot
+   back to «أضفه» in place, so record/franchise/release rows keep
+   their place and no backfill hole opens. */
+function bindWatchlistToggles(root){
+  (root||document).querySelectorAll("[data-watchlist-toggle]").forEach(b=>b.onclick=()=>{
+    const entry=findMovie(b.dataset.watchlistToggle,
+      b.dataset.watchlistYear?Number(b.dataset.watchlistYear):null);
+    if(entry?.status==="want") removeFromWatchlist(entry.id,{inPlace:true});
+    else paintTitleButtons(b.dataset.watchlistToggle,
+      b.dataset.watchlistYear?Number(b.dataset.watchlistYear):null);
+  });
 }
 function scheduleReminderSectionRefresh(sourceBtn){
   const inComing=!!sourceBtn?.closest?.("#coming");
@@ -19658,7 +19718,7 @@ function releaseCard(x,isNew){
     ${myRatingBox(x.title,x.year)}
     <span class="mini-why" dir="rtl">${whyHtml(releaseWhy(x))}</span>
     <span class="mini-actions">
-      ${inLib?actBtn(`disabled data-inlib-title="${esc(x.title)}" data-inlib-year="${esc(x.year||"")}" data-inlib-type="${esc(x.type||"movie")}"`,"✓","في قائمتك"):actBtn(`data-rel-add="1" ${relData}`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
+      ${inLib?watchlistBtn(x.title,x.year,x.type||"movie"):actBtn(`data-rel-add="1" ${relData}`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${isNew?watchedBtn(x.title,x.year,x.type||"movie"):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
       ${rs.limited&&rs.wideIso?actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"تذكير العام مفعّل — اضغط لإلغائه":"ذكّرني عند العام"):""}
       ${isNew?"":(rs.iso||x.iso)?showBtn(x.title,x.year,x.type||"movie",normalizeWideDateLabel(x.dateLabel),releaseVenue(x)||""):pendingDateBtn()}
@@ -20641,7 +20701,7 @@ function trendingCard(x){
     ${!x.buzzNews&&!x.buzzAwards&&!x.buzzBox&&!x.relStatus&&!x.taste&&x.move==null&&!x.isNew?`<span class="badge match">${x.chart==="anime"?"🎌 من متصدّري الأنمي الآن":"🔥 من الأكثر رواجًا الآن"}</span>`:""}</span>
 
     <span class="mini-actions">
-      ${inLib?actBtn(`disabled data-inlib-title="${esc(x.title)}" data-inlib-year="${esc(x.year||"")}" data-inlib-type="${esc(x.type||"movie")}"`,"✓","في قائمتك"):actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${esc(x.year||"")}" data-mini-type="${esc(x.type||"movie")}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
+      ${inLib?watchlistBtn(x.title,x.year,x.type||"movie"):actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${esc(x.year||"")}" data-mini-type="${esc(x.type||"movie")}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${released?watchedBtn(x.title,x.year,x.type||"movie",x):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
       ${released?"":rs.iso?showBtn(x.title,x.year,x.type||"movie",(rs.wideIso?wideDateLabelAr(rs.iso):dateLabelAr(rs.iso)),x.venue||""):pendingDateBtn()}
     </span></li>`;
@@ -20875,7 +20935,7 @@ function awardCard(x){
     <span class="award-cats">${lines.slice(0,1).map(a=>`<span class="award-cat-line">${a.person?`<span class="award-person" dir="ltr">${esc(a.person)}</span>`:""}<b>${a.status==="winner"?"🏆 فاز بـ":"🎟️ مرشح لـ"}${esc(a.cat)}</b><span>الجائزة: ${esc(a.ceremony)}</span></span>`).join("")}${lines.length>1?`<span class="award-cat-line"><b>+${lines.length-1} ترشيحات أخرى — التفاصيل داخل الصفحة</b></span>`:""}</span>
     ${cardSynopsisHtml(x.title,x.year,x.type||"movie")}
     <span class="mini-actions">
-      ${inLib&&!watched?actBtn(`disabled data-inlib-title="${esc(x.title)}" data-inlib-year="${esc(x.year||"")}" data-inlib-type="${esc(x.type||"movie")}"`,"✓","في قائمتك"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${esc(x.year||"")}" data-mini-type="${esc(x.type||"movie")}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
+      ${inLib&&!watched?watchlistBtn(x.title,x.year,x.type||"movie"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${esc(x.year||"")}" data-mini-type="${esc(x.type||"movie")}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${released?watchedBtn(x.title,x.year,x.type||"movie",x):actBtn(`data-rel-remind="1" ${relData} aria-pressed="${!!rem}"`,"🔔",rem?"مفعّل ✓":"ذكّرني","",rem?"التذكير مفعّل — اضغط لإلغائه":"ذكّرني عند الصدور")}
       ${released?"":""}
     </span></li>`;
@@ -21032,7 +21092,7 @@ function boxOfficeCard(x,displayRank){
     </span></span>
 
     <span class="mini-actions">
-      ${inLib&&!watched?actBtn(`disabled data-inlib-title="${esc(x.title)}" data-inlib-year="${esc(x.year||"")}" data-inlib-type="${esc(x.type||"movie")}"`,"✓","في قائمتك"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${esc(x.year||"")}" data-mini-type="movie"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
+      ${inLib&&!watched?watchlistBtn(x.title,x.year,x.type||"movie"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${esc(x.year||"")}" data-mini-type="movie"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${watchedBtn(x.title,x.year,"movie",x)}
     </span></li>`;
 }
@@ -21114,7 +21174,7 @@ function onThisDayCard(x){
     <span class="mini-meta">صدر: ${dateLabelAr(x.releaseDate)}</span>
     ${cardSynopsisHtml(x.title,x.year,x.type||"movie")}
     <span class="mini-actions">
-      ${inLib&&!watched?actBtn(`disabled data-inlib-title="${esc(x.title)}" data-inlib-year="${esc(x.year||"")}" data-inlib-type="${esc(x.type||"movie")}"`,"✓","في قائمتك"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${esc(x.year||"")}" data-mini-type="${esc(x.type||"movie")}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
+      ${inLib&&!watched?watchlistBtn(x.title,x.year,x.type||"movie"):watched?"":actBtn(`data-mini-add="${esc(x.title)}" data-mini-year="${esc(x.year||"")}" data-mini-type="${esc(x.type||"movie")}"`,"➕","أضفه","btn-accent",`أضفه لقائمتي: ${esc(x.title)}`)}
       ${watchedBtn(x.title,x.year,x.type||"movie",x)}
     </span></li>`;
 }
@@ -22351,7 +22411,7 @@ function settingsSection(){
   <p class="dim" style="margin:0">اضغط مرة ${setIcon("heartFill")} لأحبها، ومرة ثانية ${setIcon("ban")} لليس لي، وثالثة للإلغاء — وتؤثر في ترتيب الترشيحات فورًا.</p>
   <div class="genre-prefs">${GENRES.map(chip).join("")}</div>
   ${state.notForMe.length?`<h3>«ليس لي» <span class="count-badge" dir="ltr">${state.notForMe.length}</span></h3>
-  <div class="filters">${state.notForMe.map(t=>`<button type="button" class="chip" data-unhide="${esc(t)}" aria-label="إعادة ${esc(t)}">${esc(t)} ↩</button>`).join("")}</div>`:""}
+  <div class="filters">${state.notForMe.map(t=>`<button type="button" class="chip on" data-unhide="${esc(t)}" aria-pressed="true" aria-label="«ليس لي» مفعّل عن ${esc(t)} — اضغط لإعادته">${esc(t)} ↩</button>`).join("")}</div>`:""}
   <h3>شارة المزامنة</h3>
   <label class="follow-privacy"><input type="checkbox" id="syncBadgeToggle" ${state.showSyncBadge?"checked":""}>
   <span>إظهار الرقم الأحمر بعدد المزامنات المعلّقة فوق زر الإعدادات</span></label>
@@ -22563,9 +22623,8 @@ function followRows(items,tab,limit){
     <span class="follow-poster" data-poster-frame-title="${esc(m.title)}" data-poster-frame-year="${esc(m.year||"")}" data-poster-frame-type="${esc(m.type||"movie")}" data-poster-frame-imdb="${esc(m.imdbId||m.ext?.imdb||"")}" data-poster-frame-class="follow-img">${posterImg(m.title,"follow-img",m)||`<span class="mini-noposter-cover"><span aria-hidden="true">🎬</span></span>`}</span>
     <span class="follow-meta"><button type="button" class="font-display" dir="ltr" data-open-title="${esc(m.title)}" data-open-year="${esc(m.year||"")}" data-open-type="${esc(m.type||"movie")}" style="background:none;border:0;color:inherit;font-size:17px;font-weight:700;cursor:pointer;padding:0;text-align:left">${esc(m.title)}</button>
       <small>${m.year||""}${m.year?" · ":""}${m.type==="series"?"مسلسل":m.type==="anime"?"أنمي":"فيلم"}${m.imdb!=null?` · IMDb ★${Number(m.imdb).toFixed(1)}`:""}${tab!=="watchlist"&&m.userRating!=null?` · تقييمه ${m.userRating}/10`:""}${tab!=="watchlist"&&m.ratedDate?` · ${esc(String(m.ratedDate).slice(0,10))}`:""}</small></span>
-    ${inLibraryTitle(m.title,m,m.year)
-      ?`<button type="button" class="btn follow-add" disabled data-follow-title="${esc(m.title)}" data-follow-year="${esc(m.year||"")}" aria-label="«${esc(m.title)}» في قائمتك">✓ في قائمتك</button>`
-      :`<button type="button" class="btn follow-add" data-follow-add="${tab}:${i}" data-follow-title="${esc(m.title)}" data-follow-year="${esc(m.year||"")}" aria-label="أضف ${esc(m.title)} إلى قائمتي">+ أضفه</button>`}
+    ${(()=>{const _lib=findMovie(m.title,m.year),_want=_lib?.status==="want",_watched=_lib?.status==="watched"||isWatchedTitle(m.title,m.year,_lib||m);
+      return `<button type="button" class="btn follow-add${_want||_watched?" on":""}" data-follow-add="${tab}:${i}" data-follow-title="${esc(m.title)}" data-follow-year="${esc(m.year||"")}" aria-pressed="${_want||_watched}"${_watched?' disabled':""} aria-label="${_want?`في قائمتك — اضغط لإزالة «${esc(m.title)}» من قائمة المشاهدة`:_watched?`«${esc(m.title)}» شاهدته`:`أضف ${esc(m.title)} إلى قائمتي`}">${_want?"✓ في قائمتك":_watched?"✓ شاهدته":"+ أضفه"}</button>`;})()}
   </li>`).join("")}</ul>
   ${items.length>limit?`<div style="text-align:center;padding:12px 0"><button type="button" class="btn" id="followMore">عرض المزيد (${limit} من ${items.length})</button></div>`:""}`;
 }
@@ -22575,7 +22634,7 @@ function followSection(){
     <div class="follow-head"><h2 class="person-title">${avatarHtml(fv.avatar,fv.name,46)}<span>قائمة <bdi>${esc(fv.name)}</bdi></span></h2>
       <span class="row" style="flex:0 0 auto">
       ${isFollowing(fv.id)
-        ?`<button type="button" class="btn" data-unfollow="${esc(fv.id)}">إلغاء المتابعة</button>`
+        ?`<button type="button" class="btn btn-toggle-on" data-unfollow="${esc(fv.id)}" aria-pressed="true" aria-label="تتابع ${esc(fv.name)} — اضغط لإلغاء المتابعة">✓ تتابعه</button>`
         :`<button type="button" class="btn btn-accent" data-follow-person="${esc(fv.id)}" data-follow-name="${esc(fv.name)}" data-follow-avatar="${esc(avatarToken(fv.avatar))}">+ تابعه</button>`}
       <button type="button" class="btn" id="followBack">كل المتابَعين</button></span></div>
     ${fv.loading?`<p class="notice" role="status">جارٍ جلب قائمته وتقييماته العامة من IMDb…</p>`
@@ -22619,7 +22678,7 @@ function followSection(){
       ${avatarHtml(f.avatar,f.name,46)}
       <span class="follow-meta"><bdi>${esc(f.name)}</bdi><small dir="ltr">${esc(f.id)}</small></span>
       <button type="button" class="btn btn-accent follow-add" data-view-person="${esc(f.id)}" data-follow-name="${esc(f.name)}" data-follow-avatar="${esc(avatarToken(f.avatar))}">قائمته</button>
-      <button type="button" class="btn follow-add" data-unfollow="${esc(f.id)}" aria-label="إلغاء متابعة ${esc(f.name)}">إلغاء</button>
+      <button type="button" class="btn follow-add btn-toggle-on" data-unfollow="${esc(f.id)}" aria-pressed="true" aria-label="تتابع ${esc(f.name)} — اضغط لإلغاء المتابعة">✓ تتابعه</button>
     </li>`).join("")}</ul>`
     :`<p class="notice">لا تتابع أحدًا بعد — الصق رابط ملف IMDb لصديق أعلاه، أو افتح رابط مشاركة أرسله لك.</p>`}
   </section>`;
@@ -24281,7 +24340,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const fresh=tmp.firstElementChild; b.replaceWith(fresh);
     if(actions){
       const addBtn=actions.querySelector("[data-mini-add]");
-      const inLibBtn=[...actions.querySelectorAll("button[disabled]")].find(x=>x.textContent.includes("في قائمتك"));
+      const inLibBtn=actions.querySelector("[data-watchlist-toggle],[data-inlib-title]");
       if(nowWatched){ addBtn?.remove(); inLibBtn?.remove(); }
       else if(!addBtn&&!inLibBtn){
         const t2=document.createElement("div");
@@ -24373,6 +24432,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     p.view=b.dataset.listView; store.set("list-prefs",p);
     refreshListScope(b.dataset.listScope); });
   /* v12 handlers */
+  bindWatchlistToggles(root);
   root.querySelectorAll("[data-mini-add]").forEach(b=>b.onclick=()=>
     smoothCardAction(b,()=>{
       addMovie(b.dataset.miniAdd,b.dataset.miniYear?Number(b.dataset.miniYear):null,b.dataset.miniType,"want"); }));
@@ -24543,6 +24603,8 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
   root.querySelectorAll("[data-share-list]").forEach(b=>b.onclick=()=>{
     state.shareList=normShareList(b.dataset.shareList); store.set("share-list",state.shareList); render(); });
   root.querySelectorAll("[data-follow-add]").forEach(b=>b.onclick=()=>{
+    const entry=findMovie(b.dataset.followTitle,b.dataset.followYear?Number(b.dataset.followYear):null);
+    if(entry?.status==="want"){ removeFromWatchlist(entry.id,{inPlace:true}); return; }
     const [tab,i]=b.dataset.followAdd.split(":");
     const m=state.followView?followTabData(state.followView,tab)?.items?.[+i]:null; if(!m) return;
     smoothCardAction(b,()=>addMovie(m.title,m.year,m.type,"want",m.ext,m.poster),{removeDuplicates:false}); });
@@ -24688,6 +24750,8 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
   };
   const addSuggestionPanel=(sg,btn)=>{
     if(!sg?.title) return;
+    const _entry=findMovie(sg.title,sg.year||null);
+    if(_entry?.status==="want"){ removeFromWatchlist(_entry.id,{inPlace:true}); return; }
     try{ recordSearchHistory(sg.title,{result:true,year:sg.year||null,type:sg.type||null}); }catch{}
     const created=addMovie(sg.title,sg.year||null,sg.type||"movie","want",null,
       posterAllowed(sg.title,sg.poster,sg)?sg.poster:posterFor(sg.title,{year:sg.year,type:sg.type}),sg);
@@ -24701,8 +24765,10 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       :[...list.querySelectorAll("[data-sug-add][data-sug-title]")]
         .find(b=>b.dataset.sugTitle===sg.title);
     if(liveBtn){
-      if(created&&created._persistOk!==false){ liveBtn.textContent="✓"; liveBtn.disabled=true;
-        liveBtn.setAttribute("aria-label",`«${sg.title}» في قائمتك`); }
+      if(created&&created._persistOk!==false){ const _w=created.status==="watched";
+        liveBtn.textContent="✓"; liveBtn.disabled=_w; liveBtn.classList.add("on");
+        liveBtn.setAttribute("aria-pressed","true");
+        liveBtn.setAttribute("aria-label",_w?`«${sg.title}» في مكتبتك وشاهدته`:`في قائمتك — اضغط لإزالة «${sg.title}» من قائمة المشاهدة`); }
       else { liveBtn.textContent="!"; liveBtn.disabled=false;
         liveBtn.setAttribute("aria-label",`تعذّر حفظ «${sg.title}» — اضغط للمحاولة مجددًا`); } }
   };
@@ -24912,11 +24978,12 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
          after adding) instead of eating the meta line's width and
          starving the genre chips into clipping. */
       const inLib=s.sub==="في مكتبتك";
+      const _slib=findMovie(s.title,s.year),_swant=_slib?.status==="want",_swatched=_slib?.status==="watched"||isWatchedTitle(s.title,s.year,_slib||s);
       const sugSub=s.sub||(s.originalTitle&&normTitle(s.originalTitle)!==normTitle(s.title)?s.originalTitle:(s.akaTitles||[]).find(v=>v&&normTitle(v)!==normTitle(s.title))||"");
       return `<li role="option" id="sug-opt-${i}" aria-selected="false"><button type="button" data-sug="${i}" data-sug-title="${esc(s.title)}" data-sug-year="${esc(s.year||"")}" data-sug-type="${esc(s.type||"movie")}">
       ${pu?`<img class="sug-poster" src="${esc(window.__mmzPosterBest(pu,185)||posterSized(pu,185))}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" data-sug-poster="${esc(s.title)}" data-sug-year="${esc(s.year||"")}" data-sug-type="${esc(s.type||"movie")}" data-sug-imdb="${esc(s.imdbId||s.ext?.imdb||"")}" data-poster-title="${esc(s.title)}" data-poster-year="${esc(s.year||"")}" data-poster-type="${esc(s.type||"movie")}" style="object-fit:contain;object-position:center" onerror="window.__mmzSugPosterRetry&&window.__mmzSugPosterRetry(this)">`:`<span class="tile-letter" dir="ltr" data-sug-letter="${esc(s.title)}" data-sug-year="${esc(s.year||"")}" data-sug-type="${esc(s.type||"movie")}" style="background:linear-gradient(160deg,${hue(s.title)},#120e1a 140%)">${esc(s.title[0]||"?")}</span>`}
       <span class="sug-text"><span class="sug-title-row"><b class="sug-title" dir="auto" title="${esc(s.title)}">${sugMark(s.title)}</b>${s.year?`<span class="sug-year">(${s.year})</span>`:""}</span>
-      <span class="sug-meta"><span class="badge sug-type">${TYPE_AR[s.type]||"فيلم"}</span>${genreChips(s.title,s,true)}${sugSub&&!inLib?`<span class="sug-sub">${esc(sugSub)}</span>`:""}</span></span></button><button type="button" class="sug-add" data-sug-add="${i}" data-sug-title="${esc(s.title)}" data-sug-year="${esc(s.year||"")}" data-sug-type="${esc(s.type||"movie")}" ${inLib?`disabled aria-label="«${esc(s.title)}» في مكتبتك"`:`aria-label="أضف ${esc(s.title)} إلى قائمتي"`}>${inLib?"✓":"+"}</button></li>`;}).join("");
+      <span class="sug-meta"><span class="badge sug-type">${TYPE_AR[s.type]||"فيلم"}</span>${genreChips(s.title,s,true)}${sugSub&&!inLib?`<span class="sug-sub">${esc(sugSub)}</span>`:""}</span></span></button><button type="button" class="sug-add${_swant||_swatched?" on":""}" data-sug-add="${i}" data-sug-title="${esc(s.title)}" data-sug-year="${esc(s.year||"")}" data-sug-type="${esc(s.type||"movie")}" aria-pressed="${_swant||_swatched}"${_swatched?" disabled":""} aria-label="${_swant?`في قائمتك — اضغط لإزالة «${esc(s.title)}» من قائمة المشاهدة`:_swatched?`«${esc(s.title)}» في مكتبتك وشاهدته`:`أضف ${esc(s.title)} إلى قائمتي`}">${_swant||_swatched?"✓":"+"}</button></li>`;}).join("");
     /* Poster thumb for every suggestion: fetch missing art and swap
        the letter tile for the real poster as soon as it arrives. */
     items.forEach(sg=>{ if(!posterFor(sg.title,{year:sg.year,type:sg.type,poster:sg.poster||null})) fetchPoster(sg.title,sg.year,sg.type,{movie:sg}).then(u=>{
