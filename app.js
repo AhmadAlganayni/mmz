@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v378-2026-12-31";
+const VERSION = "v379-2026-12-31";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -3037,11 +3037,11 @@ button[data-view="favorites"] .fav-ic{margin-inline-end:7px!important;vertical-a
    drop shadows and keep a system border. */
 .card,.pcard,.film-card,.lib-card,.maker-wrap,.cast-wrap,.fav-creator-card,.fav-actor-card,.fav-person-card,.fav-upcoming-card,.news-card,.review-card,.award-card,.box-card,.trend-card,.watched-card,.onday-card,.origin-card,.family-card,.search-card,.signin-card,.onb-card,.detail-rate-card,.ep-rate-card,.rate-tile,.acct-tile,.recent-row,.diary-row,.cal-row,.ep-row,.follow-row,.condensed-row,.season-box,.trailer-box,.my-rating-box,header .stats-4 .stat{
  box-shadow:0 3px 9px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,240,200,.13),inset 0 -1px 0 rgba(0,0,0,.38),inset 0 0 0 1px rgba(232,179,75,.10)!important}
-.btn,.chip,.qchip,.navchip,.genre-chip,.genre-chip-btn,.season-chip,.top-rated-chip,.cert-chip,.link-chip,.lib-chip,.card-act,.io-btn,.view-all-btn,.related-more-btn,.fav-person-btn,.avatar-preset-btn,.topbtn,.pactions>button,.mini-actions>button,.lib-actions>button,.cal-actions>button,.condensed-actions>button,.fav-person-actions>button,.add-actions>button,.lib-empty-actions>button,.sync-entry-actions>button,.drawer-tab,.corner-tabs .chip,.awards-filters .chip,.filters>button,.recent-remove,.detail-close,.ep-check{
+.btn:not(.detail-close),.chip,.qchip,.navchip,.genre-chip,.genre-chip-btn,.season-chip,.top-rated-chip,.cert-chip,.link-chip,.lib-chip,.card-act,.io-btn,.view-all-btn,.related-more-btn,.fav-person-btn,.avatar-preset-btn,.topbtn,.pactions>button,.mini-actions>button,.lib-actions>button,.cal-actions>button,.condensed-actions>button,.fav-person-actions>button,.add-actions>button,.lib-empty-actions>button,.sync-entry-actions>button,.drawer-tab,.corner-tabs .chip,.awards-filters .chip,.filters>button,.recent-remove,.ep-check{
  box-shadow:0 2px 6px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,240,200,.16),inset 0 -1px 0 rgba(0,0,0,.34),inset 0 0 0 1px rgba(232,179,75,.10)!important}
-button:not(:disabled):not(.to-top):not(.search-clear):not(.trailer-play-btn):not(.rate-star):not(.rate-pop-star):not(.ep-check):not(.random-pick):not(.genre-chip-btn):not(.view-all-btn):not(.my-rating-box):not(.rate-tile):not(.recent-title):not(.recent-poster):not(.lib-title):not(.diary-title):not(.condensed-title):not(.stat-bar-row):not(.stat-bar-btn):not(.ep-syn-btn):not(.onb-skipall):not(.disc-reset):not(.acct):not(.toast):not(.stat):not(.person-card):not(.director-chip):not(.fav-person-main),.btn,.chip,.qchip,.navchip{
+button:not(:disabled):not(.detail-close):not(.to-top):not(.search-clear):not(.trailer-play-btn):not(.rate-star):not(.rate-pop-star):not(.ep-check):not(.random-pick):not(.genre-chip-btn):not(.view-all-btn):not(.my-rating-box):not(.rate-tile):not(.recent-title):not(.recent-poster):not(.lib-title):not(.diary-title):not(.condensed-title):not(.stat-bar-row):not(.stat-bar-btn):not(.ep-syn-btn):not(.onb-skipall):not(.disc-reset):not(.acct):not(.toast):not(.stat):not(.person-card):not(.director-chip):not(.fav-person-main),.btn:not(.detail-close),.chip,.qchip,.navchip{
  transition:transform .12s ease!important}
-button:not(:disabled):not(.to-top):not(.search-clear):not(.trailer-play-btn):not(.rate-star):not(.rate-pop-star):not(.ep-check):not(.random-pick):not(.genre-chip-btn):not(.view-all-btn):not(.my-rating-box):not(.rate-tile):not(.recent-title):not(.recent-poster):not(.lib-title):not(.diary-title):not(.condensed-title):not(.stat-bar-row):not(.stat-bar-btn):not(.ep-syn-btn):not(.onb-skipall):not(.disc-reset):not(.acct):not(.toast):not(.stat):not(.person-card):not(.director-chip):not(.fav-person-main):active,.btn:active,.chip:active,.qchip:active,.navchip:active{
+button:not(:disabled):not(.detail-close):not(.to-top):not(.search-clear):not(.trailer-play-btn):not(.rate-star):not(.rate-pop-star):not(.ep-check):not(.random-pick):not(.genre-chip-btn):not(.view-all-btn):not(.my-rating-box):not(.rate-tile):not(.recent-title):not(.recent-poster):not(.lib-title):not(.diary-title):not(.condensed-title):not(.stat-bar-row):not(.stat-bar-btn):not(.ep-syn-btn):not(.onb-skipall):not(.disc-reset):not(.acct):not(.toast):not(.stat):not(.person-card):not(.director-chip):not(.fav-person-main):active,.btn:not(.detail-close):active,.chip:active,.qchip:active,.navchip:active{
  transform:perspective(700px) rotateX(1.1deg) scale(.985)!important;
  box-shadow:0 2px 6px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,240,200,.10),inset 0 -1px 0 rgba(0,0,0,.30),inset 0 0 0 1px rgba(232,179,75,.14)!important}
 .fav-upcoming-card button:active{transform:none!important}
@@ -3049,7 +3049,7 @@ button:not(:disabled):not(.to-top):not(.search-clear):not(.trailer-play-btn):not
  button,.btn,.chip,.qchip,.navchip{transition:none!important}
  button:active,.btn:active,.chip:active,.qchip:active,.navchip:active{transform:none!important}}
 @media(forced-colors:active){
- .card,.pcard,.film-card,.lib-card,.maker-wrap,.news-card,.review-card,.btn,.chip,.qchip,.navchip{box-shadow:none!important;border:1px solid ButtonText!important}}
+ .card,.pcard,.film-card,.lib-card,.maker-wrap,.news-card,.review-card,.btn:not(.detail-close),.chip,.qchip,.navchip{box-shadow:none!important;border:1px solid ButtonText!important}}
 
 /* v376 search-card copy (Ahmad: description stacked narrow beside
    the icon): the icon sits beside the TITLE only; the description
@@ -3117,6 +3117,39 @@ button:not(:disabled):not(.to-top):not(.search-clear):not(.trailer-play-btn):not
 @media(max-width:380px){.maker-wrap{grid-template-columns:minmax(0,1fr) 32px!important}.maker-wrap>.fav-person-creator{width:32px!important}}
 @media(max-width:340px){.maker-wrap{grid-template-columns:minmax(0,1fr) 30px!important;gap:6px!important}.maker-wrap>.fav-person-creator{width:30px!important}}
 
+/* v379 close single ring (Ahmad screenshot Teenage Sex and Death
+   at Camp Miasma: «انا حاسس زرارين فوق بعض»). Root: close A is a
+   transparent 44px touch target whose ::before inset:2px paints
+   the one 40px visual disc; the v375 generic 3D button rule also
+   matched .btn/.detail-close and painted its inset gold ring +
+   shadow on the transparent 44px outer box, i.e. a second larger
+   circle around the visual. .detail-close is now excluded from
+   that generic shadow/press/forced-border rule above, and this
+   safeguard keeps the outer touch box invisible in every state:
+   one 40px disc, one thin gold ring, fine X, active darkens the
+   same disc only (no tilt, no duplicate shadow, no layout shift).
+   Focus-visible outline and person safe-area are unchanged. */
+.detail-close{box-shadow:none!important}
+/* v379 amend (Ahmad chose «جرّب دخوله جوه البوستر»): work/episode
+   close visual disc sits fully inside the poster frame, 10px from
+   its top and physical-left edges (touch box offset = poster edge
+   + 8px, visual inset 2px). Poster geometry: dialog padding 16px,
+   hero padding 14px (12px <=380px), work poster min(content,420px)
+   centred, episode poster min(72% content,300px) centred — the
+   calc() tracks the centred poster edge at every width, so the
+   disc never straddles the corner and never drifts on wide
+   screens. Person close stays at the dialog corner + safe-area:
+   the person photo is a small centred portrait, and parking the
+   disc on it would cover the face. */
+.detail-hero .detail-close{top:22px!important;inset-inline-end:calc((100% - min(calc(100% - 28px),420px))/2 + 8px)!important}
+.ep-page-hero .detail-close{inset-inline-end:calc((100% - min(calc((100% - 28px)*.72),300px))/2 + 8px)!important}
+@media(max-width:380px){
+ .detail-hero .detail-close{top:20px!important;inset-inline-end:calc((100% - min(calc(100% - 24px),420px))/2 + 8px)!important}
+ .ep-page-hero .detail-close{inset-inline-end:calc((100% - min(calc((100% - 24px)*.72),300px))/2 + 8px)!important}}
+.detail-close:active{transform:none!important;box-shadow:none!important}
+@media(forced-colors:active){
+ .detail-close{border:0!important;box-shadow:none!important;color:ButtonText!important}
+ .detail-close::before{background:ButtonFace!important;border:1px solid ButtonText!important;box-shadow:none!important}}
 `;
 document.head.appendChild(_cs); }catch{}
 /* v169 general poster fit (see CSS above): measure every poster
