@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v368-2026-12-31";
+const VERSION = "v370-2026-12-31";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -142,6 +142,10 @@ window.__mmzPosterShownPersist=()=>{ try{
   sessionStorage.setItem("mmz-poster-shown-v324",JSON.stringify(all)); }catch{} };
 window.__mmzPosterShownRegister=(t,y,ty,url,imdb)=>{
   if(!t||!url) return null;
+  /* v369: a pre-existing proven-full poster is the session poster;
+     weaker art that happened to load first never freezes over it. */
+  try{ const _fp=window.__mmzPosterFullProof&&window.__mmzPosterFullProof(t,y,ty,{imdbId:imdb});
+    if(_fp&&window.__mmzPosterCanon(_fp.url)!==window.__mmzPosterCanon(url)) url=_fp.url; }catch{}
   const hit=window.__mmzPosterShownEntry(t,y,ty,imdb);
   if(hit){ /* first art wins; only enrich identity evidence */
     const id=/^tt\d+$/.test(String(imdb||""))?String(imdb):"";
@@ -158,6 +162,13 @@ window.__mmzPosterShownRegister=(t,y,ty,url,imdb)=>{
   window.__mmzPosterShownPersist(); return e; };
 window.__mmzPosterShownFor=(t,y,ty,u,imdb)=>{
   const e=window.__mmzPosterShownEntry(t,y,ty,imdb);
+  /* v369 one-way strength at the single session choke point:
+     proven full (any prior session/epoch/identity variant) beats
+     weaker session/cache/feed art on every surface. */
+  try{ const _fp=window.__mmzPosterFullProof&&window.__mmzPosterFullProof(t,y,ty,{imdbId:imdb});
+    if(_fp){ if(e&&window.__mmzPosterCanon(e.url)!==window.__mmzPosterCanon(_fp.url)){
+        e.url=_fp.url; window.__mmzPosterShownPersist(); }
+      return _fp.url; } }catch{}
   if(!e) return u;
   return (!u||window.__mmzPosterCanon(e.url)!==window.__mmzPosterCanon(u))?e.url:u; };
 /* A reload (manual, or the idle/background update apply) is the
@@ -2194,7 +2205,7 @@ dialog#detail{overflow-anchor:none!important;scroll-behavior:auto!important}
 .review-src{display:inline-flex!important;align-items:center!important;gap:6px!important;border:1px solid rgba(245,197,66,.45)!important;border-radius:999px!important;padding:3px 9px 3px 7px!important;font-size:11.5px!important;font-weight:850!important;color:#ffe9b8!important;white-space:nowrap!important}
 .review-author{font-weight:900!important;font-size:14px!important;overflow-wrap:anywhere!important}
 .review-pub,.review-date{color:var(--dim,#a79fb5)!important;font-size:12px!important}
-.review-rate{margin-inline-start:auto!important;border:1px solid rgba(245,197,66,.55)!important;border-radius:999px!important;padding:2px 9px!important;color:#ffd76a!important;font-weight:900!important;font-size:12.5px!important;white-space:nowrap!important}
+.review-sources{display:flex!important;align-items:center!important;gap:6px!important;flex-wrap:wrap!important;min-width:0!important}.review-source-rate{color:#ffd76a!important;font-weight:900!important;white-space:nowrap!important}.review-rate{margin-inline-start:auto!important;border:1px solid rgba(245,197,66,.55)!important;border-radius:999px!important;padding:2px 9px!important;color:#ffd76a!important;font-weight:900!important;font-size:12.5px!important;white-space:nowrap!important}
 .review-headline{margin:9px 0 0!important;font-weight:900!important;line-height:1.65!important;overflow-wrap:anywhere!important}
 .review-text{margin:7px 0 0!important;line-height:1.9!important;font-size:15px!important;overflow-wrap:anywhere!important}
 .review-foot{display:flex!important;align-items:center!important;gap:12px!important;flex-wrap:wrap!important;margin-top:9px!important;font-size:12px!important;color:var(--dim,#a79fb5)!important}
@@ -2400,6 +2411,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    half. Missing-photo fallback is the same gold circle; the
    person-page hero still shows the whole rectangular photo. */
 .person-photo{position:relative!important;display:block!important;overflow:hidden!important;contain:layout paint style!important;border-radius:50%!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.72))!important;box-sizing:border-box!important;background:radial-gradient(circle at 35% 30%,#3a2c12,#171126 72%)!important;isolation:isolate!important;flex:0 0 auto!important}
+.person-photo::before{content:""!important;position:absolute!important;inset:-12%!important;border-radius:50%!important;background-image:var(--person-bg,none)!important;background-size:cover!important;background-position:center 24%!important;filter:blur(10px) brightness(.55) saturate(.9)!important;opacity:var(--person-bg-opacity,0)!important;z-index:0!important;pointer-events:none!important}
 .person-photo::after{content:""!important;position:absolute!important;inset:0!important;border-radius:50%!important;box-shadow:inset 0 0 0 1px rgba(255,215,106,.22),inset 0 -18px 28px rgba(4,10,28,.28)!important;z-index:2!important;pointer-events:none!important}
 /* Specificity root (Ahmad 2026-12-27 23:23 screenshots: every
    cast photo skewed, black crescent, vertical seam): the older
@@ -2646,6 +2658,10 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    app/index. */
 .person-hero .person-fall{width:104px!important;height:104px!important;border-radius:50%!important;margin-inline:auto!important;font-size:40px!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.65))!important;background:radial-gradient(circle at 35% 30%,#2a2140,#14101f)!important;color:#e8b34b!important}
 .filmography .film-rate{display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important}
+/* v369 badge fit: fixed 22px height + wrapping text spilled
+   «بلا عنوان رسمي بعد» second line outside the card. Badge grows
+   with its label, contained by card padding at every width. */
+.filmography .film-upcoming,.filmography .film-rate{height:auto!important;min-height:22px!important;flex:0 0 auto!important;max-width:100%!important;width:100%!important;box-sizing:border-box!important;padding:3px 6px!important;white-space:normal!important;overflow:visible!important;overflow-wrap:break-word!important;text-wrap:balance!important;line-height:1.35!important;align-self:stretch!important}
 
 .search-head p{text-wrap:balance!important}
 .disc-types{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
@@ -2831,6 +2847,78 @@ dialog#detail>.to-top.detail-to-top.lifted{bottom:calc(70px + env(safe-area-inse
 .cal-actions .btn{box-sizing:border-box!important;min-width:0!important;max-width:100%!important;overflow:hidden!important}
 .cal-actions .card-act-lb{font-size:clamp(10.5px,3.4vw,12.5px)!important}
 @media(max-width:340px){.mini,.pcard,.lib-card{padding-inline:6px!important}.pactions,.mini-actions,.lib-actions{gap:4px!important}.card-act-ic svg,.lib-act-ic svg{width:15px!important;height:15px!important}}
+
+/* v370 (Ahmad approved B): favorite people. Creator/director/writer
+   gets a WIDE side gold favorite button beside the maker card;
+   cast gets a compact favorite button UNDER the cast card. All
+   new icons are inline drawn SVG at first paint (heart/bell/tabs),
+   never emoji. Equal tracks, no clip/overlap/dead space. */
+/* Detail creators: two equal cards per row at every phone width
+   (Ahmad 2026-12-31 «كارتين في الصف»), each with its side star
+   button; odd last after full rows keeps the same half width
+   aligned start (right in RTL, grid-consistent, Ahmad 2026-12-31);
+   a single creator total stays centred. No stretch either way.
+   Card content stacks (photo/name/profession) so long names wrap
+   inside the narrow half instead of clipping beside the photo. */
+.director-row{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.maker-wrap{display:grid!important;grid-template-columns:minmax(0,1fr) 46px!important;gap:5px!important;align-items:stretch!important;min-width:0!important;height:100%!important;box-sizing:border-box!important}
+.maker-wrap>.director-chip{height:100%!important;min-height:112px!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;padding:8px 6px!important;text-align:center!important}
+.maker-wrap>.director-chip .person-photo{width:44px!important;height:44px!important;flex:0 0 44px!important}
+.maker-wrap>.director-chip .person-photo.person-fall{font-size:19px!important}
+.maker-wrap .director-chip-txt{align-items:center!important;width:100%!important}
+.maker-wrap .director-chip-txt>span{font-size:12.5px!important;line-height:1.25!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
+.maker-wrap .director-chip-txt small{font-size:10.5px!important;line-height:1.3!important;text-align:center!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
+.director-row-odd>.maker-wrap:last-child{grid-column:1/-1!important;width:calc((100% - 8px)/2)!important;justify-self:start!important}
+.director-row-single>.maker-wrap:last-child{grid-column:1/-1!important;width:calc((100% - 8px)/2)!important;justify-self:center!important}
+.fav-person-btn{box-sizing:border-box!important;min-width:0!important;max-width:100%!important;margin:0!important;border-radius:14px!important;border:1px solid rgba(232,179,75,.55)!important;background:rgba(20,28,52,.92)!important;color:#ffd76a!important;font:inherit!important;font-weight:900!important;cursor:pointer!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;letter-spacing:normal!important;white-space:nowrap!important;overflow:hidden!important}
+.fav-person-btn.on{background:linear-gradient(165deg,#f5c86b,#e8b34b)!important;color:#241a05!important;border-color:rgba(245,197,66,.95)!important;opacity:1!important}
+.fav-person-side{flex-direction:column!important;min-height:64px!important;padding:6px 2px!important;font-size:11px!important;line-height:1.15!important}
+.fav-person-under{width:100%!important;min-height:36px!important;}.fav-person-cast{min-height:44px!important;padding:8px 4px!important;}.fav-person-cast .fav-ic svg{width:22px!important;height:22px!important;}.fav-person-cast:not(.on){background:rgba(20,28,52,.92)!important;color:#ffd76a!important;}.fav-person-under{padding:5px 4px!important;font-size:12px!important;line-height:1.2!important}
+.fav-ic{display:inline-flex!important;flex:0 0 auto!important;line-height:0!important;color:inherit!important}
+.fav-ic svg{width:18px!important;height:18px!important;display:block!important}
+.fav-person-side .fav-ic svg{width:20px!important;height:20px!important}
+.people-row>li.cast-wrap{flex-direction:column!important;gap:6px!important;align-items:stretch!important}
+.people-row>li.cast-wrap>.person-card{flex:1 1 auto!important}
+.fav-people-head{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:10px!important;min-width:0!important}
+.fav-people-head h2{margin:0!important}
+.fav-sort{display:flex!important;align-items:center!important;gap:6px!important;flex:0 0 auto!important}
+.fav-sort select{max-width:132px!important;min-height:40px!important}
+.fav-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important;margin:12px 0!important;width:100%!important;box-sizing:border-box!important}
+.fav-tabs .chip{display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;min-width:0!important;max-width:100%!important;margin:0!important;padding-inline:4px!important;white-space:nowrap!important;overflow:hidden!important;font-size:clamp(11px,3.4vw,13px)!important}
+.fav-tabs .fav-ic svg{width:16px!important;height:16px!important}
+.fav-creator-list{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:9px!important;list-style:none!important;margin:0 0 12px!important;padding:0!important}
+.fav-actor-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;list-style:none!important;margin:0!important;padding:0!important;align-items:stretch!important}
+.fav-person-card{box-sizing:border-box!important;min-width:0!important;max-width:100%!important;border:1px solid var(--gold-edge-card,rgba(232,179,75,.35))!important;border-radius:18px!important;background:linear-gradient(155deg,rgba(232,179,75,.055),rgba(11,30,61,.24))!important;padding:10px!important}
+.fav-creator-card{display:grid!important;grid-template-columns:minmax(0,1fr) 64px!important;gap:8px!important;align-items:stretch!important}
+.fav-actor-card{display:flex!important;flex-direction:column!important;gap:7px!important;height:100%!important}
+.fav-actor-card .fav-person-main{flex:1 1 auto!important}
+.fav-actor-card .fav-person-btn{margin-top:auto!important}
+.fav-person-main{display:flex!important;flex-direction:column!important;align-items:center!important;gap:4px!important;min-width:0!important;width:100%!important;background:none!important;border:0!important;color:inherit!important;font:inherit!important;cursor:pointer!important;padding:0!important;text-align:center!important}
+.fav-creator-card .fav-person-main{align-items:flex-start!important;text-align:start!important}
+.fav-person-main .person-photo{width:76px!important;height:76px!important;flex-basis:76px!important}
+.fav-creator-card .fav-person-main .person-photo{width:64px!important;height:64px!important;flex-basis:64px!important}
+.fav-person-initials{width:76px!important;height:76px!important;flex:0 0 76px!important;border-radius:50%!important;display:grid!important;place-items:center!important;background:radial-gradient(circle at 35% 30%,#2a2140,#14101f)!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.65))!important;color:#ffd76a!important;font-weight:900!important;font-size:22px!important;box-sizing:border-box!important}
+.fav-creator-card .fav-person-initials{width:64px!important;height:64px!important;flex-basis:64px!important;font-size:19px!important}
+.fav-person-name{display:block!important;max-width:100%!important;font-weight:900!important;line-height:1.3!important;overflow-wrap:anywhere!important;text-wrap:balance!important}
+.fav-person-role{display:block!important;color:var(--dim,#a79fb5)!important;font-size:12px!important;font-weight:700!important;line-height:1.35!important}
+.fav-stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;width:100%!important;margin-top:5px!important}
+.fav-stat{border:1px solid rgba(232,179,75,.28)!important;border-radius:11px!important;padding:5px 2px!important;text-align:center!important;min-width:0!important}
+.fav-stat b{display:block!important;color:#ffd76a!important;font-size:14px!important;line-height:1.2!important}
+.fav-stat small{display:block!important;color:var(--dim,#a79fb5)!important;font-size:10.5px!important;line-height:1.25!important}
+.fav-progress{width:100%!important;height:6px!important;border-radius:999px!important;background:rgba(255,255,255,.12)!important;overflow:hidden!important;margin-top:6px!important}
+.fav-progress i{display:block!important;height:100%!important;background:linear-gradient(90deg,#e8b34b,#ffd76a)!important;border-radius:999px!important}
+.fav-person-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px!important;margin:12px 0 4px!important;width:100%!important;box-sizing:border-box!important}
+.fav-person-actions .btn{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:6px!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;padding-inline:8px!important;font-size:clamp(12px,3.6vw,13.5px)!important;letter-spacing:normal!important;white-space:nowrap!important;overflow:hidden!important}
+.fav-person-actions .btn>span:last-child,.fav-person-btn>span:last-child{flex:0 1 auto!important;min-width:0!important;letter-spacing:normal!important}
+.fav-upcoming-row{display:flex!important;gap:9px!important;overflow-x:auto!important;overscroll-behavior-x:contain!important;scrollbar-width:none!important;list-style:none!important;margin:8px -4px 0!important;padding:2px 4px 8px!important}
+.fav-upcoming-row::-webkit-scrollbar{display:none!important}
+.fav-upcoming-card{flex:0 0 210px!important;width:210px!important;box-sizing:border-box!important;border:1px solid var(--gold-edge-card,rgba(232,179,75,.35))!important;border-radius:16px!important;padding:10px!important;background:linear-gradient(155deg,rgba(232,179,75,.055),rgba(11,30,61,.24))!important}
+.fav-upcoming-card button{width:100%!important;background:none!important;border:0!important;color:inherit!important;font:inherit!important;cursor:pointer!important;padding:0!important;text-align:start!important;min-width:0!important}
+.fav-upcoming-title{display:block!important;font-weight:900!important;line-height:1.35!important;overflow-wrap:anywhere!important}
+#favoritePeople h2 .fav-ic,#favoritePeople h3 .fav-ic,dialog#detail h3 .fav-ic{margin-inline-end:7px!important;vertical-align:-3px!important;color:#e8b34b!important}
+button[data-view="favorites"] .fav-ic{margin-inline-end:7px!important;vertical-align:-3px!important}
+.fav-upcoming-meta{display:block!important;color:var(--dim,#a79fb5)!important;font-size:12px!important;margin-top:4px!important;line-height:1.45!important}
+@media(max-width:360px){.fav-tab-count{display:none!important}.fav-tabs{gap:5px!important}.fav-tabs .chip{font-size:11px!important;padding-inline:2px!important}.fav-actor-grid{gap:7px!important}.fav-person-card{padding:8px!important}.fav-creator-card{grid-template-columns:minmax(0,1fr) 58px!important}}
 
 `;
 document.head.appendChild(_cs); }catch{}
@@ -3359,7 +3447,9 @@ const NAV_ICONS={
  trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v3M8.5 20h7M10 17h4l.7 3H9.3Z"/>',
  flame:'<path d="M12 21.5a6.8 6.8 0 0 1-6.8-6.8c0-2.9 1.8-5 3.4-6.9C10.3 5.8 11.8 4 12 1.8c2.9 2.4 4 5.2 3.7 8 .8-.6 1.4-1.4 1.8-2.4 1.6 2 3.3 4.1 3.3 7.3A6.8 6.8 0 0 1 12 21.5Z"/>',
  more:'<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
- ticket:'<path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1a2.5 2.5 0 0 0 0-5Z"/><path d="M13 6v2M13 11v2M13 16v2"/>'
+ ticket:'<path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1a2.5 2.5 0 0 0 0-5Z"/><path d="M13 6v2M13 11v2M13 16v2"/>',
+ heart:'<path d="M12 20.4 4.8 13.2a4.7 4.7 0 0 1 0-6.6 4.9 4.9 0 0 1 6.9 0l.3.3.3-.3a4.9 4.9 0 0 1 6.9 0 4.7 4.7 0 0 1 0 6.6Z"/>',
+ star:'<path d="m12 3.8 2.5 5.2 5.7.7-4.2 4 1.1 5.6-5.1-2.8-5.1 2.8 1.1-5.6-4.2-4 5.7-.7Z"/>'
 };
 const flameIcon=()=>`<span class="flame-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5c.8 3.2-.6 5-2 6.6C8.7 10.6 7.5 12 7.5 14a4.6 4.6 0 0 0 9.2 0c0-1.5-.7-2.7-1.5-3.9-.4 1-1 1.7-1.9 2.2.5-3.4-.1-6.8-1.3-9.8Z" fill="#f97316"/><path d="M12 21.5a6.8 6.8 0 0 1-6.8-6.8c0-2.9 1.8-5 3.4-6.9C10.3 5.8 11.8 4 12 1.8c2.9 2.4 4 5.2 3.7 8 .8-.6 1.4-1.4 1.8-2.4 1.6 2 3.3 4.1 3.3 7.3A6.8 6.8 0 0 1 12 21.5Z" fill="none" stroke="#fb923c" stroke-width="1.4" stroke-linejoin="round"/></svg></span>`;
 const diceIcon=()=>`<span class="rp-dice" aria-hidden="true"><svg viewBox="0 0 48 48"><defs><linearGradient id="mmzDice" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="1" stop-color="#e8d9b0"/></linearGradient></defs><rect x="5" y="5" width="38" height="38" rx="10" fill="url(#mmzDice)" stroke="#b97f22" stroke-width="2"/><circle cx="15" cy="15" r="3.6" fill="#241a05"/><circle cx="33" cy="15" r="3.6" fill="#c81e2b"/><circle cx="24" cy="24" r="3.8" fill="#241a05"/><circle cx="15" cy="33" r="3.6" fill="#241a05"/><circle cx="33" cy="33" r="3.6" fill="#241a05"/></svg></span>`;
@@ -4346,12 +4436,16 @@ let state={
   discFilter:{type:"all",minRating:0}, scopeFilters:{}, arabAsianFilter:"all", animationFilter:"all", csvPreview:null, genreBrowse:null, viewAll:null, viewAllCategory:"all",
   notice:"", noticeAction:null, undo:null, view:null, viewOpener:null, openedSync:store.get("opened-sync",null), editingAccount:null, kbPad:0, where:null, drawer:false, drawerTarget:null, drawerTab:"accounts", drawerOpener:null,
   dl: store.get("download", {status:"idle",done:0,total:0,at:null}),
-  following: store.get("following", []), diaryDeleted: store.get("diary-deleted", []),
+  following: store.get("following", []), favoritePeople: store.get("favorite-people", []),
+  favoritePeopleDeleted: store.get("favorite-people-deleted", []),
+  favoritePeoplePrefs: store.get("favorite-people-prefs", {tab:"all",sort:"added"}),
+  diaryDeleted: store.get("diary-deleted", []),
   followingDeleted: store.get("following-deleted", []), prefsMeta: store.get("prefs-meta", {}),
   customLists: store.get("custom-lists", []), openListId:null, sharedList:null, sharePublic: store.get("share-public", true), showSyncBadge: store.get("show-sync-badge", true), shareList: store.get("share-list", "watchlist"), followView:null,
   pageLimits:{library:30,watched:30,diary:30,calendar:30,stats:30,viewAll:30,genre:30,arabAsian:30,animation:30}, statsList:null, /* v106: lighter first DOM, sentinel grows */
 };
-for(const k of ["sync","recs","diary","top4","notForMe","watchedSet","removedTitles","knownTitles","watchedRegistry","unwatchedTitles","reminders","following","customLists","diaryDeleted","followingDeleted"]) if(!Array.isArray(state[k])) state[k]=[];
+for(const k of ["sync","recs","diary","top4","notForMe","watchedSet","removedTitles","knownTitles","watchedRegistry","unwatchedTitles","reminders","following","favoritePeople","favoritePeopleDeleted","customLists","diaryDeleted","followingDeleted"]) if(!Array.isArray(state[k])) state[k]=[];
+if(!state.favoritePeoplePrefs||typeof state.favoritePeoplePrefs!=="object"||Array.isArray(state.favoritePeoplePrefs)) state.favoritePeoplePrefs={tab:"all",sort:"added"};
 if(!state.prefsMeta||typeof state.prefsMeta!=="object"||Array.isArray(state.prefsMeta)) state.prefsMeta={};
 for(const k of ["accounts","watchlistImports"]) if(!state[k]||typeof state[k]!=="object"||Array.isArray(state[k])) state[k]={};
 if(!state.genrePrefs||typeof state.genrePrefs!=="object") state.genrePrefs={liked:[],disliked:[]};
@@ -4378,6 +4472,51 @@ mmzGuard("sanitize",()=>{
   state.following=state.following.filter(i=>i&&typeof i==="object")
     .map(f=>({...f,id:typeof f.id==="string"&&/^[A-Za-z0-9._:-]{1,80}$/.test(f.id)?f.id:null,
       name:mmzStr(f.name,120)||""})).filter(f=>f.id);
+  /* v370: favorite film people are their own layer. Account
+     following (ur…/p.…) stays untouched; any legacy person-like
+     following entry (nm…/anilist:…) migrates once into
+     favoritePeople and leaves following, so nobody is duplicated. */
+  const _favKinds=v=>[...new Set((Array.isArray(v)?v:[]).filter(k=>["director","actor","creator"].includes(k)))];
+  const _favNorm=f=>{
+    if(!f||typeof f!=="object") return null;
+    const rawId=typeof f.id==="string"?f.id.trim():"";
+    const name=mmzStr(f.name,120)||"";
+    const id=/^(?:nm\d+|anilist:\d+)$/.test(rawId)?rawId:(name?"name:"+name.toLowerCase().replace(/\s+/g," "):null);
+    if(!id||!name) return null;
+    const roles=[...new Set((Array.isArray(f.roles)?f.roles:[]).map(x=>String(x||"").toLowerCase()).filter(Boolean))].slice(0,8);
+    const professions=[...new Set((Array.isArray(f.professions)?f.professions:[]).map(x=>mmzStr(x,60)).filter(Boolean))].slice(0,8);
+    let kinds=_favKinds(f.kinds);
+    if(!kinds.length){
+      if(roles.includes("director")||professions.some(x=>/director/i.test(x))) kinds.push("director");
+      if(roles.some(r=>["actor","actress","voice"].includes(r))||professions.some(x=>/actor|actress/i.test(x))) kinds.push("actor");
+      if(roles.some(r=>["writer","creator"].includes(r))||professions.some(x=>/writer|creator|producer|composer|mangaka/i.test(x))) kinds.push("creator");
+      if(!kinds.length) kinds=["creator"];
+    }
+    return {id,name,photo:typeof f.photo==="string"&&/^https?:\/\//i.test(f.photo)?f.photo:null,
+      roles,professions,kinds,alert:f.alert!==false,
+      at:typeof f.at==="string"?f.at:new Date().toISOString(),
+      updatedAt:Number(f.updatedAt)>0?Number(f.updatedAt):(Date.parse(f.at||"")||Date.now()),
+      order:Number.isFinite(Number(f.order))?Number(f.order):0}; };
+  const _favById=new Map();
+  for(const f of state.favoritePeople){ const n=_favNorm(f); if(!n) continue;
+    const old=_favById.get(n.id);
+    if(!old) _favById.set(n.id,n);
+    else { old.kinds=[...new Set([...old.kinds,...n.kinds])];
+      old.roles=[...new Set([...old.roles,...n.roles])];
+      old.professions=[...new Set([...old.professions,...n.professions])];
+      old.photo=old.photo||n.photo; old.alert=old.alert||n.alert;
+      old.updatedAt=Math.max(old.updatedAt,n.updatedAt); } }
+  state.following=state.following.filter(f=>{
+    if(!/^(?:nm\d+|anilist:\d+)$/.test(f.id)) return true;
+    const n=_favNorm({id:f.id,name:f.name,photo:f.photo||null,roles:f.roles,professions:f.professions,kinds:f.kinds,alert:true,at:f.at});
+    if(n&&!_favById.has(n.id)) _favById.set(n.id,n);
+    return false; });
+  state.favoritePeople=[..._favById.values()];
+  state.favoritePeopleDeleted=state.favoritePeopleDeleted
+    .filter(t=>t&&typeof t==="object"&&typeof t.id==="string")
+    .map(t=>({id:t.id,at:Number(t.at)||0}));
+  if(!["all","director","actor","creator"].includes(state.favoritePeoplePrefs.tab)) state.favoritePeoplePrefs.tab="all";
+  if(!["added","name","watched","rating","works"].includes(state.favoritePeoplePrefs.sort)) state.favoritePeoplePrefs.sort="added";
   state.customLists=state.customLists.filter(l=>l&&typeof l==="object")
     .map(l=>({...l,name:mmzStr(l.name,120)||"",desc:mmzStr(l.desc,500)||"",
       items:normalizeWorkList(l.items)}));
@@ -4495,7 +4634,7 @@ for(const k of Object.keys(state.watchlistImports||{})){
 }
 function backupData(light){ return {app:"MMZ — My Movie Zone",version:VERSION,exportedAt:new Date().toISOString(),
   movies:light?state.movies.map(m=>{ const {poster,...rest}=m; return rest; }):state.movies,sync:state.sync,accounts:state.accounts,recs:state.recs,syncTargets:state.syncTargets,autoApply:state.autoApply,
-  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,profileAvatar:state.profileAvatar,profileAvatarRemovedAt:state.profileAvatarRemovedAt,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,removedTitles:state.removedTitles,knownTitles:state.knownTitles,watchedRegistry:state.watchedRegistry,unwatchedTitles:state.unwatchedTitles,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,pendingLink:state.pendingLink,proxyUrl:normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL,onboarded:state.onboarded,reminders:state.reminders,following:state.following,diaryDeleted:state.diaryDeleted,followingDeleted:state.followingDeleted,prefsMeta:state.prefsMeta,customLists:state.customLists,sharePublic:state.sharePublic,showSyncBadge:state.showSyncBadge,shareList:state.shareList,openedSync:state.openedSync,installBannerDismissed:state.installBannerDismissed,dl:state.dl,titleInfo:light?{}:store.get("titleInfo",{}),posters:light?{}:store.get("posters",{}),ratingsCache:light?{}:store.get("ratings-cache",{})}; }
+  diary:state.diary,top4:state.top4,notForMe:state.notForMe,genrePrefs:state.genrePrefs,location:state.location,profileName:state.profileName,profileAvatar:state.profileAvatar,profileAvatarRemovedAt:state.profileAvatarRemovedAt,namePromptDismissed:state.namePromptDismissed,watchedSet:state.watchedSet,removedTitles:state.removedTitles,knownTitles:state.knownTitles,watchedRegistry:state.watchedRegistry,unwatchedTitles:state.unwatchedTitles,libraryMigrationV21:state.libraryMigrationV21,watchlistImports:state.watchlistImports,pendingLink:state.pendingLink,proxyUrl:normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL,onboarded:state.onboarded,reminders:state.reminders,following:state.following,favoritePeople:state.favoritePeople,favoritePeopleDeleted:state.favoritePeopleDeleted,favoritePeoplePrefs:state.favoritePeoplePrefs,diaryDeleted:state.diaryDeleted,followingDeleted:state.followingDeleted,prefsMeta:state.prefsMeta,customLists:state.customLists,sharePublic:state.sharePublic,showSyncBadge:state.showSyncBadge,shareList:state.shareList,openedSync:state.openedSync,installBannerDismissed:state.installBannerDismissed,dl:state.dl,titleInfo:light?{}:store.get("titleInfo",{}),posters:light?{}:store.get("posters",{}),ratingsCache:light?{}:store.get("ratings-cache",{})}; }
 /* v100 (Ahmad 21:35): every press must REALLY persist — watched,
    add-to-watchlist, remove, rate — and the app must stay fast and
    smooth, no hang, no delay. Root causes fixed here:
@@ -4533,7 +4672,7 @@ let dataVersion=0;
    «غير متاحة» after an update/quota squeeze (Pluto/Brooklyn).
    Only truly rebuildable caches prune; protected ones only trim. */
 const MMZ_CACHE_KEYS=["posters","releases-cache","news-cache","news-article-cache","trending-cache","awards-cache","boxoffice-cache","onthisday-cache","tr-cache","personPages126","titlePeople170","episodes127","proxy-health","avail-cache","ratings-cache","titleInfo","reviews-cache-v6","related-cache-v8","genre-feed"];
-const MMZ_USER_KEYS=["movies","diary","sync","custom-lists","accounts","not-for-me","top4","reminders","following","profile-name","profile-avatar","profile-avatar-removed-at","genre-prefs","watched-set","removed-titles","known-titles","watched-registry","unwatched-titles","backup","recs","sync-targets","location","share-public","share-list","onboarded","proxy-url","search-history","list-prefs","name-prompt-dismissed","library-migration-v21","watchlist-imports","pending-link","opened-sync","install-banner-dismissed","download","show-sync-badge","auto-apply","last-export","installment-alerts","nav-v151","rev","diary-deleted","following-deleted","prefs-meta","show-sync-badge"];
+const MMZ_USER_KEYS=["movies","diary","sync","custom-lists","accounts","not-for-me","top4","reminders","following","favorite-people","favorite-people-deleted","favorite-people-prefs","profile-name","profile-avatar","profile-avatar-removed-at","genre-prefs","watched-set","removed-titles","known-titles","watched-registry","unwatched-titles","backup","recs","sync-targets","location","share-public","share-list","onboarded","proxy-url","search-history","list-prefs","name-prompt-dismissed","library-migration-v21","watchlist-imports","pending-link","opened-sync","install-banner-dismissed","download","show-sync-badge","auto-apply","last-export","installment-alerts","nav-v151","rev","diary-deleted","following-deleted","prefs-meta","show-sync-badge"];
 /* No caps, no budgets, no pruning. This only migrates any legacy
    localStorage duplicate into IndexedDB; it never deletes or
    trims IndexedDB user data or derived caches. */
@@ -4556,7 +4695,7 @@ function saveNow(){
     ["movies",state.movies],["watched-set",state.watchedSet],["removed-titles",state.removedTitles],["known-titles",state.knownTitles],["watched-registry",state.watchedRegistry],["unwatched-titles",state.unwatchedTitles],["diary",state.diary],
     ["sync",state.sync],["custom-lists",state.customLists],["accounts",state.accounts],
     ["not-for-me",state.notForMe],["top4",state.top4],["reminders",state.reminders],
-    ["following",state.following],["diary-deleted",state.diaryDeleted],
+    ["following",state.following],["favorite-people",state.favoritePeople],["favorite-people-deleted",state.favoritePeopleDeleted],["favorite-people-prefs",state.favoritePeoplePrefs],["diary-deleted",state.diaryDeleted],
     ["following-deleted",state.followingDeleted],["prefs-meta",state.prefsMeta],
     ["list-prefs",state.listPrefs],["show-sync-badge",state.showSyncBadge],
     ["profile-name",state.profileName],
@@ -4696,6 +4835,7 @@ function saveKeys(obj){
   obj={...obj};
   obj["diary-deleted"]=state.diaryDeleted; obj["following-deleted"]=state.followingDeleted;
   obj["prefs-meta"]=state.prefsMeta; obj["following"]=state.following;
+  obj["favorite-people"]=state.favoritePeople; obj["favorite-people-deleted"]=state.favoritePeopleDeleted; obj["favorite-people-prefs"]=state.favoritePeoplePrefs;
   for(const [k,v] of [["movies",state.movies],["watched-set",state.watchedSet],
       ["known-titles",state.knownTitles],["watched-registry",state.watchedRegistry],
       ["unwatched-titles",state.unwatchedTitles],["diary",state.diary],
@@ -5532,8 +5672,8 @@ const _PREF_FIELDS={genrePrefs:"genre-prefs",location:"location",profileName:"pr
   sharePublic:"share-public",showSyncBadge:"show-sync-badge",shareList:"share-list",
   listPrefs:"list-prefs",notForMe:"not-for-me",top4:"top4",customLists:"custom-lists",
   reminders:"reminders"};
-let _movieBaseline=new Map(),_diaryBaseline=new Set(),_followingBaseline=new Set(),
-  _prefBaseline=new Map(),_localDiaryTombs=new Set(),_localFollowingTombs=new Set();
+let _movieBaseline=new Map(),_diaryBaseline=new Set(),_followingBaseline=new Set(),_favoritePeopleBaseline=new Set(),
+  _prefBaseline=new Map(),_localDiaryTombs=new Set(),_localFollowingTombs=new Set(),_localFavoritePeopleTombs=new Set();
 const _movieBaseKey=m=>String(m?.id??workKey(m));
 function _resetMergeBaselines(){
   try{
@@ -5541,6 +5681,7 @@ function _resetMergeBaselines(){
       JSON.stringify(_TRACKED_MOVIE_FIELDS.map(f=>m[f]??null))]));
     _diaryBaseline=new Set((state.diary||[]).map(d=>String(d.id??"")));
     _followingBaseline=new Set((state.following||[]).map(f=>String(f.id)));
+    _favoritePeopleBaseline=new Set((state.favoritePeople||[]).map(f=>String(f.id)));
     _prefBaseline=new Map(Object.keys(_PREF_FIELDS).map(k=>[k,JSON.stringify(state[k]??null)]));
   }catch{}
 }
@@ -5570,6 +5711,13 @@ function stampLocalChanges(){
   for(const id of folIds) if(_localFollowingTombs.has(id)){
     state.followingDeleted=(state.followingDeleted||[]).filter(t=>String(t.id)!==id);
     _localFollowingTombs.delete(id); }
+  const favIds=new Set((state.favoritePeople||[]).map(f=>String(f.id)));
+  for(const id of _favoritePeopleBaseline) if(id&&!favIds.has(id)
+    &&!(state.favoritePeopleDeleted||[]).some(t=>String(t.id)===id)){
+    state.favoritePeopleDeleted=[...(state.favoritePeopleDeleted||[]),{id,at:now}]; _localFavoritePeopleTombs.add(id); }
+  for(const id of favIds) if(_localFavoritePeopleTombs.has(id)){
+    state.favoritePeopleDeleted=(state.favoritePeopleDeleted||[]).filter(t=>String(t.id)!==id);
+    _localFavoritePeopleTombs.delete(id); }
   for(const k of Object.keys(_PREF_FIELDS)){
     const cur=JSON.stringify(state[k]??null);
     if(_prefBaseline.has(k)&&_prefBaseline.get(k)!==cur)
@@ -5706,7 +5854,7 @@ function mergeMoviesFromStorage(){
    Gate on the stored raw bytes: unchanged since our last merge/write
    = nothing to union; any external write changes a raw and the full
    union runs exactly as before. */
-const _CRITICAL_KEYS=["movies","diary","sync","known-titles","watched-set","watched-registry","unwatched-titles","removed-titles","accounts","profile-avatar","profile-avatar-removed-at","diary-deleted","following-deleted","following","prefs-meta","genre-prefs","profile-name","location","list-prefs","custom-lists","reminders","not-for-me","top4"];
+const _CRITICAL_KEYS=["movies","diary","sync","known-titles","watched-set","watched-registry","unwatched-titles","removed-titles","accounts","profile-avatar","profile-avatar-removed-at","diary-deleted","following-deleted","following","favorite-people","favorite-people-deleted","favorite-people-prefs","prefs-meta","genre-prefs","profile-name","location","list-prefs","custom-lists","reminders","not-for-me","top4"];
 let _criticalRaw=null;
 function _snapshotCriticalRaw(){ try{ _criticalRaw=new Map(_CRITICAL_KEYS.map(k=>[k,store.raw(k)])); }catch{}
   _resetMergeBaselines(); }
@@ -5764,6 +5912,26 @@ function mergeCriticalBeforeSave(){
     const _folSeen=new Set(state.following.map(f=>String(f.id)));
     for(const f of store.get("following",[])||[])
       if(f&&f.id&&_folAlive(f)&&!_folSeen.has(String(f.id))){ state.following.push(f); _folSeen.add(String(f.id)); }
+    state.favoritePeopleDeleted=_tombUnion(state.favoritePeopleDeleted,store.get("favorite-people-deleted",[]),t=>String(t.id));
+    const _favTomb=new Map((state.favoritePeopleDeleted||[]).map(t=>[String(t.id),Number(t.at)||0]));
+    const _favAlive=f=>{ const at=_favTomb.get(String(f.id));
+      return at==null||Math.max(Number(f.updatedAt)||0,Date.parse(f.at||"")||0)>at; };
+    state.favoritePeople=(state.favoritePeople||[]).filter(_favAlive);
+    const _favSeen=new Map(state.favoritePeople.map(f=>[String(f.id),f]));
+    for(const f of store.get("favorite-people",[])||[]){
+      if(!f||!f.id||!_favAlive(f)) continue;
+      const mine=_favSeen.get(String(f.id));
+      if(!mine){ state.favoritePeople.push(f); _favSeen.set(String(f.id),f); }
+      else if((Number(f.updatedAt)||0)>(Number(mine.updatedAt)||0)) Object.assign(mine,f);
+      else { mine.kinds=[...new Set([...(mine.kinds||[]),...(f.kinds||[])])];
+        mine.roles=[...new Set([...(mine.roles||[]),...(f.roles||[])])];
+        mine.professions=[...new Set([...(mine.professions||[]),...(f.professions||[])])];
+        mine.photo=mine.photo||f.photo||null; }
+    }
+    { const storedPrefs=store.get("favorite-people-prefs",null);
+      if(storedPrefs&&typeof storedPrefs==="object"&&!Array.isArray(storedPrefs)
+        &&(Number(storedPrefs.at)||0)>(Number(state.favoritePeoplePrefs?.at)||0))
+        state.favoritePeoplePrefs=storedPrefs; }
     mergePrefsFromStorage();
     mergeMoviesFromStorage();
   }catch(e){ mmzDiag("merge-critical",e); }
@@ -9059,7 +9227,7 @@ function scheduleResumeWork(source){
   scheduleIdleWork("resume-sync",()=>{ const r=processSync(source||"visible");
     if(r?.changed) backgroundRender(); },{delay:2400,gap:600});
   scheduleIdleWork("resume-reminders",()=>{
-    checkReleaseReminders(); checkNewInstallments();
+    checkReleaseReminders(); checkNewInstallments(); if(typeof checkFavoritePeopleUpcoming==="function") checkFavoritePeopleUpcoming();
   },{delay:3200,gap:600});
   scheduleIdleWork("resume-posters",()=>loadPosters(),{delay:4000,gap:600});
 }
@@ -9187,6 +9355,7 @@ function render(){
       <button type="button" class="home-shortcut home-more" id="moreShortcutsBtn" aria-expanded="${window.__mmzMoreOpen?"true":"false"}" aria-controls="moreShortcuts">${navIcon("more")}<span>المزيد</span></button>
       <div class="more-shortcuts" id="moreShortcuts" ${window.__mmzMoreOpen?"":"hidden"}>
         <button type="button" class="home-shortcut" data-scroll-to="coming">${navIcon("releases")}<span>صدر حديثًا</span></button>
+        <button type="button" class="home-shortcut" data-view="favorites" aria-haspopup="dialog">${navIcon("star")}<span>المفضلون${(state.favoritePeople||[]).length?` (${state.favoritePeople.length})`:""}</span></button>
         <button type="button" class="home-shortcut" data-view="diary" aria-haspopup="dialog">${navIcon("diary")}<span>يومياتي</span></button>
         <button type="button" class="home-shortcut" data-view="follow" aria-haspopup="dialog">${navIcon("follow")}<span>المتابعة</span></button>
         <button type="button" class="home-shortcut" data-view="arabAsian" aria-haspopup="dialog">${navIcon("globe")}<span>العربية والآسيوية</span></button>
@@ -9257,7 +9426,7 @@ function render(){
   if(focusSave){ const n=document.getElementById(focusSave.id);
     if(n){ if(n.value!==focusSave.value) n.value=focusSave.value;
       n.focus({preventScroll:true});
-      try{n.setSelectionRange(focusSave.start,focusSave.end);}catch{} } } if(!window.__mmzRemindersChecked){ window.__mmzRemindersChecked=true; setTimeout(()=>{ checkReleaseReminders(); checkNewInstallments(); },600); }
+      try{n.setSelectionRange(focusSave.start,focusSave.end);}catch{} } } if(!window.__mmzRemindersChecked){ window.__mmzRemindersChecked=true; setTimeout(()=>{ checkReleaseReminders(); checkNewInstallments(); if(typeof checkFavoritePeopleUpcoming==="function") checkFavoritePeopleUpcoming(); },600); }
   /* Option/chip taps re-render in place: never jump to page bottom. */
   const restoreScrollNow=()=>{
     if(Math.abs((window.scrollY||0)-prevScrollY)>1)
@@ -9296,6 +9465,7 @@ const SIDE_VIEWS={
   diary:{title:"يومياتي 📔",body:()=>diarySection()},
   follow:{title:"المتابعة 👥",body:()=>followSection()},
   lists:{title:"قوائمي 📚",body:()=>listsSection()},
+  favorites:{title:"المفضلون",body:()=>favoritePeopleSection()},
   arabAsian:{title:"السينما العربية والآسيوية 🌏",body:()=>arabAsianSection()},
   animation:{title:"الأنيميشن 🎨",body:()=>animationSection()},
   watching:{title:"أتابع حاليًا",body:()=>watchingSection()},
@@ -10803,7 +10973,7 @@ function ratingSourceDue(source,title,year,type,opts={}){
     /* v357: pre-v357 absent could be a parse miss sealed by slug
        alone (A Bug's Life LB). Foreground visible/detail retries
        it after 60s; background keeps its long absent cadence. */
-    const absentMs=(c.v||0)<361&&opts.foreground
+    const absentMs=(c.v||0)<369&&opts.foreground
       ?Math.min(opts.absentMs??30*60e3,VISIBLE_RATING_FAILED_MS)
       :(opts.absentMs??30*60e3);
     return age>absentMs;
@@ -10855,7 +11025,7 @@ function applyRatingSourceResult(item,source,result,opts={}){
   if(complete){ c.checked=Date.now(); delete c.partialAt; }
   else { c.checked=Math.min(c.checked||0,Date.now()-25*60e3);
     c.partialAt=Date.now(); }
-  c.v=361; ratingsCache[k]=c; aliasRatingsEntry(title,year,type,c);
+  c.v=369; ratingsCache[k]=c; aliasRatingsEntry(title,year,type,c);
   const lib=libByTitle(title,year);
   let libChanged=false;
   if(lib){
@@ -10866,7 +11036,7 @@ function applyRatingSourceResult(item,source,result,opts={}){
     if(c.ext){ const before=JSON.stringify(lib.ext||{});
       lib.ext={...(lib.ext||{}),...c.ext};
       if(JSON.stringify(lib.ext)!==before) libChanged=true; }
-    lib.rtLbChecked=Date.now(); lib.rtLbV=361;
+    lib.rtLbChecked=Date.now(); lib.rtLbV=369;
   }
   const retryK=ratingRetryKey(source,title,year,type);
   if(state==="present") _ratingRetryAt.delete(retryK);
@@ -10984,7 +11154,7 @@ async function fetchRatingsForOnce(title,year,type,imdbId,detail,opts={}){
        and missing vote counts chase only those sources. */
     const c=ratingsCacheEntry(title,year,type,src0)||{};
     missing=missing.filter(source=>
-      !(c.sourceStates?.[source]==="absent"&&(c.v||0)>=361)
+      !(c.sourceStates?.[source]==="absent"&&(c.v||0)>=369)
       ||mergedRatings(title,year,src0)[source]!=null);
   }
   if(missing.length){
@@ -11411,12 +11581,28 @@ function fixSynopsisPhrasing(text){
   t=t.replace(new RegExp("("+GENRE+"(?:\\s+(?:و)?"+GENRE+"){0,2})\\s+(?!(?:"+STOP+")(?![\\u0621-\\u064A]))ب(?!ال)("+NAME+"(?:\\s+"+NAME+")?(?=[،.]|\\s+و"+NAME+"|\\s+في\\s+دور|$))","g"),"$1 من بطولة $2");
   return t;
 }
+function titleInfoEntryFor(title,year,type){
+  if(typeof titleInfoCache==="undefined") return null;
+  const t=canonTitle(title), exact=titleInfoCache[infoKey({title:t,year,type:type||"movie"})];
+  if(exact) return exact;
+  const nt=normTitle(t), qy=Number(year)||null, qt=type||"movie", hits=[];
+  for(const [k,v] of Object.entries(titleInfoCache)){
+    const parts=k.split("|"); if(parts.length<3) continue;
+    const ty=parts.pop(), y=Number(parts.pop())||null;
+    if(parts.join("|")!==nt) continue;
+    if(qy&&y&&Math.abs(qy-y)>1) continue;
+    const typeOk=ty===qt||((ty==="anime"||ty==="series")&&(qt==="anime"||qt==="series"))
+      ||(((ty==="anime"&&qt==="movie")||(ty==="movie"&&qt==="anime"))&&y&&qy&&y===qy);
+    if(typeOk&&v) hits.push(v);
+  }
+  return hits.length===1?hits[0]:null;
+}
 function cardSynopsisText(title,year,type){
   const t=canonTitle(title);
   const vi=versionIdentity(t,year);
   if(vi?.suppressEmbedded) return "اقتباس حيّ (تمثيلي) بإخراج هيروكازو كوريئيدا من مانجا تاتسوكي فوجيموتو — تتنافس طالبتان موهوبتان في رسم المانجا وتتقاربان عبر الفن، في قصة مؤثرة عن الصداقة والطموح والفقد.";
   if(SYNOPSIS_AR[t]) return fixSynopsisPhrasing(SYNOPSIS_AR[t]);
-  const c=typeof titleInfoCache!=="undefined"?titleInfoCache[infoKey({title:t,year,type:type||"movie"})]:null;
+  const c=titleInfoEntryFor(t,year,type);
   /* synTrV: pre-Bing machine Arabic (ركيكة) never paints again —
      the card queue refetches and re-translates naturally */
   return c?.synopsis&&c.synopsisLang!=="en"&&c.synTrV===2?fixSynopsisPhrasing(c.synopsis):"";
@@ -11516,14 +11702,14 @@ function ratingCellText(key,title,year,r,src){
   if(val!=="—") return val;
   const source=key==="rottentomatoes"?"rt":key==="letterboxd"?"lb":"imdb";
   const c=ratingsCacheEntry(title,year,src?.type,src)||{};
-  const provenAbsent=c.sourceStates?.[source]==="absent"&&(c.v||0)>=361;
+  const provenAbsent=c.sourceStates?.[source]==="absent"&&(c.v||0)>=369;
   const settledFailed=c.sourceStates?.[source]==="failed"
     &&(c.sourceFails?.[source]||0)>=2;
   return provenAbsent||settledFailed?"—":"…";
 }
 function ratingAbsentProven(title,year,source){
   const c=ratingsCacheEntry(title,year)||{};
-  return c.sourceStates?.[source]==="absent"&&(c.v||0)>=361;
+  return c.sourceStates?.[source]==="absent"&&(c.v||0)>=369; /* v369 Loveless: pre-v369 absent may be parse miss */
 }
 function ratingsRow(title,imdb,year,src){
   const r=mergedRatings(title,year,src,imdb); /* feed imdb is a seed, never an override */
@@ -11836,20 +12022,133 @@ const posterVariantTriedAt=(()=>{ const v=store.get("poster-variant-try",{});
    re-proof, no shape/sharpness swap after paint. Only a broken
    file or a fallback win (authority transiently down, retried
    after 30 days) can ever change it. */
+
+/* v369 ROOT (Ahmad 2026-12-31: Bad Day/Violent Night 2 blur again
+   although full in prior sessions): strength was not one-way.
+   v368 painted ANY sealed barred art instantly and session-froze
+   it; seedFeedCard only recognised a full proof when the cached
+   band/seal band survived under the exact identity+current epoch;
+   miniCard let a fresh proven-blur payload replace existing art;
+   mark* overwrote seals unconditionally. A proven-full poster is
+   now a permanent monotonic fact: seeded once from every prior
+   seal/cache/library/embedded proof (any epoch, identity variants),
+   persisted, and no weaker decision may overwrite, seal over, or
+   paint ahead of it. Blur only when no full proof exists. */
+const posterFullRegistry=(()=>{ const v=store.get("poster-full-v369",[]);
+  return Array.isArray(v)?v.filter(e=>e&&e.url&&e.band!=null&&e.band<=0.012):[]; })();
+const _posterFullNorm=t=>normTitle(canonTitle(t));
+const _posterTypeCompat=(a,b,y1,y2)=>{ const et=a||"movie",qt=b||"movie";
+  return et===qt||((et==="anime"||et==="series")&&(qt==="anime"||qt==="series"))
+    ||(((et==="anime"&&qt==="movie")||(et==="movie"&&qt==="anime"))&&y1&&y2&&Number(y1)===Number(y2)); };
+const _posterKeyParts=k=>{ const parts=String(k||"").split("|");
+  if(parts.length<3) return null; const type=parts.pop(),year=Number(parts.pop())||null;
+  return {norm:parts.join("|"),year,type}; };
+let _posterFullDirty=false;
+const registerPosterFull=(title,year,type,url,band,imdb)=>{
+  if(!title||!url||band==null||band>0.012||posterPrintCover(url)||posterUiScreenshot(url)) return null;
+  const norm=_posterFullNorm(title),y=Number(year)||null,ty=type||"movie",canon=posterCanon(url);
+  const id=/^tt\d+$/.test(String(imdb||""))?String(imdb):"";
+  let e=posterFullRegistry.find(x=>x.norm===norm&&posterCanon(x.url)===canon
+    &&_posterTypeCompat(x.type,ty,x.year,y)
+    &&(!x.year||!y||Math.abs(x.year-y)<=1)&&(!id||!x.imdb||x.imdb===id));
+  if(e){ let ch=false;
+    if(!e.year&&y){e.year=y;ch=true;} if(id&&!e.imdb){e.imdb=id;ch=true;}
+    if(band<e.band){e.band=band;ch=true;}
+    if(ch)_posterFullDirty=true;
+    return e; }
+  e={norm,title:String(title),year:y,type:ty,url:String(url),band,imdb:id,at:Date.now()};
+  posterFullRegistry.push(e); _posterFullDirty=true; return e; };
+const persistPosterFull=()=>{ if(!_posterFullDirty) return; _posterFullDirty=false;
+  try{ store.set("poster-full-v369",posterFullRegistry.slice(-2000)); }catch{} };
+try{ /* seed from prior proof wherever it survived */
+  for(const [k,v] of Object.entries(posterVariantCheckedAt)){
+    const p=_posterKeyParts(k);
+    if(p&&v?.url&&v.band!=null&&v.band<=0.012)
+      registerPosterFull(p.norm,p.year,p.type,v.url,v.band); }
+  for(const [k,url] of Object.entries(posterCache)){
+    const p=_posterKeyParts(k),band=url?window.__mmzPosterBand?.get(posterCanon(url)):null;
+    if(p&&url&&band!=null&&band<=0.012)
+      registerPosterFull(p.norm,p.year,p.type,url,band); }
+  for(const m of state.movies||[]){
+    const band=m?.poster?(m.posterBand??window.__mmzPosterBand?.get(posterCanon(m.poster))):null;
+    if(m?.title&&m.poster&&band!=null&&band<=0.012)
+      registerPosterFull(m.title,m.year,m.type,m.poster,band,m.imdbId||m.ext?.imdb); }
+  for(const [t,url] of Object.entries(POSTERS)){
+    const band=url?window.__mmzPosterBand?.get(posterCanon(url)):null;
+    if(url&&band!=null&&band<=0.012) registerPosterFull(t,null,"movie",url,band); }
+  persistPosterFull();
+}catch{}
+const _posterFullProofMemo=new Map();
+function posterFullProof(title,year,type,movie){
+  if(!title) return null;
+  const _memoKey=_posterFullNorm(title)+"|"+(Number(year??movie?.year)||"")+"|"
+    +(type||movie?.type||"movie")+"|"+(movie?.imdbId||movie?.ext?.imdb||"")
+    +"|"+posterFullRegistry.length;
+  if(_posterFullProofMemo.has(_memoKey)){
+    const _m=_posterFullProofMemo.get(_memoKey);
+    if(!_m||!brokenPosterUrls.has(posterCanon(_m.url))) return _m; }
+  const norm=_posterFullNorm(title),qy=Number(year??movie?.year)||null,qt=type||movie?.type||"movie";
+  const qid=/^tt\d+$/.test(String(movie?.imdbId||movie?.ext?.imdb||""))?String(movie.imdbId||movie.ext.imdb):"";
+  const cands=[];
+  const consider=(e,score)=>{ if(!e?.url||e.band==null||e.band>0.012) return;
+    if(brokenPosterUrls.has(posterCanon(e.url))) return;
+    if(qid&&e.imdb&&e.imdb!==qid) return;
+    cands.push({...e,score:score+(qid&&e.imdb===qid?10:0)}); };
+  for(const e of posterFullRegistry){
+    if(e.norm!==norm) continue;
+    if(qy&&e.year&&Math.abs(qy-e.year)>1) continue;
+    if(!_posterTypeCompat(e.type,qt,e.year,qy)) continue;
+    consider(e,e.year&&qy&&e.year===qy?(e.type===qt?4:3):e.year&&qy?2:1); }
+  /* late hydration / payload proof not yet registered */
+  const exactKey=posterIdentityKey(title,qy,qt),seal=posterVariantCheckedAt[exactKey];
+  if(seal?.url&&seal.band!=null&&seal.band<=0.012)
+    consider({norm,year:qy,type:qt,url:seal.url,band:seal.band},4);
+  const cached=posterCache[exactKey];
+  const cachedBand=cached?window.__mmzPosterBand?.get(posterCanon(cached)):null;
+  if(cached&&cachedBand!=null&&cachedBand<=0.012)
+    consider({norm,year:qy,type:qt,url:cached,band:cachedBand},4);
+  if(movie?.poster&&movie.posterBand!=null&&movie.posterBand<=0.012)
+    consider({norm,year:qy,type:qt,url:movie.poster,band:movie.posterBand,imdb:qid},4);
+  if(!cands.length){ _posterFullProofMemo.set(_memoKey,null); return null; }
+  cands.sort((a,b)=>b.score-a.score||a.band-b.band);
+  const top=cands[0];
+  /* ambiguous same-score full art for a same-name work: never guess */
+  if(cands.some(x=>x.score===top.score&&posterCanon(x.url)!==posterCanon(top.url))){
+    _posterFullProofMemo.set(_memoKey,null); return null; }
+  registerPosterFull(title,qy,qt,top.url,top.band,qid||top.imdb); persistPosterFull();
+  _posterFullProofMemo.set(_memoKey,top);
+  return top; }
+window.__mmzPosterFullProof=posterFullProof;
+const posterWeakerThanFull=(title,year,type,band,url,movie)=>{
+  const proof=posterFullProof(title,year,type,movie);
+  return proof&&(!url||posterCanon(proof.url)!==posterCanon(url))
+    &&(band==null||band>0.012)?proof:null; };
+const healPosterToFull=(title,year,type,movie)=>{
+  const proof=posterFullProof(title,year,type,movie); if(!proof) return null;
+  const k=posterIdentityKey(title,year,type);
+  if(posterCanon(posterCache[k]||"")!==posterCanon(proof.url)){
+    posterCache[k]=proof.url; schedulePosterCacheSave(); }
+  if(!posterVerified.has(k)) markPosterVerified(title,year,type);
+  try{ if(window.__mmzPosterBand.get(posterCanon(proof.url))!==proof.band)
+    window.__mmzPosterBand.set(posterCanon(proof.url),proof.band); }catch{}
+  return proof; };
 const posterVariantFresh=(title,year,type)=>{
   const v=posterVariantCheckedAt[posterIdentityKey(title,year,type)];
   return !!v&&typeof v==="object"&&v.epoch===POSTER_POLICY_EPOCH; };
-const POSTER_POLICY_EPOCH="2026-12-30-v361-protected-poster-cache"; /* v360: old blur seals never block a later proven full poster */ /* v358: barred fan/book art seals heal; session freeze still prevents in-session swap */ /* v346: recency alone never proves official (Harry Potter book-cover upload); old seals never protect it, session freeze still prevents in-session swap */ /* seals/attempts from before content-bounds measuring never protect padded/barred art */
+const POSTER_POLICY_EPOCH="2026-12-31-v369-full-never-weakens"; /* v360: old blur seals never block a later proven full poster */ /* v358: barred fan/book art seals heal; session freeze still prevents in-session swap */ /* v346: recency alone never proves official (Harry Potter book-cover upload); old seals never protect it, session freeze still prevents in-session swap */ /* seals/attempts from before content-bounds measuring never protect padded/barred art */
 const posterVariantRetryDue=(title,year,type)=>{
   const v=posterVariantTriedAt[posterIdentityKey(title,year,type)];
   if(!v||v.epoch!==POSTER_POLICY_EPOCH) return true; /* tries recorded before TMDB went live never block healing */
   const at=v.at||0, ms=v.ms||7*864e5;
   return Date.now()-at>=ms; };
 const markPosterVariantChecked=(title,year,type,band,width,url)=>{
+  if(posterWeakerThanFull(title,year,type,band,url)) return false; /* v369 monotonic */
   posterVariantCheckedAt[posterIdentityKey(title,year,type)]={at:Date.now(),epoch:POSTER_POLICY_EPOCH,band:band??null,width:width||0,url:url?posterCanon(url):null};
   delete posterVariantTriedAt[posterIdentityKey(title,year,type)];
+  if(url&&band!=null&&band<=0.012){ registerPosterFull(title,year,type,url,band); persistPosterFull(); }
   try{ store.set("poster-canon-v278",posterVariantCheckedAt);
-       store.set("poster-variant-try",posterVariantTriedAt); }catch{} };
+       store.set("poster-variant-try",posterVariantTriedAt); }catch{}
+  return true; };
 const markPosterVariantTried=(title,year,type,retryMs)=>{
   posterVariantTriedAt[posterIdentityKey(title,year,type)]={at:Date.now(),ms:retryMs||7*864e5,epoch:POSTER_POLICY_EPOCH};
   try{ store.set("poster-variant-try",posterVariantTriedAt); }catch{} };
@@ -11861,7 +12160,7 @@ const markPosterVariantTried=(title,year,type,retryMs)=>{
    frame-true. Failure/unknown/ambiguity never seals blur.
    Sealed for 30 days (a full variant published later still
    heals), presentation stable meanwhile — no oscillation. */
-const POSTER_BLUR_EPOCH="2026-12-30-blur-proof-v361"; /* v360 heals seals made before a full variant existed/was found */
+const POSTER_BLUR_EPOCH="2026-12-31-blur-proof-v369"; /* v360 heals seals made before a full variant existed/was found */
 const posterBlurDecisions=(()=>{ const v=store.get("poster-blur-v288",{});
   return v&&typeof v==="object"&&!Array.isArray(v)?v:{}; })();
 const posterBlurSeal=(title,year,type,url)=>{
@@ -11885,9 +12184,11 @@ const posterBlurRecheckDue=(title,year,type,url)=>{
   const e=posterBlurSeal(title,year,type,url);
   return !!e&&!posterBlurFresh(title,year,type,url); };
 const markPosterBlurDecision=(title,year,type,url,band)=>{
+  if(posterWeakerThanFull(title,year,type,band,url)) return false; /* v369: blur only if no full proven */
   posterBlurDecisions[posterIdentityKey(title,year,type)]
     ={url:posterCanon(url),band,at:Date.now(),epoch:POSTER_BLUR_EPOCH};
-  try{ store.set("poster-blur-v288",posterBlurDecisions); }catch{} };
+  try{ store.set("poster-blur-v288",posterBlurDecisions); }catch{}
+  return true; };
 const clearPosterBlurDecision=(title,year,type)=>{
   if(delete posterBlurDecisions[posterIdentityKey(title,year,type)])
     try{ store.set("poster-blur-v288",posterBlurDecisions); }catch{} };
@@ -12010,7 +12311,8 @@ const posterCandidates=(title,movie)=>{
   /* No legacy title-only cache candidate: same-name works shared
      that slot and the wrong poster painted before any decision. */
   const cleanPin=cleanPosterPin(title,movie?.year,movie?.type,movie);
-  return [cleanPin,idCached,embedded,movie?.poster]
+  const fullProof=posterFullProof(title,movie?.year,movie?.type,movie);
+  return [cleanPin,fullProof?.url,idCached,embedded,movie?.poster]
     .filter((u,i)=>i<2?!!u&&!posterPrintCover(u)&&!posterUiScreenshot(u):posterAllowed(title,u,movie)); };
 const rawPosterFor=(title,movie)=>posterCandidates(title,movie).find(u=>!brokenPosterUrls.has(posterCanon(u)))||null;
 /* Canonical authority host per kind: art from it IS the decision
@@ -12305,24 +12607,26 @@ function posterDecisionInFlight(title,year,type){
 }
 function posterGateDecided(title,movie,u){
   if(!u) return true;
-  if(movie?.posterBand!=null&&posterCanon(movie.poster||u)===posterCanon(u)) return true;
+  const _proof=posterFullProof(title,movie?.year,movie?.type,movie);
+  if(_proof) return posterCanon(_proof.url)===posterCanon(u); /* weaker never instant-decided */
+  if(movie?.posterBand!=null&&posterCanon(movie.poster||u)===posterCanon(u)
+     &&(movie.posterBand<=0.012||movie.posterBlur)) return true;
   const _pin=cleanPosterPin(title,movie?.year,movie?.type,movie);
   if(_pin&&posterCanon(_pin)===posterCanon(u)) return true;
   const _seal=posterVariantCheckedAt[posterIdentityKey(title,movie?.year,movie?.type)];
-  /* v368: a sealed decision paints at ANY band — the old
-     full-band-only rule gated sealed barred art behind a fresh
-     decision (up to the 65s cap) although the decision was
-     already made and blur/thin presentation was known. A stale-
-     epoch seal likewise paints known art now; re-decision runs
-     in the background and a stronger pick seals for next open
-     (session freeze bars a visible swap). */
-  if(_seal&&_seal.url&&_seal.url===posterCanon(u)) return true;
-  /* v368: art this device already decoded (exact registry) is
-     known art — never gate it behind a decision again. */
-  try{ if(window.__mmzPosterBest&&window.__mmzPosterBest(u,0)) return true; }catch{}
+  /* v369: only a sealed FULL decision, or a FRESH proven-blur
+     decision, paints instantly. A stale barred seal/exact file is
+     not proof no full exists — gating it (bounded, failure
+     releases known art) is what stops blur painting ahead of the
+     full decision and session-freezing there. */
+  if(_seal&&_seal.url&&_seal.url===posterCanon(u)
+     &&((_seal.band!=null&&_seal.band<=0.012)
+        ||posterBlurFresh(title,movie?.year,movie?.type,u))) return true;
   const _knownBand=window.__mmzPosterBand?.get(posterCanon(u));
   if(_knownBand!=null&&_knownBand<=0.012) return true;
-  if(posterBlurDecision(title,movie?.year,movie?.type,u)) return true;
+  try{ if(window.__mmzPosterBest&&window.__mmzPosterBest(u,0)
+     &&posterBlurFresh(title,movie?.year,movie?.type,u)) return true; }catch{}
+  if(posterBlurFresh(title,movie?.year,movie?.type,u)) return true;
   try{ const e=window.__mmzPosterShownEntry(title,movie?.year||"",movie?.type||"",
     movie?.imdbId||movie?.ext?.imdb||"");
     if(e&&posterCanon(e.url)===posterCanon(u)) return true; }catch{}
@@ -12362,6 +12666,20 @@ function posterGateHold(title,movie,u){
   if(_posterGateFailed.has(posterIdentityKey(title,movie?.year,movie?.type))) return false;
   if(posterGateDecided(title,movie,u)) return false;
   armPosterGate(title,movie,u); return true; }
+/* v369 honest poster placeholder: pending/failed never claims
+   «لم يُنشر ملصق رسمي بعد» — that label is absent-proven only. */
+const _posterStateByKey=new Map();
+function posterPlaceholderLabel(title,year,type,state){
+  const st=state||_posterStateByKey.get(posterIdentityKey(title,year,type));
+  return st==="absent-proven"?"لم يُنشر ملصق رسمي بعد"
+    :st==="failed"?"تعذّر جلب الملصق الآن":"جارٍ جلب الملصق…"; }
+function paintPosterPlaceholderState(title,year,type,state){
+  if(state)_posterStateByKey.set(posterIdentityKey(title,year,type),state);
+  document.querySelectorAll(`[data-card-title=${JSON.stringify(String(title))}]`).forEach(card=>{
+    if(year&&card.dataset.cardYear&&Math.abs(Number(card.dataset.cardYear)-year)>1)return;
+    const cover=card.querySelector(".mini-noposter-cover");
+    const label=cover?.querySelector("[data-poster-placeholder-label]");
+    if(label)label.textContent=posterPlaceholderLabel(title,year,type,state); }); }
 const posterImg=(title,cls,movie)=>{
   /* identity-proven art paints in EVERY context, not only miniCard */
   if(movie?.posterBand!=null) seedFeedCard({title,year:movie.year,type:movie.type,poster:movie.poster,posterBand:movie.posterBand,posterBlur:movie.posterBlur,posterWidth:movie.posterWidth,imdbId:movie.imdbId||movie.ext?.imdb||null,ext:movie.ext||null});
@@ -12459,15 +12777,19 @@ const seedFeedCard=x=>{
   const _cachedBand=_cachedPoster
     ?window.__mmzPosterBand?.get(posterCanon(_cachedPoster)):null;
   const _seal=posterVariantCheckedAt[posterIdentityKey(x.title,year,type)];
-  const _sealBand=_seal&&_seal.epoch===POSTER_POLICY_EPOCH?_seal.band:null;
+  const _sealBand=_seal?_seal.band:null; /* any epoch: full proof never expires */
   const _pin=cleanPosterPin(x.title,year,type,x);
   /* Decision strength is monotonic: a proven full poster (cached
      measured band or sealed band) is never overwritten/sealed over
      by a weaker blur/barred payload, and a clean pin is never
      overwritten by non-pin art. Full->full (latest official) and
      barred->full still heal. */
-  const _existingFullBand=[_cachedBand,_sealBand]
+  const _fullProof=posterFullProof(x.title,year,type,x);
+  const _existingFullBand=[_cachedBand,_sealBand,_fullProof?.band]
     .filter(v=>v!=null&&v<=0.012).sort((a,b)=>a-b)[0]??null;
+  if(_fullProof&&(x.posterBand==null||x.posterBand>0.012
+     ||posterCanon(x.poster||"")!==posterCanon(_fullProof.url))){
+    healPosterToFull(x.title,year,type,x); clearPosterBlurDecision(x.title,year,type); }
   const _weaker=_existingFullBand!=null&&x.posterBand!=null
     &&x.posterBand>_existingFullBand;
   if(x.poster&&!posterUiScreenshot(x.poster)&&x.posterBand!=null&&(x.posterBand<=0.012||x.posterBlur)
@@ -12494,7 +12816,7 @@ const seedFeedCard=x=>{
     const seedState=(source,value,slug)=>{
       if(value!=null){ c.sourceStates[source]="present";
         c.sourceChecked[source]=Date.now(); }
-      else if(slug&&!(c.sourceStates[source]==="absent"&&(c.v||0)>=361)){
+      else if(slug&&!(c.sourceStates[source]==="absent"&&(c.v||0)>=369)){
         /* v361: a slug/ID alone never proves a missing score.
            Feed seed null is failed/unknown and due immediately on
            a visible card, not absent for 30 minutes (Ted Lasso LB
@@ -12507,7 +12829,7 @@ const seedFeedCard=x=>{
     const complete=c.imdb!=null&&c.rt!=null&&c.lb!=null;
     c.checked=complete?Date.now():Math.max(c.checked||0,Date.now()-25*60e3);
     c.partial=!complete; if(c.partial)c.partialAt=Date.now(); else delete c.partialAt;
-    c.v=361;
+    c.v=369;
     /* client-paint root 2026-12-28 above v303 (Chef/Ted ratings «—»
        despite decided payload): seed stored under id:tt… while
        card paint reads title|year|type for non-library works.
@@ -12661,6 +12983,9 @@ async function fetchPoster(title,year,type,opts={}){
      UI-motif variant must never replace it while measuring. */
   const cleanPin=cleanPosterPin(title,year,type,opts.movie||opts.src||null);
   if(cleanPin&&!bypass.has(posterCanon(cleanPin))) return cleanPin;
+  const _fullProof=healPosterToFull(title,year,type,opts.movie||opts.src||{imdbId:opts.imdbId});
+  if(_fullProof&&!bypass.has(posterCanon(_fullProof.url))){
+    clearPosterBlurDecision(title,year,type); return _fullProof.url; }
   /* known feed art is authoritative identity data (releases/
      trending/box-office/onday carry the IMDb poster + id): a
      card whose img was removed must recover from the feed copy
@@ -12789,12 +13114,14 @@ async function fetchPoster(title,year,type,opts={}){
         date:opts.date||opts.releaseDate||dateOf(best),
         anim:anim?1:(genres.length&&!genres.some(g=>/anime|animation/.test(g))?0:"")};
     }catch{ return {id:"",director:"",runtime:"",date:"",anim:""}; } })();
-    const posterIdQuery=`&id=${enc(posterIdentity.id)}&director=${enc(posterIdentity.director)}&runtime=${enc(posterIdentity.runtime)}&date=${enc(posterIdentity.date)}&anim=${enc(posterIdentity.anim)}`;
+    const posterIdQuery=`&id=${enc(posterIdentity.id)}&director=${enc(posterIdentity.director)}&runtime=${enc(posterIdentity.runtime)}&date=${enc(posterIdentity.date)}&anim=${enc(posterIdentity.anim)}&alt=${enc(opts.altName||opts.movie?.originalTitle||opts.src?.originalTitle||"")}`;
     /* 2026-12-28 SIMPLIFY: ONE server decision. Known art paints
        instantly (caller), this runs in background and swaps
        atomically once. No client source race, no oscillation. */
     const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
     const j=await fetchProxyJson(`${base}/poster?title=${enc(title)}&year=${year||""}&type=${anim?"anime":(type||"movie")}${posterIdQuery}`,20000,{attempts:1}) /* one patient attempt: retrying restarted the whole server fan-out */.catch(()=>null);
+    if(j?.posterState)paintPosterPlaceholderState(title,year,type,j.posterState);
+    else if(!j)paintPosterPlaceholderState(title,year,type,"failed");
     const chosen=j?.poster&&!bypass.has(posterCanon(j.poster))
       &&(posterAllowed(title,j.poster,{year,type})||anim)?j.poster:null;
     if(chosen){
@@ -12802,6 +13129,10 @@ async function fetchPoster(title,year,type,opts={}){
       const m=await posterMeasure(chosen);
       const band=m?.band??j.band??null;
       const hitM=hit?await posterMeasure(hit):null;
+      const _proofNow=posterFullProof(title,year,type,opts.movie||opts.src||{imdbId:opts.imdbId});
+      if(_proofNow&&posterCanon(_proofNow.url)!==posterCanon(chosen)&&(band==null||band>0.012)){
+        healPosterToFull(title,year,type,opts.movie||opts.src||{imdbId:opts.imdbId});
+        clearPosterBlurDecision(title,year,type); return _proofNow.url; }
       /* never visibly downgrade showing frame-true art */
       if(hit&&hit!==chosen&&hitM?.band!=null&&hitM.band<=0.012
         &&(band==null||band>hitM.band)) return hit; /* monotonic: full never seals/paint weaker */
@@ -12884,6 +13215,10 @@ const swapPosterSrc=(img,url,width)=>{
       img.dataset.posterYear||"",img.dataset.posterType||"",url,
       img.dataset.posterImdb||"");
     if(_shown) url=_shown; }catch{}
+  const _proofSwap=(()=>{ try{ const fp=posterFullProof(img.dataset.posterTitle,
+      Number(img.dataset.posterYear)||null,img.dataset.posterType||"movie",
+      {imdbId:img.dataset.posterImdb||null});
+    return fp&&posterCanon(fp.url)===posterCanon(url); }catch{ return false; } })();
   const want=posterSized(url,width||500);
   if(posterCanon(img.currentSrc||img.src)===posterCanon(url)){
     if(img.naturalWidth) img.classList.add("loaded"); return; }
@@ -12900,7 +13235,13 @@ const swapPosterSrc=(img,url,width)=>{
      still seals in cache and paints first on the next open;
      barred session art keeps its blur fill. Only blank/broken/
      placeholder (nothing loaded yet) may receive art. */
-  if(img.naturalWidth&&img.naturalHeight) return;
+  if(img.naturalWidth&&img.naturalHeight){
+    /* v369 sole loaded-swap exception: correcting weaker barred art
+       to a poster already proven full before this decision. A
+       loaded full/different poster still never swaps. */
+    const _curBand=window.__mmzPosterBand?.get(posterCanon(img.currentSrc||img.src))
+      ??posterBand(img.naturalWidth/img.naturalHeight);
+    if(!(_proofSwap&&_curBand!=null&&_curBand>0.012)) return; }
   const title0=img.dataset.posterTitle,year0=img.dataset.posterYear||"",type0=img.dataset.posterType||"";
   /* Monotonic generation per img: a slower preload from an older
      decision must never apply after a newer swap and flip the
@@ -13216,6 +13557,10 @@ async function enrichPoster(m){
   /* v179: library art is provisional until identity-verified */
   const _vk=posterIdentityKey(m.title,m.year,m.type);
   const _embedded=m.poster&&POSTERS[m.title]&&posterCanon(m.poster)===posterCanon(POSTERS[m.title]);
+  const _proof=healPosterToFull(m.title,m.year,m.type,m);
+  if(_proof){ if(posterCanon(m.poster||"")!==posterCanon(_proof.url)){ m.poster=_proof.url; save(); }
+    clearPosterBlurDecision(m.title,m.year,m.type);
+    paintPoster(m.title,_proof.url,m.year,m.type); return; }
   if(m.poster&&posterBlurFresh(m.title,m.year,m.type,m.poster)){
     paintPoster(m.title,m.poster,m.year,m.type); return; } /* fresh proven blur only; due seals re-decide */
   if(m.poster&&posterAllowed(m.title,m.poster,m)&&posterVerified.has(_vk)
@@ -13400,6 +13745,7 @@ function enqueuePosterAttention(items){
   for(const item of items||[]){
     const x={t:item.t||item.title,y:item.y??item.year??null,
       ty:item.ty||item.type||"movie",imdb:item.imdb||item.imdbId||null,
+      alt:item.alt||item.originalTitle||null,
       tier:item.tier??1,dist:item.dist??0};
     if(now-(_visibleDirectAt.get("p|"+_laneKey(x))||0)<=5*60e3) continue;
     _mergeLaneItem(_posterLane.queue,x);
@@ -13431,6 +13777,7 @@ async function _runPosterLane(){
         const j=await fetchProxyJson(`${base}/cards?mode=poster&items=${param}`,
           25000,{attempts:1,cacheBust:false,foreground:true});
         for(const x of j?.items||[]){ if(!x?.title) continue;
+          if(x.posterState)paintPosterPlaceholderState(x.title,x.year,x.type,x.posterState);
           seedFeedCard(x);
           const accepted=x.poster
             &&posterCache[posterIdentityKey(x.title,x.year,x.type)]
@@ -13454,8 +13801,8 @@ async function _runPosterLane(){
         const {t,y,ty,imdb}=x;
         let u=null;
         try{ u=await fetchPoster(t,y,ty,{verify:true,
-          imdbId:imdb||undefined,
-          movie:{title:t,year:y,type:ty,imdbId:imdb||null}}); }catch{}
+          imdbId:imdb||undefined,altName:x.alt||undefined,
+          movie:{title:t,year:y,type:ty,imdbId:imdb||null,originalTitle:x.alt||null}}); }catch{}
         if(u&&posterGateDecided(t,{year:y,type:ty,imdbId:imdb||null},u)){
           releasePosterGate(t,y,ty,false);
           paintPoster(t,u,y,ty);
@@ -13556,6 +13903,7 @@ function queueAppendedAttention(nodes,items){
           genres:item.genres||null,imdbId:item.imdbId||null});
       const img=card?.querySelector?.("img[data-poster-title],img.pimg,img.libimg");
       if(!img) posters.push({t:title,y:year,ty:type,tier,dist,
+        alt:card?.dataset.cardOriginal||item.originalTitle||null,
         imdb:card?.dataset.cardImdb||item.imdbId||null});
     });
     enqueueRatingsAttention(ratings);
@@ -13611,12 +13959,12 @@ function visibleDirect(opts){
     const tier=visible?0:1; /* visible nearest centre, then next row/adjacent card */
     const dist=Math.abs((r.top+r.bottom)/2-vh/2)
       +Math.abs((r.left+r.right)/2-vw/2)/3;
-    const addPoster=(t,y,ty,imdb)=>{
+    const addPoster=(t,y,ty,imdb,alt)=>{
       if(!t) return;
       const k=posterIdentityKey(t,y,ty);
       const old=posterItems.get(k);
       if(!old||tier<old.tier||(tier===old.tier&&dist<old.dist))
-        posterItems.set(k,{t,y,ty,imdb:imdb||old?.imdb||null,tier,dist}); };
+        posterItems.set(k,{t,y,ty,imdb:imdb||old?.imdb||null,alt:alt||old?.alt||null,tier,dist}); };
     if(el.tagName==="IMG"){
       if(el.classList.contains("pimg-detail")) continue;
       const t=el.dataset.posterTitle,y=Number(el.dataset.posterYear)||null,ty=el.dataset.posterType||"movie";
@@ -13660,7 +14008,8 @@ function visibleDirect(opts){
     addPoster(el.dataset.openTitle||el.dataset.cardTitle||el.dataset.posterFrameTitle||el.dataset.sugLetter,
       Number(el.dataset.openYear||el.dataset.cardYear||el.dataset.posterFrameYear||el.dataset.sugYear)||null,
       el.dataset.openType||el.dataset.cardType||el.dataset.posterFrameType||el.dataset.sugType||"movie",
-      el.dataset.cardImdb||el.dataset.posterFrameImdb||null);
+      el.dataset.cardImdb||el.dataset.posterFrameImdb||null,
+      el.dataset.cardOriginal||el.dataset.posterFrameOriginal||null);
   }
   const byAttention=(a,b)=>a.tier-b.tier||a.dist-b.dist;
   /* Separate attention lanes; a busy lane queues instead of
@@ -13876,7 +14225,7 @@ document.addEventListener("scroll",()=>{ const _n=Date.now();
 (function armMidnightRollover(){
   let lastDay=localIsoDay(), timer=null;
   const rollover=()=>{ if(localIsoDay()===lastDay) return; lastDay=localIsoDay();
-    try{ checkReleaseReminders(); checkNewInstallments();
+    try{ checkReleaseReminders(); checkNewInstallments(); if(typeof checkFavoritePeopleUpcoming==="function") checkFavoritePeopleUpcoming();
       if(typeof refreshStoredRecsRotation==="function") refreshStoredRecsRotation();
       render();
       const d=document.querySelector("#detail");
@@ -14842,7 +15191,8 @@ function fetchTrailerId(m,info,key,opts={}){
 async function fetchTitleInfoInner(m,opts){
   m={...m,title:canonTitle(m.title)};
   const key=infoKey(m);
-  const cached=titleInfoCache[key];
+  const cached=titleInfoCache[key]||titleInfoEntryFor(m.title,m.year,m.type);
+  if(cached&&titleInfoCache[key]!==cached){ titleInfoCache[key]=cached; persistTitleInfo(); }
   /* v141: a cached EMPTY synopsis (weak-network failure) blocked
      retry for 6h — «غير متاحة» for Catch-22/Defending Jacob. The
      dice/detail force path bypasses the negative cache. */
@@ -15305,8 +15655,8 @@ const personContentBoundsFromPixels=(data,W,H)=>{
     const opaque=n-transparent;
     const mean=opaque?sum.map(v=>v/opaque):[0,0,0];
     const near=pts.filter(q=>q[3]<24
-      ||Math.max(Math.abs(q[0]-mean[0]),Math.abs(q[1]-mean[1]),Math.abs(q[2]-mean[2]))<=22).length;
-    return {mean,uniform:n?near/n>=0.92:false,transparent:n?transparent/n>=0.92:false};
+      ||Math.max(Math.abs(q[0]-mean[0]),Math.abs(q[1]-mean[1]),Math.abs(q[2]-mean[2]))<=30).length;
+    return {mean,uniform:n?near/n>=0.88:false,transparent:n?transparent/n>=0.92:false};
   };
   const dist=(a,b)=>Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]),Math.abs(a[2]-b[2]));
   const edgeRun=(horiz,fromStart)=>{
@@ -15317,7 +15667,7 @@ const personContentBoundsFromPixels=(data,W,H)=>{
     while(run<cap){ const st=line(fromStart?run:len-1-run,horiz);
       if(!st.uniform) break;
       if(first.transparent!==st.transparent) break;
-      if(!first.transparent&&dist(st.mean,first.mean)>20) break; /* gradient sky stops here */
+      if(!first.transparent&&dist(st.mean,first.mean)>28) break; /* gradient sky stops here */
       run++; }
     if(run>=cap) return 0; /* near-half uniform field with no subject found: not proof of padding */
     return run;
@@ -15335,57 +15685,100 @@ const personProfileCrop=(w,h,face=null,content=null)=>{
   const a=w/h, clamp=personClamp;
   let cx=.5, cy=a<.62?.20:.40;
   let zoom=a<.62?1.15:1;
-  let faceBox=null;
+  let faceBox=null, contentBox=null;
   const validBox=b=>b&&[b.x,b.y,b.width,b.height].every(Number.isFinite)
     &&b.width>0&&b.height>0&&b.width<.98&&b.height<.98;
+  if(validBox(content)) contentBox={x:clamp(content.x,0,1),y:clamp(content.y,0,1),
+    width:clamp(content.width,0,1),height:clamp(content.height,0,1)};
+  /* v370 (Ahmad 2026-12-31 Iris/Varvara white side bars, Vladimir
+     eye cropped by the circle): face proof used to DISCARD the
+     content bounds, so a portrait whose subject sits between white
+     padding columns painted at zoom 1 with the bars inside the
+     circle; and zoom was floored at 1, so an already-huge face
+     could never shrink to fit the circle. The decision now uses
+     BOTH proofs: zoom at least enough that the visible window
+     excludes uniform padding, at most enough that the whole face
+     (with headroom) stays inside the circle — zooming OUT below 1
+     with a blurred backdrop when the source face is too large. */
+  const contentMinZoom=contentBox?Math.max(
+    1/(Math.max(1,a)*(contentBox.width+0.04)),
+    1/(Math.max(1,1/a)*(contentBox.height+0.06))):0;
   if(validBox(face)){
     faceBox={x:clamp(face.x,0,1),y:clamp(face.y,0,1),
       width:clamp(face.width,0,1),height:clamp(face.height,0,1),
       ambiguous:!!face.ambiguous};
+    /* Expand the detector box before any geometry: forehead/hair
+       above, CHIN/jaw/neck below (Ahmad 2026-12-31 Vladimir chin
+       cropped — the raw box ends at the jaw and the circle ate
+       the chin). All centring/zoom/corner safety uses the
+       expanded box, so forehead-to-chin fits with margin. */
+    faceBox={x:faceBox.x-faceBox.width*0.10,y:faceBox.y-faceBox.height*0.20,
+      width:faceBox.width*1.20,height:faceBox.height*1.45,
+      ambiguous:faceBox.ambiguous};
     cx=clamp(faceBox.x+faceBox.width/2,0,1);
     cy=clamp(faceBox.y+faceBox.height/2,0,1);
     const baseFaceW=a>=1?faceBox.width*a:faceBox.width;
     const baseFaceH=a>=1?faceBox.height:faceBox.height/a;
-    /* v357: cap 8, not 2.45 — a face occupying 5% of a padded file
-       needs ~7x to reach profile size; the old cap guaranteed the
-       tiny-subject defect. Ambiguous multi-face stays conservative. */
-    zoom=clamp(Math.min(.38/Math.max(baseFaceH,.004),.58/Math.max(baseFaceW,.004)),1,8);
-    if(faceBox.ambiguous) zoom=Math.min(zoom,1.6);
-  }else if(validBox(content)){
+    /* Expanded-box ceiling: forehead-to-chin <=68% of the diameter
+       tall and <=72% wide. Target ~60% tall expanded (~41% face). */
+    const faceMaxZoom=Math.min(.68/Math.max(baseFaceH,.004),.72/Math.max(baseFaceW,.004));
+    zoom=clamp(Math.min(.66/Math.max(baseFaceH,.004),.68/Math.max(baseFaceW,.004)),0.78,8);
+    if(faceBox.ambiguous) zoom=Math.min(Math.max(zoom,1),1.6);
+    else{
+      /* Exclude uniform padding unless that would cut the face:
+         face completeness wins over the last sliver of padding. */
+      zoom=Math.max(zoom,Math.min(contentMinZoom,faceMaxZoom));
+      zoom=Math.min(zoom,Math.max(faceMaxZoom,0.78));
+      if(zoom>=0.94&&zoom<1) zoom=1; /* corner loop below re-checks safety */
+    }
+  }else if(contentBox){
     /* No face proof: head-and-shoulders from the SUBJECT bounds, not
        the padded frame. Window ~1.35x subject width or ~38% of
        subject height, whichever is larger, centred on the subject
-       with the focus in its upper third where the head sits. */
-    const contentW=content.width*w, contentH=content.height*h;
+       with the focus in its upper third where the head sits; and
+       never so wide that uniform padding re-enters the circle. */
+    const contentW=contentBox.width*w, contentH=contentBox.height*h;
     const windowPx=Math.max(contentW*1.35,contentH*0.38);
     zoom=clamp(Math.min(w,h)/Math.max(windowPx,1),1,8);
-    cx=clamp(content.x+content.width/2,0,1);
+    zoom=Math.max(zoom,Math.min(contentMinZoom,8));
+    cx=clamp(contentBox.x+contentBox.width/2,0,1);
     /* Focus from the visible window height so the subject top
        (forehead) stays inside: cy = subject top + 42% of window. */
     const visibleH=1/(Math.max(1,1/a)*zoom);
-    cy=clamp(content.y+visibleH*0.42,0,1);
-    if(content.width>0.72&&content.height>0.72) zoom=Math.min(zoom,1.2); /* scene/group: never gamble tight */
+    cy=clamp(contentBox.y+visibleH*0.42,0,1);
+    if(contentBox.width>0.72&&contentBox.height>0.72) zoom=Math.min(zoom,1.2); /* scene/group: never gamble tight */
   }
   const geometry=z=>{
     const rw=Math.max(1,a)*z, rh=Math.max(1,1/a)*z;
-    return {left:clamp(.5-cx*rw,1-rw,0),top:clamp(.48-cy*rh,1-rh,0),
-      width:rw,height:rh,zoom:z,cx,cy,face:faceBox,content:content||null};
+    /* Allow up to 16% backdrop gap on one side so an edge face can
+       centre instead of hugging the circle rim; backdrop fills it. */
+    const clampIn=(v,size)=>clamp(v,Math.min(0,1-size)-0.16,Math.max(0,1-size)+0.16);
+    return {left:clampIn(.5-cx*rw,rw),top:clampIn(.46-cy*rh,rh),
+      width:rw,height:rh,zoom:z,cx,cy,face:faceBox,content:contentBox};
   };
   let crop=geometry(zoom);
   if(faceBox&&!faceBox.ambiguous){
     const baseFaceW=a>=1?faceBox.width*a:faceBox.width;
     const baseFaceH=a>=1?faceBox.height:faceBox.height/a;
-    const cap=Math.max(clamp(Math.min(.52/Math.max(baseFaceH,.004),.66/Math.max(baseFaceW,.004)),zoom,8),Math.min(2.2,8));
+    const faceMaxZoom=Math.min(.68/Math.max(baseFaceH,.004),.72/Math.max(baseFaceW,.004));
+    const cap=Math.max(clamp(Math.min(.68/Math.max(baseFaceH,.004),.72/Math.max(baseFaceW,.004)),zoom,8),Math.min(2.2,8));
     const cornerR=c=>{
       const fx=c.left+faceBox.x*c.width, fy=c.top+faceBox.y*c.height;
       const fw=faceBox.width*c.width, fh=faceBox.height*c.height;
       return Math.max(...[[fx,fy],[fx+fw,fy],[fx,fy+fh],[fx+fw,fy+fh]]
         .map(([x,y])=>Math.hypot(x-.5,y-.5)));
     };
+    /* Corner safety first: if any face corner would leave the safe
+       circle, zoom OUT (backdrop fills the rest) until it fits. */
+    let guard=0;
+    while(cornerR(crop)>0.47&&crop.zoom>0.72&&guard++<40)
+      crop=geometry(Math.max(0.72,crop.zoom-0.02));
+    /* Then the old tiny-face rescue: zoom in only while corners
+       stay safe and the face-complete ceiling holds. */
     let best=crop,bestR=cornerR(crop);
-    for(let z=zoom;z<=cap+.001&&bestR>.46;z+=.1){
+    for(let z=crop.zoom;z<=Math.min(cap,Math.max(faceMaxZoom,crop.zoom))+.001&&bestR>.46;z+=.1){
       const c=geometry(Math.min(z,cap)), r=cornerR(c);
-      if(r<bestR){ best=c; bestR=r; }
+      if(r<bestR&&r<=0.47){ best=c; bestR=r; }
     }
     crop=best;
   }
@@ -15394,11 +15787,11 @@ const personProfileCrop=(w,h,face=null,content=null)=>{
 window.__mmzPersonProfileCrop=personProfileCrop;
 window.__mmzPersonContentBounds=personContentBoundsFromPixels;
 /* v355 pre-paint face decision + v357 content decision: the final
-   crop is decided BEFORE reveal. Durable decision cache v2 keyed by
+   crop is decided BEFORE reveal. Durable decision cache v3 keyed by
    person identity + exact photo identity (served width normalised
    away, editorial CR crop kept — a different crop is different
-   content). v1 focal decisions are ignored entirely so cached
-   tiny-subject crops heal. First-ever photo stays behind the gold
+   content). v1/v2 decisions are ignored entirely so cached
+   tiny-subject / white-bar / eye-cropped crops heal. First-ever photo stays behind the gold
    placeholder while content/face are measured offscreen, then
    reveals once. Work starts only near the viewport (IO), visible
    first, concurrency 2 — offscreen cast rows no longer decode/
@@ -15409,22 +15802,24 @@ const personFaceKey=(p,src)=>String(p?.id||p?.name||"person")+"|"+String(src||""
   .replace(/([?&])mmzv=\d+&?/,"$1").replace(/[?&]$/,"")
   .replace(/UX\d+/i,"UX").replace(/\/t\/p\/w\d+\//,"/t/p/w/")
   .replace(/\/cover\/(?:extraLarge|large|medium)\//,"/cover/");
-const personCropStyle=(w,h,face,content)=>{ const c=personProfileCrop(w,h,face,content); if(!c) return "";
-  return `--person-left:${(c.left*100).toFixed(3)}%;--person-top:${(c.top*100).toFixed(3)}%;--person-w:${(c.width*100).toFixed(3)}%;--person-h:${(c.height*100).toFixed(3)}%`; };
+const personCropStyle=(w,h,face,content,src)=>{ const c=personProfileCrop(w,h,face,content); if(!c) return "";
+  const bg=(c.width<0.995||c.height<0.995)&&src
+    ?`;--person-bg:url("${String(src).replace(/["\\]/g,"")}");--person-bg-opacity:1`:"";
+  return `--person-left:${(c.left*100).toFixed(3)}%;--person-top:${(c.top*100).toFixed(3)}%;--person-w:${(c.width*100).toFixed(3)}%;--person-h:${(c.height*100).toFixed(3)}%${bg}`; };
 let _personFaceStore=null,_personFaceSaveT=null;
-const personFaceStore=()=>{ if(!_personFaceStore){ try{ const v=store.get("person-face-crops-v2",{});
+const personFaceStore=()=>{ if(!_personFaceStore){ try{ const v=store.get("person-face-crops-v3",{});
   _personFaceStore=v&&typeof v==="object"&&!Array.isArray(v)?v:{}; }catch{ _personFaceStore={}; } }
   return _personFaceStore; };
 function personFaceRemember(key,w,h,decision,provisional){
   if(!key||!(w>0&&h>0)) return;
   const all=personFaceStore();
   all[key]={w,h,face:decision?.face||null,content:decision?.content||null,
-    provisional:!!provisional,epoch:2,at:Date.now()};
+    provisional:!!provisional,epoch:3,at:Date.now()};
   const keys=Object.keys(all);
   if(keys.length>2000) keys.sort((a,b)=>(all[a].at||0)-(all[b].at||0)).slice(0,keys.length-2000)
     .forEach(k=>delete all[k]);
   clearTimeout(_personFaceSaveT);
-  _personFaceSaveT=setTimeout(()=>{ try{ store.set("person-face-crops-v2",all); }catch{} },250);
+  _personFaceSaveT=setTimeout(()=>{ try{ store.set("person-face-crops-v3",all); }catch{} },250);
 }
 let personFaceDetector=null,personFaceDetectorTried=false;
 const _personFaceJobs=[],_personFaceInflight=new Map(); let _personFaceActive=0;
@@ -15436,6 +15831,11 @@ function applyPersonProfileCrop(img,decision){
   img.style.setProperty("--person-top",(crop.top*100).toFixed(3)+"%");
   img.style.setProperty("--person-w",(crop.width*100).toFixed(3)+"%");
   img.style.setProperty("--person-h",(crop.height*100).toFixed(3)+"%");
+  const host=img.parentElement, src=img.currentSrc||img.src;
+  if(host){ if((crop.width<0.995||crop.height<0.995)&&src){
+      host.style.setProperty("--person-bg",`url("${String(src).replace(/["\\]/g,"")}")`);
+      host.style.setProperty("--person-bg-opacity","1");
+    }else{ host.style.removeProperty("--person-bg"); host.style.removeProperty("--person-bg-opacity"); } }
   return crop;
 }
 function revealPersonPhoto(img,decision){
@@ -15567,9 +15967,9 @@ function refinePersonProfileFace(img){
   const cached=personFaceStore()[key];
   const aspectOk=cached&&cached.w>0&&cached.h>0&&img.naturalWidth>0
     &&Math.abs(cached.w/cached.h-img.naturalWidth/img.naturalHeight)<0.02;
-  if(cached&&cached.epoch===2&&aspectOk){
+  if(cached&&cached.epoch===3&&aspectOk){
     revealPersonPhoto(img,cached);
-    if(cached.provisional&&Date.now()-(cached.at||0)>7*864e5){
+    if(cached.provisional&&Date.now()-(cached.at||0)>3600e3){
       const clone=new Image(); clone.crossOrigin=img.crossOrigin||null;
       clone.referrerPolicy="no-referrer"; clone.src=src;
       clone.decode?.().then(()=>decidePersonPhoto(clone))
@@ -15605,8 +16005,8 @@ function personPhotoHtml(p,fallbackIcon,alt,servedW=420,displayPx=84){
   if(!p?.photo) return `<span class="person-photo person-fall" aria-hidden="true">${fallbackIcon}</span>`;
   const src=personPhotoSized(p.photo,servedW), key=personFaceKey(p,src);
   const cached=personFaceStore()[key];
-  const style=cached&&cached.epoch===2
-    ?personCropStyle(cached.w,cached.h,cached.face||null,cached.content||null):"";
+  const style=cached&&cached.epoch===3
+    ?personCropStyle(cached.w,cached.h,cached.face||null,cached.content||null,src):"";
   const ready=!!style;
   return `<span class="person-photo${ready?"":" person-pending"}"><img class="${ready?"person-ready-img":"person-pending-img"}" data-person-face-key="${esc(key)}"${style?` style="${esc(style)}"`:""} src="${esc(src)}" alt="${esc(alt||"")}" width="${displayPx}" height="${displayPx}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${posterCors(src)} onload="window.__mmzPersonFit&&__mmzPersonFit(this)" onerror="this.parentElement.classList.add('person-fall');this.parentElement.textContent='${fallbackIcon}';this.remove()"></span>`;
 }
@@ -15662,6 +16062,349 @@ function compactCharacter(raw){
     +(additional?" · أصوات إضافية":"");
 }
 function personBtn(p,cls,inner,aria){ return `<button type="button" class="${cls}" data-person-id="${esc(p.id||"")}" data-person-name="${esc(p.name)}" data-person-photo="${esc(p.photo||"")}" aria-label="${esc(aria||("صفحة "+p.name))}">${inner}</button>`; }
+/* ===== v370 favorite people (Ahmad approved B) =====
+   Creator/director/writer: WIDE side gold favorite button.
+   Cast: compact favorite button UNDER the card. Every new icon
+   below is inline drawn SVG at first paint — star, bell, tabs,
+   sort, upcoming — never an emoji, never the emoji-conversion
+   layer. Identity is the stable person id (nm…/anilist:…);
+   name-only is a last resort and never merges two ids. Account
+   following (ur…/p.…) is a different layer and stays untouched;
+   legacy person-like following migrated in state sanitation. */
+const FAV_ICON_PATHS={
+  bell:'<path d="M18 16.5H6c1.2-1.3 1.8-2.9 1.8-5.2a4.4 4.4 0 0 1 8.4 0c0 2.3.6 3.9 1.8 5.2Z"/><path d="M10 19a2.2 2.2 0 0 0 4 0M12 3v2.4"/>',
+  all:'<rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/>',
+  director:'<path d="M4 10.5h16V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19Z"/><path d="m4.6 5.2 14.8-1.7 1 4-14.8 1.7Z"/><path d="m8.2 4.8 2.8 3.4M13 4.2l2.8 3.4"/>',
+  actor:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+  creator:'<path d="M5 19.5 6.2 15 16.8 4.4a2.1 2.1 0 0 1 3 3L9.2 18Z"/><path d="m14.8 6.4 3 3M4 21h16"/>',
+  sort:'<path d="M7 4v13M4 14l3 3 3-3M17 20V7M14 10l3-3 3 3"/>',
+  calendar:'<rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  star:'<path d="m12 3.8 2.5 5.2 5.7.7-4.2 4 1.1 5.6-5.1-2.8-5.1 2.8 1.1-5.6-4.2-4 5.7-.7Z"/>',
+  eye:'<path d="M2.8 12S6 5.8 12 5.8 21.2 12 21.2 12 18 18.2 12 18.2 2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="3"/>'
+};
+const favIcon=(name,filled)=>`<span class="fav-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="${filled?"currentColor":"none"}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false">${FAV_ICON_PATHS[name]||FAV_ICON_PATHS.star}</svg></span>`;
+const favPersonId=person=>{
+  const id=String(person?.id||"").trim();
+  if(/^(?:nm\d+|anilist:\d+)$/.test(id)) return id;
+  const name=String(person?.name||"").trim().toLowerCase().replace(/\s+/g," ");
+  return name?"name:"+name:null; };
+function favKindsOf(person){
+  const roles=[...(person?.roles||[]),person?.role].map(x=>String(x||"").toLowerCase()).filter(Boolean);
+  const profs=(person?.professions||[]).map(x=>String(x||""));
+  const kinds=[];
+  if(roles.includes("director")||profs.some(x=>/director/i.test(x))) kinds.push("director");
+  if(roles.some(r=>["actor","actress","voice"].includes(r))||profs.some(x=>/actor|actress/i.test(x))) kinds.push("actor");
+  if(roles.some(r=>["writer","creator"].includes(r))||profs.some(x=>/writer|creator|producer|composer|mangaka/i.test(x))) kinds.push("creator");
+  for(const k of person?.kinds||[]) if(["director","actor","creator"].includes(k)&&!kinds.includes(k)) kinds.push(k);
+  return kinds.length?kinds:["creator"]; }
+const favEntry=personOrId=>{
+  const id=typeof personOrId==="string"?personOrId:favPersonId(personOrId);
+  return id?(state.favoritePeople||[]).find(f=>f.id===id)||null:null; };
+function favButtonHtml(person,placement){
+  const id=favPersonId(person); if(!id||!person?.name) return "";
+  const on=!!favEntry(id);
+  const cls=placement==="side"?"fav-person-btn fav-person-side":placement==="cast"?"fav-person-btn fav-person-under fav-person-cast":"fav-person-btn fav-person-under";
+  const label=placement==="cast"?"":on?"مفضّل":placement==="side"?"مفضل":"أضفه للمفضلين";
+  const roles=[...(person.roles||[]),person.role].filter(Boolean).join(",");
+  return `<button type="button" class="${cls}${on?" on":""}" data-fav-person="${esc(id)}" data-fav-name="${esc(person.name)}" data-fav-photo="${esc(person.photo||"")}" data-fav-roles="${esc(roles)}" data-fav-professions="${esc((person.professions||[]).join(","))}" data-fav-kinds="${esc(favKindsOf(person).join(","))}" data-fav-placement="${esc(placement||"under")}" aria-pressed="${on}" aria-label="${on?`إزالة ${esc(person.name)} من المفضلين`:`إضافة ${esc(person.name)} إلى المفضلين`}">${favIcon("star",on)}${label?`<span>${label}</span>`:""}</button>`; }
+function favAlertButtonHtml(person){
+  const id=favPersonId(person); if(!id||!person?.name) return "";
+  const entry=favEntry(id), on=!!entry&&entry.alert!==false;
+  const roles=[...(person.roles||[]),person.role].filter(Boolean).join(",");
+  return `<button type="button" class="btn${on?" btn-toggle-on":""}" data-fav-alert="${esc(id)}" data-fav-name="${esc(person.name)}" data-fav-photo="${esc(person.photo||"")}" data-fav-roles="${esc(roles)}" data-fav-professions="${esc((person.professions||[]).join(","))}" data-fav-kinds="${esc(favKindsOf(person).join(","))}" aria-pressed="${on}" aria-label="${on?`تنبيه أعمال ${esc(person.name)} القادمة مفعّل — اضغط لإيقافه`:`فعّل تنبيه أعمال ${esc(person.name)} القادمة`}">${favIcon("bell",on)}<span>${on?"التنبيه مفعّل":"نبّهني بالقادم"}</span></button>`; }
+function paintFavButtons(id){
+  const entry=favEntry(id);
+  document.querySelectorAll("[data-fav-person]").forEach(b=>{
+    if(b.dataset.favPerson!==id) return;
+    const on=!!entry, placement=b.dataset.favPlacement||"under";
+    b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on));
+    b.setAttribute("aria-label",on?`إزالة ${b.dataset.favName} من المفضلين`:`إضافة ${b.dataset.favName} إلى المفضلين`);
+    b.innerHTML=placement==="cast"?favIcon("star",on):`${favIcon("star",on)}<span>${on?"مفضّل":placement==="side"?"مفضل":"أضفه للمفضلين"}</span>`; });
+  document.querySelectorAll("[data-fav-alert]").forEach(b=>{
+    if(b.dataset.favAlert!==id) return;
+    const on=!!entry&&entry.alert!==false;
+    b.classList.toggle("btn-toggle-on",on); b.setAttribute("aria-pressed",String(on));
+    b.setAttribute("aria-label",on?`تنبيه أعمال ${b.dataset.favName} القادمة مفعّل — اضغط لإيقافه`:`فعّل تنبيه أعمال ${b.dataset.favName} القادمة`);
+    b.innerHTML=`${favIcon("bell",on)}<span>${on?"التنبيه مفعّل":"نبّهني بالقادم"}</span>`; });
+}
+function favPersonFromDataset(d){
+  return {id:/^(?:nm\d+|anilist:\d+)$/.test(d.favPerson||d.favAlert||"")?(d.favPerson||d.favAlert):null,
+    name:d.favName||"",photo:d.favPhoto||null,
+    roles:(d.favRoles||"").split(",").filter(Boolean),
+    professions:(d.favProfessions||"").split(",").filter(Boolean),
+    kinds:(d.favKinds||"").split(",").filter(Boolean)}; }
+function addFavoritePerson(person,opts){
+  const id=favPersonId(person); if(!id||!person?.name) return null;
+  let entry=favEntry(id);
+  const now=Date.now();
+  if(!entry){
+    entry={id,name:person.name,photo:person.photo||null,
+      roles:[...(person.roles||[]),person.role].filter(Boolean),
+      professions:person.professions||[],kinds:favKindsOf(person),
+      alert:true,at:new Date(now).toISOString(),updatedAt:now,
+      order:(state.favoritePeople||[]).length};
+    state.favoritePeople=[...(state.favoritePeople||[]),entry];
+  }else{
+    entry.name=person.name||entry.name; entry.photo=entry.photo||person.photo||null;
+    entry.roles=[...new Set([...(entry.roles||[]),...(person.roles||[]),person.role].filter(Boolean))];
+    entry.professions=[...new Set([...(entry.professions||[]),...(person.professions||[])])];
+    entry.kinds=[...new Set([...(entry.kinds||[]),...favKindsOf(person)])];
+    entry.updatedAt=now;
+  }
+  state.favoritePeopleDeleted=(state.favoritePeopleDeleted||[]).filter(t=>String(t.id)!==id);
+  if(opts?.alert!=null) entry.alert=!!opts.alert;
+  save(); paintFavButtons(id);
+  if(entry.alert) scheduleFavoriteReminders(entry);
+  return entry; }
+function removeFavoritePerson(id,opts){
+  const idx=(state.favoritePeople||[]).findIndex(f=>f.id===id);
+  if(idx<0) return;
+  const [entry]=state.favoritePeople.splice(idx,1);
+  state.favoritePeopleDeleted=[...(state.favoritePeopleDeleted||[]).filter(t=>String(t.id)!==id),{id,at:Date.now()}];
+  save(); paintFavButtons(id);
+  if(state.view==="favorites") repaintFavoritesBody();
+  if(opts?.undo!==false) offerUndo(`أُزيل ${entry.name} من المفضلين`,()=>{
+    state.favoritePeopleDeleted=(state.favoritePeopleDeleted||[]).filter(t=>String(t.id)!==id);
+    if(!favEntry(id)) state.favoritePeople.splice(Math.min(idx,state.favoritePeople.length),0,{...entry,updatedAt:Date.now()});
+    save(); paintFavButtons(id);
+    if(state.view==="favorites") repaintFavoritesBody();
+  }); }
+function toggleFavoritePerson(person){
+  const id=favPersonId(person); if(!id) return;
+  if(favEntry(id)){ removeFavoritePerson(id); return; }
+  const entry=addFavoritePerson(person);
+  if(entry) notify(`أُضيف ${entry.name} إلى المفضلين`,{label:"افتح المفضلين",run:()=>openView("favorites","favorites")});
+  if(state.view==="favorites") repaintFavoritesBody(); }
+function toggleFavoriteAlert(person){
+  const id=favPersonId(person); if(!id) return;
+  let entry=favEntry(id);
+  if(!entry){ entry=addFavoritePerson(person,{alert:true});
+    if(entry) notify(`أُضيف ${entry.name} إلى المفضلين وفُعّل تنبيه أعماله القادمة`); return; }
+  entry.alert=entry.alert===false; entry.updatedAt=Date.now();
+  save(); paintFavButtons(id);
+  if(entry.alert) scheduleFavoriteReminders(entry);
+  notify(entry.alert?`فُعّل تنبيه أعمال ${entry.name} القادمة`:`أُوقف تنبيه أعمال ${entry.name} القادمة`); }
+/* Known works only — person-page cache + title-people cache.
+   Stats never invent a filmography: counts/percentages/averages
+   are computed from works already known on this device and the
+   card says so. One bounded index per favorites render / boost
+   key, so scrolling and recommendations never rescan caches. */
+function favWorkKey(w){ return w.imdbId||(normTitle(w.title)+"|"+(w.year||"")); }
+function favKnownWorks(entry,index){
+  if(index?.byPerson?.has(entry.id)) return index.byPerson.get(entry.id);
+  const map=new Map();
+  const add=w=>{ if(!w?.title) return; const k=favWorkKey(w);
+    if(!map.has(k)) map.set(k,{title:w.title,year:w.year||null,type:w.type||"movie",
+      imdbId:w.imdbId||null,originalTitle:w.originalTitle||null,
+      releaseDate:w.releaseDate||null,stage:w.stage||null,role:w.role||null}); };
+  const cached=(typeof personCache!=="undefined"&&personCache[entry.id]?.data)
+    ||(typeof personCache!=="undefined"&&personCache["name:"+entry.name.toLowerCase().trim()]?.data);
+  if(cached?.ok&&(/^(?:nm\d+|anilist:\d+)$/.test(entry.id)?cached.id===entry.id
+    :String(cached.name||"").toLowerCase().trim()===entry.name.toLowerCase().trim()))
+    [...(cached.knownFor||[]),...(cached.filmography||[])].slice(0,400).forEach(add);
+  if(typeof peopleCache!=="undefined"){
+    for(const [key,hit] of Object.entries(peopleCache)){
+      const data=hit?.data; if(!data) continue;
+      const people=[...(data.directors||[]),...(data.writers||[]),...(data.cast||[])];
+      const match=people.some(p=>p&&((/^(?:nm\d+|anilist:\d+)$/.test(entry.id)&&p.id===entry.id)
+        ||(!/^(?:nm\d+|anilist:\d+)$/.test(entry.id)&&!p.id
+          &&String(p.name||"").toLowerCase().trim()===entry.name.toLowerCase().trim())));
+      if(!match) continue;
+      const parts=key.split("|");
+      add({title:data.title||parts[0],year:data.year||Number(parts[1])||null,
+        type:data.type||parts[2]||"movie",imdbId:data.imdbId||null,
+        originalTitle:data.originalTitle||null,releaseDate:data.releaseDate||null,stage:data.stage||null});
+    }
+  }
+  return [...map.values()]; }
+function favWorksIndex(){
+  const byPerson=new Map(), byTitle=new Map();
+  for(const entry of state.favoritePeople||[]){
+    const works=favKnownWorks(entry,null);
+    byPerson.set(entry.id,works);
+    for(const w of works){
+      const k=normTitle(w.title);
+      if(!byTitle.has(k)) byTitle.set(k,[]);
+      if(!byTitle.get(k).some(x=>x.id===entry.id)) byTitle.get(k).push(entry);
+    }
+  }
+  return {byPerson,byTitle}; }
+function favStats(entry,index){
+  const works=favKnownWorks(entry,index);
+  const released=works.filter(w=>releaseState(w.title,w.year,w).released);
+  const upcoming=works.filter(w=>!releaseState(w.title,w.year,w).released);
+  const watched=released.filter(w=>isWatchedTitle(w.title,w.year,w));
+  const ratings=released.map(w=>libByTitle(w.title,w.year)?.rating).filter(r=>Number(r)>0);
+  return {works,known:works.length,released:released.length,upcoming,
+    watched:watched.length,
+    watchedPct:released.length?Math.round(watched.length/released.length*100):null,
+    avg:ratings.length?ratings.reduce((a,b)=>a+Number(b),0)/ratings.length:null,
+    rated:ratings.length}; }
+let _favBoostCache={key:"",index:null};
+function favBoostForTitle(title){
+  const favs=state.favoritePeople||[];
+  if(!favs.length) return null;
+  const key=favs.map(f=>f.id+":"+(f.updatedAt||0)).join(",")
+    +"|"+(typeof personCache!=="undefined"?Object.keys(personCache).length:0)
+    +"|"+(typeof peopleCache!=="undefined"?Object.keys(peopleCache).length:0);
+  if(_favBoostCache.key!==key) _favBoostCache={key,index:favWorksIndex()};
+  const hit=_favBoostCache.index.byTitle.get(normTitle(title));
+  return hit?.length?hit[0]:null; }
+function favUpcomingWorks(index){
+  const map=new Map();
+  for(const entry of state.favoritePeople||[]){
+    if(entry.alert===false) continue;
+    for(const w of favStats(entry,index).upcoming){
+      const k=favWorkKey(w);
+      if(!map.has(k)) map.set(k,{...w,people:[entry.name]});
+      else if(!map.get(k).people.includes(entry.name)) map.get(k).people.push(entry.name);
+    }
+  }
+  return [...map.values()].sort((a,b)=>
+    String(a.releaseDate||a.year||"9999").localeCompare(String(b.releaseDate||b.year||"9999"))
+    ||a.title.localeCompare(b.title)).slice(0,20); }
+function scheduleFavoriteReminders(entry){
+  try{
+    if(typeof setReminder!=="function") return;
+    const upcoming=favStats(entry,null).upcoming.slice(0,10);
+    for(const w of upcoming){
+      const iso=w.releaseDate&&/^\d{4}-\d{2}-\d{2}$/.test(w.releaseDate)?w.releaseDate:null;
+      if(iso&&iso<=localIsoDay()) continue;
+      if(!reminderFor(w.title,w.year))
+        setReminder(w.title,w.year,w.type,iso,iso?dateLabelAr(iso):"موعد غير معلن بعد",w.stage||null);
+    }
+  }catch{} }
+let _favAlertBusy=false;
+function checkFavoritePeopleUpcoming(){
+  if(_favAlertBusy||!(state.favoritePeople||[]).length) return;
+  _favAlertBusy=true;
+  try{
+    const seen=new Set(store.get("favorite-people-alerts",[]));
+    const fresh=[];
+    for(const w of favUpcomingWorks(null)){
+      const key=favWorkKey(w)+"|"+(w.releaseDate||w.year||"");
+      if(seen.has(key)) continue;
+      seen.add(key); fresh.push(w);
+      const iso=w.releaseDate&&/^\d{4}-\d{2}-\d{2}$/.test(w.releaseDate)?w.releaseDate:null;
+      if(iso&&iso>localIsoDay()&&!reminderFor(w.title,w.year))
+        setReminder(w.title,w.year,w.type,iso,dateLabelAr(iso),w.stage||null);
+    }
+    store.set("favorite-people-alerts",[...seen].slice(-300));
+    /* first run seeds silently: only alert when something is new
+       after the seed exists, never a backlog blast on upgrade */
+    if(fresh.length&&store.get("favorite-people-alerts-seeded",false)){
+      const shown=fresh.slice(0,3);
+      notify(`عمل قادم من مفضل لديك: ${shown.map(w=>`«${w.title}» (${w.people.join("، ")})`).join(" · ")}${fresh.length>3?` · و${fresh.length-3} غيرها`:""}`,
+        {label:"افتح المفضلين",run:()=>openView("favorites","favorites")});
+    }
+    store.set("favorite-people-alerts-seeded",true);
+  }catch(e){ try{mmzDiag("favorite-people",e);}catch{} }
+  finally{ _favAlertBusy=false; } }
+const FAV_TABS=[["all","الكل","all"],["director","مخرجون","director"],["actor","ممثلون","actor"],["creator","صنّاع","creator"]];
+const FAV_SORTS=[["added","الأحدث إضافة"],["name","الاسم"],["watched","نسبة المشاهدة"],["rating","متوسط تقييمي"],["works","الأعمال المعروفة"]];
+function favRoleLabel(entry){
+  const profs=[...new Set((entry.professions||[]).map(p=>typeof profAr==="function"?profAr(p,""):"").filter(Boolean))];
+  if(profs.length) return profs.slice(0,3).join(" · ");
+  const labels={director:"إخراج",actor:"تمثيل",creator:"صناعة العمل"};
+  return (entry.kinds||[]).map(k=>labels[k]).filter(Boolean).join(" · ")||"صانع عمل"; }
+function favPersonCard(entry,index){
+  const st=favStats(entry,index);
+  const isActorOnly=(entry.kinds||[]).length===1&&entry.kinds[0]==="actor";
+  const initials=entry.name.split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
+  const photo=entry.photo?personPhotoHtml(entry,"","صورة "+entry.name,320,76)
+    :`<span class="fav-person-initials" aria-hidden="true">${esc(initials||"?")}</span>`;
+  const stats=`<span class="fav-stats">
+      <span class="fav-stat"><b dir="ltr">${st.known||"—"}</b><small>أعمال معروفة</small></span>
+      <span class="fav-stat"><b dir="ltr">${st.watchedPct==null?"—":st.watchedPct+"%"}</b><small>شاهدته</small></span>
+      <span class="fav-stat"><b dir="ltr">${st.avg==null?"—":st.avg.toFixed(1)}</b><small>متوسط تقييمي</small></span>
+    </span>${st.watchedPct==null?"":`<span class="fav-progress" aria-hidden="true"><i style="width:${st.watchedPct}%"></i></span>`}`;
+  const main=`<button type="button" class="fav-person-main" data-fav-open="${esc(entry.id)}" data-fav-open-name="${esc(entry.name)}" data-fav-open-photo="${esc(entry.photo||"")}" aria-label="صفحة ${esc(entry.name)}">
+      ${photo}<span class="fav-person-name" dir="ltr">${esc(entry.name)}</span>
+      <span class="fav-person-role">${esc(favRoleLabel(entry))}</span>${stats}</button>`;
+  const btn=favButtonHtml(entry,isActorOnly?"under":"side");
+  return isActorOnly
+    ?`<li class="fav-person-card fav-actor-card">${main}${btn}</li>`
+    :`<li class="fav-person-card fav-creator-card">${main}${btn}</li>`; }
+function favoritePeopleSection(){
+  const prefs=state.favoritePeoplePrefs||{tab:"all",sort:"added"};
+  const tab=FAV_TABS.some(([k])=>k===prefs.tab)?prefs.tab:"all";
+  const sort=FAV_SORTS.some(([k])=>k===prefs.sort)?prefs.sort:"added";
+  const index=favWorksIndex();
+  const all=[...(state.favoritePeople||[])];
+  const counts={all:all.length,
+    director:all.filter(f=>(f.kinds||[]).includes("director")).length,
+    actor:all.filter(f=>(f.kinds||[]).includes("actor")).length,
+    creator:all.filter(f=>(f.kinds||[]).includes("creator")).length};
+  let shown=tab==="all"?all:all.filter(f=>(f.kinds||[]).includes(tab));
+  const statsOf=new Map(shown.map(f=>[f.id,favStats(f,index)]));
+  shown=[...shown].sort((a,b)=>{
+    if(sort==="name") return a.name.localeCompare(b.name);
+    if(sort==="watched") return (statsOf.get(b.id).watchedPct??-1)-(statsOf.get(a.id).watchedPct??-1)||a.name.localeCompare(b.name);
+    if(sort==="rating") return (statsOf.get(b.id).avg??-1)-(statsOf.get(a.id).avg??-1)||a.name.localeCompare(b.name);
+    if(sort==="works") return statsOf.get(b.id).known-statsOf.get(a.id).known||a.name.localeCompare(b.name);
+    return (Date.parse(b.at||"")||0)-(Date.parse(a.at||"")||0)||a.name.localeCompare(b.name); });
+  const creators=shown.filter(f=>!((f.kinds||[]).length===1&&f.kinds[0]==="actor"));
+  const actors=shown.filter(f=>(f.kinds||[]).length===1&&f.kinds[0]==="actor");
+  const upcoming=favUpcomingWorks(index);
+  return `<section class="card" id="favoritePeople" aria-label="المفضلون">
+    <div class="fav-people-head"><div><h2>${favIcon("star",true)}المفضلون</h2>
+      <p class="dim" style="margin:6px 0 0">مخرجوك وممثلوك وصنّاعك في ركن أفلامي — أضف أي شخص من صفحة عمله أو صفحته الشخصية.</p></div>
+      <label class="fav-sort">${favIcon("sort")}<span class="dim">ترتيب</span>
+        <select id="favSort" aria-label="ترتيب المفضلين">${FAV_SORTS.map(([k,label])=>`<option value="${k}"${sort===k?" selected":""}>${label}</option>`).join("")}</select></label></div>
+    <div class="fav-tabs" role="tablist" aria-label="تصنيف المفضلين">${FAV_TABS.map(([k,label,icon])=>
+      `<button type="button" role="tab" aria-selected="${tab===k}" aria-label="${label} (${counts[k]})" class="chip${tab===k?" on":""}" data-fav-tab="${k}">${favIcon(icon)}<span>${label}</span><span class="fav-tab-count" dir="ltr">(${counts[k]})</span></button>`).join("")}</div>
+    ${!all.length?`<p class="notice">لا مفضلين بعد — افتح صفحة أي فيلم واضغط زر «مفضل» بجانب المخرج أو الكاتب، أو تحت بطاقة الممثل، وسيظهر هنا.</p>`
+      :!shown.length?`<p class="notice">لا أحد في هذا التصنيف بعد.</p>`
+      :`${creators.length?`<ul class="fav-creator-list">${creators.map(f=>favPersonCard(f,index)).join("")}</ul>`:""}
+        ${actors.length?`<ul class="fav-actor-grid">${actors.map(f=>favPersonCard(f,index)).join("")}</ul>`:""}
+        <p class="dim" style="font-size:12px;margin:10px 0 0">الأرقام من الأعمال المعروفة على جهازك فقط — افتح صفحة الشخص لتحديث أعماله، ولن نخترع مجموعًا غير مؤكد.</p>`}
+    ${upcoming.length?`<h3>${favIcon("calendar")}قادم من المفضلين</h3>
+      <ul class="fav-upcoming-row">${upcoming.map(w=>`<li class="fav-upcoming-card">
+        <button type="button" data-fav-upcoming="${esc(w.title)}" data-fav-upcoming-year="${esc(w.year||"")}" data-fav-upcoming-type="${esc(w.type||"movie")}" data-fav-upcoming-imdb="${esc(w.imdbId||"")}" data-fav-upcoming-release="${esc(w.releaseDate||"")}" data-fav-upcoming-stage="${esc(w.stage||"")}" aria-label="صفحة ${esc(w.title)}">
+        <span class="fav-upcoming-title" dir="auto">${esc(w.title)}</span>
+        <span class="fav-upcoming-meta">${w.year?`<span dir="ltr">${w.year}</span> · `:""}${esc(w.people.join("، "))}${w.releaseDate?`<br>${esc(dateLabelAr(w.releaseDate))}`:"<br>موعد غير معلن بعد"}</span>
+        </button></li>`).join("")}</ul>`:""}
+  </section>`; }
+function repaintFavoritesBody(){
+  const body=document.querySelector("#sideViewBody");
+  const section=document.querySelector("#favoritePeople");
+  if(!body||!section) return;
+  const y=body.scrollTop;
+  const tmp=document.createElement("div"); tmp.innerHTML=favoritePeopleSection();
+  const fresh=tmp.firstElementChild; if(!fresh) return;
+  section.replaceWith(fresh);
+  wire(fresh); wireFavoriteButtons(fresh);
+  body.scrollTop=y; }
+function wireFavoriteButtons(root){
+  if(!root?.querySelectorAll) return;
+  root.querySelectorAll("[data-fav-person]").forEach(b=>b.onclick=e=>{
+    e.preventDefault(); e.stopPropagation();
+    toggleFavoritePerson(favPersonFromDataset(b.dataset)); });
+  root.querySelectorAll("[data-fav-alert]").forEach(b=>b.onclick=e=>{
+    e.preventDefault(); e.stopPropagation();
+    toggleFavoriteAlert(favPersonFromDataset(b.dataset)); });
+  root.querySelectorAll("[data-fav-tab]").forEach(b=>b.onclick=()=>{
+    const body=document.querySelector("#sideViewBody"), y=body?body.scrollTop:0;
+    state.favoritePeoplePrefs={...(state.favoritePeoplePrefs||{}),tab:b.dataset.favTab,at:Date.now()};
+    saveKeys({"favorite-people-prefs":state.favoritePeoplePrefs});
+    repaintFavoritesBody();
+    const body2=document.querySelector("#sideViewBody"); if(body2) body2.scrollTop=y;
+    document.querySelector(`[data-fav-tab="${b.dataset.favTab}"]`)?.focus({preventScroll:true}); });
+  const sort=root.querySelector("#favSort");
+  if(sort) sort.onchange=()=>{
+    const body=document.querySelector("#sideViewBody"), y=body?body.scrollTop:0;
+    state.favoritePeoplePrefs={...(state.favoritePeoplePrefs||{}),sort:sort.value,at:Date.now()};
+    saveKeys({"favorite-people-prefs":state.favoritePeoplePrefs});
+    repaintFavoritesBody();
+    const body2=document.querySelector("#sideViewBody"); if(body2) body2.scrollTop=y; };
+  root.querySelectorAll("[data-fav-open]").forEach(b=>b.onclick=()=>
+    openPerson(/^(?:nm\d+|anilist:\d+)$/.test(b.dataset.favOpen)?b.dataset.favOpen:"",b.dataset.favOpenName,null,0,false,b.dataset.favOpenPhoto||null));
+  root.querySelectorAll("[data-fav-upcoming]").forEach(b=>b.onclick=()=>
+    openTitleDetail(b.dataset.favUpcoming,b.dataset.favUpcomingYear?Number(b.dataset.favUpcomingYear):null,
+      b.dataset.favUpcomingType||"movie",{imdbId:b.dataset.favUpcomingImdb||null,
+        releaseDate:b.dataset.favUpcomingRelease||null,stage:b.dataset.favUpcomingStage||null}));
+}
+
 function originDetailHtml(info){
   const o=originOfWork(info||{});
   /* a failed fetch is not "unannounced": never present a network
@@ -15736,15 +16479,16 @@ function peopleHtml(info){
   }
   const makerRoleAr=maker=>["creator","director","writer"].filter(r=>maker.roles.includes(r)).map(r=>roleAr(r,maker.gender)).join(" و")||roleAr(maker.role,maker.gender);
   const makerShown=makerList.slice(0,8);
-  const dirs=makerList.length?`<h3>صنّاع العمل والإخراج 🎬</h3><div class="director-row${makerShown.length%2?" director-row-odd":""}">${makerShown.map(p=>personBtn(p,"director-chip",
-    `${personPhotoHtml(p,"🎬","",320,52)}<span class="director-chip-txt"><span dir="ltr">${esc(p.name)}</span><small>${makerRoleAr(p)}</small></span>`)).join("")}</div>${makerList.length>makerShown.length?`<p class="dim" style="font-size:12px">أول ${makerShown.length} من صنّاع ومخرجين يضمّون ${makerList.length}.</p>`:""}`:"";
-  const cast=info.cast?.length?`<h3>${info.type==="anime"?"المؤدون الصوتيون 🎙️":"الممثلون المشاركون 🎭"}</h3><ul class="people-row">${info.cast.map(p=>`<li>${personBtn(p,"person-card",
-    `${personPhotoHtml(p,"🎭","صورة "+p.name)}<span class="person-name" dir="ltr">${esc(p.name)}</span>${p.character&&!/^(?:self|himself|herself|themselves|unknown|uncredited)$/i.test(String(p.character).trim())?`<span class="person-char" dir="ltr" title="${esc(p.character)}">${esc(compactCharacter(p.character))}</span>`:`<span class="person-char person-char-unknown">الشخصية غير معلنة بعد</span>`}`,p.character?`صفحة ${p.name} — أدواره في هذا العمل: ${p.character}`:undefined)}</li>`).join("")}</ul>`:"";
+  const dirs=makerList.length?`<h3>${favIcon("director")} صنّاع العمل والإخراج</h3><div class="director-row${makerShown.length===1?" director-row-single":makerShown.length%2?" director-row-odd":""}">${makerShown.map(p=>`<div class="maker-wrap">${personBtn(p,"director-chip",
+    `${personPhotoHtml(p,"🎬","",320,52)}<span class="director-chip-txt"><span dir="ltr">${esc(p.name)}</span><small>${makerRoleAr(p)}</small></span>`)}${favButtonHtml(p,"side")}</div>`).join("")}</div>${makerList.length>makerShown.length?`<p class="dim" style="font-size:12px">أول ${makerShown.length} من صنّاع ومخرجين يضمّون ${makerList.length}.</p>`:""}`:"";
+  const cast=info.cast?.length?`<h3>${info.type==="anime"?favIcon("actor")+" المؤدون الصوتيون":favIcon("actor")+" الممثلون المشاركون"}</h3><ul class="people-row">${info.cast.map(p=>`<li class="cast-wrap">${personBtn(p,"person-card",
+    `${personPhotoHtml(p,"🎭","صورة "+p.name)}<span class="person-name" dir="ltr">${esc(p.name)}</span>${p.character&&!/^(?:self|himself|herself|themselves|unknown|uncredited)$/i.test(String(p.character).trim())?`<span class="person-char" dir="ltr" title="${esc(p.character)}">${esc(compactCharacter(p.character))}</span>`:`<span class="person-char person-char-unknown">الشخصية غير معلنة بعد</span>`}`,p.character?`صفحة ${p.name} — أدواره في هذا العمل: ${p.character}`:undefined)}${favButtonHtml({...p,roles:["actor"]},"cast")}</li>`).join("")}</ul>`:"";
   const castNote=info.castTruncated?`<p class="dim" style="font-size:12px">أول ${esc(info.castReturned||(info.cast||[]).length)} من طاقمٍ يضم ${esc(info.castTotal||"")}.</p>`:"";
   return originDetailHtml(data)+family+dirs+cast+castNote;
 }
 function wirePersonButtons(root,fromMovie){
   root.querySelectorAll("[data-person-id]").forEach(b=>b.onclick=()=>openPerson(b.dataset.personId,b.dataset.personName,fromMovie,0,false,b.dataset.personPhoto));
+  wireFavoriteButtons(root);
 }
 const PROF_AR={Director:"مخرج",Actor:"ممثل",Actress:"ممثلة",Writer:"كاتب",Producer:"منتج",Composer:"ملحن",Cinematographer:"مدير تصوير",Editor:"مونتير","Voice Actor":"مؤدي صوتي",Creator:"صانع العمل",Mangaka:"مؤلف مانغا","Original Creator":"المؤلف الأصلي","Additional Crew":"طاقم إضافي","Animation Department":"قسم الرسوم المتحركة",Animator:"رسّام رسوم متحركة","Art Department":"قسم الفن","Art Director":"مدير فني","Assistant Director":"مساعد مخرج","Camera Department":"قسم الكاميرا","Casting Director":"مدير اختيار الممثلين","Costume Designer":"مصمم أزياء","Editorial Department":"قسم المونتاج","Location Management":"إدارة مواقع التصوير","Makeup Artist":"فنان مكياج","Music Department":"قسم الموسيقى","Production Designer":"مصمم إنتاج","Script Department":"قسم السيناريو","Sound Department":"قسم الصوت","Stunts":"مشاهد خطرة","Transportation Department":"قسم النقل","Visual Effects":"مؤثرات بصرية","Executive Producer":"منتج منفذ","Series Director":"مخرج مسلسل","Showrunner":"مشرف عام على العمل",Host:"مقدم",Presenter:"مقدم",Self:"بشخصه",Guest:"ضيف","Soundtrack":"موسيقى تصويرية",Thanks:"شكر خاص","Animation Director":"مخرج رسوم متحركة","Character Design":"تصميم شخصيات",Music:"موسيقى","Theme Song Performance":"أداء أغنية الشارة","Original Character Design":"تصميم الشخصيات الأصلي","Storyboard":"لوحات قصصية","Key Animation":"رسوم مفتاحية","In-Between Animation":"رسوم وسيطة","Background Art":"فن الخلفيات","Color Design":"تصميم ألوان","Sound Director":"مخرج صوت","Script":"سيناريو","Series Composition":"تكوين المسلسل","Episode Director":"مخرج حلقة","Chief Animation Director":"مشرف الرسوم المتحركة الرئيسي","Mechanical Design":"تصميم ميكانيكي","Art Setting":"إعداد فني"};
 /* Gendered professions (Ahmad 2026-12-28, J.K. Rowling shown
@@ -15858,8 +16602,8 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
     return true; };
   const isUntitledWork=t=>/^untitled\b/i.test(String(t.title||"").trim());
   const isUpcomingWork=t=>isUntitledWork(t)||!releaseState(t.title,t.year,t).released;
-  const filmCard=t=>`<button type="button" class="film-card" data-card-title="${esc(t.title)}" data-card-year="${esc(t.year||"")}" data-card-type="${esc(t.type||"movie")}" data-film-title="${esc(t.title)}" data-film-year="${esc(t.year||"")}" data-film-type="${esc(t.type||"movie")}" data-film-release="${esc(t.releaseDate||"")}" data-film-stage="${esc(t.stage||"")}" data-film-imdb="${esc(t.imdbId||"")}" data-card-imdb="${esc(t.imdbId||"")}" aria-label="صفحة ${esc(t.title)}">
-    <span class="mini-poster">${posterImg(t.title,"pimg",t)||`<span class="mini-noposter-cover"><span aria-hidden="true">🎬</span><span>لم يُنشر ملصق رسمي بعد</span><span class="noposter-title" dir="auto">${titleHtml(t.title)}</span></span>`}</span>
+  const filmCard=t=>`<button type="button" class="film-card" data-card-title="${esc(t.title)}" data-card-year="${esc(t.year||"")}" data-card-type="${esc(t.type||"movie")}" data-film-title="${esc(t.title)}" data-film-year="${esc(t.year||"")}" data-film-type="${esc(t.type||"movie")}" data-film-release="${esc(t.releaseDate||"")}" data-film-stage="${esc(t.stage||"")}" data-film-imdb="${esc(t.imdbId||"")}" data-card-imdb="${esc(t.imdbId||"")}" data-card-original="${esc(t.originalTitle||"")}" aria-label="صفحة ${esc(t.title)}">
+    <span class="mini-poster">${posterImg(t.title,"pimg",t)||`<span class="mini-noposter-cover"><span aria-hidden="true">🎬</span><span data-poster-placeholder-label>${esc(posterPlaceholderLabel(t.title,t.year,t.type,t.posterState))}</span><span class="noposter-title" dir="auto">${titleHtml(t.title)}</span></span>`}</span>
     ${isWatchedTitle(t.title,t.year,t)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
     <span class="film-title" dir="auto">${titleHtml(t.title)}</span>
     <span class="film-meta">${TYPE_AR[t.type]||""}${t.year?` · <span dir="ltr">${t.year}</span>`:""}${t.role==="director"?" · إخراج":t.role==="writer"?" · كتابة":t.role==="creator"?" · صانع العمل":t.role==="voice"?" · أداء صوتي":""}</span>
@@ -15879,7 +16623,8 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
     <p class="dim" style="margin:0">${[...new Set((data.professions||[]).map(p=>profAr(p,personGender(data))).filter(Boolean))].join(" · ")}</p>
     ${data.birthDate?`<p class="dim person-fact">${personGender(data)==="f"?"وُلدت":personGender(data)==="m"?"وُلد":"تاريخ الميلاد:"} ${esc(personDateAr(data.birthDate))}</p>`:""}
     ${data.birthLocation?`<p class="dim person-fact">مكان الميلاد: <bdi dir="ltr">${esc(data.birthLocation)}</bdi></p>`:""}
-    ${data.deathDate?`<p class="dim person-fact">${personGender(data)==="f"?"توفيت":personGender(data)==="m"?"توفي":"تاريخ الوفاة:"} ${esc(personDateAr(data.deathDate))}</p>`:""}</div>
+    ${data.deathDate?`<p class="dim person-fact">${personGender(data)==="f"?"توفيت":personGender(data)==="m"?"توفي":"تاريخ الوفاة:"} ${esc(personDateAr(data.deathDate))}</p>`:""}
+    <div class="fav-person-actions">${favButtonHtml({id:data.id||id,name:data.name,photo:data.photo,professions:data.professions||[],roles:[...new Set([...(data.knownFor||[]),...(data.filmography||[])].map(t=>t.role).filter(Boolean))]},"under")}${favAlertButtonHtml({id:data.id||id,name:data.name,photo:data.photo,professions:data.professions||[],roles:[...new Set([...(data.knownFor||[]),...(data.filmography||[])].map(t=>t.role).filter(Boolean))]})}</div></div>
     ${bioFormula?`<h3>${personGender(data)==="f"?"نبذة عنها":personGender(data)==="m"?"نبذة عنه":"نبذة"}</h3><p style="margin-top:6px">${bioFormula}</p>`
       :bioAr?`<h3>${personGender(data)==="f"?"نبذة عنها":personGender(data)==="m"?"نبذة عنه":"نبذة"}</h3><p style="margin-top:6px">${esc(decodeTextEntities(bioAr))}</p>`
       :data.bio?`<h3>${personGender(data)==="f"?"نبذة عنها":personGender(data)==="m"?"نبذة عنه":"نبذة"}</h3><p dir="ltr" style="margin-top:6px;text-align:left">${esc(decodeTextEntities(data.bio.split(/\n\n/)[0].trim()))}</p><p class="dim" style="font-size:12px">النبذة بالإنجليزية — تعذّرت ترجمتها الآن.</p>`:""}
@@ -15891,6 +16636,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
   d.scrollTop=restorePlace.scroll||0; armDetailPlaceRestore(d,restorePlace); syncDetailToTop(d);
   try{ ensurePostersIn(d); preloadVisiblePosters(); setTimeout(()=>{ try{visibleDirect({force:true});}catch{} },80); }catch{}
   $("#pClose",d).onclick=()=>closeDetailUser(d);
+  wireFavoriteButtons(d);
   d.querySelectorAll("[data-film-title]").forEach(b=>b.onclick=()=>{
     const pool=[...(data.knownFor||[]),...(data.filmography||[])];
     const t=(b.dataset.filmImdb?pool.find(x=>x.imdbId===b.dataset.filmImdb):null)
@@ -16529,23 +17275,77 @@ const REVIEW_SRC={imdb:"IMDb",rottentomatoes:"Rotten Tomatoes",letterboxd:"Lette
 function reviewDateAr(iso){ if(!iso) return "";
   try{ return new Date(iso+"T12:00:00").toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"long",year:"numeric"}); }
   catch{ return iso; } }
+
+/* v369: aggregators syndicate the same publication review (RT
+   3/4 = Metacritic 75/100 for Odie Henderson/Boston Globe).
+   Client mirrors worker dedupe so cached duplicates heal in
+   place without refetch/retranslation; counts are unique shown. */
+const reviewNorm=v=>decodeTextEntities(String(v||"")).normalize("NFKD")
+  .replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+const reviewGenericAuthor=v=>/^(ناقد|مشاهد|عضو|critic|audience)/i.test(String(v||"").trim());
+function reviewTextSimilarity(a,b){
+  const na=reviewNorm(a),nb=reviewNorm(b); if(!na||!nb) return 0;
+  if(na===nb) return 1;
+  const [short,long]=na.length<=nb.length?[na,nb]:[nb,na];
+  if(short.length>=40&&long.includes(short)) return .97;
+  const ta=new Set(na.split(" ").filter(Boolean)),tb=new Set(nb.split(" ").filter(Boolean));
+  if(Math.min(ta.size,tb.size)<8) return 0;
+  let hit=0; for(const t of ta) if(tb.has(t)) hit++;
+  const containment=hit/Math.min(ta.size,tb.size),jaccard=hit/(ta.size+tb.size-hit);
+  const shingles=t=>{const w=[...t],out=new Set();for(let i=0;i+2<w.length;i++)out.add(w.slice(i,i+3).join(" "));return out;};
+  const sa=shingles(ta),sb=shingles(tb); let shit=0;
+  for(const t of sa) if(sb.has(t)) shit++;
+  return Math.max(containment*.92+jaccard*.08,sa.size&&sb.size?shit/Math.min(sa.size,sb.size):0);
+}
+function reviewSameWork(a,b){
+  const aa=reviewNorm(a.author),ab=reviewNorm(b.author),pa=reviewNorm(a.publication),pb=reviewNorm(b.publication);
+  const authorOk=aa&&aa===ab,pubOk=pa&&pa===pb;
+  if(!authorOk&&!(pubOk&&(reviewGenericAuthor(a.author)||reviewGenericAuthor(b.author)||!aa||!ab))) return false;
+  const score=reviewTextSimilarity(a.original||a.text,b.original||b.text);
+  if(pa&&pb&&!pubOk&&!(authorOk&&score>=.96)) return false;
+  if(score<.78) return false;
+  const da=Date.parse(a.date||""),db=Date.parse(b.date||"");
+  return !(Number.isFinite(da)&&Number.isFinite(db)&&Math.abs(da-db)>21*86400e3&&score<.96);
+}
+const reviewSourceEntries=r=>Array.isArray(r?.sources)&&r.sources.length
+  ?r.sources.map(x=>({source:x.source,rating:x.rating||null,url:x.url||r.url||"",date:x.date||null}))
+  :[{source:r.source,rating:r.rating||null,url:r.url||"",date:r.date||null}];
+function mergeReviews(a,b){
+  const sources=[],seen=new Set();
+  for(const x of [...reviewSourceEntries(a),...reviewSourceEntries(b)]){
+    const k=[x.source,x.url,x.rating].join("|"); if(seen.has(k))continue; seen.add(k);sources.push(x);}
+  const rank=r=>(r.translated?2:0)+Math.min(1,String(r.text||"").length/400);
+  const base=rank(b)>rank(a)?b:a,other=base===a?b:a,dates=[a.date,b.date].filter(Boolean).sort();
+  return {...other,...base,
+    author:reviewGenericAuthor(base.author)&&!reviewGenericAuthor(other.author)?other.author:base.author,
+    publication:base.publication||other.publication||null,headline:base.headline||other.headline||null,
+    date:dates[0]||null,helpful:Math.max(a.helpful||0,b.helpful||0)||null,
+    source:sources[0].source,rating:sources[0].rating,url:sources[0].url,sources};
+}
+function dedupeReviews(list){ const out=[];
+  for(const r of list||[]){ if(!r||!String(r.text||"").trim())continue;
+    const i=out.findIndex(x=>reviewSameWork(x,r));
+    if(i>=0)out[i]=mergeReviews(out[i],r); else out.push({...r,sources:reviewSourceEntries(r)}); }
+  return out; }
+function dedupeReviewsData(data){ if(!data)return data;
+  data.critics=dedupeReviews(data.critics||[]); data.audience=dedupeReviews(data.audience||[]); return data; }
 function reviewCardHtml(r,key=""){
   const ar=/[\u0600-\u06FF]/.test(String(r.text||"").slice(0,120));
+  const sources=reviewSourceEntries(r);
   return `<article class="review-card" data-review-card="${esc(key)}">
-    <div class="review-meta"><span class="review-src">${brandIcon(r.source)}<bdi dir="ltr">${esc(REVIEW_SRC[r.source]||r.source)}</bdi></span>
+    <div class="review-meta"><span class="review-sources">${sources.map(x=>`<span class="review-src">${brandIcon(x.source)}<bdi dir="ltr">${esc(REVIEW_SRC[x.source]||x.source)}</bdi>${x.rating?`<span class="review-source-rate" dir="ltr">★ ${esc(x.rating)}</span>`:""}</span>`).join("")}</span>
     <span class="review-author" dir="auto">${esc(r.author||"")}</span>
-    ${r.publication?`<span class="review-pub" dir="auto">${esc(r.publication)}</span>`:""}
-    ${r.rating?`<span class="review-rate" dir="ltr">★ ${esc(r.rating)}</span>`:""}</div>
+    ${r.publication?`<span class="review-pub" dir="auto">${esc(r.publication)}</span>`:""}</div>
     ${r.headline?`<p class="review-headline" dir="auto">${esc(decodeTextEntities(r.headline))}</p>`:""}
     <p class="review-text" dir="auto">${esc(decodeTextEntities(r.text||""))}</p>
     <div class="review-foot">${r.date?`<span>${esc(reviewDateAr(r.date))}</span>`:""}
     ${r.helpful?`<span>وجده مفيدًا ${esc(votesAr(r.helpful))} قارئ</span>`:""}
     ${r.translated?`<span>مترجم إلى العربية</span>`:ar?"":`<span>بالإنجليزية — تعذّرت الترجمة الآن</span>`}
-    <a href="${esc(safeHref(r.url))}" target="_blank" rel="noopener noreferrer">الرأي كاملًا في المصدر ↗</a></div>
+    ${sources.map(x=>`<a href="${esc(safeHref(x.url))}" target="_blank" rel="noopener noreferrer">${sources.length>1?`الرأي في <bdi dir="ltr">${esc(REVIEW_SRC[x.source]||x.source)}</bdi>`:"الرأي كاملًا في المصدر"} ↗</a>`).join("")}</div>
     ${r.original?`<details class="review-orig"><summary>النص الأصلي</summary><p dir="ltr" style="text-align:left">${esc(decodeTextEntities(r.original))}</p></details>`:""}
   </article>`;
 }
-function paintReviews(box,data){
+function paintReviews(box,data){ dedupeReviewsData(data);
   const critics=data?.critics||[],audience=data?.audience||[];
   if(!critics.length&&!audience.length){ paintReviewsState(box,"empty"); return; }
   box.setAttribute("aria-busy","false"); box.dataset.reviewsState="ready";
@@ -16578,7 +17378,7 @@ function paintReviews(box,data){
    Translation stays ALWAYS-ON (Ahmad asked optional vs always):
    Arabic first, original folded under «النص الأصلي». */
 const _reviewsHealInflight=new WeakSet();
-async function healReviewsTranslation(box,m,data){
+async function healReviewsTranslation(box,m,data){ dedupeReviewsData(data);
   if(_reviewsHealInflight.has(data)) return;
   const entries=[...(data.critics||[]).map((r,i)=>({r,key:"c"+i})),
     ...(data.audience||[]).map((r,i)=>({r,key:"a"+i}))]
@@ -16655,9 +17455,9 @@ async function fetchReviewsFor(m,opts={}){
        (which never contains reviews) and then queued behind every
        heavy detail section. A visible/approaching reviews section
        is foreground attention: direct call, no bundle wait, no
-       heavy-chain queue. v=3 busts edge copies cached untranslated. */
-    const j=await fetchProxyJson(`${base}/reviews?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(ext.imdb||"")}&alt=${enc(alt||"")}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}&v=3`,35000,{attempts:2,cacheBust:!!opts.retry,detail:true,foreground:true});
-    const data={critics:Array.isArray(j.critics)?j.critics:[],audience:Array.isArray(j.audience)?j.audience:[],metascore:mmzNum(j.metascore,0,100,true),metascoreCount:mmzNum(j.metascoreCount,0,1e9,true)};
+       heavy-chain queue. v=4 busts edge copies cached untranslated/duplicated. */
+    const j=await fetchProxyJson(`${base}/reviews?title=${enc(primary)}&year=${m.year||""}&type=${m.type||"movie"}&id=${enc(ext.imdb||"")}&alt=${enc(alt||"")}&rt=${enc(ext.rottentomatoes||"")}&lb=${enc(ext.letterboxd||"")}&v=4`,35000,{attempts:2,cacheBust:!!opts.retry,detail:true,foreground:true});
+    const data=dedupeReviewsData({critics:Array.isArray(j.critics)?j.critics:[],audience:Array.isArray(j.audience)?j.audience:[],metascore:mmzNum(j.metascore,0,100,true),metascoreCount:mmzNum(j.metascoreCount,0,1e9,true)});
     const untr=reviewsUntranslated(data).length;
     data.partial=proxyPartial(j)||!!untr;
     data.at=Date.now();
@@ -17085,15 +17885,16 @@ function openDetail(m,restoring){
     &&(_mr.imdb==null||_mr.rt==null||_mr.lb==null
       ||_mr.imdbVotes==null||_mr.rtVotes==null||_mr.lbVotes==null)
     &&ratingsFetchDue(_rc0);
-  const _rtile=(v,votes,fmt)=>{
+  const _rtile=(v,votes,fmt,source)=>{
     const load=_rFetch&&(v==null||votes==null);
     return {state:load?"loading":"final",
       val:v!=null?fmt(v):load?"…":"—",
-      votes:votes?votesAr(votes)+" مقيّم":load?"جارٍ الجلب…":v!=null?"&nbsp;":"غير مقيّم بعد"};
+      votes:votes?votesAr(votes)+" مقيّم":load?"جارٍ الجلب…":v!=null?"&nbsp;"
+        :(ratingAbsentProven(m.title,m.year,source)?"غير مقيّم بعد":"تعذّر الجلب الآن")};
   };
-  const _tI=_rtile(_mr.imdb,_mr.imdbVotes,v=>Number(v).toFixed(1)+"/10");
-  const _tR=_rtile(_mr.rt,_mr.rtVotes,v=>v+"%");
-  const _tL=_rtile(_mr.lb,_mr.lbVotes,v=>Number(v).toFixed(1)+"/5");
+  const _tI=_rtile(_mr.imdb,_mr.imdbVotes,v=>Number(v).toFixed(1)+"/10","imdb");
+  const _tR=_rtile(_mr.rt,_mr.rtVotes,v=>v+"%","rt");
+  const _tL=_rtile(_mr.lb,_mr.lbVotes,v=>Number(v).toFixed(1)+"/5","lb");
   const _rLoading=_tI.state==="loading"||_tR.state==="loading"||_tL.state==="loading";
   const _peopleHit=peopleCache[infoKey({...m,title:canonTitle(m.title)})];
   const _wid0=imdbIdOf(m);
@@ -18309,7 +19110,7 @@ function arabEraMix(items){
 }
 const personalizeCache=new WeakMap();
 function personalize(pool,opts){
-  const ck=(opts?.proportion===false?"lane|":"") + recRotationKey()+"|" + dataVersion+"|"+state.movies.length+"|"+state.watchedSet.length+"|"+(state.diary||[]).length+"|"+(state.knownTitles||[]).length+"|"+(state.watchedRegistry||[]).length+"|"+(state.unwatchedTitles||[]).length+"|"+(state.sync||[]).length+"|"+state.genrePrefs.liked.join(",")+"|"+state.genrePrefs.disliked.join(",")+"|"+state.notForMe.join(",");
+  const ck=(opts?.proportion===false?"lane|":"") + recRotationKey()+"|" + dataVersion+"|"+(state.favoritePeople||[]).map(f=>f.id+":"+(f.updatedAt||0)).join(",")+"|"+state.movies.length+"|"+state.watchedSet.length+"|"+(state.diary||[]).length+"|"+(state.knownTitles||[]).length+"|"+(state.watchedRegistry||[]).length+"|"+(state.unwatchedTitles||[]).length+"|"+(state.sync||[]).length+"|"+state.genrePrefs.liked.join(",")+"|"+state.genrePrefs.disliked.join(",")+"|"+state.notForMe.join(",");
   const hit=personalizeCache.get(pool);
   if(hit&&hit.key===ck) return hit.result;
   const profile=tasteProfile();
@@ -18364,9 +19165,13 @@ function personalize(pool,opts){
         +(meta.imdb?(meta.imdb-7.5)*3:0)+genreDelta+catDelta;
       /* Genre taste applies immediately (onboarding picks count even
          before any rating); the rest scales with the user's data. */
-      const rawScore=base+genreDelta*(w?1:0.8)+(delta-genreDelta)*w+topBoost-nationalPenalty+fameBonus;
+      const favPerson=typeof favBoostForTitle==="function"?favBoostForTitle(title):null;
+      const favBoost=favPerson?6:0; /* bounded: a favorite lifts, never overrides taste/exclusion */
+      const rawScore=base+genreDelta*(w?1:0.8)+(delta-genreDelta)*w+topBoost+favBoost-nationalPenalty+fameBonus;
       const score=Math.max(30,Math.min(99,Math.round(rawScore)));
       let reason=why;
+      if(favPerson&&!reason.includes(favPerson.name))
+        reason+=` من أعمال مفضل لديك: ${favPerson.name}.`;
       const lovedGenre=gs.map(g=>[g,genreLearn[g]||0]).sort((a,b)=>b[1]-a[1])[0];
       if(top.best&&top.closeness>=0.55
          &&(top.shared.includes(top.best.genres[0])||top.shared.length>=2)
@@ -19029,8 +19834,10 @@ function miniCard({title,year,type,imdb,imdbRating,votes,releaseDate,stage,kind,
   const existingPoster=posterFor(title,{year,type});
   /* a server-decided payload poster (frame-true/proven blur) is
      canonical: it replaces showing barred art at first paint */
-  const decided=poster&&posterBand!=null&&(posterBand<=0.012||posterBlur);
-  const showPoster=decided?poster
+  const _fullProof=posterFullProof(title,year,type,{imdbId:imdbId||ext?.imdb||lib?.ext?.imdb||null});
+  const decided=poster&&posterBand!=null&&(posterBand<=0.012||posterBlur)
+    &&(!_fullProof||posterBand<=0.012);
+  const showPoster=_fullProof?_fullProof.url:decided?poster
     :existingPoster&&poster&&posterCanon(existingPoster)!==posterCanon(poster)
     ?existingPoster:(poster||lib?.poster||null);
   return `<li class="mini" data-rec-context="${context||"rec"}" data-card-title="${esc(title)}" data-card-year="${esc(year||"")}" data-card-type="${esc(type||"movie")}" data-card-imdb="${esc(imdbId||ext?.imdb||lib?.ext?.imdb||"")}">
@@ -19720,7 +20527,7 @@ async function refreshReleases(manual){
       recent:j.recent,upcoming:j.upcoming};
     store.set("releases-cache",state.releasesCache); repaintTrendingBuzz();
     _releaseIndexCache=null; upgradePendingReminders(); checkReleaseReminders();
-    checkNewInstallments(); /* v162 sequel/season alerts on fresh feed */
+    checkNewInstallments(); if(typeof checkFavoritePeopleUpcoming==="function") checkFavoritePeopleUpcoming(); /* v162 sequel/season alerts on fresh feed */
     /* posters/genres from the source paint instantly on next build */
     [...j.recent,...j.upcoming].forEach(x=>{ const y=x.year||x.productionYear
       ||Number(String(x.limitedIso||x.limitedReleaseDate||"").slice(0,4))
@@ -22545,6 +23352,7 @@ function profileSection(){
     ${AVATAR_PRESETS.map(([e,bg])=>`<button type="button" class="avatar-preset-btn${state.profileAvatar?.kind==="preset"&&state.profileAvatar.emoji===e?" on":""}" data-avatar-preset="${e}" style="background:${bg}" aria-label="صورة رمزية ${e}" aria-pressed="${state.profileAvatar?.kind==="preset"&&state.profileAvatar.emoji===e}">${e}</button>`).join("")}
   </div>
   <p class="dim" style="margin:6px 0 0">تُصغَّر صورتك على جهازك وتسافر داخل رابط المشاركة نفسه — لا تُرفع إلى أي خادم. من معه الرابط يراها، فاختر ما يناسبك.</p>
+  <button type="button" class="btn btn-accent" data-view="favorites" style="width:100%;margin:12px 0 4px">${favIcon("star",true)}<span>المفضلون — مخرجون وممثلون وصنّاع${(state.favoritePeople||[]).length?` (${state.favoritePeople.length})`:""}</span></button>
   <h3>${setIcon("user")}اسمك</h3>
   <form id="profileNameForm"><div class="profile-name-row"><input id="profileNameInput" maxlength="40" autocomplete="name" dir="auto" placeholder="اسمك" value="${esc(state.profileName||"")}" aria-label="اسمك"><button class="btn btn-accent profile-name-save" type="submit">حفظ الاسم</button></div><p class="dim" style="margin:6px 0 0">يظهر في تحية الشريط العلوي وفي ملفك عند مشاركته، ويُحفظ على جهازك وفي النسخة الاحتياطية.</p></form>
   <h3>أقوى أربعة</h3>
@@ -22620,6 +23428,7 @@ function listsSection(){
   }
   return `<section class="card" aria-label="قوائمي">
   <h2>قوائمي&nbsp;📚</h2>
+  <button type="button" class="btn btn-accent" data-view="favorites" style="width:100%;margin:8px 0 12px">${favIcon("star",true)}<span>المفضلون — مخرجون وممثلون وصنّاع${(state.favoritePeople||[]).length?` (${state.favoritePeople.length})`:""}</span></button>
   <p class="dim">اصنع قوائمك الخاصة — «أفضل أفلام التسعينات»، «أشاهدها مع العائلة» — <b>دون أي حساب مرتبط</b>. كل شيء يعمل في MMZ وحده ويُحفظ على جهازك، والمشاركة برابط يحمل القائمة نفسها.</p>
   ${shared?`<div class="notice" role="status"><div class="shared-owner">${avatarHtml(shared.avatar,shared.owner,40)}<b>قائمة وصلتك: «${esc(shared.name)}» (${shared.items.length} عنوان)${shared.owner?` — من <bdi>${esc(shared.owner)}</bdi>`:""}</b></div>
     ${shared.desc?`<p class="dim" style="margin:4px 0">${esc(shared.desc)}</p>`:""}
@@ -24724,6 +25533,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
   });
   const moreBtn=root.querySelector("#moreShortcutsBtn");
   if(moreBtn) moreBtn.onclick=()=>window.__mmzMoreOpen?closeMoreShortcuts(false):openMoreShortcuts();
+  wireFavoriteButtons(root);
   root.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{
     if(b.dataset.view==="arabAsian"||b.dataset.view==="animation")
       resetFrozenLists(`lane|${b.dataset.view}|`);
@@ -25414,7 +26224,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const file=imp.files[0]; if(!file) return;
     try{
       const data=JSON.parse(await file.text());
-      if(!Array.isArray(data.movies)||data.movies.some(m=>!m||typeof m!=="object"||!m.title)) throw new Error("bad backup"); for(const k of ["sync","recs","diary","top4","notForMe","watchedSet","customLists","reminders","following"]) if(data[k]!==undefined&&!Array.isArray(data[k])) throw new Error("bad backup");
+      if(!Array.isArray(data.movies)||data.movies.some(m=>!m||typeof m!=="object"||!m.title)) throw new Error("bad backup"); for(const k of ["sync","recs","diary","top4","notForMe","watchedSet","customLists","reminders","following","favoritePeople","favoritePeopleDeleted"]) if(data[k]!==undefined&&!Array.isArray(data[k])) throw new Error("bad backup");
       data.movies=normalizeWorkList(data.movies);
       for(const k of ["diary","recs","watchedSet","knownTitles","watchedRegistry","unwatchedTitles","removedTitles","reminders"])
         if(Array.isArray(data[k])) data[k]=normalizeWorkList(data[k]);
@@ -25427,13 +26237,13 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       state.diaryDeleted=Array.isArray(data.diaryDeleted)?data.diaryDeleted:[];
       state.followingDeleted=Array.isArray(data.followingDeleted)?data.followingDeleted:[];
       state.prefsMeta=data.prefsMeta&&typeof data.prefsMeta==="object"?data.prefsMeta:{};
-      state.diary=data.diary||[]; state.top4=data.top4||[]; state.customLists=data.customLists||state.customLists||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.profileAvatar=normalizeAvatar(data.profileAvatar); state.profileAvatarRemovedAt=Number(data.profileAvatarRemovedAt)>0?Number(data.profileAvatarRemovedAt):null; if(state.profileAvatarRemovedAt&&!state.profileAvatar?.at) state.profileAvatar=null; state.namePromptDismissed=!!data.namePromptDismissed; state.watchedSet=data.watchedSet||[]; state.libraryMigrationV21=true; state.watchlistImports=data.watchlistImports||{}; state.pendingLink=data.pendingLink||null; state.proxyUrl=normalizeProxyUrl(data.proxyUrl)||normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL; if(normalizeProxyUrl(data.proxyUrl)!==String(data.proxyUrl||"").trim().replace(/\/+$/,"")) state.proxyHealth=null; state.onboarded=data.onboarded??true; state.reminders=data.reminders||[]; state.following=data.following||[]; state.sharePublic=data.sharePublic??true; state.showSyncBadge=data.showSyncBadge??true; state.shareList=data.shareList||"watchlist"; state.openedSync=data.openedSync||null; state.installBannerDismissed=!!data.installBannerDismissed; if(data.titleInfo&&typeof data.titleInfo==="object") store.set("titleInfo",data.titleInfo); if(data.posters&&typeof data.posters==="object") store.set("posters",data.posters); if(data.ratingsCache&&typeof data.ratingsCache==="object"&&!Array.isArray(data.ratingsCache)){ Object.assign(ratingsCache,data.ratingsCache); store.set("ratings-cache",ratingsCache); } migrateSync(); repairPersonTitleEntries(); migrateEnglishTitles();
+      state.diary=data.diary||[]; state.top4=data.top4||[]; state.customLists=data.customLists||state.customLists||[]; state.notForMe=data.notForMe||[]; state.genrePrefs=data.genrePrefs||{liked:[],disliked:[]}; state.location=data.location||{country:"EG",city:"",label:"مصر"}; state.profileName=data.profileName||""; state.profileAvatar=normalizeAvatar(data.profileAvatar); state.profileAvatarRemovedAt=Number(data.profileAvatarRemovedAt)>0?Number(data.profileAvatarRemovedAt):null; if(state.profileAvatarRemovedAt&&!state.profileAvatar?.at) state.profileAvatar=null; state.namePromptDismissed=!!data.namePromptDismissed; state.watchedSet=data.watchedSet||[]; state.libraryMigrationV21=true; state.watchlistImports=data.watchlistImports||{}; state.pendingLink=data.pendingLink||null; state.proxyUrl=normalizeProxyUrl(data.proxyUrl)||normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL; if(normalizeProxyUrl(data.proxyUrl)!==String(data.proxyUrl||"").trim().replace(/\/+$/,"")) state.proxyHealth=null; state.onboarded=data.onboarded??true; state.reminders=data.reminders||[]; state.following=data.following||[]; state.favoritePeople=Array.isArray(data.favoritePeople)?data.favoritePeople:[]; state.favoritePeopleDeleted=Array.isArray(data.favoritePeopleDeleted)?data.favoritePeopleDeleted:[]; state.favoritePeoplePrefs=data.favoritePeoplePrefs&&typeof data.favoritePeoplePrefs==="object"&&!Array.isArray(data.favoritePeoplePrefs)?data.favoritePeoplePrefs:{tab:"all",sort:"added"}; state.sharePublic=data.sharePublic??true; state.showSyncBadge=data.showSyncBadge??true; state.shareList=data.shareList||"watchlist"; state.openedSync=data.openedSync||null; state.installBannerDismissed=!!data.installBannerDismissed; if(data.titleInfo&&typeof data.titleInfo==="object") store.set("titleInfo",data.titleInfo); if(data.posters&&typeof data.posters==="object") store.set("posters",data.posters); if(data.ratingsCache&&typeof data.ratingsCache==="object"&&!Array.isArray(data.ratingsCache)){ Object.assign(ratingsCache,data.ratingsCache); store.set("ratings-cache",ratingsCache); } migrateSync(); repairPersonTitleEntries(); migrateEnglishTitles();
       clearSearchHistory();
       suppressMergeOnce=true; save(); render();
       offerUndo("استرجعت النسخة الاحتياطية. ليست هذه التي تقصدها؟",()=>{
         writeSearchHistory(beforeSearchHistory);
         state.movies=before.movies; state.sync=before.sync; state.accounts=before.accounts; state.recs=before.recs; state.syncTargets=before.syncTargets??null; state.autoApply=false;
-        state.diary=before.diary||[]; state.top4=before.top4||[]; state.notForMe=before.notForMe||[]; state.genrePrefs=before.genrePrefs||{liked:[],disliked:[]}; state.location=before.location||{country:"EG",city:"",label:"مصر"}; state.profileName=before.profileName||""; state.profileAvatar=normalizeAvatar(before.profileAvatar); state.profileAvatarRemovedAt=Number(before.profileAvatarRemovedAt)>0?Number(before.profileAvatarRemovedAt):null; if(state.profileAvatarRemovedAt&&!state.profileAvatar?.at) state.profileAvatar=null; state.namePromptDismissed=!!before.namePromptDismissed; state.watchedSet=before.watchedSet||[]; state.removedTitles=before.removedTitles||[]; state.knownTitles=before.knownTitles||[]; state.customLists=before.customLists||[]; state.reminders=before.reminders||[]; state.following=before.following||[]; state.sharePublic=before.sharePublic??true; state.showSyncBadge=before.showSyncBadge??true; state.shareList=before.shareList||"watchlist"; state.openedSync=before.openedSync||null; state.installBannerDismissed=!!before.installBannerDismissed; state.onboarded=before.onboarded??true; state.proxyUrl=normalizeProxyUrl(before.proxyUrl)||state.proxyUrl; state.pendingLink=before.pendingLink||null; state.libraryMigrationV21=before.libraryMigrationV21??true; state.watchlistImports=before.watchlistImports||{};
+        state.diary=before.diary||[]; state.top4=before.top4||[]; state.notForMe=before.notForMe||[]; state.genrePrefs=before.genrePrefs||{liked:[],disliked:[]}; state.location=before.location||{country:"EG",city:"",label:"مصر"}; state.profileName=before.profileName||""; state.profileAvatar=normalizeAvatar(before.profileAvatar); state.profileAvatarRemovedAt=Number(before.profileAvatarRemovedAt)>0?Number(before.profileAvatarRemovedAt):null; if(state.profileAvatarRemovedAt&&!state.profileAvatar?.at) state.profileAvatar=null; state.namePromptDismissed=!!before.namePromptDismissed; state.watchedSet=before.watchedSet||[]; state.removedTitles=before.removedTitles||[]; state.knownTitles=before.knownTitles||[]; state.customLists=before.customLists||[]; state.reminders=before.reminders||[]; state.following=before.following||[]; state.favoritePeople=before.favoritePeople||[]; state.favoritePeopleDeleted=before.favoritePeopleDeleted||[]; state.favoritePeoplePrefs=before.favoritePeoplePrefs||{tab:"all",sort:"added"}; state.sharePublic=before.sharePublic??true; state.showSyncBadge=before.showSyncBadge??true; state.shareList=before.shareList||"watchlist"; state.openedSync=before.openedSync||null; state.installBannerDismissed=!!before.installBannerDismissed; state.onboarded=before.onboarded??true; state.proxyUrl=normalizeProxyUrl(before.proxyUrl)||state.proxyUrl; state.pendingLink=before.pendingLink||null; state.libraryMigrationV21=before.libraryMigrationV21??true; state.watchlistImports=before.watchlistImports||{};
         save(); render(); notify("عادت بياناتك التي قبل الاسترجاع ✓");
       });
       notify(`استُرجعت بياناتك: ${state.movies.length} عنوان ✓`);
@@ -26070,6 +26880,9 @@ function tryAutoRestoreFromBackup(){ mmzGuard("auto-restore",()=>{
   state.customLists=d.customLists||state.customLists;
   state.reminders=d.reminders||state.reminders;
   state.following=d.following||state.following;
+  state.favoritePeople=d.favoritePeople||state.favoritePeople;
+  state.favoritePeopleDeleted=d.favoritePeopleDeleted||state.favoritePeopleDeleted;
+  state.favoritePeoplePrefs=d.favoritePeoplePrefs||state.favoritePeoplePrefs;
   state.top4=d.top4||state.top4; state.notForMe=d.notForMe||state.notForMe;
   state.genrePrefs=d.genrePrefs||state.genrePrefs;
   state.profileName=d.profileName||state.profileName;
@@ -26119,6 +26932,8 @@ window.__mmzApplyHydratedUserState=()=>mmzGuard("idb-apply-user",()=>{
   state.installBannerDismissed=store.get("install-banner-dismissed",false);
   state.openedSync=store.get("opened-sync",null);
   state.dl=obj("download",state.dl); state.following=arr("following");
+  state.favoritePeople=arr("favorite-people"); state.favoritePeopleDeleted=arr("favorite-people-deleted");
+  state.favoritePeoplePrefs=obj("favorite-people-prefs",{tab:"all",sort:"added"});
   state.customLists=arr("custom-lists");
   state.sharePublic=store.get("share-public",true);
   state.showSyncBadge=store.get("show-sync-badge",true);
