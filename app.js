@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v367-2026-12-31";
+const VERSION = "v368-2026-12-31";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -3582,8 +3582,17 @@ try{
    poster-canon-vNNN seals are deliberately NOT here: a canonical
    poster decision is decide-once/permanent, so seals preload with
    user data and can never be re-decided after a cache purge.
+   v368 (Ahmad 2026-12-31 Bad Day/Violent Night 2 placeholders +
+   «جارٍ جلب القصة» after refresh/update): the identity->art map
+   (posters + verified/variant-try/en-checked/anime/shape sets)
+   and titleInfo stories were rebuildable, so first paint ran
+   BEFORE their targeted hydration landed — canon/blur/bands/
+   exact registry were preloaded but the card could not name its
+   known URL yet, and the placeholder held. Known art/story now
+   preload with user data like the seals; only feed snapshots and
+   truly re-derivable caches hydrate behind boot.
    index.html carries the identical regex — keep them aligned. */
-const MMZ_REBUILDABLE=/^(posters|avail-cache|ratings-cache|titleInfo|releases-cache|news-cache|news-article-cache|trending-cache|awards-cache|boxoffice-cache|onthisday-cache|tr-cache|reviews-cache-v\d+|personPages\d*|titlePeople\d*|episodes\d*|proxy-health|poster-(?:verified-v\d+|anime-verified|variant-v\d+|variant-try|en-checked|shape-v\d+)|related-cache-v\d+|genre-feed)$/;
+const MMZ_REBUILDABLE=/^(avail-cache|ratings-cache|releases-cache|news-cache|news-article-cache|trending-cache|awards-cache|boxoffice-cache|onthisday-cache|tr-cache|reviews-cache-v\d+|personPages\d*|titlePeople\d*|episodes\d*|proxy-health|related-cache-v\d+|genre-feed)$/;
 const MMZ_IDB_BACKED=()=>true;
 const _mmzPreload=(typeof window!=="undefined"&&window.__mmzIdbPreload)||null;
 const _idbMem=new Map(Object.entries(_mmzPreload?.values||{})
@@ -3841,7 +3850,7 @@ const clearSearchHistory=()=>writeSearchHistory([]);
    marked written so IDB hydration cannot resurrect them. */
 try{ const _cv=localStorage.getItem("mmz-cache-version");
   if(_cv&&_cv!==VERSION){
-    const _purge=new Set(["titleInfo","news-cache","news-article-cache","avail-cache","proxy-health","reviews-cache-v2","reviews-cache-v3",
+    const _purge=new Set(["news-cache","news-article-cache","avail-cache","proxy-health","reviews-cache-v2","reviews-cache-v3",
       /* related-cache was NOT purged: similar rows scored by an
          older ranker (Bluey/Paddington 2 for Big Bad Fox) lived
          their full 7-day TTL across every scoring fix. The cache
@@ -3858,6 +3867,11 @@ try{ const _cv=localStorage.getItem("mmz-cache-version");
          entry version): known full/blur art and numeric ratings
          paint instantly, stale barred/absent proof re-decides in
          the foreground, and only a stronger decision replaces it. */
+      /* v368: titleInfo is PROTECTED fetched data too — purging
+         it every version made known stories show «جارٍ جلب
+         القصة…» and refetch after every update. Healing stays
+         scoped by entry stamps (synTrV/genresTriedAt/
+         runtimeTriedAt/synTriedAt), never a wholesale purge. */
       /* v362 no-lag (Ahmad «مش عايز مشاكل ولا لاج»): tr-cache is
          PROTECTED fetched data too. Reviews healing is scoped by
          its own cache-key namespace (reviews-v362) instead of an
@@ -12295,8 +12309,17 @@ function posterGateDecided(title,movie,u){
   const _pin=cleanPosterPin(title,movie?.year,movie?.type,movie);
   if(_pin&&posterCanon(_pin)===posterCanon(u)) return true;
   const _seal=posterVariantCheckedAt[posterIdentityKey(title,movie?.year,movie?.type)];
-  if(_seal&&_seal.epoch===POSTER_POLICY_EPOCH&&_seal.url
-     &&_seal.url===posterCanon(u)&&_seal.band!=null&&_seal.band<=0.012) return true;
+  /* v368: a sealed decision paints at ANY band — the old
+     full-band-only rule gated sealed barred art behind a fresh
+     decision (up to the 65s cap) although the decision was
+     already made and blur/thin presentation was known. A stale-
+     epoch seal likewise paints known art now; re-decision runs
+     in the background and a stronger pick seals for next open
+     (session freeze bars a visible swap). */
+  if(_seal&&_seal.url&&_seal.url===posterCanon(u)) return true;
+  /* v368: art this device already decoded (exact registry) is
+     known art — never gate it behind a decision again. */
+  try{ if(window.__mmzPosterBest&&window.__mmzPosterBest(u,0)) return true; }catch{}
   const _knownBand=window.__mmzPosterBand?.get(posterCanon(u));
   if(_knownBand!=null&&_knownBand<=0.012) return true;
   if(posterBlurDecision(title,movie?.year,movie?.type,u)) return true;
@@ -25823,6 +25846,7 @@ const toTopBtn=()=>{ if(!_toTopBtn||!_toTopBtn.isConnected) _toTopBtn=$("#toTopB
 const detailToTopBtn=()=>_detailToTopBtn&&_detailToTopBtn.isConnected?_detailToTopBtn:null;
 function setToTopVisible(b,show){
   if(!b) return;
+  if(!show){ b.style.bottom=""; b.classList.remove("lifted"); }
   b.classList.toggle("show",!!show);
   b.tabIndex=show?0:-1;
   if(show) b.removeAttribute("aria-hidden"); else b.setAttribute("aria-hidden","true");
@@ -25890,12 +25914,26 @@ function pokeToTop(y,src){
        recheck so the final resting place is still proven. */
     const hitTest=()=>{ _toTopHitRaf=0; _toTopHitAt=Date.now();
       if(!b.classList.contains("show")) return;
-      const r=b.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+      /* v368 (Ahmad screenshot: arrow over «عرض الكل» edge): the
+         centre-point test missed a control clipped by the disc's
+         edge. Probe the disc rect (corners+edges+centre) and lift
+         clear above ANY overlapped control; show/hide unchanged. */
+      const r=b.getBoundingClientRect();
       b.style.pointerEvents="none";
-      const under=document.elementFromPoint(cx,cy);
+      let ctrl=null;
+      for(const [px,py] of [[r.left+3,r.top+3],[r.right-3,r.top+3],
+          [r.left+3,r.bottom-3],[r.right-3,r.bottom-3],
+          [(r.left+r.right)/2,(r.top+r.bottom)/2],
+          [r.left+3,(r.top+r.bottom)/2],[r.right-3,(r.top+r.bottom)/2]]){
+        const c=document.elementFromPoint(px,py)
+          ?.closest?.("button,a,summary,input,select,textarea,[role='button']");
+        if(c&&c!==b){ ctrl=c; break; } }
       b.style.pointerEvents="";
-      const ctrl=under?.closest?.("button,a,summary,input,select,textarea,[role='button']");
-      b.classList.toggle("lifted",!!(ctrl&&ctrl!==b)); };
+      if(ctrl){
+        const cr=ctrl.getBoundingClientRect();
+        const lift=Math.max(0,(window.innerHeight||0)-cr.top+8);
+        b.style.bottom=lift+"px"; b.classList.add("lifted");
+      } else { b.style.bottom=""; b.classList.remove("lifted"); } };
     if(!_toTopHitRaf&&Date.now()-_toTopHitAt>=180)
       _toTopHitRaf=requestAnimationFrame(hitTest);
     clearTimeout(_toTopHitTimer);

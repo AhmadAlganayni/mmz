@@ -69,7 +69,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=367" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=368" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2816,7 +2816,7 @@ html:has(#mmzShell),body:has(#mmzShell){background:#04122e!important;background-
     if(loaded) return; loaded=true; appTries++;
     window.__mmzStage="app-download";
     var s=document.createElement("script");
-    s.src="app.js?v=367";
+    s.src="app.js?v=368";
     s.onload=function(){ if(!window.__mmzBooted) window.__mmzStage="app-parse"; };
     s.onerror=function(){
       /* One in-place cache-bust retry on an EXPLICIT load error.
@@ -2824,7 +2824,7 @@ html:has(#mmzShell),body:has(#mmzShell){background:#04122e!important;background-
       if(appTries<2){
         loaded=false;
         var r=document.createElement("script");
-        r.src="app.js?v=367&retry="+Date.now(); appTries++;
+        r.src="app.js?v=368&retry="+Date.now(); appTries++;
         r.onload=function(){ if(!window.__mmzBooted) window.__mmzStage="app-parse"; };
         r.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
         document.body.appendChild(r); return;
@@ -2841,8 +2841,8 @@ html:has(#mmzShell),body:has(#mmzShell){background:#04122e!important;background-
   var deadline=setTimeout(function(){
     finish({ok:false,blocked:true,values:{}});
   },5000);
-  /* identical to app.js MMZ_REBUILDABLE; poster-canon seals preload deliberately */
-  var REBUILDABLE=/^(posters|avail-cache|ratings-cache|titleInfo|releases-cache|news-cache|news-article-cache|trending-cache|awards-cache|boxoffice-cache|onthisday-cache|tr-cache|reviews-cache-v\d+|personPages\d*|titlePeople\d*|episodes\d*|proxy-health|poster-(?:verified-v\d+|anime-verified|variant-v\d+|variant-try|en-checked|shape-v\d+)|related-cache-v\d+|genre-feed)$/;
+  /* identical to app.js MMZ_REBUILDABLE; poster identity/seals + titleInfo preload deliberately (v368) */
+  var REBUILDABLE=/^(avail-cache|ratings-cache|releases-cache|news-cache|news-article-cache|trending-cache|awards-cache|boxoffice-cache|onthisday-cache|tr-cache|reviews-cache-v\d+|personPages\d*|titlePeople\d*|episodes\d*|proxy-health|related-cache-v\d+|genre-feed)$/;
   try{
     if(!window.indexedDB) throw new Error("no indexedDB");
     var rq=indexedDB.open("mmz-cache",1);
@@ -2854,16 +2854,18 @@ html:has(#mmzShell),body:has(#mmzShell){background:#04122e!important;background-
       var db=rq.result;
       try{
         var tx=db.transaction("kv","readonly"), os=tx.objectStore("kv");
-        var kr=os.getAllKeys(), values={};
-        kr.onsuccess=function(){
-          var keys=(kr.result||[]).filter(function(k){
-            return typeof k==="string"&&!REBUILDABLE.test(k); });
-          keys.forEach(function(k){
-            var gr=os.get(k);
-            gr.onsuccess=function(){
-              if(typeof gr.result==="string") values[k]=gr.result; };
-          });
-        };
+        /* v368 resume/boot (Ahmad exit/return splash «جارٍ
+           التحميل»): one getAll+getAllKeys pair in a single
+           transaction instead of a queued get per key — the
+           splash now waits on two IDB requests, not dozens,
+           while known posters/stories preload for first paint. */
+        var kr=os.getAllKeys(), vr=os.getAll(), values={};
+        tx.addEventListener("complete",function(){
+          var keys=kr.result||[], vals=vr.result||[];
+          keys.forEach(function(k,ix){
+            if(typeof k==="string"&&!REBUILDABLE.test(k)
+               &&typeof vals[ix]==="string") values[k]=vals[ix]; });
+        });
         tx.oncomplete=function(){ finish({ok:true,db:db,values:values}); };
         tx.onerror=tx.onabort=function(){
           /* A failed read is not proof data is gone: blocked, so
