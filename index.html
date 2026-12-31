@@ -69,7 +69,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=373" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=374" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2681,7 +2681,16 @@ html:has(#mmzShell),body:has(#mmzShell){background:#04122e!important;background-
    «جارٍ التحميل», no home-from-the-top flash. The shell is a
    quiet navy hold only until app.js restores in the same task. */
 html.mmz-resume #mmzShell{background:#04122e!important}
-html.mmz-resume #mmzShell .mmz-shell-logo,html.mmz-resume #mmzShell .mmz-shell-name,html.mmz-resume #mmzShell .mmz-shell-sub,html.mmz-resume #mmzShell .mmz-shell-rule,html.mmz-resume #mmzShellMsg,html.mmz-resume #mmzShell .mmz-shell-progress{display:none!important}</style>
+html.mmz-resume #mmzShell .mmz-shell-logo,html.mmz-resume #mmzShell .mmz-shell-name,html.mmz-resume #mmzShell .mmz-shell-sub,html.mmz-resume #mmzShell .mmz-shell-rule,html.mmz-resume #mmzShellMsg,html.mmz-resume #mmzShell .mmz-shell-progress{display:none!important}/* v374 person known-for rating one line: IMDb logo + star + value */
+.filmography .film-rate{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;gap:3px!important;height:22px!important;min-height:22px!important;max-height:22px!important;padding:0 2px!important;white-space:nowrap!important;overflow:hidden!important;overflow-wrap:normal!important;text-wrap:nowrap!important;line-height:1!important;font-size:clamp(10.5px,2.9vw,12px)!important;font-variant-numeric:tabular-nums!important;letter-spacing:-.01em!important}
+.filmography .film-rate .brand-logo{width:clamp(22px,6vw,26px)!important;flex:0 0 clamp(22px,6vw,26px)!important;height:15px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+.filmography .film-rate .brand-logo svg{width:100%!important;height:15px!important;display:block!important}
+.filmography .film-rate .film-rate-star{width:12px!important;height:12px!important;flex:0 0 12px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;color:#f5c542!important;line-height:1!important}
+.filmography .film-rate .film-rate-star svg{width:12px!important;height:12px!important;display:block!important}
+.filmography .film-rate b{flex:0 0 auto!important;white-space:nowrap!important;line-height:1!important}
+.filmography .film-upcoming{white-space:normal!important;overflow:visible!important;overflow-wrap:break-word!important;text-wrap:balance!important}
+@media(max-width:380px){.filmography .film-rate{font-size:12.5px!important;gap:4px!important}.filmography .film-rate .brand-logo{width:28px!important;flex-basis:28px!important}}
+</style>
 
 
 </head>
@@ -2833,7 +2842,7 @@ html.mmz-resume #mmzShell .mmz-shell-logo,html.mmz-resume #mmzShell .mmz-shell-n
     if(loaded) return; loaded=true; appTries++;
     window.__mmzStage="app-download";
     var s=document.createElement("script");
-    s.src="app.js?v=373";
+    s.src="app.js?v=374";
     s.onload=function(){ if(!window.__mmzBooted) window.__mmzStage="app-parse"; };
     s.onerror=function(){
       /* One in-place cache-bust retry on an EXPLICIT load error.
@@ -2841,7 +2850,7 @@ html.mmz-resume #mmzShell .mmz-shell-logo,html.mmz-resume #mmzShell .mmz-shell-n
       if(appTries<2){
         loaded=false;
         var r=document.createElement("script");
-        r.src="app.js?v=373&retry="+Date.now(); appTries++;
+        r.src="app.js?v=374&retry="+Date.now(); appTries++;
         r.onload=function(){ if(!window.__mmzBooted) window.__mmzStage="app-parse"; };
         r.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
         document.body.appendChild(r); return;
