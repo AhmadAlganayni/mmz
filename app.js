@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v372-2026-12-31";
+const VERSION = "v373-2026-12-31";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2411,7 +2411,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    half. Missing-photo fallback is the same gold circle; the
    person-page hero still shows the whole rectangular photo. */
 .person-photo{position:relative!important;display:block!important;overflow:hidden!important;contain:layout paint style!important;border-radius:50%!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.72))!important;box-sizing:border-box!important;background:radial-gradient(circle at 35% 30%,#3a2c12,#171126 72%)!important;isolation:isolate!important;flex:0 0 auto!important}
-.person-photo::before{content:""!important;position:absolute!important;inset:-12%!important;border-radius:50%!important;background-image:var(--person-bg,none)!important;background-size:cover!important;background-position:center 24%!important;filter:blur(10px) brightness(.55) saturate(.9)!important;opacity:var(--person-bg-opacity,0)!important;z-index:0!important;pointer-events:none!important}
+.person-photo::before{content:""!important;position:absolute!important;inset:-12%!important;border-radius:50%!important;background-image:var(--person-bg,none)!important;background-size:var(--person-bg-size,cover)!important;background-position:var(--person-bg-pos,center 24%)!important;filter:blur(8px) brightness(.96) saturate(1)!important;opacity:var(--person-bg-opacity,0)!important;z-index:0!important;pointer-events:none!important}
 .person-photo::after{content:""!important;position:absolute!important;inset:0!important;border-radius:50%!important;box-shadow:inset 0 0 0 1px rgba(255,215,106,.22),inset 0 -18px 28px rgba(4,10,28,.28)!important;z-index:2!important;pointer-events:none!important}
 /* Specificity root (Ahmad 2026-12-27 23:23 screenshots: every
    cast photo skewed, black crescent, vertical seam): the older
@@ -2935,6 +2935,18 @@ dialog#detail>.to-top.detail-to-top.lifted{bottom:calc(70px + env(safe-area-inse
 button[data-view="favorites"] .fav-ic{margin-inline-end:7px!important;vertical-align:-3px!important}
 .fav-upcoming-meta{display:block!important;color:var(--dim,#a79fb5)!important;font-size:12px!important;margin-top:4px!important;line-height:1.45!important}
 @media(max-width:360px){.fav-tab-count{display:none!important}.fav-tabs{gap:5px!important}.fav-tabs .chip{font-size:11px!important;padding-inline:2px!important}.fav-actor-grid{gap:7px!important}.fav-person-card{padding:8px!important}.fav-creator-card{grid-template-columns:minmax(0,1fr) 58px!important}}
+/* v373 person page (Ahmad screenshots): no black belt over a
+   person circle, watched badge contained in its work poster,
+   honest known-for poster state instead of a black frame. The
+   backdrop is the SAME photo aligned with the crop and never
+   darkened into a belt; geometry below covers the circle
+   whenever the rendered dimension can. */
+.person-photo::before{background-size:var(--person-bg-size,cover)!important;background-position:var(--person-bg-pos,center 24%)!important;filter:blur(8px) brightness(.96) saturate(1)!important}
+.film-card .mini-poster{position:relative!important}
+.film-card .mini-poster .watched-badge{position:absolute!important;z-index:4!important;pointer-events:none!important}
+.film-card .mini-poster .mini-noposter-cover{z-index:2!important}
+.person-bio-status{font-size:12px!important;margin-top:6px!important}
+.person-bio-retry{margin-top:6px!important}
 
 `;
 document.head.appendChild(_cs); }catch{}
@@ -4687,7 +4699,7 @@ let dataVersion=0;
    pruning them wholesale made every rating «—» and synopses
    «غير متاحة» after an update/quota squeeze (Pluto/Brooklyn).
    Only truly rebuildable caches prune; protected ones only trim. */
-const MMZ_CACHE_KEYS=["posters","releases-cache","news-cache","news-article-cache","trending-cache","awards-cache","boxoffice-cache","onthisday-cache","tr-cache","personPages126","titlePeople170","episodes127","proxy-health","avail-cache","ratings-cache","titleInfo","reviews-cache-v6","related-cache-v8","genre-feed"];
+const MMZ_CACHE_KEYS=["posters","releases-cache","news-cache","news-article-cache","trending-cache","awards-cache","boxoffice-cache","onthisday-cache","tr-cache","personPages126","titlePeople170","episodes127","proxy-health","avail-cache","ratings-cache","titleInfo","reviews-cache-v6","related-cache-v8","genre-feed","person-bio-ar-v373"];
 const MMZ_USER_KEYS=["movies","diary","sync","custom-lists","accounts","not-for-me","top4","reminders","following","favorite-people","favorite-people-deleted","favorite-people-prefs","profile-name","profile-avatar","profile-avatar-removed-at","genre-prefs","watched-set","removed-titles","known-titles","watched-registry","unwatched-titles","backup","recs","sync-targets","location","share-public","share-list","onboarded","proxy-url","search-history","list-prefs","name-prompt-dismissed","library-migration-v21","watchlist-imports","pending-link","opened-sync","install-banner-dismissed","download","show-sync-badge","auto-apply","last-export","installment-alerts","nav-v151","rev","diary-deleted","following-deleted","prefs-meta","show-sync-badge"];
 /* No caps, no budgets, no pruning. This only migrates any legacy
    localStorage duplicate into IndexedDB; it never deletes or
@@ -15987,7 +15999,7 @@ const personProfileCrop=(w,h,face=null,content=null)=>{
        expanded box, so forehead-to-chin fits with margin. */
     faceBox={x:faceBox.x-faceBox.width*0.10,y:faceBox.y-faceBox.height*0.20,
       width:faceBox.width*1.20,height:faceBox.height*1.45,
-      ambiguous:faceBox.ambiguous};
+      ambiguous:faceBox.ambiguous,raw:{...faceBox}};
     cx=clamp(faceBox.x+faceBox.width/2,0,1);
     cy=clamp(faceBox.y+faceBox.height/2,0,1);
     const baseFaceW=a>=1?faceBox.width*a:faceBox.width;
@@ -16021,11 +16033,19 @@ const personProfileCrop=(w,h,face=null,content=null)=>{
     cy=clamp(contentBox.y+visibleH*0.42,0,1);
     if(contentBox.width>0.72&&contentBox.height>0.72) zoom=Math.min(zoom,1.2); /* scene/group: never gamble tight */
   }
-  const geometry=z=>{
+  const geometry=(z,allowGap=false)=>{
     const rw=Math.max(1,a)*z, rh=Math.max(1,1/a)*z;
-    /* Allow up to 16% backdrop gap on one side so an edge face can
-       centre instead of hugging the circle rim; backdrop fills it. */
-    const clampIn=(v,size)=>clamp(v,Math.min(0,1-size)-0.16,Math.max(0,1-size)+0.16);
+    /* v373 black belt root: the old clamp allowed a 16% gap even
+       when the rendered photo was taller/wider than the circle,
+       exposing the darkened backdrop as a black band over the
+       head. A dimension that can cover the circle MUST cover it
+       (left/top in [1-size,0]); only a zoomed-out huge face whose
+       rendered dimension is genuinely <1 is centred, over an
+       aligned, undarkened same-photo backdrop. */
+    const clampIn=(v,size)=>size>=1
+      ?(allowGap?clamp(v,Math.min(0,1-size)-0.16,Math.max(0,1-size)+0.16)
+        :clamp(v,1-size,0))
+      :(1-size)/2;
     return {left:clampIn(.5-cx*rw,rw),top:clampIn(.46-cy*rh,rh),
       width:rw,height:rh,zoom:z,cx,cy,face:faceBox,content:contentBox};
   };
@@ -16035,22 +16055,36 @@ const personProfileCrop=(w,h,face=null,content=null)=>{
     const baseFaceH=a>=1?faceBox.height:faceBox.height/a;
     const faceMaxZoom=Math.min(.68/Math.max(baseFaceH,.004),.72/Math.max(baseFaceW,.004));
     const cap=Math.max(clamp(Math.min(.68/Math.max(baseFaceH,.004),.72/Math.max(baseFaceW,.004)),zoom,8),Math.min(2.2,8));
-    const cornerR=c=>{
-      const fx=c.left+faceBox.x*c.width, fy=c.top+faceBox.y*c.height;
-      const fw=faceBox.width*c.width, fh=faceBox.height*c.height;
+    /* Corner safety uses the ACTUAL detector box, not the expanded
+       hair/neck box: expanded corners are empty space, and forcing
+       them inside the circle zoomed ordinary headshots out to
+       0.72 with side/top backdrop gaps (the black belt). Zoom
+       targeting above still uses the expanded box, so forehead
+       and chin keep their margin. */
+    const cornerR=c=>{ const rb=faceBox.raw||faceBox;
+      const fx=c.left+rb.x*c.width, fy=c.top+rb.y*c.height;
+      const fw=rb.width*c.width, fh=rb.height*c.height;
       return Math.max(...[[fx,fy],[fx+fw,fy],[fx,fy+fh],[fx+fw,fy+fh]]
         .map(([x,y])=>Math.hypot(x-.5,y-.5)));
     };
-    /* Corner safety first: if any face corner would leave the safe
-       circle, zoom OUT (backdrop fills the rest) until it fits. */
+    /* Corner safety first. Cover geometry is preferred; only an
+       edge face that cannot be safe while covering may use a
+       bounded aligned-backdrop gap to centre (never a dark belt).
+       Otherwise zoom OUT until the actual face fits. */
+    if(cornerR(crop)>0.47){
+      const gapCrop=geometry(crop.zoom,true);
+      if(cornerR(gapCrop)<cornerR(crop)) crop=gapCrop; }
     let guard=0;
-    while(cornerR(crop)>0.47&&crop.zoom>0.72&&guard++<40)
-      crop=geometry(Math.max(0.72,crop.zoom-0.02));
+    while(cornerR(crop)>0.47&&crop.zoom>0.72&&guard++<40){
+      const z=Math.max(0.72,crop.zoom-0.02);
+      const cover=geometry(z), gap=geometry(z,true);
+      crop=cornerR(gap)<cornerR(cover)?gap:cover; }
     /* Then the old tiny-face rescue: zoom in only while corners
        stay safe and the face-complete ceiling holds. */
     let best=crop,bestR=cornerR(crop);
     for(let z=crop.zoom;z<=Math.min(cap,Math.max(faceMaxZoom,crop.zoom))+.001&&bestR>.46;z+=.1){
-      const c=geometry(Math.min(z,cap)), r=cornerR(c);
+      const cover=geometry(Math.min(z,cap)), gap=geometry(Math.min(z,cap),true);
+      const c=cornerR(gap)<cornerR(cover)?gap:cover, r=cornerR(c);
       if(r<bestR&&r<=0.47){ best=c; bestR=r; }
     }
     crop=best;
@@ -16060,11 +16094,11 @@ const personProfileCrop=(w,h,face=null,content=null)=>{
 window.__mmzPersonProfileCrop=personProfileCrop;
 window.__mmzPersonContentBounds=personContentBoundsFromPixels;
 /* v355 pre-paint face decision + v357 content decision: the final
-   crop is decided BEFORE reveal. Durable decision cache v3 keyed by
+   crop is decided BEFORE reveal. Durable decision cache v4 keyed by
    person identity + exact photo identity (served width normalised
    away, editorial CR crop kept — a different crop is different
-   content). v1/v2 decisions are ignored entirely so cached
-   tiny-subject / white-bar / eye-cropped crops heal. First-ever photo stays behind the gold
+   content). v1/v2/v3 decisions are ignored entirely so cached
+   tiny-subject / white-bar / chin-cropped / black-belt crops heal. First-ever photo stays behind the gold
    placeholder while content/face are measured offscreen, then
    reveals once. Work starts only near the viewport (IO), visible
    first, concurrency 2 — offscreen cast rows no longer decode/
@@ -16075,24 +16109,32 @@ const personFaceKey=(p,src)=>String(p?.id||p?.name||"person")+"|"+String(src||""
   .replace(/([?&])mmzv=\d+&?/,"$1").replace(/[?&]$/,"")
   .replace(/UX\d+/i,"UX").replace(/\/t\/p\/w\d+\//,"/t/p/w/")
   .replace(/\/cover\/(?:extraLarge|large|medium)\//,"/cover/");
+const personBackdropVars=(c,src)=>{
+  if(!c||!(c.width<0.995||c.height<0.995)||!src) return "";
+  /* ::before is inset:-12% (124% of the circle). Scale/position
+     the backdrop as the same rendered photo, so a zoomed-out
+     huge face extends seamlessly instead of showing a dark belt. */
+  const bw=c.width/1.24*100,bh=c.height/1.24*100;
+  const bx=Math.abs(1.24-c.width)<.001?50:(c.left+.12)/(1.24-c.width)*100;
+  const by=Math.abs(1.24-c.height)<.001?50:(c.top+.12)/(1.24-c.height)*100;
+  return `--person-bg:url("${String(src).replace(/["\\]/g,"")}");--person-bg-opacity:1;--person-bg-size:${bw.toFixed(3)}% ${bh.toFixed(3)}%;--person-bg-pos:${bx.toFixed(3)}% ${by.toFixed(3)}%`; };
 const personCropStyle=(w,h,face,content,src)=>{ const c=personProfileCrop(w,h,face,content); if(!c) return "";
-  const bg=(c.width<0.995||c.height<0.995)&&src
-    ?`;--person-bg:url("${String(src).replace(/["\\]/g,"")}");--person-bg-opacity:1`:"";
-  return `--person-left:${(c.left*100).toFixed(3)}%;--person-top:${(c.top*100).toFixed(3)}%;--person-w:${(c.width*100).toFixed(3)}%;--person-h:${(c.height*100).toFixed(3)}%${bg}`; };
+  const bg=personBackdropVars(c,src); const bgCss=bg?";"+bg:"";
+  return `--person-left:${(c.left*100).toFixed(3)}%;--person-top:${(c.top*100).toFixed(3)}%;--person-w:${(c.width*100).toFixed(3)}%;--person-h:${(c.height*100).toFixed(3)}%${bgCss}`; };
 let _personFaceStore=null,_personFaceSaveT=null;
-const personFaceStore=()=>{ if(!_personFaceStore){ try{ const v=store.get("person-face-crops-v3",{});
+const personFaceStore=()=>{ if(!_personFaceStore){ try{ const v=store.get("person-face-crops-v4",{});
   _personFaceStore=v&&typeof v==="object"&&!Array.isArray(v)?v:{}; }catch{ _personFaceStore={}; } }
   return _personFaceStore; };
 function personFaceRemember(key,w,h,decision,provisional){
   if(!key||!(w>0&&h>0)) return;
   const all=personFaceStore();
   all[key]={w,h,face:decision?.face||null,content:decision?.content||null,
-    provisional:!!provisional,epoch:3,at:Date.now()};
+    provisional:!!provisional,epoch:4,at:Date.now()};
   const keys=Object.keys(all);
   if(keys.length>2000) keys.sort((a,b)=>(all[a].at||0)-(all[b].at||0)).slice(0,keys.length-2000)
     .forEach(k=>delete all[k]);
   clearTimeout(_personFaceSaveT);
-  _personFaceSaveT=setTimeout(()=>{ try{ store.set("person-face-crops-v3",all); }catch{} },250);
+  _personFaceSaveT=setTimeout(()=>{ try{ store.set("person-face-crops-v4",all); }catch{} },250);
 }
 let personFaceDetector=null,personFaceDetectorTried=false;
 const _personFaceJobs=[],_personFaceInflight=new Map(); let _personFaceActive=0;
@@ -16105,10 +16147,11 @@ function applyPersonProfileCrop(img,decision){
   img.style.setProperty("--person-w",(crop.width*100).toFixed(3)+"%");
   img.style.setProperty("--person-h",(crop.height*100).toFixed(3)+"%");
   const host=img.parentElement, src=img.currentSrc||img.src;
-  if(host){ if((crop.width<0.995||crop.height<0.995)&&src){
-      host.style.setProperty("--person-bg",`url("${String(src).replace(/["\\]/g,"")}")`);
-      host.style.setProperty("--person-bg-opacity","1");
-    }else{ host.style.removeProperty("--person-bg"); host.style.removeProperty("--person-bg-opacity"); } }
+  if(host){ const bg=personBackdropVars(crop,src);
+    if(bg){ for(const part of bg.split(";")){ const i=part.indexOf(":");
+        if(i>0) host.style.setProperty(part.slice(0,i),part.slice(i+1)); } }
+    else{ for(const k of ["--person-bg","--person-bg-opacity","--person-bg-size","--person-bg-pos"])
+      host.style.removeProperty(k); } }
   return crop;
 }
 function revealPersonPhoto(img,decision){
@@ -16240,7 +16283,7 @@ function refinePersonProfileFace(img){
   const cached=personFaceStore()[key];
   const aspectOk=cached&&cached.w>0&&cached.h>0&&img.naturalWidth>0
     &&Math.abs(cached.w/cached.h-img.naturalWidth/img.naturalHeight)<0.02;
-  if(cached&&cached.epoch===3&&aspectOk){
+  if(cached&&cached.epoch===4&&aspectOk){
     revealPersonPhoto(img,cached);
     if(cached.provisional&&Date.now()-(cached.at||0)>3600e3){
       const clone=new Image(); clone.crossOrigin=img.crossOrigin||null;
@@ -16278,7 +16321,7 @@ function personPhotoHtml(p,fallbackIcon,alt,servedW=420,displayPx=84){
   if(!p?.photo) return `<span class="person-photo person-fall" aria-hidden="true">${fallbackIcon}</span>`;
   const src=personPhotoSized(p.photo,servedW), key=personFaceKey(p,src);
   const cached=personFaceStore()[key];
-  const style=cached&&cached.epoch===3
+  const style=cached&&cached.epoch===4
     ?personCropStyle(cached.w,cached.h,cached.face||null,cached.content||null,src):"";
   const ready=!!style;
   return `<span class="person-photo${ready?"":" person-pending"}"><img class="${ready?"person-ready-img":"person-pending-img"}" data-person-face-key="${esc(key)}"${style?` style="${esc(style)}"`:""} src="${esc(src)}" alt="${esc(alt||"")}" width="${displayPx}" height="${displayPx}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${posterCors(src)} onload="window.__mmzPersonFit&&__mmzPersonFit(this)" onerror="this.parentElement.classList.add('person-fall');this.parentElement.textContent='${fallbackIcon}';this.remove()"></span>`;
@@ -16799,6 +16842,49 @@ function knownForBioHtml(data){
   const joined=list.length===2?`${list[0]} و${list[1]}`
     :`${list.slice(0,-1).join("، ")}، و${list[list.length-1]}`;
   return `${personGender(data)==="f"?"اشتهرت":"اشتهر"} بأعمال منها ${joined}.`; }
+
+/* v373 person bio: translation used to block the whole person
+   page, then a single failure sealed English + «تعذّرت» with no
+   retry. The page now paints immediately (known photo, works,
+   posters), Arabic is cached by person identity + exact source,
+   and translation retries in place while the same person stays
+   open; a manual retry remains after bounded auto attempts. */
+const personBioHash=text=>{ let h=2166136261; const t=String(text||"");
+  for(let i=0;i<t.length;i++){ h^=t.charCodeAt(i); h=Math.imul(h,16777619); }
+  return (h>>>0).toString(36)+"-"+t.length; };
+let _personBioCache=null;
+const personBioCache=()=>{ if(!_personBioCache){
+    try{ const v=store.get("person-bio-ar-v373",{});
+      _personBioCache=v&&typeof v==="object"&&!Array.isArray(v)?v:{}; }
+    catch{ _personBioCache={}; } }
+  return _personBioCache; };
+const personBioKey=(id,name,source)=>
+  (/^(?:nm\d+|anilist:\d+)$/.test(String(id||""))?id:"name:"+String(name||"").toLowerCase().trim())
+  +"|"+personBioHash(source);
+function cachedPersonBio(id,name,source,names){
+  const hit=personBioCache()[personBioKey(id,name,source)];
+  return hit?.t&&/[\u0600-\u06FF]/.test(hit.t)
+    &&translationQualityOk(source,hit.t,names)?hit.t:null; }
+function rememberPersonBio(id,name,source,ar){
+  const all=personBioCache();
+  all[personBioKey(id,name,source)]={t:ar,at:Date.now()};
+  const keys=Object.keys(all);
+  if(keys.length>600) keys.sort((a,b)=>(all[a].at||0)-(all[b].at||0))
+    .slice(0,keys.length-600).forEach(k=>delete all[k]);
+  try{ store.set("person-bio-ar-v373",all); }catch{} }
+async function translatePersonBio(id,name,source,names,still,delays=[0,6000,15000]){
+  const cached=cachedPersonBio(id,name,source,names);
+  if(cached) return cached;
+  for(const delay of delays){
+    if(delay) await new Promise(r=>setTimeout(r,delay));
+    if(still&&!still()) return null;
+    const ar=await translateArLong(source,names,
+      {cacheScope:"person-bio-v373",qualityFirst:true}).catch(()=>null);
+    if(ar&&/[\u0600-\u06FF]/.test(ar)&&translationQualityOk(source,ar,names)){
+      rememberPersonBio(id,name,source,ar); return ar; }
+    if(still&&!still()) return null;
+  }
+  return null; }
 async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
   const d=$("#detail"); stopTrailer(); _detailGen++;
   d.dataset.detailTitle=""; d.dataset.detailYear=""; d.dataset.detailType="person";
@@ -16842,13 +16928,21 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
     $("#pRetry",d).onclick=()=>openPerson(id,name,fromMovie,0,true,photoHint);
     return;
   }
+  /* Known photo hint wins over a photo-less payload: Oriol Paulo
+     showed his photo on the creator card, then a masks placeholder
+     on his page because data.photo was empty and photoHint was
+     discarded after the loading hero. */
+  if(!data.photo) data.photo=photoHint||cached?.photo||null;
   /* whole first paragraph, never sliced mid-sentence (Brad Bird
-     bio ended «مرشدًا» at the old 800-char cap) */
+     bio ended «مرشدًا» at the old 800-char cap). Translation no
+     longer blocks the page/works/posters: cached Arabic paints
+     now, otherwise English is labelled translating and Arabic
+     replaces it in place (retry/cache above). */
   const bioFormula=knownForBioHtml(data);
-  const bioAr=!bioFormula&&data.bio?await (typeof translateArLong==="function"
-    ?translateArLong(data.bio.split(/\n\n/)[0].trim(),[data.name||name]).catch(()=>null)
-    :translateAr(data.bio.split(/\n\n/)[0].trim(),[data.name||name]).catch(()=>null)):null;
-  if(!detailIsOpen(d)||currentFrame?.kind!=="person"||currentFrame.id!==id) return;
+  const bioSource=!bioFormula&&data.bio?data.bio.split(/\n\n/)[0].trim():"";
+  const bioNames=[data.name||name];
+  const bioAr=bioSource?cachedPersonBio(data.id||id,data.name||name,bioSource,bioNames):null;
+  const bioHeading=personGender(data)==="f"?"نبذة عنها":personGender(data)==="m"?"نبذة عنه":"نبذة";
   /* v146 (Ahmad 12:38, Rajkumar Hirani): verified live IMDb
      nm0386246 really lists Untitled/no-year director credits
      (tt42341640, tt28290264, tt34442515, tt32728302,
@@ -16876,8 +16970,7 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
   const isUntitledWork=t=>/^untitled\b/i.test(String(t.title||"").trim());
   const isUpcomingWork=t=>isUntitledWork(t)||!releaseState(t.title,t.year,t).released;
   const filmCard=t=>`<button type="button" class="film-card" data-card-title="${esc(t.title)}" data-card-year="${esc(t.year||"")}" data-card-type="${esc(t.type||"movie")}" data-film-title="${esc(t.title)}" data-film-year="${esc(t.year||"")}" data-film-type="${esc(t.type||"movie")}" data-film-release="${esc(t.releaseDate||"")}" data-film-stage="${esc(t.stage||"")}" data-film-imdb="${esc(t.imdbId||"")}" data-card-imdb="${esc(t.imdbId||"")}" data-card-original="${esc(t.originalTitle||"")}" aria-label="صفحة ${esc(t.title)}">
-    <span class="mini-poster">${posterImg(t.title,"pimg",t)||`<span class="mini-noposter-cover"><span aria-hidden="true">🎬</span><span data-poster-placeholder-label>${esc(posterPlaceholderLabel(t.title,t.year,t.type,t.posterState))}</span><span class="noposter-title" dir="auto">${titleHtml(t.title)}</span></span>`}</span>
-    ${isWatchedTitle(t.title,t.year,t)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}
+    <span class="mini-poster"><span class="mini-noposter-cover"><span aria-hidden="true">🎬</span><span data-poster-placeholder-label>${esc(posterPlaceholderLabel(t.title,t.year,t.type,t.posterState))}</span><span class="noposter-title" dir="auto">${titleHtml(t.title)}</span></span>${posterImg(t.title,"pimg",t)}${isWatchedTitle(t.title,t.year,t)?`<span class="watched-badge">${actIcon("eye")}شاهدته</span>`:""}</span>
     <span class="film-title" dir="auto">${titleHtml(t.title)}</span>
     <span class="film-meta">${TYPE_AR[t.type]||""}${t.year?` · <span dir="ltr">${t.year}</span>`:""}${t.role==="director"?" · إخراج":t.role==="writer"?" · كتابة":t.role==="creator"?" · صانع العمل":t.role==="voice"?" · أداء صوتي":""}</span>
     ${t.imdbRating?`<span class="film-rate" dir="ltr" data-film-rate-title="${esc(t.title)}" data-film-rate-year="${esc(t.year||"")}" title="تقييم IMDb" aria-label="تقييم IMDb ${Number(t.imdbRating).toFixed(1)} من 10">${brandIcon("imdb")}<b>★ ${Number(t.imdbRating).toFixed(1)}/10</b></span>`
@@ -16898,9 +16991,9 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
     ${data.birthLocation?`<p class="dim person-fact">مكان الميلاد: <bdi dir="ltr">${esc(data.birthLocation)}</bdi></p>`:""}
     ${data.deathDate?`<p class="dim person-fact">${personGender(data)==="f"?"توفيت":personGender(data)==="m"?"توفي":"تاريخ الوفاة:"} ${esc(personDateAr(data.deathDate))}</p>`:""}
     <div class="fav-person-actions">${favButtonHtml({id:data.id||id,name:data.name,photo:data.photo,professions:data.professions||[],roles:[...new Set([...(data.knownFor||[]),...(data.filmography||[])].map(t=>t.role).filter(Boolean))]},"under")}${favAlertButtonHtml({id:data.id||id,name:data.name,photo:data.photo,professions:data.professions||[],roles:[...new Set([...(data.knownFor||[]),...(data.filmography||[])].map(t=>t.role).filter(Boolean))]})}</div></div>
-    ${bioFormula?`<h3>${personGender(data)==="f"?"نبذة عنها":personGender(data)==="m"?"نبذة عنه":"نبذة"}</h3><p style="margin-top:6px">${bioFormula}</p>`
-      :bioAr?`<h3>${personGender(data)==="f"?"نبذة عنها":personGender(data)==="m"?"نبذة عنه":"نبذة"}</h3><p style="margin-top:6px">${esc(decodeTextEntities(bioAr))}</p>`
-      :data.bio?`<h3>${personGender(data)==="f"?"نبذة عنها":personGender(data)==="m"?"نبذة عنه":"نبذة"}</h3><p dir="ltr" style="margin-top:6px;text-align:left">${esc(decodeTextEntities(data.bio.split(/\n\n/)[0].trim()))}</p><p class="dim" style="font-size:12px">النبذة بالإنجليزية — تعذّرت ترجمتها الآن.</p>`:""}
+    ${bioFormula?`<section data-person-bio><h3>${bioHeading}</h3><p style="margin-top:6px">${bioFormula}</p></section>`
+      :bioAr?`<section data-person-bio><h3>${bioHeading}</h3><p style="margin-top:6px">${esc(decodeTextEntities(bioAr))}</p></section>`
+      :bioSource?`<section data-person-bio><h3>${bioHeading}</h3><p dir="ltr" style="margin-top:6px;text-align:left">${esc(decodeTextEntities(bioSource))}</p><p class="dim person-bio-status" data-person-bio-status role="status">النبذة بالإنجليزية مؤقتًا — جارٍ ترجمتها…</p></section>`:""}
     ${knownReleased.length?`<h3>${personGender(data)==="f"?"أشهر أعمالها":personGender(data)==="m"?"أشهر أعماله":"أشهر الأعمال"} ⭐</h3><div class="filmography">${knownReleased.map(filmCard).join("")}</div>`:""}
     ${rest.length?`<h3>${personGender(data)==="f"?"أعمالها":personGender(data)==="m"?"أعماله":"الأعمال"} 🎬</h3><div class="filmography">${rest.map(filmCard).join("")}</div>`:""}
     ${upcoming.length?`<h3>قادم ولم يصدر بعد ⏳</h3><div class="filmography">${upcoming.map(filmCard).join("")}</div>`:""}
@@ -16910,6 +17003,27 @@ async function openPerson(id,name,fromMovie,restoreScroll,restoring,photoHint){
   try{ ensurePostersIn(d); preloadVisiblePosters(); setTimeout(()=>{ try{visibleDirect({force:true});}catch{} },80); }catch{}
   $("#pClose",d).onclick=()=>closeDetailUser(d);
   wireFavoriteButtons(d);
+  if(bioSource&&!bioAr){
+    const bioGen=_detailGen;
+    const stillBio=()=>detailIsOpen(d)&&_detailGen===bioGen
+      &&currentFrame?.kind==="person"&&currentFrame.id===id;
+    const paintBioAr=ar=>{
+      const sec=d.querySelector("[data-person-bio]"); if(!sec||!stillBio()) return;
+      const before=sec.getBoundingClientRect(), st=d.scrollTop;
+      sec.innerHTML=`<h3>${bioHeading}</h3><p style="margin-top:6px">${esc(decodeTextEntities(ar))}</p>`;
+      const after=sec.getBoundingClientRect(), delta=after.height-before.height;
+      if(before.bottom<0&&delta) d.scrollTop=st+delta; };
+    const runBio=delays=>translatePersonBio(data.id||id,data.name||name,bioSource,bioNames,stillBio,delays)
+      .then(ar=>{
+        if(!stillBio()) return;
+        if(ar){ paintBioAr(ar); return; }
+        const status=d.querySelector("[data-person-bio-status]");
+        if(status){ status.innerHTML=`النبذة بالإنجليزية — تعذّرت ترجمتها الآن. <button type="button" class="btn person-bio-retry" data-person-bio-retry>أعد ترجمة النبذة</button>`;
+          const btn=status.querySelector("[data-person-bio-retry]");
+          if(btn) btn.onclick=()=>{ status.textContent="جارٍ ترجمة النبذة…"; runBio([0]); }; }
+      }).catch(()=>{});
+    runBio();
+  }
   d.querySelectorAll("[data-film-title]").forEach(b=>b.onclick=()=>{
     const pool=[...(data.knownFor||[]),...(data.filmography||[])];
     const t=(b.dataset.filmImdb?pool.find(x=>x.imdbId===b.dataset.filmImdb):null)
@@ -17978,7 +18092,9 @@ function ensurePostersIn(root){
   let i=0; const worker=async()=>{ while(i<jobs.length){ const [t,y,ty,imdb]=jobs[i++];
     const ev=typeof titleEvidenceFor==="function"?titleEvidenceFor(t,y,imdb):null;
     const u=await fetchPoster(t,y,ty,{imdbId:imdb||ev?.imdbId||undefined,movie:ev||undefined}).catch(()=>null);
-    if(u) paintPoster(t,u,y,ty); } };
+    if(u) paintPoster(t,u,y,ty);
+    else if(_posterStateByKey.get(posterIdentityKey(t,y,ty))!=="absent-proven")
+      paintPosterPlaceholderState(t,y,ty,"failed"); } };
   Promise.all([worker(),worker()]).catch(()=>{});
 }
 /* v364 keyed incremental related render: a fresh payload used to
@@ -21020,7 +21136,7 @@ function newsNames(x){ const rel=(()=>{try{return newsRelatedTitle(x)}catch{retu
    an IMDb stage status — what the stage means, release date/venue,
    genres), the work's story, and a related-title card that opens
    its MMZ page. Unknown fields stay hidden; nothing is invented. */
-async function translateArLong(text,names){
+async function translateArLong(text,names,opts={}){
   const raw=decodeTextEntities(String(text||"")).replace(/\r/g,"").trim();
   if(!raw) return null;
   if(/[\u0600-\u06FF]/.test(raw.slice(0,200))) return raw;
@@ -21053,7 +21169,7 @@ async function translateArLong(text,names){
   const worker=async()=>{
     while(next<flat.length&&!failed){
       const item=flat[next++];
-      let tr=await translateAr(item.chunk,names).catch(()=>null);
+      let tr=await translateAr(item.chunk,names,opts).catch(()=>null);
       if(!tr&&item.chunk.length>220){ /* alternate chunking retry */
         const halves=[]; let cur="";
         for(const sent of item.chunk.split(/(?<=[.!؟])\s+/)){
@@ -21061,7 +21177,7 @@ async function translateArLong(text,names){
           else cur=(cur+" "+sent).trim(); }
         if(cur.trim()) halves.push(cur.trim());
         const parts=[];
-        for(const half of halves){ const part=await translateAr(half,names).catch(()=>null);
+        for(const half of halves){ const part=await translateAr(half,names,opts).catch(()=>null);
           if(!part){ parts.length=0; break; } parts.push(part); }
         tr=parts.length?parts.join(" "):null; }
       if(!tr||!translationQualityOk(item.chunk,tr,names)){ failed=true; return; }
