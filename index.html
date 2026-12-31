@@ -69,7 +69,7 @@ if("serviceWorker" in navigator&&!/\bnousw\b/.test(location.search)){
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <link rel="dns-prefetch" href="https://static.tvmaze.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
-<link rel="preload" as="script" href="app.js?v=375" fetchpriority="high">
+<link rel="preload" as="script" href="app.js?v=376" fetchpriority="high">
 <!-- v101: fonts must never block first paint (a friend's first open
      hung on this stylesheet); system font shows instantly, IBM Plex
      swaps in when it arrives. -->
@@ -2690,6 +2690,16 @@ html.mmz-resume #mmzShell .mmz-shell-logo,html.mmz-resume #mmzShell .mmz-shell-n
 .filmography .film-rate b{flex:0 0 auto!important;white-space:nowrap!important;line-height:1!important}
 .filmography .film-upcoming{white-space:normal!important;overflow:visible!important;overflow-wrap:break-word!important;text-wrap:balance!important}
 @media(max-width:380px){.filmography .film-rate{font-size:12.5px!important;gap:4px!important}.filmography .film-rate .brand-logo{width:28px!important;flex-basis:28px!important}}
+
+/* v376 search-card copy (Ahmad: description stacked narrow beside
+   the icon): the icon sits beside the TITLE only; the description
+   spans the full card width underneath, balanced, at 320-430px.
+   No dead column, no squeezed text, input geometry untouched. */
+.search-head{display:grid!important;grid-template-columns:40px minmax(0,1fr)!important;grid-template-areas:"icon title" "desc desc"!important;align-items:center!important;column-gap:10px!important;row-gap:5px!important;margin-bottom:12px!important}
+.search-head-icon{grid-area:icon!important}
+.search-head h2{grid-area:title!important;min-width:0!important;text-wrap:balance!important}
+.search-head-desc{grid-area:desc!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;text-wrap:balance!important}
+@media(max-width:380px){.search-head{grid-template-columns:36px minmax(0,1fr)!important;column-gap:9px!important}}
 </style>
 
 
@@ -2842,7 +2852,7 @@ html.mmz-resume #mmzShell .mmz-shell-logo,html.mmz-resume #mmzShell .mmz-shell-n
     if(loaded) return; loaded=true; appTries++;
     window.__mmzStage="app-download";
     var s=document.createElement("script");
-    s.src="app.js?v=375";
+    s.src="app.js?v=376";
     s.onload=function(){ if(!window.__mmzBooted) window.__mmzStage="app-parse"; };
     s.onerror=function(){
       /* One in-place cache-bust retry on an EXPLICIT load error.
@@ -2850,7 +2860,7 @@ html.mmz-resume #mmzShell .mmz-shell-logo,html.mmz-resume #mmzShell .mmz-shell-n
       if(appTries<2){
         loaded=false;
         var r=document.createElement("script");
-        r.src="app.js?v=375&retry="+Date.now(); appTries++;
+        r.src="app.js?v=376&retry="+Date.now(); appTries++;
         r.onload=function(){ if(!window.__mmzBooted) window.__mmzStage="app-parse"; };
         r.onerror=function(){ if(window.__mmzBootFail) window.__mmzBootFail(); };
         document.body.appendChild(r); return;

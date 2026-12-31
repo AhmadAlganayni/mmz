@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v375-2026-12-31";
+const VERSION = "v376-2026-12-31";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -3036,11 +3036,11 @@ button[data-view="favorites"] .fav-ic{margin-inline-end:7px!important;vertical-a
    Reduced motion removes tilt/scale entirely; forced colours
    drop shadows and keep a system border. */
 .card,.pcard,.film-card,.lib-card,.maker-wrap,.cast-wrap,.fav-creator-card,.fav-actor-card,.fav-person-card,.fav-upcoming-card,.news-card,.review-card,.award-card,.box-card,.trend-card,.watched-card,.onday-card,.origin-card,.family-card,.search-card,.signin-card,.onb-card,.detail-rate-card,.ep-rate-card,.rate-tile,.acct-tile,.recent-row,.diary-row,.cal-row,.ep-row,.follow-row,.condensed-row,.season-box,.trailer-box,.my-rating-box,header .stats-4 .stat{
- box-shadow:0 5px 14px rgba(0,0,0,.30),0 2px 5px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,240,200,.13),inset 0 -1px 0 rgba(0,0,0,.38),inset 0 0 0 1px rgba(232,179,75,.10)!important}
+ box-shadow:0 3px 9px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,240,200,.13),inset 0 -1px 0 rgba(0,0,0,.38),inset 0 0 0 1px rgba(232,179,75,.10)!important}
 .btn,.chip,.qchip,.navchip,.genre-chip,.genre-chip-btn,.season-chip,.top-rated-chip,.cert-chip,.link-chip,.lib-chip,.card-act,.io-btn,.view-all-btn,.related-more-btn,.fav-person-btn,.avatar-preset-btn,.topbtn,.pactions>button,.mini-actions>button,.lib-actions>button,.cal-actions>button,.condensed-actions>button,.fav-person-actions>button,.add-actions>button,.lib-empty-actions>button,.sync-entry-actions>button,.drawer-tab,.corner-tabs .chip,.awards-filters .chip,.filters>button,.recent-remove,.detail-close,.ep-check{
- box-shadow:0 3px 9px rgba(0,0,0,.28),0 1px 3px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,240,200,.16),inset 0 -1px 0 rgba(0,0,0,.34),inset 0 0 0 1px rgba(232,179,75,.10)!important}
+ box-shadow:0 2px 6px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,240,200,.16),inset 0 -1px 0 rgba(0,0,0,.34),inset 0 0 0 1px rgba(232,179,75,.10)!important}
 button:not(:disabled):not(.to-top):not(.search-clear):not(.trailer-play-btn):not(.rate-star):not(.rate-pop-star):not(.ep-check):not(.random-pick):not(.genre-chip-btn):not(.view-all-btn):not(.my-rating-box):not(.rate-tile):not(.recent-title):not(.recent-poster):not(.lib-title):not(.diary-title):not(.condensed-title):not(.stat-bar-row):not(.stat-bar-btn):not(.ep-syn-btn):not(.onb-skipall):not(.disc-reset):not(.acct):not(.toast):not(.stat):not(.person-card):not(.director-chip):not(.fav-person-main),.btn,.chip,.qchip,.navchip{
- transition:transform .12s ease,box-shadow .12s ease!important}
+ transition:transform .12s ease!important}
 button:not(:disabled):not(.to-top):not(.search-clear):not(.trailer-play-btn):not(.rate-star):not(.rate-pop-star):not(.ep-check):not(.random-pick):not(.genre-chip-btn):not(.view-all-btn):not(.my-rating-box):not(.rate-tile):not(.recent-title):not(.recent-poster):not(.lib-title):not(.diary-title):not(.condensed-title):not(.stat-bar-row):not(.stat-bar-btn):not(.ep-syn-btn):not(.onb-skipall):not(.disc-reset):not(.acct):not(.toast):not(.stat):not(.person-card):not(.director-chip):not(.fav-person-main):active,.btn:active,.chip:active,.qchip:active,.navchip:active{
  transform:perspective(700px) rotateX(1.1deg) scale(.985)!important;
  box-shadow:0 2px 6px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,240,200,.10),inset 0 -1px 0 rgba(0,0,0,.30),inset 0 0 0 1px rgba(232,179,75,.14)!important}
@@ -3050,6 +3050,16 @@ button:not(:disabled):not(.to-top):not(.search-clear):not(.trailer-play-btn):not
  button:active,.btn:active,.chip:active,.qchip:active,.navchip:active{transform:none!important}}
 @media(forced-colors:active){
  .card,.pcard,.film-card,.lib-card,.maker-wrap,.news-card,.review-card,.btn,.chip,.qchip,.navchip{box-shadow:none!important;border:1px solid ButtonText!important}}
+
+/* v376 search-card copy (Ahmad: description stacked narrow beside
+   the icon): the icon sits beside the TITLE only; the description
+   spans the full card width underneath, balanced, at 320-430px.
+   No dead column, no squeezed text, input geometry untouched. */
+.search-head{display:grid!important;grid-template-columns:40px minmax(0,1fr)!important;grid-template-areas:"icon title" "desc desc"!important;align-items:center!important;column-gap:10px!important;row-gap:5px!important;margin-bottom:12px!important}
+.search-head-icon{grid-area:icon!important}
+.search-head h2{grid-area:title!important;min-width:0!important;text-wrap:balance!important}
+.search-head-desc{grid-area:desc!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;text-wrap:balance!important}
+@media(max-width:380px){.search-head{grid-template-columns:36px minmax(0,1fr)!important;column-gap:9px!important}}
 
 `;
 document.head.appendChild(_cs); }catch{}
@@ -4015,10 +4025,22 @@ function _refreshIdbMirror(){
    Only committed searches are recorded (opening a suggestion,
    adding from it, or submitting), never every typed prefix.
    New users start with no history; uncapped, newest first. */
-const foldSearchQuery=q=>String(q||"").trim().replace(/\s+/g," ")
-  .normalize("NFD").replace(/[\u0300-\u036f\u064b-\u0655\u0670\u0674\u0640]/g,"")
-  .replace(/[إأآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه")
-  .toLowerCase();
+/* v376 search speed: local suggestions re-folded every library/
+   known/pool title on every keystroke. Memoize the pure fold
+   (bounded) — same results, no data/quality change. */
+const _foldSearchCache=new Map();
+const foldSearchQuery=q=>{
+  const raw=String(q||"");
+  const hit=_foldSearchCache.get(raw);
+  if(hit!==undefined) return hit;
+  const folded=raw.trim().replace(/\s+/g," ")
+    .normalize("NFD").replace(/[\u0300-\u036f\u064b-\u0655\u0670\u0674\u0640]/g,"")
+    .replace(/[إأآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه")
+    .toLowerCase();
+  if(_foldSearchCache.size>=12000) _foldSearchCache.clear();
+  _foldSearchCache.set(raw,folded);
+  return folded;
+};
 const cleanSearchQuery=q=>String(q||"").trim().replace(/\s+/g," ");
 function normalizeSearchHistory(raw){
   const out=[], seen=new Set();
@@ -10393,7 +10415,7 @@ document.addEventListener("keydown",e=>{
 
 function addSection(){ return `
 <section class="card search-card" id="add" aria-label="ابحث عن عنوان">
-  <div class="search-head"><span class="search-head-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span><div><h2>ما الذي تبحث عنه الليلة؟</h2><p class="dim">فيلم، مسلسل أو أنمي — اكتب الاسم واختر من الاقتراحات.</p></div></div>
+  <div class="search-head"><span class="search-head-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span><h2>ما الذي تبحث عنه الليلة؟</h2><p class="dim search-head-desc">فيلم، مسلسل أو أنمي — اكتب الاسم واختر من الاقتراحات.</p></div>
   <form id="addForm">
     <div class="row">
       <div class="suggest-wrap">
@@ -11384,13 +11406,20 @@ function scheduleVisibleRatingRetry(item,source){
         scheduleVisibleRatingRetry(item,source); return; }
       const t=normTitle(canonTitle(item.title));
       const row=[...document.querySelectorAll(
-        `[data-ratings-title=${JSON.stringify(t)}]`)]
-        .find(r=>!item.year||!r.dataset.ratingsYear
-          ||Number(r.dataset.ratingsYear)===Number(item.year));
+        `[data-ratings-title=${JSON.stringify(t)}],[data-detail-ratings-title=${JSON.stringify(t)}],[data-episode-ratings-title=${JSON.stringify(t)}]`)]
+        .find(r=>{ const y=r.dataset.ratingsYear||r.dataset.detailRatingsYear||r.dataset.episodeRatingsYear;
+          return !item.year||!y||Number(y)===Number(item.year); });
       if(!row) return; /* no longer displayed: no background chase */
       const r=row.getBoundingClientRect(),vh=window.innerHeight||800;
       if(r.bottom<-240||r.top>vh+240) return;
-      if(typeof enqueueRatingsAttention==="function")
+      if(row.hasAttribute("data-detail-ratings-title")||row.hasAttribute("data-episode-ratings-title")){
+        fetchRatingsFor(item.title,item.year,item.type,item.imdbId||null,true,
+          {need:[source],skipBatch:true,force:true,alt:item.alt||null,
+           failedMs:VISIBLE_RATING_FAILED_MS})
+          .then(()=>{ const c2=ratingsCacheEntry(item.title,item.year,item.type)||{};
+            if(c2.sourceStates?.[source]==="failed") scheduleVisibleRatingRetry(item,source); })
+          .catch(()=>scheduleVisibleRatingRetry(item,source));
+      }else if(typeof enqueueRatingsAttention==="function")
         enqueueRatingsAttention([{...item,tier:0,dist:0,need:[source]}]);
     }catch{}
   },delay);
@@ -11410,7 +11439,7 @@ function ratingSourceDue(source,title,year,type,opts={}){
     /* v357: pre-v357 absent could be a parse miss sealed by slug
        alone (A Bug's Life LB). Foreground visible/detail retries
        it after 60s; background keeps its long absent cadence. */
-    const absentMs=(c.v||0)<369&&opts.foreground
+    const absentMs=(c.v||0)<376&&opts.foreground
       ?Math.min(opts.absentMs??30*60e3,VISIBLE_RATING_FAILED_MS)
       :(opts.absentMs??30*60e3);
     return age>absentMs;
@@ -11462,7 +11491,7 @@ function applyRatingSourceResult(item,source,result,opts={}){
   if(complete){ c.checked=Date.now(); delete c.partialAt; }
   else { c.checked=Math.min(c.checked||0,Date.now()-25*60e3);
     c.partialAt=Date.now(); }
-  c.v=369; ratingsCache[k]=c; aliasRatingsEntry(title,year,type,c);
+  c.v=376; ratingsCache[k]=c; aliasRatingsEntry(title,year,type,c);
   const lib=libByTitle(title,year);
   let libChanged=false;
   if(lib){
@@ -11473,7 +11502,7 @@ function applyRatingSourceResult(item,source,result,opts={}){
     if(c.ext){ const before=JSON.stringify(lib.ext||{});
       lib.ext={...(lib.ext||{}),...c.ext};
       if(JSON.stringify(lib.ext)!==before) libChanged=true; }
-    lib.rtLbChecked=Date.now(); lib.rtLbV=369;
+    lib.rtLbChecked=Date.now(); lib.rtLbV=376;
   }
   const retryK=ratingRetryKey(source,title,year,type);
   if(state==="present") _ratingRetryAt.delete(retryK);
@@ -11500,7 +11529,8 @@ function ratingBatchItem(x,source){
   const imdbId=(/^tt\d+$/.test(String(x.imdbId||x.imdb||""))?(x.imdbId||x.imdb):null)
     ||ev?.imdbId||imdbIdOf(lib)||ext.imdb||null;
   const primary=titleAliases(title)[1]||title;
-  const alt=x.alt||lib?.originalTitle||ev?.originalTitle
+  const alt=x.alt||x.originalTitle||lib?.originalTitle||ev?.originalTitle
+    ||(x.akaTitles||[]).find(v=>v&&normTitle(canonTitle(v))!==normTitle(primary))
     ||(primary!==title?title:null);
   return {title,year,type,imdbId,primary,
     alt:alt&&alt!==primary?alt:null,
@@ -11581,7 +11611,8 @@ async function fetchRatingsForOnce(title,year,type,imdbId,detail,opts={}){
   if(!opts.skipBatch){
     await Promise.all(missing.map(source=>
       fetchRatingsBatch(source,[{title,year,type,imdbId:wantId||null,
-        alt:lib0?.originalTitle||ev?.originalTitle||null}],
+        alt:opts.alt||opts.originalTitle||lib0?.originalTitle||ev?.originalTitle||null,
+        akaTitles:opts.akaTitles||lib0?.akaTitles||ev?.akaTitles||null}],
         {foreground:true,detail:!!detail,finalize:false,
          failedMs:opts.failedMs,absentMs:opts.absentMs})
         .catch(()=>null)));
@@ -11591,12 +11622,13 @@ async function fetchRatingsForOnce(title,year,type,imdbId,detail,opts={}){
        and missing vote counts chase only those sources. */
     const c=ratingsCacheEntry(title,year,type,src0)||{};
     missing=missing.filter(source=>
-      !(c.sourceStates?.[source]==="absent"&&(c.v||0)>=369)
+      !(c.sourceStates?.[source]==="absent"&&(c.v||0)>=376)
       ||mergedRatings(title,year,src0)[source]!=null);
   }
   if(missing.length){
     const primary=titleAliases(title)[1]||title;
-    const altName=lib0?.originalTitle||ev?.originalTitle
+    const altName=opts.alt||opts.originalTitle||lib0?.originalTitle||ev?.originalTitle
+      ||(opts.akaTitles||[]).find(v=>v&&normTitle(canonTitle(v))!==normTitle(primary))
       ||(primary!==title?title:null);
     const cached=ratingsCacheEntry(title,year,type,src0)||{};
     const ext={...(cached.ext||{}),...(lib0?.ext||{})};
@@ -11629,14 +11661,21 @@ async function fetchRatingsForOnce(title,year,type,imdbId,detail,opts={}){
       missing.forEach(source=>_ratingRetryAt.set(
         ratingRetryKey(source,title,year,type),
         Date.now()+Math.min(opts.failedMs??60e3,60e3)));
-      if(detail) finalizeDetailRatings(title,year,missing);
+      if(detail){ finalizeDetailRatings(title,year,missing);
+        missing.forEach(source=>scheduleVisibleRatingRetry(
+          {title,year,type,imdbId:wantId||null,alt:altName},source)); }
       throw new Error("تعذّر جلب التقييمات الآن");
     }
   }
   if(detail){
     const still=missingRatingSources(title,year,type,src0,
       {...opts,votes:!!detail,force:true});
-    if(still.length) finalizeDetailRatings(title,year,still);
+    if(still.length){ finalizeDetailRatings(title,year,still);
+      const c=ratingsCacheEntry(title,year,type,src0)||{};
+      still.filter(source=>c.sourceStates?.[source]==="failed")
+        .forEach(source=>scheduleVisibleRatingRetry(
+          {title,year,type,imdbId:wantId||null,
+           alt:opts.alt||opts.originalTitle||lib0?.originalTitle||ev?.originalTitle||null},source)); }
   }
   return mergedRatings(title,year,src0);
 }
@@ -12177,14 +12216,14 @@ function ratingCellText(key,title,year,r,src){
   if(val!=="—") return val;
   const source=key==="rottentomatoes"?"rt":key==="letterboxd"?"lb":"imdb";
   const c=ratingsCacheEntry(title,year,src?.type,src)||{};
-  const provenAbsent=c.sourceStates?.[source]==="absent"&&(c.v||0)>=369;
+  const provenAbsent=c.sourceStates?.[source]==="absent"&&(c.v||0)>=376;
   const settledFailed=c.sourceStates?.[source]==="failed"
     &&(c.sourceFails?.[source]||0)>=2;
   return provenAbsent||settledFailed?"—":"…";
 }
 function ratingAbsentProven(title,year,source){
   const c=ratingsCacheEntry(title,year)||{};
-  return c.sourceStates?.[source]==="absent"&&(c.v||0)>=369; /* v369 Loveless: pre-v369 absent may be parse miss */
+  return c.sourceStates?.[source]==="absent"&&(c.v||0)>=376; /* v376: pre-v376 absent may be RT/LB identity parse miss (The Innocent) */
 }
 function ratingsRow(title,imdb,year,src){
   const r=mergedRatings(title,year,src,imdb); /* feed imdb is a seed, never an override */
@@ -12229,7 +12268,8 @@ function paintRatings(title,year,source=null,opts={}){
        the frozen set. Fresh data waits in cache for the reopen,
        where it paints instantly. No flicker, no mid-read change. */
     box.querySelectorAll("[data-rate-service]").forEach(cell=>{
-      if(cell.dataset.ratingsState==="final") return;
+      if(cell.dataset.ratingsState==="final"
+        &&!/\d/.test(ratingText(cell.dataset.rateService,r))) return;
       if(serviceOf&&cell.dataset.rateService!==serviceOf) return;
       /* v356: one source arriving must never finalize another
          source's loading tile as «—». Only an explicitly settled
@@ -12270,7 +12310,8 @@ function paintRatings(title,year,source=null,opts={}){
     const y=box.dataset.episodeRatingsYear;
     if(y&&year&&Number(y)!==Number(year)) return;
     box.querySelectorAll('[data-ep-rate-service="rottentomatoes"],[data-ep-rate-service="letterboxd"]').forEach(cell=>{
-      if(cell.dataset.ratingsState==="final") return;
+      if(cell.dataset.ratingsState==="final"
+        &&!/\d/.test(ratingText(cell.dataset.epRateService,r))) return;
       if(serviceOf&&cell.dataset.epRateService!==serviceOf) return;
       if(source&&!finalize.has(cell.dataset.epRateService)
         &&ratingText(cell.dataset.epRateService,r)==="—") return;
@@ -14139,6 +14180,9 @@ function _mergeLaneItem(map,item){
   old.need=[...new Set([...(old.need||[]),...(item.need||[])])];
   old.imdbId=old.imdbId||item.imdbId||item.imdb||null;
   old.imdb=old.imdb||item.imdb||item.imdbId||null;
+  old.alt=old.alt||item.alt||item.originalTitle||null;
+  old.originalTitle=old.originalTitle||item.originalTitle||item.alt||null;
+  old.akaTitles=old.akaTitles||item.akaTitles||null;
 }
 function foregroundRatingsPending(){
   return RATING_SOURCES.some(source=>{
@@ -14194,7 +14238,7 @@ async function _runRatingsLane(source){
         if(c.sourceStates?.[source]==="failed"
           &&(x.tier===0||(c.sourceFails?.[source]||0)>=2))
           fetchRatingsFor(x.title,x.year,x.type,x.imdbId,false,
-            {need:[source],skipBatch:true,force:true,
+            {need:[source],skipBatch:true,force:true,alt:x.alt||x.originalTitle||null,akaTitles:x.akaTitles||null,
              failedMs:x.tier===0?VISIBLE_RATING_FAILED_MS:5*60e3})
             .then(()=>{
               const c2=ratingsCacheEntry(x.title,x.year,x.type)||{};
@@ -17847,7 +17891,7 @@ function openEpisodePage(m,data,season,episode,opts={}){
      the fetch lands (paintRatings, RT/LB only), and a failure
      settles honestly instead of loading forever. */
   if(epRatingsFetch)
-    fetchRatingsFor(m.title,m.year,m.type,m.imdbId||m.ext?.imdb||null,true,{need:["rt","lb"]})
+    fetchRatingsFor(m.title,m.year,m.type,m.imdbId||m.ext?.imdb||null,true,{need:["rt","lb"],alt:m.originalTitle||null,akaTitles:m.akaTitles||null})
       .catch(()=>finalizeDetailRatings(m.title,m.year,["rt","lb"]));
   /* «تقييمي» للحلقة (Ahmad 2026-12-28 20:01): same gold star card
      as the work page, directly under the rating tiles, saved per
@@ -18718,7 +18762,8 @@ function openDetail(m,restoring){
      and the refresh shows instantly on reopen. Failure settles
      loading tiles to the honest unknown, never stuck loading. */
   if(_rFetch)
-    fetchRatingsFor(m.title,m.year,m.type,m.imdbId||m.ext?.imdb||null,true)
+    fetchRatingsFor(m.title,m.year,m.type,m.imdbId||m.ext?.imdb||null,true,
+      {alt:m.originalTitle||null,akaTitles:m.akaTitles||null})
       .catch(()=>finalizeDetailRatings(m.title,m.year));
   /* v138: detail poster/trailer thumb paint when they land, not
      only if cached at open (Jeungin showed an empty box + bare
