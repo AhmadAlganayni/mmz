@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v379-2026-12-31";
+const VERSION = "v380-2027-01-01";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2411,7 +2411,7 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    half. Missing-photo fallback is the same gold circle; the
    person-page hero still shows the whole rectangular photo. */
 .person-photo{position:relative!important;display:block!important;overflow:hidden!important;contain:layout paint style!important;border-radius:50%!important;border:1.5px solid var(--gold-edge,rgba(232,179,75,.72))!important;box-sizing:border-box!important;background:radial-gradient(circle at 35% 30%,#3a2c12,#171126 72%)!important;isolation:isolate!important;flex:0 0 auto!important}
-.person-photo::before{content:""!important;position:absolute!important;inset:-12%!important;border-radius:50%!important;background-image:var(--person-bg,none)!important;background-size:var(--person-bg-size,cover)!important;background-position:var(--person-bg-pos,center 24%)!important;filter:blur(8px) brightness(.96) saturate(1)!important;opacity:var(--person-bg-opacity,0)!important;z-index:0!important;pointer-events:none!important}
+.person-photo::before{content:""!important;position:absolute!important;inset:-12%!important;border-radius:50%!important;background-image:var(--person-bg,none)!important;background-size:var(--person-bg-size,cover)!important;background-position:var(--person-bg-pos,center 24%)!important;filter:blur(10px) brightness(1) saturate(1)!important;opacity:var(--person-bg-opacity,0)!important;z-index:0!important;pointer-events:none!important}
 .person-photo::after{content:""!important;position:absolute!important;inset:0!important;border-radius:50%!important;box-shadow:inset 0 0 0 1px rgba(255,215,106,.22),inset 0 -18px 28px rgba(4,10,28,.28)!important;z-index:2!important;pointer-events:none!important}
 /* Specificity root (Ahmad 2026-12-27 23:23 screenshots: every
    cast photo skewed, black crescent, vertical seam): the older
@@ -11538,7 +11538,7 @@ function ratingSourceDue(source,title,year,type,opts={}){
     /* v357: pre-v357 absent could be a parse miss sealed by slug
        alone (A Bug's Life LB). Foreground visible/detail retries
        it after 60s; background keeps its long absent cadence. */
-    const absentMs=(c.v||0)<376&&opts.foreground
+    const absentMs=(c.v||0)<380&&opts.foreground
       ?Math.min(opts.absentMs??30*60e3,VISIBLE_RATING_FAILED_MS)
       :(opts.absentMs??30*60e3);
     return age>absentMs;
@@ -11590,7 +11590,7 @@ function applyRatingSourceResult(item,source,result,opts={}){
   if(complete){ c.checked=Date.now(); delete c.partialAt; }
   else { c.checked=Math.min(c.checked||0,Date.now()-25*60e3);
     c.partialAt=Date.now(); }
-  c.v=376; ratingsCache[k]=c; aliasRatingsEntry(title,year,type,c);
+  c.v=380; ratingsCache[k]=c; aliasRatingsEntry(title,year,type,c);
   const lib=libByTitle(title,year);
   let libChanged=false;
   if(lib){
@@ -11601,7 +11601,7 @@ function applyRatingSourceResult(item,source,result,opts={}){
     if(c.ext){ const before=JSON.stringify(lib.ext||{});
       lib.ext={...(lib.ext||{}),...c.ext};
       if(JSON.stringify(lib.ext)!==before) libChanged=true; }
-    lib.rtLbChecked=Date.now(); lib.rtLbV=376;
+    lib.rtLbChecked=Date.now(); lib.rtLbV=380;
   }
   const retryK=ratingRetryKey(source,title,year,type);
   if(state==="present") _ratingRetryAt.delete(retryK);
@@ -11721,7 +11721,7 @@ async function fetchRatingsForOnce(title,year,type,imdbId,detail,opts={}){
        and missing vote counts chase only those sources. */
     const c=ratingsCacheEntry(title,year,type,src0)||{};
     missing=missing.filter(source=>
-      !(c.sourceStates?.[source]==="absent"&&(c.v||0)>=376)
+      !(c.sourceStates?.[source]==="absent"&&(c.v||0)>=380)
       ||mergedRatings(title,year,src0)[source]!=null);
   }
   if(missing.length){
@@ -12315,14 +12315,14 @@ function ratingCellText(key,title,year,r,src){
   if(val!=="—") return val;
   const source=key==="rottentomatoes"?"rt":key==="letterboxd"?"lb":"imdb";
   const c=ratingsCacheEntry(title,year,src?.type,src)||{};
-  const provenAbsent=c.sourceStates?.[source]==="absent"&&(c.v||0)>=376;
+  const provenAbsent=c.sourceStates?.[source]==="absent"&&(c.v||0)>=380;
   const settledFailed=c.sourceStates?.[source]==="failed"
     &&(c.sourceFails?.[source]||0)>=2;
   return provenAbsent||settledFailed?"—":"…";
 }
 function ratingAbsentProven(title,year,source){
   const c=ratingsCacheEntry(title,year)||{};
-  return c.sourceStates?.[source]==="absent"&&(c.v||0)>=376; /* v376: pre-v376 absent may be RT/LB identity parse miss (The Innocent) */
+  return c.sourceStates?.[source]==="absent"&&(c.v||0)>=380; /* v380: pre-v380 absent may be RT/LB identity parse miss; returning-TV LB absence is proven in the proxy */
 }
 function ratingsRow(title,imdb,year,src){
   const r=mergedRatings(title,year,src,imdb); /* feed imdb is a seed, never an override */
@@ -16274,11 +16274,25 @@ const personContentBoundsFromPixels=(data,W,H)=>{
     const mean=opaque?sum.map(v=>v/opaque):[0,0,0];
     const near=pts.filter(q=>q[3]<24
       ||Math.max(Math.abs(q[0]-mean[0]),Math.abs(q[1]-mean[1]),Math.abs(q[2]-mean[2]))<=30).length;
-    return {mean,uniform:n?near/n>=0.88:false,transparent:n?transparent/n>=0.92:false};
+    /* v380 (Dominic McLaughlin blank white circle): a tiny inner
+       photo occupies only ~12% of each line through it, so the
+       old near>=0.88 line test called subject columns "uniform
+       white padding", the edge run swallowed the subject to the
+       cap and returned 0 — content width measured .5625 instead
+       of .126, centre pushed into blank white. A contiguous
+       deviant segment is a subject crossing the line, never
+       padding, however white the rest of the line is. */
+    let run=0,maxRun=0;
+    for(const q of pts){
+      const deviant=q[3]>=24
+        &&Math.max(Math.abs(q[0]-mean[0]),Math.abs(q[1]-mean[1]),Math.abs(q[2]-mean[2]))>30;
+      run=deviant?run+1:0; if(run>maxRun)maxRun=run; }
+    return {mean,uniform:n?near/n>=0.88&&maxRun/n<=0.035:false,
+      transparent:n?transparent/n>=0.92:false};
   };
   const dist=(a,b)=>Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]),Math.abs(a[2]-b[2]));
   const edgeRun=(horiz,fromStart)=>{
-    const len=horiz?H:W, cap=Math.floor(len*0.46);
+    const len=horiz?H:W, cap=Math.floor(len*0.49);
     const first=line(fromStart?0:len-1,horiz);
     if(!first.uniform) return 0;
     let run=1;
@@ -16315,7 +16329,67 @@ const personContentBoundsFromPixels=(data,W,H)=>{
   if(bounds.width>0.94&&bounds.height>0.94) return null; /* content already fills the file */
   return bounds;
 };
-const personProfileCrop=(w,h,face=null,content=null,targetAspect=1)=>{
+/* v380 amend (Ahmad preview audit: belts above/sides): a narrow
+   sustained subject segment near the top is proof of a distant
+   full-body / tiny inner subject, distinct from a tight headshot
+   whose segment widens into hair/shoulders within ~12% of height.
+   Scenic backgrounds (foliage/flowers) produce many deviant
+   segments, so the candidate must dominate its row. Coordinates
+   are file fractions; rel* are inside the measured content box. */
+const personSubjectFromPixels=(data,W,H,content=null)=>{
+  if(!data||!(W>3&&H>3)) return null;
+  const cb=content&&content.width>0&&content.height>0?content:{x:0,y:0,width:1,height:1};
+  const x0=Math.max(0,Math.floor(cb.x*W)), y0=Math.max(0,Math.floor(cb.y*H));
+  const x1=Math.min(W,Math.ceil((cb.x+cb.width)*W)), y1=Math.min(H,Math.ceil((cb.y+cb.height)*H));
+  const rw=x1-x0, rh=y1-y0; if(rw<8||rh<8) return null;
+  const px=(x,y)=>{ const i=(y*W+x)*4; return [data[i],data[i+1],data[i+2],data[i+3]]; };
+  const patch=Math.max(2,Math.floor(Math.min(rw,rh)*0.06));
+  const medianPatch=(px0,py0)=>{
+    const vals=[[],[],[]];
+    for(let y=py0;y<Math.min(y1,py0+patch);y++)for(let x=px0;x<Math.min(x1,px0+patch);x++){
+      const c=px(x,y); if(c[3]>=24){ vals[0].push(c[0]); vals[1].push(c[1]); vals[2].push(c[2]); } }
+    return vals.map(v=>{ if(!v.length) return 0; v.sort((a,b)=>a-b); return v[Math.floor(v.length/2)]; }); };
+  const refs=[medianPatch(x0,y0),medianPatch(x1-patch,y0),
+    medianPatch(x0,y1-patch),medianPatch(x1-patch,y1-patch)];
+  const deviant=(x,y)=>{ const c=px(x,y); if(c[3]<24) return false;
+    return Math.min(...refs.map(r=>Math.max(Math.abs(c[0]-r[0]),Math.abs(c[1]-r[1]),Math.abs(c[2]-r[2]))))>42; };
+  const rowSegments=y=>{
+    const segs=[]; let start=-1,last=-1,gap=0,total=0;
+    for(let x=x0;x<x1;x++){
+      if(deviant(x,y)){ total++; if(start<0)start=x; last=x; gap=0; }
+      else if(start>=0){ gap++; if(gap>Math.max(2,rw*0.025)){ segs.push([start,last]); start=-1; gap=0; } }
+    }
+    if(start>=0)segs.push([start,last]);
+    return {total,segs:segs.filter(([a,b])=>b-a+1>=Math.max(2,rw*0.025))}; };
+  const candidate=y=>{
+    const {total,segs}=rowSegments(y); if(!total) return null;
+    const cands=segs.map(([a,b])=>({a,b,width:(b-a+1)/rw,cx:((a+b)/2-x0)/rw}))
+      .filter(c=>c.width>=0.03&&c.width<=0.60&&c.cx>=0.20&&c.cx<=0.80
+        &&(c.width*rw)>=total*0.60);
+    if(!cands.length) return null;
+    return cands.sort((a,b)=>Math.abs(a.cx-.5)-Math.abs(b.cx-.5))[0]; };
+  const maxRow=Math.floor(rh*0.62);
+  for(let i=0;i<maxRow;i++){
+    const first=candidate(y0+i); if(!first) continue;
+    let persistent=0;
+    for(let j=1;j<=4&&i+j<maxRow;j++){
+      const c=candidate(y0+i+j);
+      if(c&&Math.abs(c.cx-first.cx)<=0.12) persistent++; }
+    if(persistent<3) continue;
+    const sustainRow=Math.min(maxRow-1,i+Math.round(rh*0.12));
+    const sustained=candidate(y0+sustainRow);
+    let maxWidth=first.width;
+    for(let j=i;j<=sustainRow;j++){ const c=candidate(y0+j);
+      if(c&&Math.abs(c.cx-first.cx)<=0.16) maxWidth=Math.max(maxWidth,c.width); }
+    const width=sustained&&Math.abs(sustained.cx-first.cx)<=0.16?sustained.width:first.width;
+    const relTop=i/rh;
+    return {top:(y0+i)/H,cx:(x0+((sustained&&Math.abs(sustained.cx-first.cx)<=0.16?(first.cx+sustained.cx)/2:first.cx))*rw)/W,width:width*rw/W,
+      relTop,relCx:first.cx,relWidth:width,maxRelWidth:maxWidth,
+      distant:relTop<=0.22&&width<=0.30&&maxWidth<=0.32};
+  }
+  return null;
+};
+const personProfileCrop=(w,h,face=null,content=null,targetAspect=1,subject=null)=>{
   if(!(w>0&&h>0)) return null;
   const a=w/h, clamp=personClamp, target=Number(targetAspect)>0?Number(targetAspect):1;
   const baseRW=Math.max(1,a/target), baseRH=Math.max(1,target/a);
@@ -16327,11 +16401,20 @@ const personProfileCrop=(w,h,face=null,content=null,targetAspect=1)=>{
      photo backdrop instead of cover-cropping hair away. */
   let cx=.5, cy=a<.62?.24:.38;
   let zoom=.92;
-  let faceBox=null, contentBox=null;
+  let faceBox=null, contentBox=null, subjectBox=null;
   const validBox=b=>b&&[b.x,b.y,b.width,b.height].every(Number.isFinite)
     &&b.width>0&&b.height>0&&b.width<.98&&b.height<.98;
-  if(validBox(content)) contentBox={x:clamp(content.x,0,1),y:clamp(content.y,0,1),
-    width:clamp(content.width,0,1),height:clamp(content.height,0,1)};
+  /* Content may legitimately span the full width/height (Gabriel
+     teal backdrop trimmed top/bottom only) — validBox's <.98 cap
+     is for face boxes, not content. */
+  if(content&&[content.x,content.y,content.width,content.height].every(Number.isFinite)
+    &&content.width>0&&content.height>0&&content.width<=1.001&&content.height<=1.001)
+    contentBox={x:clamp(content.x,0,1),y:clamp(content.y,0,1),
+      width:clamp(content.width,0,1),height:clamp(content.height,0,1)};
+  if(subject&&[subject.top,subject.cx,subject.width].every(Number.isFinite)
+    &&subject.width>0&&subject.width<0.6)
+    subjectBox={top:clamp(subject.top,0,1),cx:clamp(subject.cx,0,1),
+      width:clamp(subject.width,0,1),distant:!!subject.distant};
   /* v370 (Ahmad 2026-12-31 Iris/Varvara white side bars, Vladimir
      eye cropped by the circle): face proof used to DISCARD the
      content bounds, so a portrait whose subject sits between white
@@ -16350,7 +16433,30 @@ const personProfileCrop=(w,h,face=null,content=null,targetAspect=1)=>{
   const contentMinZoom=contentBox?1.02*Math.max(
     1/(baseRW*contentBox.width),
     1/(baseRH*contentBox.height)):0;
-  if(validBox(face)){
+  /* v380: only a true INNER photo (measured padding on every
+     side — Marie Bunel, Dominic/Arabella tiny inner photos) may
+     force content-fill zoom. A studio backdrop trimmed on the
+     sides (Eddison Burch grey backdrop, content .53 wide x .97
+     tall) is not padding: forcing fill zoomed 1.91 into his
+     forehead. Backdrop content never drives zoom. */
+  const innerPhoto=!!contentBox&&contentBox.x>0.03&&contentBox.y>0.03
+    &&contentBox.x+contentBox.width<0.97
+    &&contentBox.y+contentBox.height<0.97;
+  /* v380 face-box sanity: multi-scale attempts can return a
+     partial forehead/eyes box (aspect >>1) or a false box in
+     blank padding. Neither may drive the crop — an unproven
+     box falls through to the safe fallback below. */
+  const saneFace=b=>{
+    if(!validBox(b)) return false;
+    const aspect=(b.width*w)/Math.max(b.height*h,.001); /* pixel aspect */
+    if(aspect<0.42||aspect>1.45) return false;
+    if(b.width<0.018||b.height<0.018||b.width>0.92||b.height>0.92) return false;
+    const cx0=b.x+b.width/2, cy0=b.y+b.height/2;
+    if(cx0<-0.02||cx0>1.02||cy0<-0.02||cy0>1.02) return false;
+    if(innerPhoto&&(cx0<contentBox.x-0.04||cx0>contentBox.x+contentBox.width+0.04
+      ||cy0<contentBox.y-0.04||cy0>contentBox.y+contentBox.height+0.04)) return false;
+    return true; };
+  if(saneFace(face)){
     faceBox={x:clamp(face.x,0,1),y:clamp(face.y,0,1),
       width:clamp(face.width,0,1),height:clamp(face.height,0,1),
       ambiguous:!!face.ambiguous};
@@ -16384,7 +16490,7 @@ const personProfileCrop=(w,h,face=null,content=null,targetAspect=1)=>{
     else{
       /* Exclude uniform padding unless that would cut the face:
          face completeness wins over the last sliver of padding. */
-      zoom=Math.max(zoom,Math.min(contentMinZoom,faceMaxZoom));
+      if(innerPhoto) zoom=Math.max(zoom,Math.min(contentMinZoom,faceMaxZoom));
       /* Content is a complete inner photo/subject: filling it is
          the natural framing; never zoom >15% past fill (Bunel
          with face proof ballooned to body-crop 2.66 vs fill 2.07). */
@@ -16392,14 +16498,11 @@ const personProfileCrop=(w,h,face=null,content=null,targetAspect=1)=>{
          (padding on every side, Marie Bunel). Jane Schoenbrun's
          near-full-frame content capped her head-and-shoulders
          zoom at 1.32 and left her distant with pink side columns. */
-      const innerPhoto=contentBox&&contentBox.x>0.03&&contentBox.y>0.03
-        &&contentBox.x+contentBox.width<0.97
-        &&contentBox.y+contentBox.height<0.97;
       if(innerPhoto) zoom=Math.min(zoom,contentMinZoom*1.15);
       zoom=Math.min(zoom,Math.max(faceMaxZoom,zoomFloor));
       if(zoom>=0.94&&zoom<1) zoom=1; /* corner loop below re-checks safety */
     }
-  }else if(contentBox){
+  }else if(contentBox&&innerPhoto){
     /* No face proof: head-and-shoulders from measured CONTENT, not
        the padded frame. Window ~1.75x content width or ~52% of
        content height (smaller head, real margin), then zoom at
@@ -16413,20 +16516,50 @@ const personProfileCrop=(w,h,face=null,content=null,targetAspect=1)=>{
     cx=clamp(contentBox.x+contentBox.width/2,0,1);
     /* Focus from the visible window height so the subject top
        (forehead) stays inside: cy = subject top + 42% of window. */
-    const visibleH=1/(baseRH*zoom);
+    let visibleH=1/(baseRH*zoom);
     cy=clamp(contentBox.y+visibleH*0.42,0,1);
+    /* v380 amend (Dominic pale top belt): a TINY inner photo's head
+       sits well below the inner-photo top, so content-top focus
+       painted a pale band over the hair. Measured subject top/centre
+       focuses the head with ~8% margin and zooms 12% past fill;
+       larger inner photos (Marie Bunel) keep the proven framing. */
+    if(subjectBox&&contentBox.width<0.28){
+      zoom=Math.max(zoom,Math.min(contentMinZoom*1.12,9.5));
+      visibleH=1/(baseRH*zoom);
+      cx=clamp(subjectBox.cx,contentBox.x,contentBox.x+contentBox.width);
+      cy=clamp(subjectBox.top+visibleH*0.36,0,1);
+    }
     if(contentBox.width>0.72&&contentBox.height>0.72) zoom=Math.min(zoom,1.0); /* scene/group: never gamble tight */
-  }else if(a>=0.45&&a<=0.85){
-    /* v378 no-proof portrait (Jane Schoenbrun full-body on pink,
-       Hannah Einbinder full-length gown): zoom .92 painted almost
-       the whole distant body with coloured side columns. A
-       moderate top-anchored crop (visible height ~66% rect /
-       ~63% circle of the source) is the honest larger framing:
-       hair at the top stays, chin of a normal headshot stays,
-       no belt, no gamble-tight zoom. Face proof above still
-       wins whenever detection succeeds. */
-    zoom=target<1?1.25:1.18;
-    cx=.5; cy=clamp((1/(baseRH*zoom))*0.44,0,1);
+  }else if(subjectBox&&subjectBox.distant&&a>=0.35&&a<=1.20){
+    /* v380 amend (Francesca red columns / Jane+Hannah distant):
+       measured narrow sustained subject = distant full-body proof,
+       so a closer head-and-shoulders crop is safe without face
+       proof. Zoom aims the subject segment at ~34-36% of frame
+       width, capped so hair/shoulders keep margin; window top
+       sits just above the measured subject top, filling the
+       frame with actual photo content (no side columns). */
+    zoom=clamp((target<1?0.46:0.44)/Math.max(subjectBox.width*baseRW,0.01),1.15,2.5);
+    cx=subjectBox.cx;
+    const visibleH=1/(baseRH*zoom);
+    cy=clamp(Math.max(0,subjectBox.top+(subjectBox.width<0.16?0.02:-0.055))+visibleH*0.44,0,1);
+  }else if(a>=0.45&&a<=0.92){
+    /* v380 no-proof portrait safety, amended after Ahmad's belt
+       audit: the flat .78 zoom left an 11% side gap on every
+       tight headshot and a pale/grey/teal band over the hair.
+       Zoom now adapts to aspect so the visible window is ~86%
+       of source height (chin fixtures <=.84 stay inside, hair
+       complete) while the photo nearly covers the frame width;
+       residual gap is filled by the cover-scaled same-photo
+       backdrop, never a flat strip. The one measured low-chin
+       pattern (content top >=.08, height <=.82 — Gabriel
+       Harland, chin ~.84) keeps .80 and shifts the window down
+       so the teal band over his hair shrinks to a margin. */
+    const lowChin=!!contentBox&&contentBox.y>=0.08&&contentBox.height<=0.82;
+    zoom=lowChin?0.80:clamp(a/(target*0.86),0.82,1.05);
+    cx=.5;
+    const visibleH=1/(baseRH*zoom);
+    const topOffset=lowChin?0.035:0;
+    cy=clamp(topOffset+visibleH*0.44,0,1);
   }
   const geometry=(z,allowGap=false)=>{
     const rw=baseRW*z, rh=baseRH*z;
@@ -16494,16 +16627,27 @@ const personProfileCrop=(w,h,face=null,content=null,targetAspect=1)=>{
       if(r<bestR&&r<=0.47){ best=c; bestR=r; }
     }
     crop=best;
+    /* v380 hard invariant before reveal: expanded head corners
+       inside radius .49 and raw face never fills the frame.
+       Zoom OUT (backdrop fills) until true — a complete smaller
+       head always beats a forehead-only crop. */
+    let guard2=0;
+    const rawDiam=c=>Math.max(faceBox.raw.width*c.width,faceBox.raw.height*c.height);
+    while((cornerR(crop)>0.49||rawDiam(crop)>0.84)&&crop.zoom>0.62&&guard2++<80){
+      const z=Math.max(0.62,crop.zoom-0.02);
+      const cover=geometry(z), gap=geometry(z,true);
+      crop=cornerR(gap)<cornerR(cover)?gap:cover; }
   }
   return crop;
 };
 window.__mmzPersonProfileCrop=personProfileCrop;
 window.__mmzPersonContentBounds=personContentBoundsFromPixels;
+window.__mmzPersonSubject=personSubjectFromPixels;
 /* v355 pre-paint face decision + v357 content decision: the final
-   crop is decided BEFORE reveal. Durable decision cache v6 keyed by
+   crop is decided BEFORE reveal. Durable decision cache v8 keyed by
    person identity + exact photo identity (served width normalised
    away, editorial CR crop kept — a different crop is different
-   content). v1-v5 decisions are ignored entirely so cached
+   content). v1-v7 decisions are ignored entirely so cached
    tiny-subject / white-bar / chin-cropped / black-belt /
    hair-clipped / white-crescent crops heal and every photo is
    re-measured under the smaller-head, content-fill rules.
@@ -16522,53 +16666,62 @@ const personBackdropVars=(c,src)=>{
   if(!c||!src) return "";
   /* Effective painted rect: measured content when known (padding
      is clipped away), else the whole rendered photo. */
-  const cb=c.content;
+  /* Only a true inner photo (padding every side) is clipped /
+     content-scaled. Studio-backdrop bounds (Eddison grey) are
+     photo content: clipping them painted a blurred ghost band
+     beside the sharp photo. */
+  const rawCb=c.content;
+  const cb=rawCb&&rawCb.x>0.03&&rawCb.y>0.03
+    &&rawCb.x+rawCb.width<0.97&&rawCb.y+rawCb.height<0.97?rawCb:null;
   const ex=cb?c.left+cb.x*c.width:c.left, ey=cb?c.top+cb.y*c.height:c.top;
   const ew=cb?cb.width*c.width:c.width, eh=cb?cb.height*c.height:c.height;
   if(!(ex>0.001||ey>0.001||ex+ew<0.999||ey+eh<0.999)) return "";
-  /* ::before is inset:-12% (124% of frame). With content bounds,
-     scale the backdrop so the CONTENT covers the frame (blurred
-     inner-photo colours fill any margin — never the white/black
-     padding itself); without, align as the same rendered photo. */
-  let bgW=c.width,bgH=c.height,bgL=c.left,bgT=c.top;
-  if(cb){ const k=1.02*Math.max(1/Math.max(ew,.01),1/Math.max(eh,.01));
-    bgW=c.width*k; bgH=c.height*k;
-    bgL=.5-(cb.x+cb.width/2)*bgW; bgT=.5-(cb.y+cb.height/2)*bgH; }
+  /* v380 amend (Ahmad belt audit): ::before is inset:-12% (124%
+     of frame). The backdrop must COVER the frame as a blurred,
+     undarkened continuation of the same photo — the old aligned
+     same-rect backdrop left the side/top gap transparent over
+     the navy container, reading as a flat belt. Scale so the
+     effective content covers, centred on the crop focus point
+     (content centre for a clipped inner photo). */
+  const k=1.02*Math.max(1/Math.max(ew,.01),1/Math.max(eh,.01));
+  const bgW=c.width*k,bgH=c.height*k;
+  const focusX=cb?cb.x+cb.width/2:c.cx, focusY=cb?cb.y+cb.height/2:c.cy;
+  const bgL=.5-focusX*bgW, bgT=.44-focusY*bgH;
   const bw=bgW/1.24*100,bh=bgH/1.24*100;
   const bx=Math.abs(1.24-bgW)<.001?50:(bgL+.12)/(1.24-bgW)*100;
   const by=Math.abs(1.24-bgH)<.001?50:(bgT+.12)/(1.24-bgH)*100;
   return `--person-bg:url("${String(src).replace(/["\\]/g,"")}");--person-bg-opacity:1;--person-bg-size:${bw.toFixed(3)}% ${bh.toFixed(3)}%;--person-bg-pos:${bx.toFixed(3)}% ${by.toFixed(3)}%`; };
 const personClipVar=c=>{ const cb=c?.content;
-  if(!cb||(cb.x<=0.001&&cb.y<=0.001&&cb.x+cb.width>=0.999&&cb.y+cb.height>=0.999)) return "";
+  if(!cb||!(cb.x>0.03&&cb.y>0.03&&cb.x+cb.width<0.97&&cb.y+cb.height<0.97)) return "";
   /* Clip measured uniform padding out of the painted photo; the
      content-cover backdrop fills behind it, so no white/black
      crescent survives even when face safety caps the zoom. */
   return `--person-clip:inset(${(cb.y*100).toFixed(3)}% ${((1-cb.x-cb.width)*100).toFixed(3)}% ${((1-cb.y-cb.height)*100).toFixed(3)}% ${(cb.x*100).toFixed(3)}%)`; };
-const personCropStyle=(w,h,face,content,src,targetAspect=1)=>{ const c=personProfileCrop(w,h,face,content,targetAspect); if(!c) return "";
+const personCropStyle=(w,h,face,content,src,targetAspect=1,subject=null)=>{ const c=personProfileCrop(w,h,face,content,targetAspect,subject); if(!c) return "";
   const bg=personBackdropVars(c,src); const clip=personClipVar(c);
   const bgCss=(bg?";"+bg:"")+(clip?";"+clip:"");
   return `--person-left:${(c.left*100).toFixed(3)}%;--person-top:${(c.top*100).toFixed(3)}%;--person-w:${(c.width*100).toFixed(3)}%;--person-h:${(c.height*100).toFixed(3)}%${bgCss}`; };
 let _personFaceStore=null,_personFaceSaveT=null;
-const personFaceStore=()=>{ if(!_personFaceStore){ try{ const v=store.get("person-face-crops-v6",{});
+const personFaceStore=()=>{ if(!_personFaceStore){ try{ const v=store.get("person-face-crops-v8",{});
   _personFaceStore=v&&typeof v==="object"&&!Array.isArray(v)?v:{}; }catch{ _personFaceStore={}; } }
   return _personFaceStore; };
 function personFaceRemember(key,w,h,decision,provisional){
   if(!key||!(w>0&&h>0)) return;
   const all=personFaceStore();
   all[key]={w,h,face:decision?.face||null,content:decision?.content||null,
-    provisional:!!provisional,epoch:6,at:Date.now()};
+    subject:decision?.subject||null,provisional:!!provisional,epoch:8,at:Date.now()};
   const keys=Object.keys(all);
   if(keys.length>2000) keys.sort((a,b)=>(all[a].at||0)-(all[b].at||0)).slice(0,keys.length-2000)
     .forEach(k=>delete all[k]);
   clearTimeout(_personFaceSaveT);
-  _personFaceSaveT=setTimeout(()=>{ try{ store.set("person-face-crops-v6",all); }catch{} },250);
+  _personFaceSaveT=setTimeout(()=>{ try{ store.set("person-face-crops-v8",all); }catch{} },250);
 }
 let personFaceDetector=null,personFaceDetectorTried=false;
 const _personFaceJobs=[],_personFaceInflight=new Map(); let _personFaceActive=0;
 function applyPersonProfileCrop(img,decision){
   const crop=personProfileCrop(img.naturalWidth,img.naturalHeight,
     decision?.face||null,decision?.content||null,
-    img.dataset.personShape==="rect"?42/52:1);
+    img.dataset.personShape==="rect"?42/52:1,decision?.subject||null);
   if(!crop) return null;
   img.style.setProperty("--person-left",(crop.left*100).toFixed(3)+"%");
   img.style.setProperty("--person-top",(crop.top*100).toFixed(3)+"%");
@@ -16598,7 +16751,28 @@ function personMeasureCanvas(img){
   const c=document.createElement("canvas"); c.width=W; c.height=H;
   const g=c.getContext("2d",{willReadFrequently:true});
   g.drawImage(img,0,0,W,H);
-  return personContentBoundsFromPixels(g.getImageData(0,0,W,H).data,W,H);
+  const pixels=g.getImageData(0,0,W,H).data;
+  const content=personContentBoundsFromPixels(pixels,W,H);
+  let subject=personSubjectFromPixels(pixels,W,H,content);
+  /* Tiny inner photo (Dominic: 16x24px of the 192px measure) is
+     too small for a subject segment — re-measure the content
+     region enlarged, then map back to file fractions. */
+  if(content&&content.width<0.28){
+    try{
+      const sx=content.x*w, sy=content.y*h, sw=content.width*w, sh=content.height*h;
+      const scale=Math.min(8,192/Math.max(sw,sh));
+      const CW=Math.max(8,Math.round(sw*scale)), CH=Math.max(8,Math.round(sh*scale));
+      const cc=document.createElement("canvas"); cc.width=CW; cc.height=CH;
+      const cg=cc.getContext("2d",{willReadFrequently:true});
+      cg.drawImage(img,sx,sy,sw,sh,0,0,CW,CH);
+      const inner=personSubjectFromPixels(cg.getImageData(0,0,CW,CH).data,CW,CH,null);
+      if(inner) subject={...inner,
+        top:content.y+inner.relTop*content.height,
+        cx:content.x+inner.relCx*content.width,
+        width:inner.relWidth*content.width};
+    }catch{}
+  }
+  return {content,subject};
 }
 async function measurePersonContent(img){
   try{ return personMeasureCanvas(img); }
@@ -16634,9 +16808,9 @@ async function detectPersonFace(img,content){
      boxes always mapped back to file fractions. Bounded: at most
      three extra detects, only on a miss, near-viewport jobs only. */
   const attempts=[{source:img,map:null}];
-  const canvasAttempt=(sx,sy,sw,sh)=>{
+  const canvasAttempt=(sx,sy,sw,sh,maxDim=384)=>{
     try{
-      const scale=Math.min(3,384/Math.max(sw,sh));
+      const scale=Math.min(3,maxDim/Math.max(sw,sh));
       if(scale<=1.05) return;
       const c=document.createElement("canvas");
       c.width=Math.max(8,Math.round(sw*scale)); c.height=Math.max(8,Math.round(sh*scale));
@@ -16649,8 +16823,12 @@ async function detectPersonFace(img,content){
     canvasAttempt(sx,sy,Math.min(w-sx,(content.width+padX*2)*w),
       Math.min(h-sy,(content.height+padY*2)*h));
   }
-  if(h>w) canvasAttempt(0,0,w,h*0.62);
-  canvasAttempt(0,0,w,h);
+  /* v380: distant creator faces (Francesca Gardiner ~25px in
+     the served 320px photo) need real enlargement, not the
+     1.13x the old 384px cap allowed. Top-45% at up to 768px
+     and whole-frame at 768px, still bounded near-viewport. */
+  if(h>w){ canvasAttempt(0,0,w,h*0.45,768); canvasAttempt(0,0,w,h*0.62,512); }
+  canvasAttempt(0,0,w,h,768);
   for(const {source,map} of attempts){
     let faces=null;
     try{ faces=await personFaceDetector.detect(source); }catch{ continue; }
@@ -16660,6 +16838,10 @@ async function detectPersonFace(img,content){
           width:(b.width/map.cw*map.sw)/w,height:(b.height/map.ch*map.sh)/h}
         :{x:b.x/w,y:b.y/h,width:b.width/w,height:b.height/h})
       .filter(b=>b.x>=-0.02&&b.y>=-0.02&&b.x+b.width<=1.02&&b.y+b.height<=1.02)
+      /* v380: partial forehead/eyes boxes (aspect >>1) and tiny
+         false boxes never win an attempt; keep hunting. */
+      .filter(b=>{ const a=(b.width*w)/Math.max(b.height*h,.001);
+        return a>=0.42&&a<=1.45&&b.width>=0.018&&b.height>=0.018; })
       .sort((x,y)=>(y.width*y.height)-(x.width*x.height));
     let face=boxes[0]||null;
     if(face){
@@ -16671,10 +16853,11 @@ async function detectPersonFace(img,content){
   return null;
 }
 async function decidePersonPhoto(img){
-  const content=await measurePersonContent(img);
+  const measured=await measurePersonContent(img);
+  const content=measured?.content||null, subject=measured?.subject||null;
   let face=null;
   try{ face=await detectPersonFace(img,content); }catch{ face=null; }
-  return {face,content,provisional:!face&&!content};
+  return {face,content,subject,provisional:!face}; /* v380: no-face decisions stay provisional and re-measure later */
 }
 function pumpPersonFaceJobs(){
   _personFaceJobs.sort((a,b)=>a.prio-b.prio);
@@ -16730,7 +16913,7 @@ function refinePersonProfileFace(img){
   const cached=personFaceStore()[key];
   const aspectOk=cached&&cached.w>0&&cached.h>0&&img.naturalWidth>0
     &&Math.abs(cached.w/cached.h-img.naturalWidth/img.naturalHeight)<0.02;
-  if(cached&&cached.epoch===6&&aspectOk){
+  if(cached&&cached.epoch===8&&aspectOk){
     revealPersonPhoto(img,cached);
     if(cached.provisional&&Date.now()-(cached.at||0)>3600e3){
       const clone=new Image(); clone.crossOrigin=img.crossOrigin||null;
@@ -16768,8 +16951,8 @@ function personPhotoHtml(p,fallbackIcon,alt,servedW=420,displayPx=84,shape="circ
   if(!p?.photo) return `<span class="person-photo${shape==="rect"?" person-photo-rect":""} person-fall" aria-hidden="true">${fallbackIcon}</span>`;
   const src=personPhotoSized(p.photo,servedW), key=personFaceKey(p,src);
   const cached=personFaceStore()[key];
-  const style=cached&&cached.epoch===6
-    ?personCropStyle(cached.w,cached.h,cached.face||null,cached.content||null,src,shape==="rect"?42/52:1):"";
+  const style=cached&&cached.epoch===8
+    ?personCropStyle(cached.w,cached.h,cached.face||null,cached.content||null,src,shape==="rect"?42/52:1,cached.subject||null):"";
   const ready=!!style;
   return `<span class="person-photo${shape==="rect"?" person-photo-rect":""}${ready?"":" person-pending"}"><img class="${ready?"person-ready-img":"person-pending-img"}" data-person-face-key="${esc(key)}" data-person-shape="${shape==="rect"?"rect":"circle"}"${style?` style="${esc(style)}"`:""} src="${esc(src)}" alt="${esc(alt||"")}" width="${displayPx}" height="${shape==="rect"?Math.round(displayPx*52/42):displayPx}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${posterCors(src)} onload="window.__mmzPersonFit&&__mmzPersonFit(this)" onerror="this.parentElement.classList.add('person-fall');this.parentElement.textContent='${fallbackIcon}';this.remove()"></span>`;
 }
