@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v382-2027-01-02";
+const VERSION = "v383-2027-01-02";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -2625,6 +2625,8 @@ img.sug-poster{width:44px!important;height:66px!important;aspect-ratio:2/3!impor
    fixes from the same audit stay. */
 .suggest{position:absolute!important;inset-inline:0!important;top:calc(100% + 10px)!important;width:100%!important;max-width:100%!important;margin:0!important;max-height:min(62vh,430px)!important;max-height:min(62dvh,430px)!important;box-shadow:0 26px 60px rgba(0,0,0,.55)!important;z-index:60!important}
 .suggest[hidden]{display:none!important}
+.sug-empty{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;padding:14px!important;min-height:54px!important}
+.sug-retry{flex:0 0 auto;min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid var(--gold-edge,rgba(232,179,75,.5));background:linear-gradient(165deg,#f5c86b,#e8b34b);color:#241a05;font-weight:800}
 /* 2026-12-28 (Ahmad screenshot: scrollbar sticking out of the side of the results/history list): the native vertical scrollbar renders outside the rounded panel border in RTL. Hide it on every rounded overlay panel; touch scrolling stays. */
 .suggest,.rate-pop,.avatar-crop{scrollbar-width:none!important;-ms-overflow-style:none!important}
 .suggest::-webkit-scrollbar,.rate-pop::-webkit-scrollbar,.avatar-crop::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
@@ -25500,7 +25502,9 @@ async function fetchProxyJson(url,timeoutMs=20000,opts={}){
        close; detail calls queue by priority, bundle first. */
     if(!opts.detail&&!opts.foreground&&["/cards","/poster","/genre","/releases","/news","/trending","/awards","/boxoffice","/onthisday","/ratings-lookup","/ratings-batch","/title-info","/episodes","/where","/reviews","/related"].includes(parsed.pathname)){
       const _gate0=Date.now();
-      while(detailIsOpen(document.querySelector("#detail"))&&!opts.signal?.aborted&&Date.now()-_gate0<15000)
+      /* v383: search owns the weak link while focused/typing, same
+         bounded gate as detail — background resumes after. */
+      while((detailIsOpen(document.querySelector("#detail"))||window.__mmzSearchActive)&&!opts.signal?.aborted&&Date.now()-_gate0<15000)
         await new Promise(r=>setTimeout(r,1000)); /* bounded gate: background never starves/deadlocks indefinitely */
     }
     /* Queue removed (Ahmad audit): sequential detail queue let one
@@ -27481,7 +27485,7 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     });
     return true;
   }
-  function showSuggestions(items,emptyMsg){ items=normalizeWorkList(items);
+  function showSuggestions(items,emptyMsg,emptyOpts){ items=normalizeWorkList(items);
     if(!list.isConnected) return; /* stale closure after render */
     if(window.__mmzSearchPanelPointer){
       window.__mmzSearchPanelPendingPaint=()=>showSuggestions(items,emptyMsg);
@@ -27491,7 +27495,10 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     list.setAttribute("aria-label","اقتراحات");
     suggestions=items; active=-1;
     if(!items.length){
-      if(emptyMsg){ list.innerHTML=`<li class="sug-empty" role="option" aria-selected="false">${esc(emptyMsg)}</li>`;
+      if(emptyMsg){ list.innerHTML=`<li class="sug-empty" role="option" aria-selected="false"><span>${esc(emptyMsg)}</span>${emptyOpts?.retry?`<button type="button" class="sug-retry" data-search-retry>أعد المحاولة</button>`:""}</li>`;
+        list.querySelector("[data-search-retry]")?.addEventListener("click",e=>{e.preventDefault();
+          window.__mmzSearchCache?.delete(foldSearchQuery(titleInput.value.trim()));
+          titleInput.focus(); titleInput.dispatchEvent(new Event("input",{bubbles:true}));});
         list.hidden=false; titleInput.setAttribute("aria-expanded","true"); }
       else { list.hidden=true; titleInput.setAttribute("aria-expanded","false"); }
       return; }
@@ -27557,21 +27564,35 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
      same frame, 120ms debounce, previous request aborted, both
      proxy hosts raced one attempt, results cached per query and
      prefix-filtered instantly while the fresh fetch runs. */
-  if(!window.__mmzSearchCache) window.__mmzSearchCache=new Map();
+  if(!window.__mmzSearchCache){ window.__mmzSearchCache=new Map();
+    /* v383: persistent (IndexedDB-backed store) search cache —
+       previous query/prefix paints instantly on return/reopen. */
+    try{ const saved=store.get("search-cache",{});
+      for(const [k,v] of Object.entries(saved||{}))
+        if(Array.isArray(v)&&v.length) window.__mmzSearchCache.set(k,v.slice(0,8));
+    }catch{} }
+  const persistSearchCache=()=>{ clearTimeout(window.__mmzSearchCacheSave);
+    window.__mmzSearchCacheSave=setTimeout(()=>{ try{
+      const out={}; for(const [k,v] of [...window.__mmzSearchCache].slice(-60))
+        out[k]=(v||[]).slice(0,8).map(x=>({title:x.title,year:x.year||null,type:x.type||"movie",
+          poster:x.poster||null,genres:(x.genres||[]).slice(0,4),imdbId:x.imdbId||x.ext?.imdb||null,
+          originalTitle:x.originalTitle||null,englishTitle:x.englishTitle||null,
+          akaTitles:(x.akaTitles||[]).slice(0,5),releaseDate:x.releaseDate||null,stage:x.stage||null,sub:x.sub||""}));
+      store.set("search-cache",out); }catch{} },300); };
   const searchClear=$("#searchClear");
   /* v181: search owns ONE history layer while focused/typing, so
      Android Back exits the box completely and clears the word
      instead of leaving the app / leaving «Aven» sitting there. */
   const armSearchBack=()=>{ if(window.__mmzSearchArmed) return;
     try{ history.pushState({mmzSearch:true},""); window.__mmzSearchArmed=true; }catch{} };
-  const exitSearch=(fromBack)=>{ titleInput.value=""; picked=null; suggestions=[]; active=-1; historyMode=false; historyItems=[];
+  const exitSearch=(fromBack)=>{ window.__mmzSearchActive=false; window.__mmzSearchRestoreY=null; titleInput.value=""; picked=null; suggestions=[]; active=-1; historyMode=false; historyItems=[];
     list.hidden=true; titleInput.setAttribute("aria-expanded","false");
     if(searchClear) searchClear.hidden=true;
     titleInput.blur(); /* keyboard closes, stand before the search bar */
     if(window.__mmzSearchArmed){ window.__mmzSearchArmed=false;
       if(!fromBack){ window.__mmzSearchPopping=true; try{ history.back(); }catch{ window.__mmzSearchPopping=false; } } }
     if(!fromBack) mmzScrollIntoView(document.getElementById("add"),{block:"start"}); };
-  const clearSearchForDetail=()=>{ titleInput.value=""; picked=null; suggestions=[]; active=-1; historyMode=false; historyItems=[];
+  const clearSearchForDetail=()=>{ window.__mmzSearchActive=false; window.__mmzSearchRestoreY=null; titleInput.value=""; picked=null; suggestions=[]; active=-1; historyMode=false; historyItems=[];
     list.hidden=true; titleInput.setAttribute("aria-expanded","false");
     if(searchClear) searchClear.hidden=true;
     titleInput.blur();
@@ -27582,12 +27603,15 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
   if(searchClear){ wireOnce(searchClear,"mousedown",e=>{e.preventDefault();exitSearch();});
     wireOnce(searchClear,"click",e=>{e.preventDefault();exitSearch();}); }
   wireOnce(titleInput,"input",()=>{
-    armSearchBack();
+    armSearchBack(); window.__mmzSearchActive=true;
+    /* v383: abort+seq on the keystroke itself — prefix requests
+       never compete with the live query on a weak line. */
+    seq++; clearTimeout(debounce); searchCtl?.abort(); searchCtl=null;
+    clearTimeout(window.__mmzSearchSlowTimer);
     if(searchClear) searchClear.hidden=!titleInput.value;
     picked=null;
     const q=titleInput.value.trim();
-    if(q.length<2){ seq++; clearTimeout(debounce); searchCtl?.abort();
-      showSearchHistory(q); return; }
+    if(q.length<2){ showSearchHistory(q); return; }
     const ql=foldSearchQuery(q);
     /* v107 light: pool built once, no canonTitle() per library title
        per keystroke, Set dedupe (was O(n^2) — typing felt heavy). */
@@ -27595,9 +27619,18 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
       ...Object.values(REC_POOL).flat().map(([t,y,ty])=>[t,y,ty]),...UPDATES.map(u=>[u[0],u[4],"movie"]),
       ...releasesItems().map(x=>[x.title,x.year,x.type])];
     const poolTitles=window.__mmzSearchPool;
+    /* v383 prebuilt folded index: fold once per catalogue/library
+       shape, keystrokes only compare strings. */
+    const _idxKey=state.movies.length+"|"+(state.knownTitles||[]).length+"|"+poolTitles.length;
+    if(window.__mmzSearchIndexKey!==_idxKey){ window.__mmzSearchIndexKey=_idxKey;
+      window.__mmzSearchIndex={
+        movies:state.movies.map(m=>({m,names:[m.title,m.originalTitle,m.englishTitle,...(m.akaTitles||[])].filter(Boolean).map(t=>foldSearchQuery(t))})),
+        known:(state.knownTitles||[]).map(k=>({k,names:[k.title,k.originalTitle].filter(Boolean).map(t=>foldSearchQuery(t))})),
+        pool:poolTitles.map(([t,y,ty])=>({t,y,ty,folded:foldSearchQuery(t)}))}; }
+    const searchIndex=window.__mmzSearchIndex;
     const aliasHit=canonTitle(q), aliasQl=foldSearchQuery(aliasHit);
     const toks=ql.split(/\s+/).filter(Boolean);
-    const matchScore=raw=>{ const lt=foldSearchQuery(raw);
+    const matchScore=(raw,preFolded)=>{ const lt=preFolded||foldSearchQuery(raw);
       if(lt===ql||lt===aliasQl) return 0;
       if(lt.startsWith(ql)) return 1;
       if(lt.includes(ql)) return 2;
@@ -27610,15 +27643,14 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const sugGroup=v=>v.type==="movie"?"movie":"tv";
     const pushCand=(v,score)=>{ const k=v.title.toLowerCase()+"|"+(v.year||"")+"|"+sugGroup(v);
       if(seenSug.has(k)||score<0) return; seenSug.add(k); cand.push({...v,_s:score}); };
-    for(const m of state.movies){
-      const s=Math.min(...[m.title,m.originalTitle,m.englishTitle,...(m.akaTitles||[])].filter(Boolean)
-        .map(t=>matchScore(t)).filter(x=>x>=0),99);
+    for(const {m,names} of searchIndex.movies){
+      const s=Math.min(...names.map(lt=>matchScore(null,lt)).filter(x=>x>=0),99);
       if(s<99) pushCand({title:canonTitle(m.title),year:m.year,type:m.type,sub:"في مكتبتك",poster:posterFor(m.title,m),genres:m.genres,originalTitle:m.originalTitle||(canonTitle(m.title)!==m.title?m.title:null),englishTitle:m.englishTitle||null,akaTitles:m.akaTitles||[]},s); }
-    for(const k of state.knownTitles||[]){
-      const s=Math.min(...[k.title,k.originalTitle].filter(Boolean).map(t=>matchScore(t)).filter(x=>x>=0),99);
+    for(const {k,names} of searchIndex.known){
+      const s=Math.min(...names.map(lt=>matchScore(null,lt)).filter(x=>x>=0),99);
       if(s<99) pushCand({title:canonTitle(k.title),year:k.year,type:k.type||"movie",sub:"",poster:posterFor(k.title,{year:k.year,type:k.type||"movie"}),originalTitle:k.originalTitle||(canonTitle(k.title)!==k.title?k.title:null)},s+1); }
-    for(const [t,y,ty] of poolTitles){
-      const s=matchScore(t);
+    for(const {t,y,ty,folded} of searchIndex.pool){
+      const s=matchScore(t,folded);
       if(s>=0) pushCand({title:canonTitle(t),year:y,type:ty,sub:"",poster:posterFor(canonTitle(t),{year:y,type:ty})},s+1); }
     cand.sort((a,b)=>a._s-b._s);
     const local=cand.slice(0,8).map(({_s,...v})=>v);
@@ -27631,9 +27663,9 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     const instant=[...local,...(cached||[])].filter((v,i,a)=>
       a.findIndex(x=>x.title.toLowerCase()===v.title.toLowerCase()&&sugGroup(x)===sugGroup(v)&&(!x.year||!v.year||Math.abs(x.year-v.year)<=1))===i).slice(0,8);
     showSuggestions(instant,instant.length?null:"جارٍ البحث…");
-    if(cache.has(ql)) return; /* exact query already answered */
-    clearTimeout(debounce);
-    const mySeq=++seq;
+    const mySeq=seq; /* v383: cached paints instantly, network refreshes behind it */
+    window.__mmzSearchSlowTimer=setTimeout(()=>{ if(mySeq===seq&&titleInput.value.trim()===q&&!suggestions.length)
+      showSuggestions([],"الشبكة بطيئة، لسه بندور…"); },2000);
     debounce=setTimeout(async()=>{
       const subFor=x=>{ const iso=x.releaseDate||RELEASE_ISO[x.title];
         /* Suggestion line: release date only — the production
@@ -27670,54 +27702,56 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
         }
         showSuggestions(merged,merged.length?null:`لا نتائج عن «${q}» — جرّب الاسم بالإنجليزية أو تحقق من الإملاء.`);
       };
-      try{
-        /* v110 ROOT CAUSE (Panic Carefully -> «Sam Esmail»): Wikipedia
-           generator=search returns PERSON pages; the director's page
-           matched, carried the film poster, and pg.title became the
-           title. IMDb mainSearch type:TITLE returns titles only,
-           with year/releaseDate/poster/genres/stage. */
-        const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
-        const aliasQ=TITLE_EN[q]||q;
-        searchCtl?.abort(); searchCtl=new AbortController();
-        /* 2026-12-28 phone failure: Arabic discovery fans out to
-           Wikidata/TMDB/IMDb and on weak network outlived the 7s
-           client timeout, so a real work read «لا نتائج». Arabic
-           queries get a real budget + one retry; &v=2 busts the
-           stale empty /search response cached before the fix. */
-        const isAr=/[\u0600-\u06FF]/.test(aliasQ);
-        const j=await fetchProxyJson(`${base}/search?q=${enc(aliasQ)}&v=2`,
-          isAr?16000:7000,
-          {attempts:isAr?2:1,cacheBust:false,signal:searchCtl.signal});
-        const remote=(j.items||[]).map(x=>({...x,title:canonTitle(x.title),
-          /* v165: for anime the search hit's own poster (Animation-
-             verified server-side) beats a title-only cached poster,
-             which may be the live-action adaptation's art. */
+      /* v383 race: client budget >= server (8s IMDb) + margin;
+         Wikipedia fallback starts in parallel after 2.5s, first
+         non-empty valid answer wins; network failure is honest
+         retry, never false «لا نتائج». */
+      const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
+      const aliasQ=TITLE_EN[q]||q;
+      const isAr=/[\u0600-\u06FF]/.test(aliasQ);
+      searchCtl=new AbortController();
+      const primary=(async()=>{
+        const j=await fetchProxyJson(`${base}/search?q=${enc(aliasQ)}&v=3`,
+          isAr?16000:10000,{attempts:1,cacheBust:false,signal:searchCtl.signal});
+        return (j.items||[]).map(x=>({...x,title:canonTitle(x.title),
           poster:posterAllowed(canonTitle(x.title),x.poster,x)?x.poster:posterFor(canonTitle(x.title),x),sub:subFor(x)}));
-        if(remote.length){ window.__mmzSearchCache.set(ql,remote);
-          if(window.__mmzSearchCache.size>60) window.__mmzSearchCache.delete(window.__mmzSearchCache.keys().next().value);
-          mergeShow(remote); return; }
-        throw new Error("no imdb hits");
-      }catch{
-        try{ /* fallback: Wikipedia, film/TV/anime pages ONLY — never people */
-          const wc=new AbortController(); const wt=setTimeout(()=>wc.abort(),4000);
+      })();
+      const fallback=new Promise(resolve=>{
+        const startFb=async()=>{ try{
+          const wc=new AbortController(); const wt=setTimeout(()=>wc.abort(),6000);
+          const onAbort=()=>wc.abort(); searchCtl.signal.addEventListener("abort",onAbort,{once:true});
           const r=await fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc(q+" film")}&gsrlimit=8&prop=pageimages|description&pilicense=any&pithumbsize=200&format=json&origin=*`,{signal:wc.signal});
-          clearTimeout(wt);
+          clearTimeout(wt); searchCtl.signal.removeEventListener("abort",onAbort);
           const j=await r.json();
-          const remote=Object.values(j.query?.pages||{}).sort((a,b)=>(a.index||9)-(b.index||9))
+          resolve(Object.values(j.query?.pages||{}).sort((a,b)=>(a.index||9)-(b.index||9))
             .filter(pg=>/\bfilm\b|television series|tv series|anime (television series|film)/i.test(pg.description||"")
               &&!/\b(manga|manhwa|manhua|light novel|novel|comic book|graphic novel)\b/i.test((pg.title||"")+" "+(pg.description||""))
               &&!/^(born|.*\b(filmmaker|director|actor|actress|singer|writer)\b)/i.test(pg.description||""))
             .map(pg=>{ const t=pg.title, desc=pg.description||"";
               const ym=desc.match(/(19|20)\d{2}/);
+              const ty=/anime/i.test(t+" "+desc)?"anime":/TV series|television/i.test(t+" "+desc)?"series":"movie";
               return {title:canonTitle(t.replace(/\s*\((film|TV series|anime|manga|[^)]*film|[^)]*series)\)$/i,"")),
-                year:ym?Number(ym[0]):null,
-                type:/anime/i.test(t+" "+desc)?"anime":/TV series|television/i.test(t+" "+desc)?"series":"movie",
-                sub:"",poster:(()=>{ const ty=/anime/i.test(t+" "+desc)?"anime":/TV series|television/i.test(t+" "+desc)?"series":"movie";
-                  const cand=pg.thumbnail?.source&&!/logo/i.test(pg.thumbnail.source)?pg.thumbnail.source:null;
-                  return posterFor(canonTitle(t),{type:ty,poster:cand}); })()};});
-          mergeShow(remote);
-        }catch{ mergeShow([]); }
-      }
+                year:ym?Number(ym[0]):null,type:ty,sub:"",
+                poster:posterFor(canonTitle(t),{type:ty,poster:pg.thumbnail?.source&&!/logo/i.test(pg.thumbnail.source)?pg.thumbnail.source:null})};}));
+        }catch{ resolve(null); } };
+        setTimeout(startFb,2500);
+      });
+      let settled=false, primaryEmpty=false, primaryFailed=false;
+      const finish=(remote,failed)=>{
+        if(settled||mySeq!==seq||titleInput.value.trim()!==q) return;
+        settled=true; clearTimeout(window.__mmzSearchSlowTimer);
+        if(remote?.length){ window.__mmzSearchCache.set(ql,remote);
+          if(window.__mmzSearchCache.size>60) window.__mmzSearchCache.delete(window.__mmzSearchCache.keys().next().value);
+          persistSearchCache(); mergeShow(remote); return; }
+        if(failed&&!local.length&&!(cached||[]).length){
+          showSuggestions([],"تعذّر البحث — الشبكة بطيئة أو غير متاحة.",{retry:true}); return; }
+        mergeShow([]);
+      };
+      primary.then(remote=>{ if(remote.length) finish(remote,false);
+          else { primaryEmpty=true; fallback.then(fb=>finish(fb,fb===null)); } },
+        ()=>{ if(searchCtl.signal.aborted&&mySeq!==seq) return;
+          primaryFailed=true; fallback.then(fb=>finish(fb,fb===null||!fb.length)); });
+      fallback.then(fb=>{ if(fb?.length&&!primaryEmpty) finish(fb,false); });
     },120);
   });
   wireOnce(titleInput,"keydown",e=>{
@@ -27742,11 +27776,45 @@ function wire(root=document){ /* v106: scoped wiring — refreshing one section 
     }else if(e.key==="Enter"&&active>=0){ e.preventDefault(); choose(suggestions[active]); }
   });
   wireOnce(titleInput,"blur",()=>setTimeout(()=>{
-    if(window.__mmzSearchPanelPointer) return; /* finger on panel: blur must not hide it mid-tap */
-    if(!window.__mmzSearchArmed||!titleInput.value) list.hidden=true; },120));
-  wireOnce(titleInput,"focus",()=>{ armSearchBack();
+    if(document.activeElement===titleInput) return;
+    window.__mmzSearchActive=false;
+    if(window.__mmzSearchPanelPointer) return;
+    if(!window.__mmzSearchArmed||!titleInput.value) list.hidden=true;
+    /* restore exact pre-focus place, no jump */
+    if(window.__mmzSearchRestoreY!=null&&!window.__mmzSearchUserScrolled){
+      window.scrollTo({top:window.__mmzSearchRestoreY,behavior:mmzReducedMotion()?"auto":"smooth"}); }
+    window.__mmzSearchRestoreY=null; },120));
+  const liftSearchAboveKeyboard=()=>{
+    if(document.activeElement!==titleInput) return;
+    const vv=window.visualViewport;
+    const viewH=vv?vv.height:window.innerHeight;
+    const rect=titleInput.getBoundingClientRect();
+    const listH=list&&!list.hidden?Math.min(list.getBoundingClientRect().height||0,viewH*0.55):0;
+    /* eye level: input in upper fifth when suggestions fit above
+       the keyboard, otherwise just high enough that input+panel
+       clear the keyboard top. */
+    const desired=Math.max(10,Math.min(viewH*0.18,viewH-rect.height-listH-18));
+    const delta=rect.top-desired;
+    if(Math.abs(delta)>6) window.scrollBy({top:delta,behavior:mmzReducedMotion()?"auto":"smooth"});
+  };
+  if(window.visualViewport&&!window.__mmzSearchLiftWired){ window.__mmzSearchLiftWired=true;
+    let liftT=null;
+    const onLift=()=>{ clearTimeout(liftT); liftT=setTimeout(()=>{
+      const inp=document.querySelector("#titleInput");
+      if(inp&&document.activeElement===inp) inp.dispatchEvent(new Event("mmz-lift")); },60); };
+    window.visualViewport.addEventListener("resize",onLift);
+    window.visualViewport.addEventListener("scroll",onLift); }
+  wireOnce(titleInput,"mmz-lift",liftSearchAboveKeyboard);
+  wireOnce(titleInput,"focus",()=>{ armSearchBack(); window.__mmzSearchActive=true;
+    if(window.__mmzSearchRestoreY==null){ window.__mmzSearchRestoreY=window.scrollY;
+      window.__mmzSearchUserScrolled=false; }
+    setTimeout(liftSearchAboveKeyboard,80);
+    setTimeout(liftSearchAboveKeyboard,350);
     if(titleInput.value.trim().length>=2) titleInput.dispatchEvent(new Event("input",{bubbles:true}));
     else showSearchHistory(titleInput.value.trim()); }); /* v151 restored query reopens suggestions; empty query shows recent searches */
+  if(!window.__mmzSearchScrollMark){ window.__mmzSearchScrollMark=true;
+    addEventListener("touchmove",()=>{ if(window.__mmzSearchActive) window.__mmzSearchUserScrolled=true; },{passive:true});
+    addEventListener("wheel",()=>{ if(window.__mmzSearchActive) window.__mmzSearchUserScrolled=true; },{passive:true}); }
   wireOnce(titleInput,"focus",()=>{ const now=Date.now();
     if(now-(window.__mmzHealthWarmAt||0)<60000) return; window.__mmzHealthWarmAt=now;
     try{ const base=normalizeProxyUrl(state.proxyUrl)||DEFAULT_PROXY_URL;
