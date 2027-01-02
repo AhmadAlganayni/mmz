@@ -10,7 +10,7 @@ try{ window.__mmzStage="app-parse"; }catch{}
    be silently written to from a static site, so an opened entry is
    labelled «فُتح» — never claimed «تمت مزامنته» there.
    Passwords are never asked for or stored. */
-const VERSION = "v381-2027-01-01";
+const VERSION = "v382-2027-01-02";
 /* 2026-12-27 poster flicker root (Ahmad: «البوسترات بتختفي وتظهر»,
    Bad Day/Violent Night 2 screenshot): .pimg is opacity:0 until
    .loaded, so EVERY section re-render (new <img>, no .loaded, lazy)
@@ -3129,7 +3129,7 @@ button:not(:disabled):not(.detail-close):not(.to-top):not(.search-clear):not(.tr
    one 40px disc, one thin gold ring, fine X, active darkens the
    same disc only (no tilt, no duplicate shadow, no layout shift).
    Focus-visible outline and person safe-area are unchanged. */
-.btn-add-inactive{background:linear-gradient(160deg,rgba(255,255,255,.04),rgba(11,30,61,.30))!important;color:var(--text,#f3efe6)!important;border:1px solid rgba(232,179,75,.55)!important}
+.btn.btn-add-inactive,.btn.btn-add-inactive[aria-pressed="true"],.detail-state.btn-add-inactive{background:linear-gradient(160deg,rgba(255,255,255,.04),rgba(11,30,61,.30))!important;background-image:linear-gradient(160deg,rgba(255,255,255,.04),rgba(11,30,61,.30))!important;color:var(--text,#f3efe6)!important;border:1px solid rgba(232,179,75,.55)!important}
 .btn-add-inactive .card-act-ic{color:#e8b34b!important}
 .detail-close{border:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;outline:none!important}
 .detail-close:focus,.detail-close:focus-visible{outline:none!important;box-shadow:none!important}
@@ -5870,7 +5870,16 @@ function rememberKnown(title,year,type,opts={}){
      just marked watched could stay recommendable from a stale
      index. Any real flag change invalidates exclusion at once. */
   if(opts.inLibrary!=null&&k.inLibrary!==!!opts.inLibrary){ k.inLibrary=!!opts.inLibrary; dataVersion++; titleIndex=null; }
-  if(opts.watched!=null&&k.watched!==!!opts.watched){ k.watched=!!opts.watched; dataVersion++; titleIndex=null; }
+  /* v382: explicit-unwatch tombstone is absolute at this choke
+     point — stale evidence paths (merge/harvest/add-dup) stamped
+     watched:true with k.at=now, newer than the tombstone, and
+     resurrected «شاهدته» on return. Only an explicit re-mark
+     (rememberWatched, which clears the tombstone first) revives. */
+  const _wantWatched=opts.watched!=null?!!opts.watched:null;
+  const _effWatched=_wantWatched&&typeof explicitUnwatchedFor==="function"
+    &&explicitUnwatchedFor(title,year,{originalTitle:opts.originalTitle,ext:opts.ext,imdbId:opts.imdbId})
+    ?false:_wantWatched;
+  if(_effWatched!=null&&k.watched!==_effWatched){ k.watched=_effWatched; dataVersion++; titleIndex=null; }
   k.at=new Date().toISOString();
   return k;
 }
@@ -5893,8 +5902,13 @@ function unionWatchedRegistry(extra){
   for(const u of storedUn) if(u?.title&&u.src&&!un.some(x=>_regSame(x,u)&&_regAt(x)>=_regAt(u))) un.push(u);
   /* v160: explicit re-watch evidence newer than a tombstone kills
      the tombstone itself, so harvest never treats it as live. */
-  const _evidence=[...stored,...(state.watchedRegistry||[]),...(extra||[])];
-  const unLive=un.filter(u=>!_evidence.some(e=>e?.title&&_regSame(u,e)&&_regAt(e)>_regAt(u)));
+  /* v382: registry evidence NEVER kills an explicit-unwatch
+     tombstone here. rememberKnown stamps k.at=now, so stale
+     watched evidence re-entered dated after the tombstone and
+     this filter deleted the tombstone itself — «شاهدته» returned
+     on reopen. An explicit re-mark clears the tombstone in
+     rememberWatched before any union runs. */
+  const unLive=un;
   state.unwatchedTitles=unLive;
   const out=[];
   for(const e of [...stored,...(state.watchedRegistry||[]),...(extra||[])]) {
@@ -7232,7 +7246,9 @@ function rememberWatched(title,year,type,opts={}){
 function forgetWatched(title,year,opts={}){
   /* v141: explicit unwatch = dated tombstone; registry entry goes,
      and old diary/import evidence cannot resurrect it. */
-  const tomb={title,year:year||null,at:new Date().toISOString(),src:opts.src||"explicit-unwatch"}; dataVersion++; titleIndex=null;
+  const tomb={title,year:year||null,at:new Date().toISOString(),src:opts.src||"explicit-unwatch",
+    originalTitle:opts.originalTitle||null,imdbId:validImdbId(opts.imdbId)||validImdbId(opts.ext?.imdb)||null};
+  dataVersion++; titleIndex=null;
   state.unwatchedTitles=[tomb,...(state.unwatchedTitles||[]).filter(u=>!_regSame(u,tomb))];
   state.watchedRegistry=(state.watchedRegistry||[]).filter(e=>!_regSame(e,tomb));
   const kk=knownEntryFor(title,year); if(kk&&kk.watched){ kk.watched=false; dataVersion++; titleIndex=null; }
@@ -8240,7 +8256,12 @@ function addMovie(title,year,type,status,ext=null,poster=null,meta=null){
      forever. «أضفه» is NOT «لم أشاهده». Watched evidence is absolute:
      a want-add on a watched title keeps it watched, full stop. */
   const _wasWant=status==="want";
-  if(_wasWant&&isWatchedTitle(title,year,ext?{ext}:null)) status="watched";
+  /* v382: after an explicit unwatch, «أضفه لقائمتي» is a real
+     watchlist add — residual diary/sync evidence must not
+     convert it back to watched (Ann Lee: unwatch then add
+     silently refused / watched returned on reopen). */
+  if(_wasWant&&isWatchedTitle(title,year,meta||(ext?{ext}:null))
+    &&!explicitUnwatchedFor(title,year,meta||(ext?{ext}:null))) status="watched";
   /* v170 general rule: an unreleased/unknown title can enter the
      want list + reminder, never «شاهدته» — even via a stale button. */
   const _rs=typeof releaseState==="function"?releaseState(title,year,meta||(ext?{ext}:null)):null;
@@ -8266,7 +8287,8 @@ function addMovie(title,year,type,status,ext=null,poster=null,meta=null){
     /* v100: pressing «شاهدته» on a title already in the watchlist
        must actually mark it watched — it used to just say «موجود». */
     if(status==="watched"&&dup.status!=="watched") return markWatched(dup.title,dup.year,dup.type);
-    if(status==="want"&&dup.status==="saved"){
+    if(status==="want"&&(dup.status==="saved"
+      ||(dup.status==="watched"&&explicitUnwatchedFor(dup.title,dup.year,dup)))){
       /* saved in the library (rating/fav/note/progress) is NOT in
          the watchlist — adding it there is a real transition that
          preserves every personal value on the entry. */
@@ -8954,7 +8976,7 @@ function unmarkWatched(title,year){
   const top4Before=[...state.top4];
   const watchedSetBefore=[...(state.watchedSet||[])];
   const registryBefore=[...(state.watchedRegistry||[])];
-  forgetWatched(title,year);
+  forgetWatched(title,year,{originalTitle:snap?.originalTitle,ext:snap?.ext,imdbId:snap?.imdbId});
   const reminderSnap=(typeof reminderFor==="function")?reminderFor(title,year):null;
   if(reminderSnap&&typeof removeReminder==="function") removeReminder(title,year);
   const preserved=hasPersonalValue(m);
@@ -13476,9 +13498,17 @@ function posterGateDecided(title,movie,u){
      not proof no full exists — gating it (bounded, failure
      releases known art) is what stops blur painting ahead of the
      full decision and session-freezing there. */
+  /* v382: a sealed decision (any epoch) for THIS url is known
+     art — an epoch bump must not re-gate it behind a fetching
+     placeholder on return/reopen (Ann Lee poster vanished a
+     minute after showing). Recheck still runs in background;
+     session freeze bars any visible swap. */
   if(_seal&&_seal.url&&_seal.url===posterCanon(u)
-     &&((_seal.band!=null&&_seal.band<=0.012)
-        ||posterBlurFresh(title,movie?.year,movie?.type,u))) return true;
+     &&_seal.band!=null) return true;
+  if(posterBlurSeal(title,movie?.year,movie?.type,u)) return true;
+  if(posterVerified.has(posterIdentityKey(title,movie?.year,movie?.type))
+     &&posterCanon(posterCache[posterIdentityKey(title,movie?.year,movie?.type)]||"")===posterCanon(u)) return true;
+  try{ if(window.__mmzPosterBest&&window.__mmzPosterBest(u,0)) return true; }catch{}
   const _knownBand=window.__mmzPosterBand?.get(posterCanon(u));
   if(_knownBand!=null&&_knownBand<=0.012) return true;
   try{ if(window.__mmzPosterBest&&window.__mmzPosterBest(u,0)
@@ -19582,6 +19612,10 @@ function openDetail(m,restoring){
           const moved=addMovie(entry.title,entry.year,entry.type,"want",entry.ext,null,entry);
           if(!moved||moved._persistOk===false){ wantDesired=false; paintWant(false); }
           else Object.assign(m,moved);
+        }else if(entry&&entry.status==="watched"&&explicitUnwatchedFor(entry.title,entry.year,entry)){
+          const moved=addMovie(entry.title,entry.year,entry.type,"want",entry.ext,null,entry);
+          if(!moved||moved.status!=="want"||moved._persistOk===false){ wantDesired=false; paintWant(false); }
+          else Object.assign(m,moved);
         }else if(entry&&entry.status!=="want"){ /* watched meanwhile: repaint truth */
           wantDesired=false; wantPersisting=false; repaintDetailIfShowing(m.title,m.year); return; }
         if(wantSnapshot&&!entry){
@@ -19841,6 +19875,15 @@ function openDetail(m,restoring){
           wb.setAttribute("aria-pressed","false");
           wb.innerHTML=`<span class="card-act-ic" aria-hidden="true">${actIcon("plus")}</span><span>أضفه لقائمتي</span>`; } }
       const row=d.querySelector(".detail-states"); if(row) row.classList.toggle("detail-states-2",on);
+      /* v382: meta watched badge follows the same truth — it
+         stayed after unwatch while the button went dark. */
+      const _meta=d.querySelector(".detail-meta-line,.detail-meta");
+      const _badge=d.querySelector(".watched-meta");
+      if(on&&!_badge&&_meta){ const sp=document.createElement("span");
+        sp.className="badge watched-meta"; sp.textContent="👁 شاهدته";
+        const _mt=_meta.querySelector(".detail-meta-text");
+        if(_mt) _meta.insertBefore(sp,_mt); else _meta.appendChild(sp); }
+      else if(!on&&_badge&&/شاهدته/.test(_badge.textContent)) _badge.remove();
       const rm=$("#dRemoveList",d); if(rm) rm.hidden=on||findMovie(m.title,m.year)?.status!=="want";
     };
     const persistWatched=()=>{
@@ -19851,8 +19894,9 @@ function openDetail(m,restoring){
       const cur=findMovie(m.title,m.year);
       if(cur){ Object.assign(m,cur); m._temp=false; }
       else { m._temp=true; m.status="want"; m.rating=null; m.fav=false; }
-      paintWatched(wantWatched);
-      if((m.status==="watched"||isWatchedTitle(m.title,m.year))!==wantWatched){ persistWatched(); return; }
+      const _actual=m.status==="watched"
+        ||(isWatchedTitle(m.title,m.year,m)&&!explicitUnwatchedFor(m.title,m.year,m));
+      paintWatched(_actual); wantWatched=_actual;
       persisting=false;
     };
     _ds.onclick=()=>{
@@ -21760,6 +21804,8 @@ function paintTitleButtons(title,year){
         fv.innerHTML=`${setIcon(on?"heartFill":"heart")}مفضل${on?" ✓":""}`; }
       const rm=d.querySelector("#dRemoveList");
       if(rm) rm.hidden=!want;
+      const _badge=d.querySelector(".watched-meta");
+      if(!watched&&_badge&&/شاهدته/.test(_badge.textContent)) _badge.remove();
       const row=d.querySelector(".detail-states");
       if(row) row.classList.toggle("detail-states-2",watched);
     }
